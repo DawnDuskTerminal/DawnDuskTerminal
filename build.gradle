@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'net.neoforged.moddev'
-    id 'com.diffplug.spotless' version '7.0.2'
+    id 'com.diffplug.spotless' version '8.12.0'
 }
 
 // 格式化规范：palantir-java-format 是 google-java-format 的 4 空格分支，与本仓库现有风格最接近
@@ -9,12 +9,16 @@ plugins {
 // 否则将来与上游对拍时满屏都是排版差异 见 docs/ysm.md
 // spotlessCheck 由插件自动挂到 check 上 因此 ./gradlew build 会拒绝未格式化的代码
 spotless {
+    lineEndings = com.diffplug.spotless.LineEnding.UNIX
     java {
         target 'src/main/java/**/*.java', 'src/test/java/**/*.java', 'tools/animcheck/*.java'
         targetExclude 'src/main/java/com/dawnduskterminal/geckolib3/**',
             'src/main/java/com/dawnduskterminal/molang/**'
-        palantirJavaFormat('2.50.0')
+        toggleOffOn()
+        palantirJavaFormat('2.103.0')
         removeUnusedImports()
+        // 非 java 包在前，java 与 javax 居中，静态 import 居末
+        importOrder('', 'javax|java', '#')
         trimTrailingWhitespace()
         endWithNewline()
     }
