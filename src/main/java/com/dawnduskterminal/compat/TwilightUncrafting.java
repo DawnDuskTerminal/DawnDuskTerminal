@@ -1,13 +1,14 @@
 package com.dawnduskterminal.compat;
 
-import java.util.List;
-import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import twilightforest.config.TFConfig;
 import twilightforest.init.TFRecipes;
 import twilightforest.item.recipe.UncraftingRecipe;
+
+import java.util.List;
+import java.util.Set;
 
 /**
  * 暮色森林拆解台的只读桥

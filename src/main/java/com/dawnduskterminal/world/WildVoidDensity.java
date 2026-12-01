@@ -3,11 +3,12 @@ package com.dawnduskterminal.world;
 import com.dawnduskterminal.registry.ModDensityFunctions;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.DensityFunction;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public record WildVoidDensity(NoiseHolder noise, DensityFunction edgeNoise) implements DensityFunction {
     public static final MapCodec<WildVoidDensity> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(

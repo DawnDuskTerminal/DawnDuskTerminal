@@ -2,8 +2,6 @@ package com.dawnduskterminal.item;
 
 import com.dawnduskterminal.entity.CanopyBoatEntity;
 import com.dawnduskterminal.registry.ModEntities;
-import java.util.List;
-import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -20,6 +18,9 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * 苍穹船的物品形态：右键把 {@link CanopyBoatEntity} 放到视线命中的那一格上

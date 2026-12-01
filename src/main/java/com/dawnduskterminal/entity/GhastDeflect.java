@@ -1,6 +1,5 @@
 package com.dawnduskterminal.entity;
 
-import java.util.function.BiConsumer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -8,6 +7,8 @@ import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+
+import java.util.function.BiConsumer;
 
 /**
  * 「挨了恶魂火球不炸、把它拨走」这一条的共用实现，恶果与大恶魂都用它

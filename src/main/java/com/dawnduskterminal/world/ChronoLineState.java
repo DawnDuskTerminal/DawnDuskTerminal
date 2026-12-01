@@ -1,8 +1,5 @@
 package com.dawnduskterminal.world;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Objects;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -11,6 +8,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.world.level.storage.LevelResource;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Objects;
 
 public final class ChronoLineState extends SavedData {
     private static final String DATA_NAME = "dawnduskterminal_chrono_line";

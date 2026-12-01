@@ -2,10 +2,6 @@ package com.dawnduskterminal.block;
 
 import com.dawnduskterminal.block.entity.SunflowerBlockEntity;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +15,11 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * 鬼花：外观与它那一侧的花完全相同，行为不同

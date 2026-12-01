@@ -5,10 +5,6 @@ import com.dawnduskterminal.block.FairyDianthusSmallBlock;
 import com.dawnduskterminal.registry.ModFeatures;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.FairyDianthusFeature;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -31,6 +27,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * 仙灵石竹的硬约束：不生长、发光、连接只由「点侧面」产生、高的那一种只长在矮的那片里

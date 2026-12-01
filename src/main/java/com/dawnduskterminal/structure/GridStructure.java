@@ -5,15 +5,6 @@ import com.dawnduskterminal.registry.ModStructures;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -45,6 +36,16 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import twilightforest.init.TFBlocks;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * 由 {@link GridFrame} 规划出的房间图落成建筑（单层）
@@ -1562,13 +1563,12 @@ public class GridStructure extends Structure {
         int minX = Integer.MAX_VALUE;
         int minZ = Integer.MAX_VALUE;
         for (int[] corner : new int[][] {{0, 0}, {localW - 1, 0}, {0, localD - 1}, {localW - 1, localD - 1}}) {
-            int[] rotated =
-                    switch (rotation) {
-                        case CLOCKWISE_90 -> new int[] {piece.getZ() - 1 - corner[1], corner[0]};
-                        case CLOCKWISE_180 -> new int[] {piece.getX() - 1 - corner[0], piece.getZ() - 1 - corner[1]};
-                        case COUNTERCLOCKWISE_90 -> new int[] {corner[1], piece.getX() - 1 - corner[0]};
-                        default -> new int[] {corner[0], corner[1]};
-                    };
+            int[] rotated = switch (rotation) {
+                case CLOCKWISE_90 -> new int[] {piece.getZ() - 1 - corner[1], corner[0]};
+                case CLOCKWISE_180 -> new int[] {piece.getX() - 1 - corner[0], piece.getZ() - 1 - corner[1]};
+                case COUNTERCLOCKWISE_90 -> new int[] {corner[1], piece.getX() - 1 - corner[0]};
+                default -> new int[] {corner[0], corner[1]};
+            };
             minX = Math.min(minX, rotated[0]);
             minZ = Math.min(minZ, rotated[1]);
         }

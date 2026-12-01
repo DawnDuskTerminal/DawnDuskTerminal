@@ -2,7 +2,6 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.block.NightGlowBushBlock;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.lang.reflect.Method;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -13,6 +12,8 @@ import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.lang.reflect.Method;
 
 /**
  * 夜光灌木的硬约束：光照 7、不生长、只长在枯死的灌木能长的底面上

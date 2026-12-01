@@ -3,10 +3,11 @@ package com.dawnduskterminal.client;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoBone;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoMesh;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
+import org.joml.Vector3f;
+
 import java.lang.ref.Cleaner;
 import java.util.IdentityHashMap;
 import java.util.Map;
-import org.joml.Vector3f;
 
 /**
  * 把模型摊平成 native 内核认识的 piece

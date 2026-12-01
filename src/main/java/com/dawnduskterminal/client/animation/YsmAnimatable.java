@@ -17,11 +17,12 @@ import com.dawnduskterminal.geckolib3.geo.animated.ILocationModel;
 import com.dawnduskterminal.molang.runtime.HashMapStruct;
 import com.dawnduskterminal.registry.ModAttachments;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * 一只实体的动画实例：几何、贴图、动画文件的三条路径，加上 YSM 的分层控制器

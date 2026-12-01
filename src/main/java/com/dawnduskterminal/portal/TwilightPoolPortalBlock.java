@@ -1,7 +1,5 @@
 package com.dawnduskterminal.portal;
 
-import java.util.ArrayDeque;
-import java.util.HashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -13,6 +11,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import twilightforest.init.TFBlocks;
+
+import java.util.ArrayDeque;
+import java.util.HashSet;
 
 public final class TwilightPoolPortalBlock extends RoutePortalBlock {
     public TwilightPoolPortalBlock(Properties properties) {

@@ -2,6 +2,9 @@ package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.config.DdtConfig;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -15,8 +18,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLPaths;
 
 /**
  * native 网格变换内核的 Java 门面
@@ -484,14 +485,16 @@ public final class NativeMesh {
             failure = new Failure(stage, detail, cause);
             switch (stage) {
                 case CONFIG -> DawnDuskTerminal.LOGGER.info("DawnDuskTerminal native mesh kernel disabled: {}", detail);
-                case CRASH_GUARD, RUNTIME, ABI, PROBE -> DawnDuskTerminal.LOGGER.error(
-                        "DawnDuskTerminal native mesh kernel disabled, using the GeckoLib Java path: {}",
-                        detail,
-                        cause);
-                default -> DawnDuskTerminal.LOGGER.warn(
-                        "DawnDuskTerminal native mesh kernel unavailable, using the GeckoLib Java path: {}",
-                        detail,
-                        cause);
+                case CRASH_GUARD, RUNTIME, ABI, PROBE ->
+                    DawnDuskTerminal.LOGGER.error(
+                            "DawnDuskTerminal native mesh kernel disabled, using the GeckoLib Java path: {}",
+                            detail,
+                            cause);
+                default ->
+                    DawnDuskTerminal.LOGGER.warn(
+                            "DawnDuskTerminal native mesh kernel unavailable, using the GeckoLib Java path: {}",
+                            detail,
+                            cause);
             }
         }
     }

@@ -4,9 +4,6 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModChronoOres;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.util.IdentityHashMap;
-import java.util.Map;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,6 +18,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import twilightforest.init.TFDataMaps;
 import twilightforest.util.datamaps.EntityTransformation;
+
+import javax.annotation.Nullable;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 /**
  * 两瓶转换粉的对照表：方块、群系与实体，各自有一个正向（→ 主世界）与一个反向（→ 晨昏线）

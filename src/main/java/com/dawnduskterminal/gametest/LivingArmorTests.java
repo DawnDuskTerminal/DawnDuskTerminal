@@ -4,8 +4,6 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.entity.LivingArmorEntity;
 import com.dawnduskterminal.entity.LivingArmorLoadout;
 import com.dawnduskterminal.registry.ModEntities;
-import java.util.EnumSet;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -27,6 +25,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFItems;
+
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * 「活盔甲」的两件事：生成时一定穿满、穿的是哪一套由群系决定

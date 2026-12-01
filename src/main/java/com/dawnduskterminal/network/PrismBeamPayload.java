@@ -2,13 +2,14 @@ package com.dawnduskterminal.network;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.PrismBeamParticles;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 棱镜权杖那一发的粒子**参数**：起点、主射线的终点与终点尘团的方块状态，以及每条分射线的同样两项

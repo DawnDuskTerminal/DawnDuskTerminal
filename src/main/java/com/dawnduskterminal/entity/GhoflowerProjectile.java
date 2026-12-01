@@ -162,12 +162,11 @@ public class GhoflowerProjectile extends ThrowableProjectile {
 
     /** 三条死亡信息随机取一条 */
     private DamageSource damageSource(ServerLevel level) {
-        ResourceKey<DamageType> key =
-                switch (this.random.nextInt(3)) {
-                    case 0 -> ModDamageTypes.GHOFLOWER_FERTILISER;
-                    case 1 -> ModDamageTypes.GHOFLOWER_BEAUTY;
-                    default -> ModDamageTypes.GHOFLOWER_GHOST;
-                };
+        ResourceKey<DamageType> key = switch (this.random.nextInt(3)) {
+            case 0 -> ModDamageTypes.GHOFLOWER_FERTILISER;
+            case 1 -> ModDamageTypes.GHOFLOWER_BEAUTY;
+            default -> ModDamageTypes.GHOFLOWER_GHOST;
+        };
         return level.damageSources().source(key, this, this.getOwner());
     }
 }

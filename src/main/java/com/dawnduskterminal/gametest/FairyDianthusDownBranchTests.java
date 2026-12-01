@@ -3,9 +3,6 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.block.FairyDianthusBlock;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.FairyDianthusFeature;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -27,6 +24,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 仙灵石竹向下的分支：只抽到一根分支时 5% 概率在分支点的对向挂一根
@@ -178,9 +179,10 @@ public final class FairyDianthusDownBranchTests {
                     "hanging block " + i + " must break with the column");
         }
 
-        List<ItemEntity> drops =
-                level.getEntitiesOfClass(ItemEntity.class, new AABB(mined).inflate(6.0D), entity -> entity.getItem()
-                        .is(ModTerrainBlocks.FAIRY_HANIWA_ITEM.get()));
+        List<ItemEntity> drops = level.getEntitiesOfClass(
+                ItemEntity.class,
+                new AABB(mined).inflate(6.0D),
+                entity -> entity.getItem().is(ModTerrainBlocks.FAIRY_HANIWA_ITEM.get()));
         helper.assertTrue(
                 drops.size() == 1, "the whole column must drop exactly one fairy haniwa, got " + drops.size());
         ItemStack stack = drops.get(0).getItem();

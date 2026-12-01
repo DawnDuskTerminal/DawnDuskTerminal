@@ -1,7 +1,5 @@
 package com.dawnduskterminal.portal;
 
-import java.util.Comparator;
-import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,6 +17,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import twilightforest.data.tags.BlockTagGenerator;
 import twilightforest.init.TFDimension;
+
+import java.util.Comparator;
+import java.util.Objects;
 
 final class RouteExit {
     private RouteExit() {}

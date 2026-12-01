@@ -1,11 +1,12 @@
 package com.dawnduskterminal.entity;
 
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 「大恶魂」的自然生成容量：同一维度的加载范围内最多同时存在 {@value #CAP} 只

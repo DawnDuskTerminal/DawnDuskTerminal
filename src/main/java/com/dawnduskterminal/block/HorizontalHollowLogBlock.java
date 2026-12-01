@@ -108,11 +108,10 @@ public class HorizontalHollowLogBlock extends Block {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        boolean flat =
-                switch (state.getValue(VARIANT)) {
-                    case EMPTY, WATERLOGGED -> true;
-                    default -> false;
-                };
+        boolean flat = switch (state.getValue(VARIANT)) {
+            case EMPTY, WATERLOGGED -> true;
+            default -> false;
+        };
 
         if (state.getValue(HORIZONTAL_AXIS) == Direction.Axis.X) {
             return flat ? HOLLOW_SHAPE_X : CARPET_SHAPE_X;

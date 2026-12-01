@@ -3,19 +3,19 @@ import com.dawnduskterminal.geckolib3.core.keyframe.bone.BoneKeyFrame;
 import com.dawnduskterminal.geckolib3.core.molang.MolangParser;
 import com.dawnduskterminal.geckolib3.util.json.JsonAnimationUtils;
 import com.google.gson.JsonParser;
+import net.minecraft.server.ChainedJsonException;
+import org.joml.Vector3f;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.server.ChainedJsonException;
-import org.joml.Vector3f;
 
 /** 使用真实子进程检查退出码；样例与日志只写入构建目录。 */
 public final class CheckTest {
-    private static final String ANIMATION =
-            """
+    private static final String ANIMATION = """
             {"format_version":"1.8.0","animations":{"test":{
               "loop":true,"bones":{"root":{"rotation":[0,"%s",0]}},
               "timeline":{"0.0":"%s"}
@@ -55,13 +55,11 @@ public final class CheckTest {
     }
 
     private static void checkScaleKeyframes() throws ChainedJsonException {
-        var root = JsonParser.parseString(
-                        """
+        var root = JsonParser.parseString("""
                 {"animations":{"scale_test":{"loop":true,"bones":{"root":{"scale":{
                   "0.0":[1,2,3],"0.5":[2,4,6],"1.0":[4,8,12]
                 }}}}}}
-                """)
-                .getAsJsonObject();
+                """).getAsJsonObject();
         Animation animation = JsonAnimationUtils.deserializeJsonToAnimation(
                 JsonAnimationUtils.getAnimation(root, "scale_test"), new MolangParser(Map.of()));
         if (animation.animationLength != 20.0) {

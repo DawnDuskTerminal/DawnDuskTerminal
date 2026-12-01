@@ -6,8 +6,6 @@ import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModPotions;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.CompoundErosionEffect;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,6 +21,9 @@ import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 复方侵蚀药水：稳定药水加一罐不稳定液体压出来的那瓶

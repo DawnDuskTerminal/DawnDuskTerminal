@@ -4,8 +4,6 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.registry.ModChronoOres;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
-import java.util.function.Supplier;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,6 +28,9 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.function.Supplier;
 
 public final class MimicBlock extends MultifaceBlock implements SimpleWaterloggedBlock {
     public static final MapCodec<MimicBlock> CODEC = simpleCodec(MimicBlock::new);

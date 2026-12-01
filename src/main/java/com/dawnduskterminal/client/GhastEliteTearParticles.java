@@ -2,9 +2,6 @@ package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.entity.GhastEliteTear;
 import com.dawnduskterminal.network.GhastEliteTearPayload;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
@@ -13,6 +10,10 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import twilightforest.client.particle.GhastTearParticle;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /** 近处与远处共用同一张 UUID 表，原暮色粒子仅提供渲染与受控触发的破碎效果。 */
 public final class GhastEliteTearParticles {

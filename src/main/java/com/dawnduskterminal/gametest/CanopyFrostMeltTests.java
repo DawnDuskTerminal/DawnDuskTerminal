@@ -2,7 +2,6 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -18,6 +17,8 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 /**
  * 钉住苍穹霜唯一不许有的原版雪行为：本格方块光照高于 11 时自己融化

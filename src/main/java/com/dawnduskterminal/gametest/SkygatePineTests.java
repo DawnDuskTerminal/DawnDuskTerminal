@@ -2,8 +2,6 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.SkygateBranchTrunkPlacer;
-import java.util.HashSet;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
@@ -22,6 +20,9 @@ import net.minecraft.world.level.levelgen.feature.foliageplacers.CherryFoliagePl
 import net.minecraft.world.level.levelgen.feature.treedecorators.LeaveVineDecorator;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 天门松的形状约束：二十到三十格高、分枝铺在树干整段高度上、叶团是压扁的原版樱花叶团、允许挂藤

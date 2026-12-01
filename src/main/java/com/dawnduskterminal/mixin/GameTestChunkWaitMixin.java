@@ -1,7 +1,6 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import java.util.Collection;
 import net.minecraft.Util;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
@@ -14,6 +13,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.Collection;
 
 /**
  * 测试区块等待实体刻资格超时后明确失败，避免跳过准备条件或无限等待。

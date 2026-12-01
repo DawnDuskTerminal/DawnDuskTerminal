@@ -1,8 +1,5 @@
 package com.dawnduskterminal.client.model;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.ToIntBiFunction;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
@@ -16,6 +13,10 @@ import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.ToIntBiFunction;
 
 /**
  * 「按坐标取图组里的某一格」的模型：一张 NxN 的图组，<b>每个面</b>按自己的位置挑一格贴上

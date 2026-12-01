@@ -3,8 +3,6 @@ package com.dawnduskterminal.block.entity;
 import com.dawnduskterminal.entity.GhoflowerProjectile;
 import com.dawnduskterminal.registry.ModBlockEntities;
 import com.dawnduskterminal.world.GhoflowerSight;
-import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -20,6 +18,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.UUID;
 
 /**
  * 向日葵、月葵与鬼花的方块实体

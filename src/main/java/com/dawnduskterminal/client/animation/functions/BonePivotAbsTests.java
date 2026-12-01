@@ -1,12 +1,13 @@
 package com.dawnduskterminal.client.animation.functions;
 
 import com.dawnduskterminal.geckolib3.core.processor.ILocationBone;
-import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Vector3f;
+
+import java.util.List;
 
 /** 验证 YSM 绝对 pivot 与渲染器的骨骼层级变换一致 */
 @GameTestHolder("dawnduskterminal")

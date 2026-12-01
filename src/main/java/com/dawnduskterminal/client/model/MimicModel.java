@@ -2,8 +2,6 @@ package com.dawnduskterminal.client.model;
 
 import com.dawnduskterminal.block.MimicBlock;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -18,6 +16,9 @@ import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class MimicModel extends BakedModelWrapper<BakedModel> {
     private static final ModelProperty<TextureAtlasSprite> ORE_SPRITE = new ModelProperty<>();

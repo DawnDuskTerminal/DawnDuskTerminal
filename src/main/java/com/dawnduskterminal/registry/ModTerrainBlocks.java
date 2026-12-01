@@ -25,8 +25,6 @@ import com.dawnduskterminal.item.GhoflowerItem;
 import com.dawnduskterminal.item.HollowLogItem;
 import com.dawnduskterminal.item.StellariaVegesItem;
 import com.dawnduskterminal.world.CanopyFrostLayerBlock;
-import java.util.List;
-import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -56,6 +54,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+import java.util.Optional;
 
 public final class ModTerrainBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DawnDuskTerminal.MOD_ID);

@@ -1,11 +1,12 @@
 package com.dawnduskterminal.entity;
 
 import com.dawnduskterminal.registry.ModSounds;
-import java.util.function.Predicate;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.function.Predicate;
 
 /**
  * 原版 {@code Ghast.GhastShootFireballGoal} 的共用骨架，恶果与大恶魂各自给出膛点与一轮开火

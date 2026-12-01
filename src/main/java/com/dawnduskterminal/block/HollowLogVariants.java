@@ -1,7 +1,8 @@
 package com.dawnduskterminal.block;
 
-import java.util.Locale;
 import net.minecraft.util.StringRepresentable;
+
+import java.util.Locale;
 
 /**
  * 空心原木的状态变体，照暮色森林 {@code twilightforest.enums.HollowLogVariants} 抄来

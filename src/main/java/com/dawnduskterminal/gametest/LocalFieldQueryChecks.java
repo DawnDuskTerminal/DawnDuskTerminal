@@ -4,15 +4,6 @@ import com.dawnduskterminal.block.CampCarminiteFireBlock;
 import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.world.CampCarminiteFireAura;
 import com.dawnduskterminal.world.CubeField;
-import java.lang.reflect.Field;
-import java.util.AbstractSet;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +13,16 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+
+import java.lang.reflect.Field;
+import java.util.AbstractSet;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /** 局部场的对照测量与索引检查；所有计数和反射均限定在测试中。 */
 final class LocalFieldQueryChecks {

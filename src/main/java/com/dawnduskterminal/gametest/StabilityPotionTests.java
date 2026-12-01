@@ -4,9 +4,6 @@ import com.dawnduskterminal.registry.ModEffects;
 import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModPotions;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,6 +20,10 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 稳定药水：物品默认栈自带药水内容，喷溅型与滞留型都自带本型（3 分钟）稳定

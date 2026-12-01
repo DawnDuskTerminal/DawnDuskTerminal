@@ -2,7 +2,6 @@ package com.dawnduskterminal.entity;
 
 import com.dawnduskterminal.network.GhastEliteTearPayload;
 import com.dawnduskterminal.registry.ModEntities;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -29,6 +28,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import twilightforest.entity.monster.CarminiteGhastling;
 import twilightforest.init.TFDamageTypes;
 import twilightforest.init.TFEntities;
+
+import java.util.Optional;
 
 /** 大恶魂的服务端泪滴；客户端粒子只显示状态，不参与伤害或碰撞判定。 */
 public final class GhastEliteTear extends Projectile {
@@ -188,15 +189,14 @@ public final class GhastEliteTear extends Projectile {
         Direction nearest = Direction.UP;
         double distance = Double.POSITIVE_INFINITY;
         for (Direction face : Direction.values()) {
-            double separation =
-                    switch (face) {
-                        case DOWN -> Math.abs(point.y - box.minY);
-                        case UP -> Math.abs(point.y - box.maxY);
-                        case NORTH -> Math.abs(point.z - box.minZ);
-                        case SOUTH -> Math.abs(point.z - box.maxZ);
-                        case WEST -> Math.abs(point.x - box.minX);
-                        case EAST -> Math.abs(point.x - box.maxX);
-                    };
+            double separation = switch (face) {
+                case DOWN -> Math.abs(point.y - box.minY);
+                case UP -> Math.abs(point.y - box.maxY);
+                case NORTH -> Math.abs(point.z - box.minZ);
+                case SOUTH -> Math.abs(point.z - box.maxZ);
+                case WEST -> Math.abs(point.x - box.minX);
+                case EAST -> Math.abs(point.x - box.maxX);
+            };
             if (separation < distance) {
                 nearest = face;
                 distance = separation;

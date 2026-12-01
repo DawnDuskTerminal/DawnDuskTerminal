@@ -4,7 +4,6 @@ import com.dawnduskterminal.entity.FruitKind;
 import com.dawnduskterminal.entity.FruitProjectileEntity;
 import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.registry.ModSounds;
-import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -23,6 +22,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 /**
  * 西瓜炮与南瓜炮

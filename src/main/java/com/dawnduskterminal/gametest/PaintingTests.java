@@ -3,9 +3,6 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.entity.GhastPaintingEntity;
 import com.dawnduskterminal.item.GhastPaintingItem;
 import com.dawnduskterminal.registry.ModPaintingVariants;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -31,6 +28,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 十幅画的规格与互不通用

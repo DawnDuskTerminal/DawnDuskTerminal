@@ -2,7 +2,6 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.entity.GhastEliteEntity;
 import com.dawnduskterminal.registry.ModEntities;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,6 +15,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.entity.monster.CarminiteGhastling;
 import twilightforest.init.TFEntities;
+
+import java.util.List;
 
 /** 随从归属恢复与正常世界刻中的移动。 */
 @GameTestHolder("dawnduskterminal")
