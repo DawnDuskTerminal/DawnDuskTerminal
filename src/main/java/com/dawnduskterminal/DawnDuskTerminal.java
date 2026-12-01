@@ -4,6 +4,7 @@ import com.dawnduskterminal.advancement.ModCriteria;
 import com.dawnduskterminal.client.DdtClient;
 import com.dawnduskterminal.command.DdtCommands;
 import com.dawnduskterminal.config.DdtConfig;
+import com.dawnduskterminal.debug.ChunkLoadProgress;
 import com.dawnduskterminal.entity.GhastEliteEntity;
 import com.dawnduskterminal.entity.GhastFruityEntity;
 import com.dawnduskterminal.entity.VirtualImageRecording;
@@ -105,6 +106,8 @@ public final class DawnDuskTerminal {
         });
 
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onAnvilUpdate);
+        // 区块加载进度：测试服务器的区块等待用这个计数区分「还在生成」与「卡死了」，见 ChunkLoadProgress
+        NeoForge.EVENT_BUS.addListener(ChunkLoadProgress::onChunkLoad);
         // 稳定药水的炼药配方：药水配方没有数据包形式，只能在事件里补，见 ModPotions#registerBrewingRecipes
         NeoForge.EVENT_BUS.addListener(ModPotions::registerBrewingRecipes);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onServerAboutToStart);
