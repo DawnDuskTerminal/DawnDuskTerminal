@@ -24,10 +24,12 @@ public final class ModScorchingTwilight {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DawnDuskTerminal.MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DawnDuskTerminal.MOD_ID);
 
+    /** 流体类型、流体与方块处于三个注册表，但共用同一个 ID */
+    private static final String ID = "enthu_fluid";
+
     public static final DeferredHolder<FluidType, FluidType> TYPE = FLUID_TYPES.register(
-            "enthu_fluid",
+            ID,
             () -> new FluidType(FluidType.Properties.create()
-                    .descriptionId("fluid_type.dawnduskterminal.enthu_fluid")
                     .density(3000)
                     .viscosity(6000)
                     .temperature(1300)
@@ -45,7 +47,7 @@ public final class ModScorchingTwilight {
 
     public static final DeferredHolder<
                     net.minecraft.world.level.material.Fluid, com.dawnduskterminal.fluid.ScorchingTwilightFluid.Source>
-            SOURCE = FLUIDS.register("enthu_fluid", com.dawnduskterminal.fluid.ScorchingTwilightFluid.Source::new);
+            SOURCE = FLUIDS.register(ID, com.dawnduskterminal.fluid.ScorchingTwilightFluid.Source::new);
 
     public static final DeferredHolder<
                     net.minecraft.world.level.material.Fluid, com.dawnduskterminal.fluid.ScorchingTwilightFluid.Flowing>
@@ -53,7 +55,7 @@ public final class ModScorchingTwilight {
                     "flowing_enthu_fluid", com.dawnduskterminal.fluid.ScorchingTwilightFluid.Flowing::new);
 
     public static final DeferredBlock<LiquidBlock> BLOCK = BLOCKS.registerBlock(
-            "enthu_fluid",
+            ID,
             props -> new com.dawnduskterminal.block.ScorchingTwilightBlock(SOURCE.get(), props),
             // 原样复用 minecraft:lava 的方块属性（mapColor 火焰色、可替换、无碰撞、randomTicks、强度 100、
             // 光照 15、pushReaction DESTROY、无战利品表、liquid、EMPTY 音效）

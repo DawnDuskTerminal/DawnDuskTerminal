@@ -49,10 +49,18 @@ public final class ModPotions {
     /** 延长型：8 分钟，9600 tick，原版「延长」那一档 */
     public static final int LONG_STABILITY_DURATION = 8 * 60 * 20;
 
+    /**
+     * 翻译键的末段：{@code PotionItem} 拼成 {@code item.dawnduskterminal.<注册名>_potion.effect.<本字段>}，
+     * 本型与延长型共用同一段，与原版 {@code long_swiftness} 只写 {@code swiftness} 同理
+     */
+    private static final String STABILITY_EFFECT = "stability";
+
+    private static final String COMPOUND_EROSION_EFFECT = "compound_erosion";
+
     /** 名字要与 {@code PotionItem} 拼出来的翻译键对上：{@code item.dawnduskterminal.stability_potion.effect.stability} */
     public static final DeferredHolder<Potion, Potion> STABILITY = POTIONS.register(
             "stability",
-            () -> new Potion("stability", new MobEffectInstance(ModEffects.STABILITY, STABILITY_DURATION)));
+            () -> new Potion(STABILITY_EFFECT, new MobEffectInstance(ModEffects.STABILITY, STABILITY_DURATION)));
 
     /**
      * 延长型
@@ -62,7 +70,7 @@ public final class ModPotions {
      */
     public static final DeferredHolder<Potion, Potion> LONG_STABILITY = POTIONS.register(
             "long_stability",
-            () -> new Potion("stability", new MobEffectInstance(ModEffects.STABILITY, LONG_STABILITY_DURATION)));
+            () -> new Potion(STABILITY_EFFECT, new MobEffectInstance(ModEffects.STABILITY, LONG_STABILITY_DURATION)));
 
     /** 复方侵蚀本型：45 秒，900 tick */
     public static final int COMPOUND_EROSION_DURATION = 45 * 20;
@@ -74,13 +82,14 @@ public final class ModPotions {
     public static final DeferredHolder<Potion, Potion> COMPOUND_EROSION = POTIONS.register(
             "compound_erosion",
             () -> new Potion(
-                    "compound_erosion", new MobEffectInstance(ModEffects.COMPOUND_EROSION, COMPOUND_EROSION_DURATION)));
+                    COMPOUND_EROSION_EFFECT,
+                    new MobEffectInstance(ModEffects.COMPOUND_EROSION, COMPOUND_EROSION_DURATION)));
 
     /** 复方侵蚀的延长型，名字字段照旧共用 {@code compound_erosion} */
     public static final DeferredHolder<Potion, Potion> LONG_COMPOUND_EROSION = POTIONS.register(
             "long_compound_erosion",
             () -> new Potion(
-                    "compound_erosion",
+                    COMPOUND_EROSION_EFFECT,
                     new MobEffectInstance(ModEffects.COMPOUND_EROSION, LONG_COMPOUND_EROSION_DURATION)));
 
     private ModPotions() {}

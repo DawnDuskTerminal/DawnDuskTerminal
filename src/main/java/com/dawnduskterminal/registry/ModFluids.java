@@ -30,15 +30,17 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * </ul>
  */
 public final class ModFluids {
+    /** 流体类型与流体处于两个注册表，但共用同一个 ID */
+    private static final String ID = "portal_fluid";
+
     public static final DeferredRegister<FluidType> FLUID_TYPES =
             DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, DawnDuskTerminal.MOD_ID);
     public static final DeferredRegister<Fluid> FLUIDS =
             DeferredRegister.create(Registries.FLUID, DawnDuskTerminal.MOD_ID);
 
     public static final DeferredHolder<FluidType, FluidType> PORTAL_FLUID_TYPE = FLUID_TYPES.register(
-            "portal_fluid",
+            ID,
             () -> new FluidType(FluidType.Properties.create()
-                    .descriptionId("fluid_type.dawnduskterminal.portal_fluid")
                     .density(1600)
                     .viscosity(1200)
                     .lightLevel(15)
@@ -54,7 +56,7 @@ public final class ModFluids {
                     .sound(SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)));
 
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> PORTAL_FLUID =
-            FLUIDS.register("portal_fluid", () -> new BaseFlowingFluid.Source(properties()));
+            FLUIDS.register(ID, () -> new BaseFlowingFluid.Source(properties()));
 
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> PORTAL_FLOWING =
             FLUIDS.register("flowing_portal_fluid", () -> new FallingPortalFluid(properties()));
