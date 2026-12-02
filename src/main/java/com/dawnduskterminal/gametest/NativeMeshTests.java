@@ -2,12 +2,13 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.NativeMesh;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 
 /** JNI 故障会熔断进程，因此该检查使用独立命名空间单独运行。 */
 @GameTestHolder("dawnduskterminalnative")

@@ -2,11 +2,6 @@ package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.block.CampCarminiteFireBlock;
 import com.dawnduskterminal.registry.ModBlocks;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
@@ -15,6 +10,12 @@ import net.minecraft.world.food.FoodData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 红篝火那一圈 16 格的气场：消耗度的增减在这里反过来

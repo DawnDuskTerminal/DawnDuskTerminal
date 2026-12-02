@@ -5,7 +5,6 @@ import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.registry.ModFluids;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.ChronoRain;
-import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -50,6 +49,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.EnumSet;
 
 /**
  * 「弦」：只在不稳定液体（portal_fluid）的液面上活动的环状生物
@@ -520,7 +521,7 @@ public class StringEntity extends PathfinderMob implements Enemy {
         switch (this.kind) {
             case SURFACE -> keepOnFluidSurface();
             case SWIMMER -> keepSubmerged();
-                // 低空飞行型不夹位置：高度交给 FlyingMoveControl 与行为层给的目标点
+            // 低空飞行型不夹位置：高度交给 FlyingMoveControl 与行为层给的目标点
             case FLYER -> {}
         }
         tickRainClear();

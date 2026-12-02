@@ -1,12 +1,6 @@
 package com.dawnduskterminal.structure;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
@@ -14,6 +8,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** 单次生成持有目录代次；可变模板的家具判断不跨生成复用。 */
 public final class GridTemplateCatalog {
@@ -41,9 +42,11 @@ public final class GridTemplateCatalog {
         }
 
         private List<ResourceLocation> variants(StructureTemplateManager manager, String prefix) {
-            return variants.computeIfAbsent(prefix, key -> ids(manager).stream()
-                    .filter(id -> id.getPath().startsWith(key))
-                    .toList());
+            return variants.computeIfAbsent(
+                    prefix,
+                    key -> ids(manager).stream()
+                            .filter(id -> id.getPath().startsWith(key))
+                            .toList());
         }
     }
 

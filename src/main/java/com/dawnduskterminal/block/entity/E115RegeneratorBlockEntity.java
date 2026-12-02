@@ -3,7 +3,6 @@ package com.dawnduskterminal.block.entity;
 import com.dawnduskterminal.block.E115RegeneratorBlock;
 import com.dawnduskterminal.inventory.E115RegeneratorMenu;
 import com.dawnduskterminal.registry.ModBlockEntities;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -20,6 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+
+import javax.annotation.Nullable;
 
 /**
  * 115 再生机的方块实体：一格产物格

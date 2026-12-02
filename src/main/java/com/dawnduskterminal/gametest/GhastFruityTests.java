@@ -14,9 +14,6 @@ import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.LocalSpawnLimit;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -55,6 +52,10 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
 import twilightforest.init.TFEntities;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 「恶果」的几件事：配置（数值、尺寸、生成、还手距离、暮色火球的继承关系）、生成表、接住火球之后往哪飞

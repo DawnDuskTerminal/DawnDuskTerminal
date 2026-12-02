@@ -2,17 +2,18 @@ package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.network.Experiment055SoundPayload;
 import com.dawnduskterminal.registry.ModSounds;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 客户端这边「谁在响哪一支」的那张表：一个施放者一支持续音
@@ -46,10 +47,10 @@ public final class Experiment055Sounds {
     /** 收到一档；{@code mode} 见 {@link Experiment055SoundPayload} */
     public static void handle(int casterId, int mode) {
         switch (mode) {
-            case Experiment055SoundPayload.MODE_CHARGE -> ensure(
-                    casterId, ModSounds.EXPERIMENT_055_CHARGE.get(), CHARGE_TICKS, false);
-            case Experiment055SoundPayload.MODE_GEIGER -> ensure(
-                    casterId, ModSounds.EXPERIMENT_055_GEIGER.get(), GEIGER_TICKS, true);
+            case Experiment055SoundPayload.MODE_CHARGE ->
+                ensure(casterId, ModSounds.EXPERIMENT_055_CHARGE.get(), CHARGE_TICKS, false);
+            case Experiment055SoundPayload.MODE_GEIGER ->
+                ensure(casterId, ModSounds.EXPERIMENT_055_GEIGER.get(), GEIGER_TICKS, true);
             case Experiment055SoundPayload.MODE_FULL -> {
                 stop(casterId);
                 playFull(casterId);

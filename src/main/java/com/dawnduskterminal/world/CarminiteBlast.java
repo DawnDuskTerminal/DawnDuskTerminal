@@ -6,10 +6,6 @@ import com.dawnduskterminal.block.Experiment052Block;
 import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModParticles;
 import com.dawnduskterminal.registry.ModSounds;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
@@ -33,6 +29,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * 砷铅铁那一套爆炸：试验物品 052 的主爆炸（{@link #large}）与碎片的小爆炸（{@link #small}）

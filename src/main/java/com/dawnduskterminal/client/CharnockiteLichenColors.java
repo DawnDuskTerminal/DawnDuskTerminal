@@ -1,9 +1,10 @@
 package com.dawnduskterminal.client;
 
-import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.FastColor;
+
+import java.util.Random;
 
 public final class CharnockiteLichenColors {
     private CharnockiteLichenColors() {}

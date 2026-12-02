@@ -1,9 +1,10 @@
 package com.dawnduskterminal.client.animation;
 
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * 连续的朝向角：把每 tick 的偏航增量累加起来，绕开 ±180 的跳变

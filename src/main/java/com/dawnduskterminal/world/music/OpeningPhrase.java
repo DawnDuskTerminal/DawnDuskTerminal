@@ -1,6 +1,7 @@
 package com.dawnduskterminal.world.music;
 
 import com.dawnduskterminal.world.Experiment056Melody;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;

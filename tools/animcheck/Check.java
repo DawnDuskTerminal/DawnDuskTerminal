@@ -7,6 +7,7 @@ import com.dawnduskterminal.molang.runtime.binding.ObjectBinding;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;

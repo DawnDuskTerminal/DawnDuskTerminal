@@ -1,7 +1,6 @@
 package com.dawnduskterminal.item;
 
 import com.dawnduskterminal.registry.ModParticles;
-import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -14,6 +13,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
 
 /**
  * 试验物品 027：按住右键，视线指到哪块方块的哪一面，就在那个落点每 tick 画一个红石点

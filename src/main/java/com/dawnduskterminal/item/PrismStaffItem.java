@@ -3,10 +3,6 @@ package com.dawnduskterminal.item;
 import com.dawnduskterminal.network.PrismBeamPayload;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -34,6 +30,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * 棱镜权杖
@@ -233,7 +234,10 @@ public class PrismStaffItem extends Item {
      * @param entity 命中的生物，打中方块或什么都没打中时为 {@code null}
      * @param block 命中的方块状态，没打中方块（含打中生物）时为 {@code null}
      */
-    private record RayHit(Vec3 end, @Nullable LivingEntity entity, @Nullable BlockState block) {}
+    private record RayHit(
+            Vec3 end,
+            @Nullable LivingEntity entity,
+            @Nullable BlockState block) {}
 
     /**
      * 先夹方块再夹生物：方块射线只走到方块命中点为止，生物若在那之前就被打中，

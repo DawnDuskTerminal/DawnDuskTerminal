@@ -2,10 +2,6 @@ package com.dawnduskterminal.entity;
 
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.LocalSpawnLimit;
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.ListIterator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -37,6 +33,11 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import twilightforest.entity.monster.CarminiteGhastling;
 import twilightforest.init.TFEntities;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.ListIterator;
 
 /**
  * 「大恶魂」：暮色恶魂的精英形态

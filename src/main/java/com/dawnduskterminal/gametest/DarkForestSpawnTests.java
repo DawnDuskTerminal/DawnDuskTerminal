@@ -3,8 +3,6 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.DarkForestSpawns;
-import java.util.HashMap;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,6 +23,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
 import twilightforest.init.TFEntities;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 暗森林的刷怪：群系列表里得有这五只，脚下方块决定谁能刷出来

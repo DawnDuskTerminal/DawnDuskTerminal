@@ -15,12 +15,6 @@ import com.dawnduskterminal.world.music.StyleProfile;
 import com.dawnduskterminal.world.music.StyleTable;
 import com.dawnduskterminal.world.music.Texture;
 import io.netty.buffer.Unpooled;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -38,6 +32,13 @@ import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @GameTestHolder("dawnduskterminal056")
 @PrefixGameTestTemplate(false)

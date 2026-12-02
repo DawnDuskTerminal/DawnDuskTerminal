@@ -5,8 +5,6 @@ import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.registry.ModStructures;
 import com.google.common.collect.Lists;
 import com.mojang.logging.LogUtils;
-import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -40,6 +38,9 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.storage.loot.LootTable;
 import org.slf4j.Logger;
+
+import javax.annotation.Nullable;
+import java.util.List;
 
 /**
  * 晨昏线废弃矿井的件：房间、走廊、十字与楼梯
@@ -192,13 +193,12 @@ public class ChronoMineshaftPieces {
             for (int i = p_227800_.nextInt(3) + 2; i > 0; i--) {
                 int j = i * 5;
 
-                BoundingBox $$11 =
-                        switch (p_227804_) {
-                            default -> new BoundingBox(0, 0, -(j - 1), 2, 2, 0);
-                            case SOUTH -> new BoundingBox(0, 0, 0, 2, 2, j - 1);
-                            case WEST -> new BoundingBox(-(j - 1), 0, 0, 0, 2, 2);
-                            case EAST -> new BoundingBox(0, 0, 0, j - 1, 2, 2);
-                        };
+                BoundingBox $$11 = switch (p_227804_) {
+                    default -> new BoundingBox(0, 0, -(j - 1), 2, 2, 0);
+                    case SOUTH -> new BoundingBox(0, 0, 0, 2, 2, j - 1);
+                    case WEST -> new BoundingBox(-(j - 1), 0, 0, 0, 2, 2);
+                    case EAST -> new BoundingBox(0, 0, 0, j - 1, 2, 2);
+                };
                 $$11.move(p_227801_, p_227802_, p_227803_);
                 if (p_227799_.findCollisionPiece($$11) == null) {
                     return $$11;
@@ -841,13 +841,12 @@ public class ChronoMineshaftPieces {
             } else {
                 i = 2;
             }
-            BoundingBox $$11 =
-                    switch (p_227860_) {
-                        default -> new BoundingBox(-1, 0, -4, 3, i, 0);
-                        case SOUTH -> new BoundingBox(-1, 0, 0, 3, i, 4);
-                        case WEST -> new BoundingBox(-4, 0, -1, 0, i, 3);
-                        case EAST -> new BoundingBox(0, 0, -1, 4, i, 3);
-                    };
+            BoundingBox $$11 = switch (p_227860_) {
+                default -> new BoundingBox(-1, 0, -4, 3, i, 0);
+                case SOUTH -> new BoundingBox(-1, 0, 0, 3, i, 4);
+                case WEST -> new BoundingBox(-4, 0, -1, 0, i, 3);
+                case EAST -> new BoundingBox(0, 0, -1, 4, i, 3);
+            };
             $$11.move(p_227857_, p_227858_, p_227859_);
             return p_227855_.findCollisionPiece($$11) != null ? null : $$11;
         }
@@ -1581,13 +1580,12 @@ public class ChronoMineshaftPieces {
                 int p_227954_,
                 int p_227955_,
                 Direction p_227956_) {
-            BoundingBox $$9 =
-                    switch (p_227956_) {
-                        default -> new BoundingBox(0, -5, -8, 2, 2, 0);
-                        case SOUTH -> new BoundingBox(0, -5, 0, 2, 2, 8);
-                        case WEST -> new BoundingBox(-8, -5, 0, 0, 2, 2);
-                        case EAST -> new BoundingBox(0, -5, 0, 8, 2, 2);
-                    };
+            BoundingBox $$9 = switch (p_227956_) {
+                default -> new BoundingBox(0, -5, -8, 2, 2, 0);
+                case SOUTH -> new BoundingBox(0, -5, 0, 2, 2, 8);
+                case WEST -> new BoundingBox(-8, -5, 0, 0, 2, 2);
+                case EAST -> new BoundingBox(0, -5, 0, 8, 2, 2);
+            };
             $$9.move(p_227953_, p_227954_, p_227955_);
             return p_227951_.findCollisionPiece($$9) != null ? null : $$9;
         }

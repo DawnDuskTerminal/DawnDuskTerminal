@@ -1,7 +1,6 @@
 package com.dawnduskterminal.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
@@ -10,6 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import org.joml.Matrix4f;
+
+import java.util.List;
 
 /**
  * 试验物品 076 那个六面随机的立方体：候选贴图、抽取规则、六面几何，世界里的方块（

@@ -5,7 +5,6 @@ import com.dawnduskterminal.crafting.UncraftingPlan;
 import com.dawnduskterminal.crafting.UncraftingResolver;
 import com.dawnduskterminal.inventory.Experiment051Menu;
 import com.dawnduskterminal.registry.ModBlockEntities;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -26,6 +25,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+
+import javax.annotation.Nullable;
 
 /**
  * 试验物品 051 摆下来的那一块
@@ -99,12 +100,13 @@ public class Experiment051BlockEntity extends BaseContainerBlockEntity implement
         @Override
         public int get(int index) {
             return switch (index) {
-                    // 数据槽在网络上按 short 同步，超过 Short.MAX_VALUE 的燃料按比例缩一下，原版熔炉在 NeoForge 里也这么处理
-                case DATA_LIT_TIME -> Experiment051BlockEntity.this.litDuration > Short.MAX_VALUE
-                        ? Mth.floor((double) Experiment051BlockEntity.this.litTime
-                                / (double) Experiment051BlockEntity.this.litDuration
-                                * Short.MAX_VALUE)
-                        : Experiment051BlockEntity.this.litTime;
+                // 数据槽在网络上按 short 同步，超过 Short.MAX_VALUE 的燃料按比例缩一下，原版熔炉在 NeoForge 里也这么处理
+                case DATA_LIT_TIME ->
+                    Experiment051BlockEntity.this.litDuration > Short.MAX_VALUE
+                            ? Mth.floor((double) Experiment051BlockEntity.this.litTime
+                                    / (double) Experiment051BlockEntity.this.litDuration
+                                    * Short.MAX_VALUE)
+                            : Experiment051BlockEntity.this.litTime;
                 case DATA_LIT_DURATION -> Math.min(Experiment051BlockEntity.this.litDuration, Short.MAX_VALUE);
                 case DATA_COOK_PROGRESS -> Experiment051BlockEntity.this.cookProgress;
                 case DATA_COOK_TOTAL -> Experiment051BlockEntity.this.cookTotal;

@@ -3,10 +3,11 @@ package com.dawnduskterminal.server;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.LocalSpawnLimit;
-import java.lang.reflect.Field;
-import java.util.Map;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+
+import java.lang.reflect.Field;
+import java.util.Map;
 
 /** 在独立进程中检查会话清理，避免修改运行中世界生成线程读取的快照。 */
 public final class ServerSessionTest {

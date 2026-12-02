@@ -10,7 +10,6 @@ import com.dawnduskterminal.registry.ModScorchingTwilight;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.TransformationBlast;
 import com.dawnduskterminal.world.TransformationConversion;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,6 +36,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFEntities;
+
+import java.util.List;
 
 /**
  * 两瓶转换粉：对照表、落地那一下与投掷物

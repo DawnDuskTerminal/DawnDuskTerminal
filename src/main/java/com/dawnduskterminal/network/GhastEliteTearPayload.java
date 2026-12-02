@@ -3,7 +3,6 @@ package com.dawnduskterminal.network;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.GhastEliteTearParticles;
 import com.dawnduskterminal.entity.GhastEliteTear;
-import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -12,6 +11,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import java.util.UUID;
 
 /** 单向的泪滴视觉状态；身份、维度及服务端时间共同避免重复显示与过期状态残留。 */
 public record GhastEliteTearPayload(

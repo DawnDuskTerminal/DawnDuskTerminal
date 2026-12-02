@@ -1,13 +1,14 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.UUID;
 
 /**
  * 本模组自己的数据组件
@@ -30,8 +31,9 @@ public final class ModDataComponents {
      * 玩家再亲手投入一次就覆盖成新的 UUID，漏斗与发射器不动它
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>> REQUIEM_OWNER =
-            COMPONENTS.registerComponentType("requiem_owner", builder -> builder.persistent(UUIDUtil.CODEC)
-                    .networkSynchronized(UUIDUtil.STREAM_CODEC));
+            COMPONENTS.registerComponentType(
+                    "requiem_owner",
+                    builder -> builder.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
 
     private ModDataComponents() {}
 

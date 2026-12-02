@@ -1,9 +1,6 @@
 package com.dawnduskterminal.block;
 
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.util.ArrayList;
-import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
@@ -22,6 +19,10 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 高的那一种仙灵石竹：4~12 格高的主柱，中下部可以伸出 0~2 根分支柱

@@ -17,11 +17,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -69,6 +64,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
 import twilightforest.world.components.structures.hollowtree.HollowTreePiece;
 import twilightforest.world.components.structures.hollowtree.HollowTreeTrunk;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 晨昏线维度自己拥有地形与群系：噪声设置直接指向模组方块，群系是忠实副本且特征表也铺同样的方块。
@@ -549,8 +550,8 @@ public final class WorldgenTests {
                     switch (want) {
                         case 'S' -> assertBlock(helper, pos, Blocks.STONE, at + " must leave the rock alone");
                         case 'A' -> helper.assertTrue(level.getBlockState(pos).isAir(), at + " must be air");
-                        case 'W' -> assertBlock(
-                                helper, pos, TFBlocks.TWILIGHT_OAK_LOG.get(), at + " must be lined with oak");
+                        case 'W' ->
+                            assertBlock(helper, pos, TFBlocks.TWILIGHT_OAK_LOG.get(), at + " must be lined with oak");
                         case 'V' -> assertBlock(helper, pos, Blocks.VINE, at + " must carry the vine");
                         default -> throw new AssertionError("bad expectation " + want + " " + at);
                     }

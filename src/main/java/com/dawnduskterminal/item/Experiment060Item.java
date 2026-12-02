@@ -1,8 +1,6 @@
 package com.dawnduskterminal.item;
 
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.util.List;
-import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -20,6 +18,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.List;
+import java.util.Optional;
 
 /**
  * 试验物品 060：那支往下探的金探针

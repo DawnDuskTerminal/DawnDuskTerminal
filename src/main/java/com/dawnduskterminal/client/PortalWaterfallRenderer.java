@@ -5,7 +5,6 @@ import com.dawnduskterminal.block.entity.PortalWaterfallBlockEntity;
 import com.dawnduskterminal.fluid.WaterfallFluid;
 import com.dawnduskterminal.registry.ModParticles;
 import com.mojang.blaze3d.vertex.PoseStack;
-import java.lang.ref.WeakReference;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -16,6 +15,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.lang.ref.WeakReference;
 
 /** 锚点只负责触发客户端尘粒，瀑布几何由区块的流体网格绘制。 */
 public final class PortalWaterfallRenderer implements BlockEntityRenderer<PortalWaterfallBlockEntity> {

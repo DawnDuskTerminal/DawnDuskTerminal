@@ -3,10 +3,6 @@ package com.dawnduskterminal.world;
 import com.dawnduskterminal.network.ChronoLinePayload;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Arrays;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +12,11 @@ import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 
 /** 检查晨昏线的输入边界，以及原版读档失败后的创建分支。 */
 @GameTestHolder("dawnduskterminal")

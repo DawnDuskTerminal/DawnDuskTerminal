@@ -2,8 +2,6 @@ package com.dawnduskterminal.fluid;
 
 import com.dawnduskterminal.block.PortalWaterfallBlock;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
-import java.util.Optional;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
@@ -24,6 +22,9 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.fluids.FluidType;
+
+import javax.annotation.Nullable;
+import java.util.Optional;
 
 /**
  * 「热情的暮光」(enthu_fluid) 流体。复用 minecraft:lava 的*属性*，但有意砍掉一切岩浆式*行为*：

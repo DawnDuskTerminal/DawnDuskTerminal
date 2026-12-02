@@ -4,7 +4,6 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.crafting.TagSmeltingRecipe;
 import com.dawnduskterminal.registry.ModExperimentItems;
 import com.dawnduskterminal.registry.ModItems;
-import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,6 +19,8 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Optional;
 
 /**
  * 试验物品的三条烧炼配方

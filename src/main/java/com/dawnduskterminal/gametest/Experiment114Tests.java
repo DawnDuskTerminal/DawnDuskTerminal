@@ -3,8 +3,6 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.block.Experiment114Block;
 import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModItems;
-import java.util.Set;
-import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -29,6 +27,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
+
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 试验物品 114 的规格

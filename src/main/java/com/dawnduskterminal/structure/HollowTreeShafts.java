@@ -1,7 +1,5 @@
 package com.dawnduskterminal.structure;
 
-import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
@@ -9,6 +7,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import twilightforest.world.components.structures.hollowtree.HollowTreeTrunk;
+
+import javax.annotation.Nullable;
+import java.util.List;
 
 /**
  * 高大暮色橡树下方的竖井：造不造、井底落在哪一层，都在这里决定

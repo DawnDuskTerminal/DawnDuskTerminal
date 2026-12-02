@@ -2,9 +2,6 @@ package com.dawnduskterminal.item;
 
 import com.dawnduskterminal.entity.GhastKin;
 import com.dawnduskterminal.registry.ModDamageTypes;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +15,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import twilightforest.init.TFParticleType;
 import twilightforest.init.TFSounds;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 
 /**
  * 试验物品 066 那本恶魂陷阱书压出来的场：挂在施放者身上的一个吸口，把视线走廊里的活物往吸口里拽，

@@ -29,7 +29,6 @@ import com.dawnduskterminal.world.HuiArmor;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.StringSpawner;
 import com.dawnduskterminal.world.SurfaceAnomalySpawner;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -75,6 +74,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import twilightforest.init.TFMobEffects;
+
+import java.util.List;
 
 public final class DdtServerEvents {
     private static final double ITEM_SCAN_RADIUS = 12.0D;

@@ -3,9 +3,6 @@ package com.dawnduskterminal.item;
 import com.dawnduskterminal.entity.GhastKin;
 import com.dawnduskterminal.particle.JetFlameParticleOptions;
 import com.dawnduskterminal.registry.ModDamageTypes;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -16,6 +13,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 
 /**
  * 试验物品 043 的那一整段喷火过程

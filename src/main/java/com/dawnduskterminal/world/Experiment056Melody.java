@@ -7,13 +7,14 @@ import com.dawnduskterminal.world.music.PhraseGrammar;
 import com.dawnduskterminal.world.music.StyleProfile;
 import com.dawnduskterminal.world.music.StyleTable;
 import com.dawnduskterminal.world.music.Texture;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.RandomSupport;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** 残响按乐句生成单声部乐谱，每次输出一个音高、时值与力度。 */
 public final class Experiment056Melody {

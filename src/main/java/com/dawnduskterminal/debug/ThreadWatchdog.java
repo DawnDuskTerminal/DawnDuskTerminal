@@ -1,6 +1,8 @@
 package com.dawnduskterminal.debug;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import net.minecraft.server.MinecraftServer;
+
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
@@ -10,7 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import net.minecraft.server.MinecraftServer;
 
 /**
  * 主线程卡死取证：服务端线程一段时间没有推进 tick，就把全部线程栈写进游戏目录

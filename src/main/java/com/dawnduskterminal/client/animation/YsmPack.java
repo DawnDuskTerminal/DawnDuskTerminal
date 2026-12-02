@@ -2,9 +2,10 @@ package com.dawnduskterminal.client.animation;
 
 import com.dawnduskterminal.geckolib3.file.AnimationFile;
 import com.dawnduskterminal.geckolib3.resource.GeckoLibCache;
+import net.minecraft.resources.ResourceLocation;
+
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
 
 /**
  * 一个 YSM 模型包解析后的索引

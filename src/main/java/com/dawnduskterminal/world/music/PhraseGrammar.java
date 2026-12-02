@@ -1,10 +1,11 @@
 package com.dawnduskterminal.world.music;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.RandomSource;
+
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.RandomSource;
 
 /**
  * 乐句语法：决定句子多长、怎么收束、动机长什么样，并执行重复政策。

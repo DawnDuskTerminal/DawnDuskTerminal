@@ -2,10 +2,6 @@ package com.dawnduskterminal.world.music;
 
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.world.ChronoTemperature;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -18,6 +14,11 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomSupport;
+
+import javax.annotation.Nullable;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 群系到风格的映射：名单为主判据，气候兜底，地形只把地表档改判为地下档或高山档。

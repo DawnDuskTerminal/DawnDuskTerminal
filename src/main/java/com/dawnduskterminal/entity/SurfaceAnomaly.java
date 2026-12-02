@@ -6,11 +6,6 @@ import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.world.LocalSpawnLimit;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +31,12 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 
 /** 液面异常的控制实体。临时液面由各方块的计划刻负责在失去控制实体后恢复。 */
 public final class SurfaceAnomaly extends Entity {
@@ -371,10 +372,12 @@ public final class SurfaceAnomaly extends Entity {
             @Override
             public Component getLocalizedDeathMessage(LivingEntity victim) {
                 return switch (message) {
-                    case 1 -> Component.translatable(
-                            "death.attack.surface_anomaly.world", victim.getDisplayName(), worldName);
-                    case 2 -> Component.translatable(
-                            "death.attack.surface_anomaly.higher_dimension", victim.getDisplayName());
+                    case 1 ->
+                        Component.translatable(
+                                "death.attack.surface_anomaly.world", victim.getDisplayName(), worldName);
+                    case 2 ->
+                        Component.translatable(
+                                "death.attack.surface_anomaly.higher_dimension", victim.getDisplayName());
                     default -> Component.translatable("death.attack.surface_anomaly", victim.getDisplayName());
                 };
             }

@@ -6,7 +6,6 @@ import com.dawnduskterminal.item.GhastTrapProcess;
 import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.LocalSpawnLimit;
-import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
@@ -49,6 +48,8 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import org.jetbrains.annotations.Nullable;
 import twilightforest.init.TFBlocks;
+
+import java.util.EnumSet;
 
 /**
  * 「恶果」：飘在原维度白桦林里的恶魂变体，行为照抄原版恶魂，只有挨火球这一条不同
@@ -890,8 +891,8 @@ public class GhastFruityEntity extends Ghast {
             double distance = this.ghast.distanceTo(target);
             switch (this.ghast.getHeldBlock()) {
                 case REAPPEARING_BLOCK -> this.melee(target, distance);
-                case ENCASED_FIRE_JET -> this.ranged(
-                        target, distance, FireJetProcess.LENGTH, FireJetProcess.TOTAL_TICKS);
+                case ENCASED_FIRE_JET ->
+                    this.ranged(target, distance, FireJetProcess.LENGTH, FireJetProcess.TOTAL_TICKS);
                 case GHAST_TRAP -> this.ranged(target, distance, GhastTrapProcess.LENGTH, GhastTrapProcess.TOTAL_TICKS);
                 case EXPERIMENT_052 -> this.kamikaze(target, distance);
                 default -> {}

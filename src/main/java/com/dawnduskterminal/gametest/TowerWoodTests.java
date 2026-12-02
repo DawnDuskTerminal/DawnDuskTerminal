@@ -2,7 +2,6 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.block.CountertopBlock;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -14,6 +13,8 @@ import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
+
+import java.util.List;
 
 /**
  * 塔木系列方块：石切机配方真的生效，台面两块的族标记也对

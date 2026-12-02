@@ -1,12 +1,6 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.entity.SurfaceAnomaly;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.WeakHashMap;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -15,6 +9,13 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.function.Predicate;
 
 /**
  * 按原版刷怪区统计单一类型的数量，供「有名额」的生成使用
@@ -104,18 +105,23 @@ public final class LocalSpawnLimit {
         }
         Map<UUID, Integer> playerCounts = counts.byType().computeIfAbsent(type, ignored -> new HashMap<>());
         for (Player player : players) {
-            int count = playerCounts.computeIfAbsent(player.getUUID(), ignored -> level.getEntitiesOfClass(
-                            type,
-                            player.getBoundingBox()
-                                    .inflate(SPAWN_RANGE + SEARCH_SLACK, level.getHeight(), SPAWN_RANGE + SEARCH_SLACK),
-                            entity -> entity.isAlive()
-                                    && counted.test(entity)
-                                    && Mth.square(entity.chunkPosition().getMiddleBlockX() - player.getX())
-                                                    + Mth.square(entity.chunkPosition()
-                                                                    .getMiddleBlockZ()
-                                                            - player.getZ())
-                                            < SPAWN_RANGE * SPAWN_RANGE)
-                    .size());
+            int count = playerCounts.computeIfAbsent(
+                    player.getUUID(),
+                    ignored -> level.getEntitiesOfClass(
+                                    type,
+                                    player.getBoundingBox()
+                                            .inflate(
+                                                    SPAWN_RANGE + SEARCH_SLACK,
+                                                    level.getHeight(),
+                                                    SPAWN_RANGE + SEARCH_SLACK),
+                                    entity -> entity.isAlive()
+                                            && counted.test(entity)
+                                            && Mth.square(entity.chunkPosition().getMiddleBlockX() - player.getX())
+                                                            + Mth.square(entity.chunkPosition()
+                                                                            .getMiddleBlockZ()
+                                                                    - player.getZ())
+                                                    < SPAWN_RANGE * SPAWN_RANGE)
+                            .size());
             if (count >= limit) {
                 return false;
             }

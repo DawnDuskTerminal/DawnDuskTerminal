@@ -267,9 +267,10 @@ public final class Experiment051Tests {
     @GameTest(template = "ddt_empty")
     public static void experiment017UncraftsIntoTwilightMaterials(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        boolean craftable = level.getRecipeManager().getRecipes().stream().anyMatch(holder -> holder.value()
-                .getResultItem(level.registryAccess())
-                .is(ModExperimentItems.EXPERIMENT_017.get()));
+        boolean craftable = level.getRecipeManager().getRecipes().stream()
+                .anyMatch(holder -> holder.value()
+                        .getResultItem(level.registryAccess())
+                        .is(ModExperimentItems.EXPERIMENT_017.get()));
         helper.assertFalse(craftable, "experiment_017 must stay uncraftable, but some crafting recipe now yields it");
 
         UncraftingPlan plan = UncraftingResolver.resolve(level, new ItemStack(ModExperimentItems.EXPERIMENT_017.get()));

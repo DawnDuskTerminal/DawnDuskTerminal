@@ -2,7 +2,6 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.item.StellariaVegesItem;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,6 +19,8 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 /**
  * 仙灵石竹挖掉之后的产物：精准采集留本体，否则一半概率掉繁缕菜

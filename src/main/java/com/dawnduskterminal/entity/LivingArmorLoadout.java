@@ -1,9 +1,6 @@
 package com.dawnduskterminal.entity;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -21,6 +18,10 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.registries.DeferredItem;
 import org.jetbrains.annotations.Nullable;
 import twilightforest.init.TFItems;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * 「活盔甲」身上那一套东西：抽哪一套、每件带什么附魔

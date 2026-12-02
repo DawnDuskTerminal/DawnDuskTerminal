@@ -6,14 +6,6 @@ import com.dawnduskterminal.registry.ModExperimentItems;
 import com.dawnduskterminal.registry.ModItems;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.SortedMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -59,6 +51,15 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.registries.DeferredItem;
 import twilightforest.init.TFItems;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.SortedMap;
 
 /**
  * 试验物品 007、008、017、036~038 与 040~042、104 的规格：007/017 是近战伤害 4 攻速 5 的裸武器，
@@ -380,9 +381,10 @@ public final class ExperimentItemTests {
     @GameTest(template = "ddt_empty")
     public static void experiment020EffectPoolSkipsTechnicalModdedEffects(GameTestHelper helper) {
         Set<Holder<MobEffect>> potionEffects = new HashSet<>();
-        BuiltInRegistries.POTION.holders().forEach(potion -> potion.value()
-                .getEffects()
-                .forEach(effect -> potionEffects.add(effect.getEffect())));
+        BuiltInRegistries.POTION
+                .holders()
+                .forEach(
+                        potion -> potion.value().getEffects().forEach(effect -> potionEffects.add(effect.getEffect())));
 
         List<Holder<MobEffect>> pool = Experiment020Item.effectPool();
         helper.assertFalse(pool.isEmpty(), "the effect pool must not be empty");

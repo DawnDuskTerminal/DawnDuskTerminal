@@ -1,8 +1,6 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.world.UnderIslandSurface;
-import java.util.List;
-import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -14,6 +12,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * 让按高度图落点的地物落到竖直遮挡下的每一层地表上

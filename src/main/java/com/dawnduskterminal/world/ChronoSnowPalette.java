@@ -1,9 +1,10 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+
+import java.util.List;
 
 /** 晨昏线雪片贴图及各自的出现权重。 */
 public final class ChronoSnowPalette {

@@ -6,8 +6,6 @@ import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModParticles;
 import com.dawnduskterminal.world.CampCarminiteFireAura;
 import com.mojang.serialization.MapCodec;
-import java.util.Optional;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -49,6 +47,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
+
+import javax.annotation.Nullable;
+import java.util.Optional;
 
 /**
  * 红篝火：一团砷铅铁火焰压在一堆红木头上，就是砷铅铁火焰那只火盆

@@ -1,12 +1,13 @@
 package com.dawnduskterminal.entity;
 
 import com.dawnduskterminal.world.HazardousFluid;
-import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
 
 /**
  * 见到会伤人的流体就退开

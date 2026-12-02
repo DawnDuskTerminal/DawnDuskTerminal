@@ -2,8 +2,6 @@ package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.block.AbstractSunflowerBlock;
 import com.dawnduskterminal.registry.ModSounds;
-import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.List;
 
 /**
  * 鬼花的「被看见」判定
@@ -104,12 +105,11 @@ public final class GhoflowerSight {
      * 所以这里用 {@link Player#playNotifySound}：按 0 距离、只发给该玩家、不衰减。
      */
     public static void playWhisper(ServerLevel level, BlockPos pos, Player target) {
-        SoundEvent sound =
-                switch (level.getRandom().nextInt(3)) {
-                    case 0 -> ModSounds.GHOFLOWER_CAVE_1.get();
-                    case 1 -> ModSounds.GHOFLOWER_CAVE_2.get();
-                    default -> ModSounds.GHOFLOWER_CAVE_10.get();
-                };
+        SoundEvent sound = switch (level.getRandom().nextInt(3)) {
+            case 0 -> ModSounds.GHOFLOWER_CAVE_1.get();
+            case 1 -> ModSounds.GHOFLOWER_CAVE_2.get();
+            default -> ModSounds.GHOFLOWER_CAVE_10.get();
+        };
         target.playNotifySound(sound, SoundSource.AMBIENT, 1.0F, 1.0F);
     }
 }

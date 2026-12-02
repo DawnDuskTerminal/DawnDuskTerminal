@@ -1,7 +1,6 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -9,6 +8,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.EitherHolder;
 import net.minecraft.world.item.JukeboxPlayable;
 import net.minecraft.world.item.JukeboxSong;
+
+import java.util.List;
 
 /**
  * 试验物品 095（镇魂曲）放进唱片机时用的那六条 {@code jukebox_song}

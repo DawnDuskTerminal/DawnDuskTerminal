@@ -4,7 +4,6 @@ import com.dawnduskterminal.block.entity.E115RegeneratorBlockEntity;
 import com.dawnduskterminal.registry.ModBlockEntities;
 import com.dawnduskterminal.registry.ModParticles;
 import com.mojang.serialization.MapCodec;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvent;
@@ -32,6 +31,8 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
 import twilightforest.init.TFBlocks;
 import twilightforest.init.TFItems;
+
+import javax.annotation.Nullable;
 
 /**
  * 试验物品 115 再生机：顶上摆一块撒过红石粉的完整试验物品 115，侧面来红石信号时，

@@ -1,11 +1,12 @@
 package com.dawnduskterminal.progression;
 
-import java.util.function.Supplier;
-import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import twilightforest.init.TFEntities;
+
+import javax.annotation.Nullable;
+import java.util.function.Supplier;
 
 /**
  * 本模组进度要认的三个暮色森林 boss

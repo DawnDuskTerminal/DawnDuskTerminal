@@ -1,8 +1,6 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import java.util.SortedMap;
-import java.util.TreeMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -14,12 +12,16 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import twilightforest.init.TFItems;
 
+import java.util.SortedMap;
+import java.util.TreeMap;
+
 public final class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, DawnDuskTerminal.MOD_ID);
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN =
-            TABS.register("main", () -> CreativeModeTab.builder()
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register(
+            "main",
+            () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.dawnduskterminal.main"))
                     .icon(() -> new ItemStack(ModItems.ENCASED_DUST.get()))
                     .displayItems((params, output) -> {
@@ -148,8 +150,9 @@ public final class ModCreativeTabs {
                         accept(output, ModItems.GHAST_ELITE_SPAWN_EGG.get());
                         accept(output, ModItems.LIVING_ARMOR_SPAWN_EGG.get());
                         accept(output, ModItems.VIRTUAL_IMAGE_SPAWN_EGG.get());
-                        ModEquipment.sets().values().forEach(set -> set.items()
-                                .forEach(item -> accept(output, item.get())));
+                        ModEquipment.sets()
+                                .values()
+                                .forEach(set -> set.items().forEach(item -> accept(output, item.get())));
                     })
                     .build());
 
@@ -172,8 +175,9 @@ public final class ModCreativeTabs {
      * {@code tabsBefore}/{@code tabsAfter} 的栏目统一按注册名做字母序（见 {@code CreativeModeTabRegistry}），
      * 于是别的模组的栏目会插到本模组两个栏目中间，注册先后在这里不算数
      */
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EXPERIMENT_ITEMS =
-            TABS.register("experiment_items", () -> CreativeModeTab.builder()
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EXPERIMENT_ITEMS = TABS.register(
+            "experiment_items",
+            () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.dawnduskterminal.experiment_items"))
                     .withTabsBefore(DawnDuskTerminal.id("main"))
                     .icon(() -> new ItemStack(TFItems.EXPERIMENT_115.get()))

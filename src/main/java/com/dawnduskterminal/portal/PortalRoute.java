@@ -3,7 +3,6 @@ package com.dawnduskterminal.portal;
 import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModItems;
-import java.util.function.Supplier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -11,6 +10,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import twilightforest.init.TFDimension;
+
+import java.util.function.Supplier;
 
 public enum PortalRoute {
     OVERWORLD(Level.OVERWORLD, ModBlocks.PORTAL_FLUID),

@@ -6,10 +6,6 @@ import com.dawnduskterminal.network.GhastEliteTearPayload;
 import com.dawnduskterminal.registry.ModEntities;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -37,6 +33,11 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFDamageTypes;
 import twilightforest.init.TFEntities;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
 
 /** 泪滴的服务端行为与视觉协议；实际客户端画面对照另行验收。 */
 @GameTestHolder("dawnduskterminal")

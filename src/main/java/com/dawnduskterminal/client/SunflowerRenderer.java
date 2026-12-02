@@ -13,7 +13,6 @@ import com.dawnduskterminal.world.ChronoSun;
 import com.dawnduskterminal.world.SunflowerPlant;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -27,6 +26,8 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 /**
  * 向日葵的自绘渲染
@@ -151,13 +152,12 @@ public final class SunflowerRenderer implements BlockEntityRenderer<SunflowerBlo
         double centerX = pos.getX() + 0.5D;
         double centerZ = pos.getZ() + 0.5D;
         // 方块类型决定用哪套贴图：昼侧固定昼版、夜侧固定夜版，鬼花按它所在的一侧
-        boolean night =
-                switch (state.getBlock()) {
-                    case MoonflowerBlock moonflower -> true;
-                    case MoonflowerStemBlock moonflowerStem -> true;
-                    case LunarGhoflowerBlock lunarGhoflower -> true;
-                    default -> false;
-                };
+        boolean night = switch (state.getBlock()) {
+            case MoonflowerBlock moonflower -> true;
+            case MoonflowerStemBlock moonflowerStem -> true;
+            case LunarGhoflowerBlock lunarGhoflower -> true;
+            default -> false;
+        };
         TextureAtlasSprite sprite = sprite(night ? NIGHT_TEXTURE : DAY_TEXTURE);
         VertexConsumer consumer = buffers.getBuffer(RenderType.cutout());
 

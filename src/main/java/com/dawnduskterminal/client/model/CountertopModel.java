@@ -2,8 +2,6 @@ package com.dawnduskterminal.client.model;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.block.CountertopBlock;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
@@ -17,6 +15,9 @@ import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 「黑木台面」的顶面连接纹理模型

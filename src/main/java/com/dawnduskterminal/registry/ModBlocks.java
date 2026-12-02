@@ -24,10 +24,6 @@ import com.dawnduskterminal.block.TowerdevBuiltType2Block;
 import com.dawnduskterminal.portal.NetherGateBlock;
 import com.dawnduskterminal.portal.PortalBlock;
 import com.dawnduskterminal.portal.TwilightPoolPortalBlock;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
@@ -42,6 +38,11 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public final class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DawnDuskTerminal.MOD_ID);

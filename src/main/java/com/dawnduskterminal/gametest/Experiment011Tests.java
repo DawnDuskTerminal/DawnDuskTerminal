@@ -3,7 +3,6 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.entity.Experiment011PlateEntity;
 import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.registry.ModExperimentItems;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,6 +22,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 /**
  * 试验物品 011 那只盘子：14 像素见方、1 像素厚，只往朝上的那一面摆，高度跟着脚下的碰撞箱走

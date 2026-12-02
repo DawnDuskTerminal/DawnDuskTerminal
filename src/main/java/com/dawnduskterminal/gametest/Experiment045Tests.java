@@ -4,10 +4,6 @@ import com.dawnduskterminal.item.Experiment045Item;
 import com.dawnduskterminal.registry.ModExperimentItems;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -20,6 +16,11 @@ import net.minecraft.world.item.UseAnim;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)

@@ -3,10 +3,6 @@ package com.dawnduskterminal.mixin;
 import com.dawnduskterminal.structure.HollowTreeShaftPiece;
 import com.dawnduskterminal.structure.HollowTreeShafts;
 import com.dawnduskterminal.world.ChronoDimensionProbe;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +22,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import twilightforest.init.TFStructures;
 import twilightforest.world.components.structures.type.HollowTreeStructure;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * 让晨昏线维度里的高大暮色橡树在底下多接一口竖井

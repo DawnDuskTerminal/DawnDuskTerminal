@@ -2,11 +2,6 @@ package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.block.AntibuilderType2Block;
 import com.dawnduskterminal.registry.ModBlocks;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
@@ -17,6 +12,12 @@ import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 反建器二型压出来的场：范围里被破坏的方块换成反建方块二型，被放置进来的方块原样退回去

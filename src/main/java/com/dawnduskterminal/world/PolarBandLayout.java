@@ -1,9 +1,10 @@
 package com.dawnduskterminal.world;
 
 import com.mojang.datafixers.util.Pair;
+import net.minecraft.world.level.biome.Climate;
+
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.world.level.biome.Climate;
 
 /**
  * 极带陆地格布局：每侧 16 格，四轴各一刀的中位数二分。

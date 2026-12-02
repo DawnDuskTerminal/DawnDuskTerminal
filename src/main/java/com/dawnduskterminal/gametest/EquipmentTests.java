@@ -11,10 +11,6 @@ import com.dawnduskterminal.registry.ModEquipment;
 import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModTiers;
 import com.mojang.serialization.DynamicOps;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.List;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -58,6 +54,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * 迁移过来的装备只能在这里验证到「数值与注册」，发射 命中 掉血 靠实机，只有反应场的形状有断言

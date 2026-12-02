@@ -2,10 +2,6 @@ package com.dawnduskterminal.client.model;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.world.ChronoPlantTints;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.ToIntBiFunction;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
@@ -18,6 +14,11 @@ import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.ToIntBiFunction;
 
 /**
  * 「按坐标取色相带里的某一档」的模型：一张图纵向排了 N 条完整的色相变体，六面按坐标挑一条贴上

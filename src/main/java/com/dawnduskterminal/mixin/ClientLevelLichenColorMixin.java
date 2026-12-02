@@ -1,7 +1,6 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.client.CharnockiteLichenColors;
-import java.util.function.Supplier;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -15,6 +14,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.function.Supplier;
 
 @Mixin(ClientLevel.class)
 public abstract class ClientLevelLichenColorMixin implements CharnockiteLichenColors.WorldColor {

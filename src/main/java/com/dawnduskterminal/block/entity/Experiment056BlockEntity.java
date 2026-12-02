@@ -8,9 +8,6 @@ import com.dawnduskterminal.world.music.OpeningPhrase;
 import com.dawnduskterminal.world.music.StyleProfile;
 import com.dawnduskterminal.world.music.StyleTable;
 import com.dawnduskterminal.world.music.Texture;
-import java.util.ArrayList;
-import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.SectionPos;
@@ -29,6 +26,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class Experiment056BlockEntity extends BlockEntity {
     private static final int HEARING_RADIUS = 16;
@@ -261,9 +262,10 @@ public final class Experiment056BlockEntity extends BlockEntity {
 
     private ResourceLocation biomeId(ServerLevel level) {
         var biome = level.getBiome(worldPosition);
-        return biome.unwrapKey().map(key -> key.location()).orElseGet(() -> level.registryAccess()
-                .registryOrThrow(Registries.BIOME)
-                .getKey(biome.value()));
+        return biome.unwrapKey()
+                .map(key -> key.location())
+                .orElseGet(() ->
+                        level.registryAccess().registryOrThrow(Registries.BIOME).getKey(biome.value()));
     }
 
     private void sendSound(ServerLevel level, Experiment056Melody.Note note) {

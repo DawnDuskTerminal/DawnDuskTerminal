@@ -10,13 +10,6 @@ import com.dawnduskterminal.world.music.PhraseGrammar;
 import com.dawnduskterminal.world.music.StyleProfile;
 import com.dawnduskterminal.world.music.StyleTable;
 import com.dawnduskterminal.world.music.Texture;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
@@ -32,6 +25,14 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 单风格旋律的结构断言。音乐好不好听无法自动判断，但调性、和声落点、重复政策与纹理规则可以。

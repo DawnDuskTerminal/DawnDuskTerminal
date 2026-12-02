@@ -7,7 +7,6 @@ import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.HazardousFluid;
 import com.dawnduskterminal.world.LocalSpawnLimit;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
@@ -54,6 +53,8 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * 「虚像」：河海类群系里由不稳定液体凝成的人形影子
@@ -212,10 +213,10 @@ public class VirtualImageEntity extends Monster {
         // 超类构造期字段仍是 0，给一个合法的兜底尺寸
         float scale = this.sizeScale <= 0.0F ? 1.0F : this.sizeScale;
         return switch (pose) {
-            case CROUCHING -> EntityDimensions.scalable(0.6F * scale, 1.5F * scale)
-                    .withEyeHeight(1.27F * scale);
-            case SWIMMING -> EntityDimensions.scalable(0.6F * scale, 0.6F * scale)
-                    .withEyeHeight(0.4F * scale);
+            case CROUCHING ->
+                EntityDimensions.scalable(0.6F * scale, 1.5F * scale).withEyeHeight(1.27F * scale);
+            case SWIMMING ->
+                EntityDimensions.scalable(0.6F * scale, 0.6F * scale).withEyeHeight(0.4F * scale);
             default -> EntityDimensions.scalable(0.6F * scale, 1.8F * scale).withEyeHeight(1.62F * scale);
         };
     }

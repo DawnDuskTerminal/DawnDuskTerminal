@@ -4,9 +4,6 @@ import com.dawnduskterminal.inventory.Experiment004Menu;
 import com.dawnduskterminal.registry.ModBlockEntities;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import java.util.ArrayList;
-import java.util.List;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -40,6 +37,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 试验物品 004：照熔炉工作的那一台
@@ -110,12 +111,13 @@ public class Experiment004BlockEntity extends BaseContainerBlockEntity
         @Override
         public int get(int index) {
             return switch (index) {
-                    // 数据槽在网络上按 short 同步，超过 Short.MAX_VALUE 的燃料按比例缩一下，原版熔炉也这么处理
-                case DATA_LIT_TIME -> Experiment004BlockEntity.this.litDuration > Short.MAX_VALUE
-                        ? Mth.floor((double) Experiment004BlockEntity.this.litTime
-                                / (double) Experiment004BlockEntity.this.litDuration
-                                * Short.MAX_VALUE)
-                        : Experiment004BlockEntity.this.litTime;
+                // 数据槽在网络上按 short 同步，超过 Short.MAX_VALUE 的燃料按比例缩一下，原版熔炉也这么处理
+                case DATA_LIT_TIME ->
+                    Experiment004BlockEntity.this.litDuration > Short.MAX_VALUE
+                            ? Mth.floor((double) Experiment004BlockEntity.this.litTime
+                                    / (double) Experiment004BlockEntity.this.litDuration
+                                    * Short.MAX_VALUE)
+                            : Experiment004BlockEntity.this.litTime;
                 case DATA_LIT_DURATION -> Math.min(Experiment004BlockEntity.this.litDuration, Short.MAX_VALUE);
                 case DATA_COOK_PROGRESS -> Experiment004BlockEntity.this.cookProgress;
                 case DATA_COOK_TOTAL -> Experiment004BlockEntity.this.cookTotal;

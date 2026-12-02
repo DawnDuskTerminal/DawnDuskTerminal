@@ -3,7 +3,6 @@ package com.dawnduskterminal.client;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ShieldModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -21,6 +20,8 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * 试验物品 045 的盾面渲染器

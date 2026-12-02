@@ -2,8 +2,6 @@ package com.dawnduskterminal.block.entity;
 
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.music.Texture;
-import java.util.Optional;
-import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -14,6 +12,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+
+import javax.annotation.Nullable;
+import java.util.Optional;
 
 /**
  * 残响下方方块的音色：决定发声方式（纹理）、音源、是否按固定音高播放。
@@ -58,15 +59,14 @@ public final class InstrumentTier {
             }
             return DEFAULT;
         }
-        Optional<Texture> texture =
-                switch (instrument) {
-                    case BASEDRUM, SNARE, HAT -> Optional.of(Texture.PERCUSSION);
-                    case GUITAR, BANJO, BASS, XYLOPHONE, IRON_XYLOPHONE -> Optional.of(Texture.ARPEGGIO);
-                    case BELL, CHIME, PLING -> Optional.of(Texture.SUSTAIN);
-                    case FLUTE, DIDGERIDOO, COW_BELL, BIT -> Optional.of(Texture.MELODY);
-                    case ZOMBIE, SKELETON, CREEPER, DRAGON, WITHER_SKELETON, PIGLIN -> Optional.of(Texture.IMITATE);
-                    default -> Optional.empty();
-                };
+        Optional<Texture> texture = switch (instrument) {
+            case BASEDRUM, SNARE, HAT -> Optional.of(Texture.PERCUSSION);
+            case GUITAR, BANJO, BASS, XYLOPHONE, IRON_XYLOPHONE -> Optional.of(Texture.ARPEGGIO);
+            case BELL, CHIME, PLING -> Optional.of(Texture.SUSTAIN);
+            case FLUTE, DIDGERIDOO, COW_BELL, BIT -> Optional.of(Texture.MELODY);
+            case ZOMBIE, SKELETON, CREEPER, DRAGON, WITHER_SKELETON, PIGLIN -> Optional.of(Texture.IMITATE);
+            default -> Optional.empty();
+        };
         boolean unpitched = !instrument.isTunable();
         if (texture.isEmpty()) {
             return DEFAULT;

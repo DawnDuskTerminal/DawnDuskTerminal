@@ -3,7 +3,6 @@ package com.dawnduskterminal.block;
 import com.dawnduskterminal.block.entity.Experiment004BlockEntity;
 import com.dawnduskterminal.registry.ModBlockEntities;
 import com.mojang.serialization.MapCodec;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +18,8 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
 
 /**
  * 试验物品 004 摆下来的那一块：照熔炉工作的机器

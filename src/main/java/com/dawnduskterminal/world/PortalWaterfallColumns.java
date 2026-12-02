@@ -3,14 +3,15 @@ package com.dawnduskterminal.world;
 import com.dawnduskterminal.block.PortalWaterfallBlock;
 import com.dawnduskterminal.registry.ModBlocks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.util.Map;
-import java.util.NavigableSet;
-import java.util.TreeSet;
-import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.Map;
+import java.util.NavigableSet;
+import java.util.TreeSet;
+import java.util.WeakHashMap;
 
 /** 服务端按列登记已加载的锚点，供方块变化时合并调度。 */
 public final class PortalWaterfallColumns {

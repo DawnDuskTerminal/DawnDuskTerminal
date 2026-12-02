@@ -1,6 +1,5 @@
 package com.dawnduskterminal.entity;
 
-import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +48,8 @@ import twilightforest.entity.projectile.ChainBlock;
 import twilightforest.init.TFEntities;
 import twilightforest.init.TFItems;
 import twilightforest.init.TFSounds;
+
+import java.util.EnumSet;
 
 /**
  * 「活盔甲」：一具会走路的空盔甲

@@ -2,7 +2,6 @@ package com.dawnduskterminal.item;
 
 import com.dawnduskterminal.entity.Experiment011PlateEntity;
 import com.dawnduskterminal.registry.ModEntities;
-import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +16,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.List;
 
 /**
  * 试验物品 011：右键摆下一只盘子（{@link Experiment011PlateEntity}）

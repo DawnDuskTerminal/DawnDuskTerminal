@@ -1,7 +1,8 @@
 package com.dawnduskterminal.world.music;
 
-import java.util.Arrays;
 import net.minecraft.util.RandomSource;
+
+import java.util.Arrays;
 
 /**
  * 小节级的和弦游走：一次给一个乐句排好每小节的和弦根音。

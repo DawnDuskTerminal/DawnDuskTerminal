@@ -1,10 +1,11 @@
 package com.dawnduskterminal.client.model;
 
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.function.Predicate;
 
 /**
  * Create 的 {@code OMNIDIRECTIONAL} 连接纹理索引，也就是老一套的「47 格」序列，一比一移植

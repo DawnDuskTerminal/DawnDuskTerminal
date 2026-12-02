@@ -13,11 +13,6 @@ import com.dawnduskterminal.world.ChronoPlantTints;
 import com.dawnduskterminal.world.ChronoRain;
 import com.dawnduskterminal.world.ChronoRainSpawns;
 import com.dawnduskterminal.world.ChronoSkyLight;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.List;
-import javax.imageio.ImageIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -42,6 +37,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
 
 /**
  * 雨天的判定、伤害、贴图色相与躲雨几何

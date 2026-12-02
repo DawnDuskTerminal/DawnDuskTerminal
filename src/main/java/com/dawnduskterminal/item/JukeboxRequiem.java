@@ -3,9 +3,6 @@ package com.dawnduskterminal.item;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModDataComponents;
 import com.dawnduskterminal.registry.ModJukeboxSongs;
-import java.util.List;
-import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -20,6 +17,10 @@ import net.minecraft.world.item.JukeboxSongPlayer;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.UUID;
 
 /**
  * 试验物品 095（镇魂曲）放进唱片机之后的那一段
