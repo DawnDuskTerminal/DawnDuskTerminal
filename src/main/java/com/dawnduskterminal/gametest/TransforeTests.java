@@ -1,8 +1,9 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModChronoOres;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.terrain.ore.content.OwnOres;
+import com.dawnduskterminal.registry.ModPotions;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -39,7 +40,7 @@ import java.util.Optional;
  * 易矿那一串：矿石 → 易矿 → 转换粉 → 强效转换粉 → 逆转转换粉
  *
  * <p>矿石是 {@code dawnduskterminal:transfore_ore}，只长在上层那一档宿主石里、高度带 y10~280、数量少；
- * 挖下来掉 {@link ModItems#TRANSFORE}，烧成暮色森林的转换粉，再往上两条无序配方。
+ * 挖下来掉 {@link Materials#TRANSFORE}，烧成暮色森林的转换粉，再往上两条无序配方。
  * 断言分成四块：掉落（真的走战利品表）、两条无序配方与一条烧炼（走 {@code RecipeManager}）、
  * 世界生成（每个本模组群系都挂了这条特征）、资源与名字
  */
@@ -61,12 +62,12 @@ public final class TransforeTests {
     public static void oreMinesIntoTransfore(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(ORE_POS);
-        BlockState ore = ModChronoOres.TRANSFORE_ORE.get().defaultBlockState();
+        BlockState ore = OwnOres.TRANSFORE_ORE.get().defaultBlockState();
 
         List<ItemStack> plain = Block.getDrops(ore, level, pos, null, null, new ItemStack(Items.IRON_PICKAXE));
         helper.assertTrue(
                 plain.size() == 1
-                        && plain.get(0).is(ModItems.TRANSFORE.get())
+                        && plain.get(0).is(Materials.TRANSFORE.get())
                         && plain.get(0).getCount() == 1,
                 "an iron pickaxe must drop one dawnduskterminal:transfore, got " + plain);
 
@@ -78,7 +79,7 @@ public final class TransforeTests {
                 1);
         List<ItemStack> silkDrops = Block.getDrops(ore, level, pos, null, null, silk);
         helper.assertTrue(
-                silkDrops.size() == 1 && silkDrops.get(0).is(ModChronoOres.TRANSFORE_ORE_ITEM.get()),
+                silkDrops.size() == 1 && silkDrops.get(0).is(OwnOres.TRANSFORE_ORE_ITEM.get()),
                 "silk touch must drop the ore block itself, got " + silkDrops);
 
         // 空手不掉这件事不看战利品表：表里没有「工具等级」那条条件，原版是先由
@@ -95,7 +96,7 @@ public final class TransforeTests {
     /** 进镐子标签与铁镐标签，且硬度/抗性照苍穹石那一档的矿石 */
     @GameTest(template = "ddt_empty")
     public static void oreBlockPropertiesMatchTheUpperOreTier(GameTestHelper helper) {
-        Block block = ModChronoOres.TRANSFORE_ORE.get();
+        Block block = OwnOres.TRANSFORE_ORE.get();
         BlockState state = block.defaultBlockState();
         helper.assertTrue(
                 state.is(BlockTags.MINEABLE_WITH_PICKAXE), "transfore_ore must be in #minecraft:mineable/pickaxe");
@@ -116,7 +117,7 @@ public final class TransforeTests {
                 .getRecipeManager()
                 .getRecipeFor(
                         RecipeType.SMELTING,
-                        new SingleRecipeInput(new ItemStack(ModItems.TRANSFORE.get())),
+                        new SingleRecipeInput(new ItemStack(Materials.TRANSFORE.get())),
                         helper.getLevel());
         helper.assertTrue(smelting.isPresent(), "dawnduskterminal:transfore must be smeltable in a furnace");
         ItemStack result =
@@ -133,14 +134,14 @@ public final class TransforeTests {
         RecipeHolder<?> potent = crafting(
                 helper,
                 List.of(
-                        new ItemStack(ModItems.TRANSFORE.get()),
-                        new ItemStack(ModItems.STRING.get()),
-                        new ItemStack(ModItems.ILLUSTRIOUS_POWDER.get()),
-                        new ItemStack(ModItems.STABILITY_POTION.get())));
+                        new ItemStack(Materials.TRANSFORE.get()),
+                        new ItemStack(Materials.STRING.get()),
+                        new ItemStack(Materials.ILLUSTRIOUS_POWDER.get()),
+                        new ItemStack(ModPotions.STABILITY_POTION.get())));
         assertRecipeId(helper, potent, "potent_transformation_powder");
         ItemStack potentResult = potent.value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(
-                potentResult.is(ModItems.POTENT_TRANSFORMATION_POWDER.get()),
+                potentResult.is(Materials.POTENT_TRANSFORMATION_POWDER.get()),
                 "the four-ingredient recipe must yield dawnduskterminal:potent_transformation_powder, got "
                         + potentResult);
         helper.assertTrue(
@@ -149,13 +150,13 @@ public final class TransforeTests {
         RecipeHolder<?> reversed = crafting(
                 helper,
                 List.of(
-                        new ItemStack(ModItems.POTENT_TRANSFORMATION_POWDER.get()),
-                        new ItemStack(ModItems.DIRAC.get())));
+                        new ItemStack(Materials.POTENT_TRANSFORMATION_POWDER.get()),
+                        new ItemStack(Materials.DIRAC.get())));
         assertRecipeId(helper, reversed, "reversed_transformation_powder");
         ItemStack reversedResult =
                 reversed.value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(
-                reversedResult.is(ModItems.REVERSED_TRANSFORMATION_POWDER.get()),
+                reversedResult.is(Materials.REVERSED_TRANSFORMATION_POWDER.get()),
                 "the dirac recipe must yield dawnduskterminal:reversed_transformation_powder, got " + reversedResult);
         helper.assertTrue(
                 reversedResult.getCount() == 1,

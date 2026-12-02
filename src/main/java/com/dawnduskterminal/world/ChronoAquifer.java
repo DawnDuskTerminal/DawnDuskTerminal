@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Aquifer;
@@ -36,7 +36,7 @@ public final class ChronoAquifer implements Aquifer {
         this.delegate = delegate;
         this.terrain = terrain;
         this.defaultBlock = defaultBlock;
-        this.enthu = ModScorchingTwilight.BLOCK.get().defaultBlockState();
+        this.enthu = ScorchingTwilight.BLOCK.get().defaultBlockState();
         this.voidShape = terrain.wildVoidShape();
         this.voidRegions = this.voidShape == null ? List.of() : this.voidShape.regionsInChunk(minX, minZ);
         this.cacheWetnessByColumn = terrain.hasColumnWetness();

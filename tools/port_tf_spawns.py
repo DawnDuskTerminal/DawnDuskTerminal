@@ -19,7 +19,7 @@
 
 对应关系
 --------
-群系对应关系取自 `docs/biomes.md` 的「装了暮色森林内容的副本」一节：
+群系对应关系取自 `docs/reference/worldgen/biomes.md` 的「装了暮色森林内容的副本」一节：
 `dark_forest` 装的是 `dark_forest_center`，`birch_forest` 装的是 `firefly_forest`，
 其余按同一张表。`forest` 是手工移植的暮色森林本体。
 

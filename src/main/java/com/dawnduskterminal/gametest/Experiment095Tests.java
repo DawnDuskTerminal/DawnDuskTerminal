@@ -1,8 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.item.Experiment095Item;
-import com.dawnduskterminal.item.RequiemProcess;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment095;
+import com.dawnduskterminal.modules.experiment.item.Experiment095Item;
+import com.dawnduskterminal.modules.experiment.item.RequiemProcess;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.dawnduskterminal.registry.ModSounds;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -51,9 +52,9 @@ public final class Experiment095Tests {
     @GameTest(template = "ddt_empty", batch = "experiment_095")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(Integer.valueOf(95)),
+                ModExperiments.placeholders().containsKey(Integer.valueOf(95)),
                 "95 must not be a placeholder item anymore");
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_095.get());
+        ItemStack stack = new ItemStack(Experiment095.ITEM.get());
         helper.assertTrue(
                 stack.getItem() instanceof Experiment095Item,
                 "experiment_095 must be built from Experiment095Item, got " + stack.getItem());
@@ -281,7 +282,7 @@ public final class Experiment095Tests {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos((double) origin.getX() + 8.5D, (double) origin.getY(), (double) origin.getZ() + 8.5D);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModExperimentItems.EXPERIMENT_095.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment095.ITEM.get()));
         player.startUsingItem(InteractionHand.MAIN_HAND);
         return player;
     }

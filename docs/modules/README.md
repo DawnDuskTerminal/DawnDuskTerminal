@@ -1,0 +1,18 @@
+# 模块文档
+
+[返回文档索引](../README.md)
+
+每个模块对应一个目录。
+各模块的 `README.md` 提供内容概览、注册入口与专题链接。
+
+| 模块 | 内容 |
+|---|---|
+| [试验物品模块](experiment/README.md) | 编号物品、加工设备、武器、音效与压制场 |
+| [食品模块](food/README.md) | 七种可疑蛋糕与试验物品 107 |
+| [机器模块](machine/README.md) | 塔木机器、红篝火、115 再生机与「热情的暮光」 |
+| [装备模块](equipment/README.md) | 六套材料装备与四件独立武器 |
+| [地形模块](terrain/README.md) | 地形方块、矿石、植被与鬼花 |
+| [材料模块](material/README.md) | 原料、中间产物、转换粉与苍穹船 |
+| [奖杯模块](trophy/README.md) | 三尊首领奖杯与十幅恶魂画 |
+| [生物模块](creature/README.md) | 六种生物与液面异常 |
+| [传送门模块](portal/README.md) | 三条线路、传送门流体、瀑布与容器 |

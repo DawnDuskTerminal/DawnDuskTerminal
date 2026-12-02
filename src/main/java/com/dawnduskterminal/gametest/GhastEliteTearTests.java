@@ -1,11 +1,11 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.GhastEliteEntity;
-import com.dawnduskterminal.entity.GhastEliteTear;
-import com.dawnduskterminal.item.TearsOfBloodItem;
-import com.dawnduskterminal.network.GhastEliteTearPayload;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
+import com.dawnduskterminal.modules.creature.network.GhastEliteTearPayload;
+import com.dawnduskterminal.modules.equipment.content.Weapons;
+import com.dawnduskterminal.modules.equipment.item.TearsOfBloodItem;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -51,7 +51,7 @@ public final class GhastEliteTearTests {
     @GameTest(template = "ddt_empty", batch = "ghast_tears")
     public static void sweptPlayerHitHasOwnerAndOnlyHurtsOnce(GameTestHelper helper) {
         Player player = player(helper, GameType.SURVIVAL, 8.5D, 2.0D, 8.5D);
-        GhastEliteEntity owner = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+        GhastEliteEntity owner = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
         GhastEliteTear tear = tear(helper, new Vec3(8.5D, 9.0D, 8.5D), new Vec3(0.0D, -10.0D, 0.0D));
         tear.setOwner(owner);
         tear.tick();
@@ -174,7 +174,7 @@ public final class GhastEliteTearTests {
 
     @GameTest(template = "ddt_empty", batch = "ghast_tears")
     public static void otherMobsTakeTearDamage(GameTestHelper helper) {
-        var owner = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+        var owner = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
         var pig = helper.spawnWithNoFreeWill(EntityType.PIG, 8, 3, 8);
         GhastEliteTear tear = tear(helper, new Vec3(8.5D, 8.0D, 8.5D), new Vec3(0.0D, -4.0D, 0.0D));
         tear.setOwner(owner);
@@ -196,7 +196,7 @@ public final class GhastEliteTearTests {
 
     @GameTest(template = "ddt_empty", batch = "ghast_tears")
     public static void minionsAndOwnerAreImmuneToTears(GameTestHelper helper) {
-        var owner = helper.spawnWithNoFreeWill(ModEntities.GHAST_ELITE.get(), 8, 3, 8);
+        var owner = helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 8, 3, 8);
         owner.setHealth(100.0F);
         var minion = helper.spawnWithNoFreeWill(TFEntities.CARMINITE_GHASTLING.get(), 8, 3, 8);
         var marked = helper.spawnWithNoFreeWill(EntityType.PIG, 8, 3, 8);
@@ -271,14 +271,14 @@ public final class GhastEliteTearTests {
 
     @GameTest(template = "ddt_empty", batch = "ghast_tears")
     public static void reloadPreservesOwnerMotionAndRemainingLifetime(GameTestHelper helper) {
-        var owner = helper.spawnWithNoFreeWill(ModEntities.GHAST_ELITE.get(), 8, 5, 8);
+        var owner = helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 8, 5, 8);
         GhastEliteTear original = tear(helper, new Vec3(2.0D, 10.0D, 2.0D), new Vec3(0.03D, -0.04D, 0.01D));
         original.setOwner(owner);
         CompoundTag saved = original.saveWithoutId(new CompoundTag());
         saved.putInt("Age", 59);
         saved.putInt("Lifetime", 60);
         original.discard();
-        GhastEliteTear restored = new GhastEliteTear(ModEntities.GHAST_ELITE_TEAR.get(), helper.getLevel());
+        GhastEliteTear restored = new GhastEliteTear(GhastElite.GHAST_ELITE_TEAR.get(), helper.getLevel());
         restored.load(saved);
         helper.assertTrue(restored.getOwner() == owner, "the owner UUID must resolve after reloading");
         helper.assertTrue(
@@ -308,7 +308,7 @@ public final class GhastEliteTearTests {
     @GameTest(template = "ddt_large", batch = "ghast_tears", timeoutTicks = 180)
     public static void normalWorldTicksKeepRainPopulationBounded(GameTestHelper helper) {
         GhastEliteEntity owner =
-                (GhastEliteEntity) helper.spawnWithNoFreeWill(ModEntities.GHAST_ELITE.get(), 16, 20, 16);
+                (GhastEliteEntity) helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 16, 20, 16);
         owner.setNoGravity(true);
         helper.runAfterDelay(120, () -> {
             helper.assertTrue(owner.tickCount >= 100, "this check requires normal entity ticks");
@@ -334,7 +334,7 @@ public final class GhastEliteTearTests {
 
     @GameTest(template = "ddt_empty", batch = "ghast_tears")
     public static void bossTickDoesNotRetainPeriodicAreaDamage(GameTestHelper helper) {
-        GhastEliteEntity owner = (GhastEliteEntity) helper.spawnWithNoFreeWill(ModEntities.GHAST_ELITE.get(), 8, 7, 8);
+        GhastEliteEntity owner = (GhastEliteEntity) helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 8, 7, 8);
         owner.setNoGravity(true);
         Player player = player(helper, GameType.SURVIVAL, 8.0D, 2.0D, 8.0D);
         for (int tick = 0; tick < 20; tick++) {
@@ -426,7 +426,7 @@ public final class GhastEliteTearTests {
             };
             player.setPos(origin.add(distance, 0.0D, 0.0D));
             helper.getLevel().addNewPlayer(player);
-            GhastEliteEntity owner = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+            GhastEliteEntity owner = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
             try {
                 GhastEliteTear.spawn(helper.getLevel(), owner, origin);
                 helper.assertTrue(
@@ -483,7 +483,7 @@ public final class GhastEliteTearTests {
     @GameTest(template = "ddt_empty", batch = "blood_rain")
     public static void bloodRainPrepaysEachWindow(GameTestHelper helper) {
         Player caster = player(helper, GameType.SURVIVAL, 8.5, 5, 8.5);
-        ItemStack stack = ModItems.TEARS_OF_BLOOD.toStack();
+        ItemStack stack = Weapons.TEARS_OF_BLOOD.toStack();
         caster.setItemInHand(InteractionHand.OFF_HAND, stack);
         stack.use(helper.getLevel(), caster, InteractionHand.OFF_HAND);
         helper.assertTrue(stack.getDamageValue() == 1, "starting use must immediately spend durability");
@@ -613,7 +613,7 @@ public final class GhastEliteTearTests {
     }
 
     private static GhastEliteTear tear(GameTestHelper helper, Vec3 relativePosition, Vec3 velocity) {
-        GhastEliteTear tear = new GhastEliteTear(ModEntities.GHAST_ELITE_TEAR.get(), helper.getLevel());
+        GhastEliteTear tear = new GhastEliteTear(GhastElite.GHAST_ELITE_TEAR.get(), helper.getLevel());
         tear.setPos(helper.absoluteVec(relativePosition));
         tear.setDeltaMovement(velocity);
         helper.getLevel().addFreshEntity(tear);

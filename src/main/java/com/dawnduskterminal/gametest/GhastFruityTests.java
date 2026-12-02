@@ -1,17 +1,17 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.block.Experiment052Block;
-import com.dawnduskterminal.entity.AvoidHazardousFluidGoal;
-import com.dawnduskterminal.entity.GhastEliteEntity;
-import com.dawnduskterminal.entity.GhastEliteFireball;
-import com.dawnduskterminal.entity.GhastFruityEntity;
-import com.dawnduskterminal.entity.GhastKin;
-import com.dawnduskterminal.entity.GhastVoice;
-import com.dawnduskterminal.item.FireJetProcess;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.creature.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.entity.AvoidHazardousFluidGoal;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteFireball;
+import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
+import com.dawnduskterminal.modules.creature.entity.GhastKin;
+import com.dawnduskterminal.modules.creature.entity.GhastVoice;
+import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
+import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
@@ -93,9 +93,9 @@ public final class GhastFruityTests {
                 "an empty spawn area must offer the single elite slot");
 
         for (int i = 0; i < GhastFruityEntity.NATURAL_CAP; i++) {
-            helper.spawnWithNoFreeWill(ModEntities.GHASTFRUITY.get(), 6 + i, 5, 8);
+            helper.spawnWithNoFreeWill(GhastFruity.GHASTFRUITY.get(), 6 + i, 5, 8);
         }
-        helper.spawnWithNoFreeWill(ModEntities.GHAST_ELITE.get(), 8, 5, 12);
+        helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 8, 5, 12);
         helper.assertFalse(
                 LocalSpawnLimit.hasRoom(
                         level, nearby, feet, GhastFruityEntity.class, GhastFruityEntity.NATURAL_CAP, fruity -> true),
@@ -136,7 +136,7 @@ public final class GhastFruityTests {
      */
     @GameTest(template = "ddt_large")
     public static void statsAreTheConfiguredOnes(GameTestHelper helper) {
-        GhastFruityEntity ghast = new GhastFruityEntity(ModEntities.GHASTFRUITY.get(), helper.getLevel());
+        GhastFruityEntity ghast = new GhastFruityEntity(GhastFruity.GHASTFRUITY.get(), helper.getLevel());
         ghast.setPos(4.0D, 2.0D, 4.0D);
 
         helper.assertTrue(
@@ -217,7 +217,7 @@ public final class GhastFruityTests {
                         && GhastFruityEntity.HeldBlock.GHAST_TRAP.block() == TFBlocks.GHAST_TRAP.get(),
                 "the three twilight forest held blocks must stay registered");
         helper.assertTrue(
-                GhastFruityEntity.HeldBlock.EXPERIMENT_052.block() == ModBlocks.EXPERIMENT_052.get(),
+                GhastFruityEntity.HeldBlock.EXPERIMENT_052.block() == Experiment052.BLOCK.get(),
                 "the experiment 052 variant must hold dawnduskterminal:experiment_052, got "
                         + GhastFruityEntity.HeldBlock.EXPERIMENT_052.block());
         helper.assertTrue(
@@ -259,18 +259,18 @@ public final class GhastFruityTests {
 
         // 俯角：目标在下面时必须低头。喷火与陷阱的走廊沿着 getViewVector 走，
         // 只转偏航的话走廊永远是水平的，站在地上的目标只能蹭到边缘
-        GhastFruityEntity aimer = (GhastFruityEntity) helper.spawn(ModEntities.GHASTFRUITY.get(), 4, 5, 4);
+        GhastFruityEntity aimer = (GhastFruityEntity) helper.spawn(GhastFruity.GHASTFRUITY.get(), 4, 5, 4);
         Pig below = helper.spawn(EntityType.PIG, 12, 2, 4);
         aimer.setTarget(below);
 
         // 生成时抬高 0.75 格：几何脚下的裙摆要落在地面上，而不是埋进去。
         // 走真正的刷怪蛋路径（EntityType#spawn → finalizeSpawn），helper.spawn 不调 finalizeSpawn
         BlockPos eggPos = helper.absolutePos(new BlockPos(2, 5, 2));
-        Entity eggSpawned = ModEntities.GHASTFRUITY
+        Entity eggSpawned = GhastFruity.GHASTFRUITY
                 .get()
                 .spawn(
                         helper.getLevel(),
-                        new ItemStack(ModItems.GHASTFRUITY_SPAWN_EGG.get()),
+                        new ItemStack(GhastFruity.SPAWN_EGG.get()),
                         null,
                         eggPos,
                         MobSpawnType.SPAWN_EGG,
@@ -295,7 +295,7 @@ public final class GhastFruityTests {
         helper.assertTrue(
                 GhastEliteEntity.FOLLOW_RANGE == 100.0D,
                 "the elite must target within 100 blocks, was " + GhastEliteEntity.FOLLOW_RANGE);
-        GhastEliteEntity elite = (GhastEliteEntity) helper.spawn(ModEntities.GHAST_ELITE.get(), 4, 5, 12);
+        GhastEliteEntity elite = (GhastEliteEntity) helper.spawn(GhastElite.GHAST_ELITE.get(), 4, 5, 12);
         helper.assertTrue(
                 elite.getMaxHealth() == 250.0F,
                 "the elite attribute map must carry 250 max health, was " + elite.getMaxHealth());
@@ -452,7 +452,7 @@ public final class GhastFruityTests {
 
         // 剑能打回去：原版那一支只认 #minecraft:redirectable_projectile 里的弹体
         helper.assertTrue(
-                ModEntities.GHAST_ELITE_FIREBALL
+                GhastElite.GHAST_ELITE_FIREBALL
                         .get()
                         .builtInRegistryHolder()
                         .is(EntityTypeTags.REDIRECTABLE_PROJECTILE),
@@ -502,11 +502,11 @@ public final class GhastFruityTests {
 
         // 刷怪蛋路径能放下本体即可：贴地/贴侧面时埋进碰撞箱这问题原版也有，不额外抬高
         BlockPos eliteEggPos = helper.absolutePos(new BlockPos(10, 5, 12));
-        Entity eliteEgg = ModEntities.GHAST_ELITE
+        Entity eliteEgg = GhastElite.GHAST_ELITE
                 .get()
                 .spawn(
                         helper.getLevel(),
-                        new ItemStack(ModItems.GHAST_ELITE_SPAWN_EGG.get()),
+                        new ItemStack(GhastElite.SPAWN_EGG.get()),
                         null,
                         eliteEggPos,
                         MobSpawnType.SPAWN_EGG,
@@ -541,7 +541,7 @@ public final class GhastFruityTests {
     @GameTest(template = "ddt_empty")
     public static void spawnPlacementIsRegistered(GameTestHelper helper) {
         helper.assertTrue(
-                SpawnPlacements.hasPlacement(ModEntities.GHASTFRUITY.get()),
+                SpawnPlacements.hasPlacement(GhastFruity.GHASTFRUITY.get()),
                 "ghastfruity must have a spawn placement, otherwise natural spawning never even asks the rules");
         helper.succeed();
     }
@@ -558,7 +558,7 @@ public final class GhastFruityTests {
         Biome biome = biomes.get(DawnDuskTerminal.id("old_growth_birch_forest"));
         helper.assertTrue(biome != null, "the palette copy dawnduskterminal:old_growth_birch_forest must exist");
         boolean listed = biome.getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
-                .anyMatch(data -> data.type == ModEntities.GHASTFRUITY.get());
+                .anyMatch(data -> data.type == GhastFruity.GHASTFRUITY.get());
         helper.assertTrue(
                 listed,
                 "dawnduskterminal:old_growth_birch_forest must list ghastfruity in its monster spawners, got "
@@ -624,7 +624,7 @@ public final class GhastFruityTests {
     @GameTest(template = "ddt_empty")
     public static void eliteFireballHasDoubleExplosionPower(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        GhastEliteEntity owner = helper.spawn(ModEntities.GHAST_ELITE.get(), 3, 4, 3);
+        GhastEliteEntity owner = helper.spawn(GhastElite.GHAST_ELITE.get(), 3, 4, 3);
         GhastEliteFireball fireball = new GhastEliteFireball(level, owner, new Vec3(0.0D, 0.0D, 1.0D));
         helper.assertTrue(
                 GhastEliteFireball.EXPLOSION_POWER == 2,
@@ -682,7 +682,7 @@ public final class GhastFruityTests {
         Pig target = helper.spawn(EntityType.PIG, 4, 3, 4);
         target.setNoAi(true);
         target.setNoGravity(true);
-        GhastFruityEntity ghast = helper.spawn(ModEntities.GHASTFRUITY.get(), 4, 3, 10);
+        GhastFruityEntity ghast = helper.spawn(GhastFruity.GHASTFRUITY.get(), 4, 3, 10);
         ghast.setHeldBlock(GhastFruityEntity.HeldBlock.EXPERIMENT_052);
         ghast.setTarget(target);
 
@@ -782,7 +782,7 @@ public final class GhastFruityTests {
     }
 
     private static GhastFruityEntity ghastAt(ServerLevel level) {
-        GhastFruityEntity ghast = new GhastFruityEntity(ModEntities.GHASTFRUITY.get(), level);
+        GhastFruityEntity ghast = new GhastFruityEntity(GhastFruity.GHASTFRUITY.get(), level);
         ghast.setPos(4.0D, 2.0D, 4.0D);
         return ghast;
     }

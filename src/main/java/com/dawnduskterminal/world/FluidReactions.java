@@ -1,8 +1,11 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModFluids;
+import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.terrain.content.BlazingBlock;
+import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
+import com.dawnduskterminal.modules.terrain.content.ChaosStone;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
@@ -26,20 +29,20 @@ public final class FluidReactions {
     public static void register() {
         // 不稳定液体（portal_fluid）
         FluidInteractionRegistry.addInteraction(
-                ModFluids.PORTAL_FLUID_TYPE.value(),
+                PortalFluid.TYPE.value(),
                 new FluidInteractionRegistry.InteractionInformation(
                         NeoForgeMod.WATER_TYPE.value(),
-                        ModTerrainBlocks.FRAGILE_CANOPY.get().defaultBlockState()));
+                        CanopyFrost.FRAGILE_CANOPY.get().defaultBlockState()));
         FluidInteractionRegistry.addInteraction(
-                ModFluids.PORTAL_FLUID_TYPE.value(),
+                PortalFluid.TYPE.value(),
                 new FluidInteractionRegistry.InteractionInformation(
                         NeoForgeMod.LAVA_TYPE.value(),
-                        ModTerrainBlocks.CHAOS_STONE.get().defaultBlockState()));
+                        ChaosStone.CHAOS_STONE.get().defaultBlockState()));
         FluidInteractionRegistry.addInteraction(
-                ModFluids.PORTAL_FLUID_TYPE.value(),
+                PortalFluid.TYPE.value(),
                 new FluidInteractionRegistry.InteractionInformation(
                         ModScorchingTwilight.TYPE.value(),
-                        ModTerrainBlocks.CANOPY_STONE.get().defaultBlockState()));
+                        TerrainStones.CANOPY_STONE.get().defaultBlockState()));
 
         // 热情暮光（enthu_fluid）
         FluidInteractionRegistry.addInteraction(
@@ -50,7 +53,7 @@ public final class FluidReactions {
                 ModScorchingTwilight.TYPE.value(),
                 new FluidInteractionRegistry.InteractionInformation(
                         NeoForgeMod.LAVA_TYPE.value(),
-                        ModTerrainBlocks.BLAZING_BLOCK.get().defaultBlockState()));
+                        BlazingBlock.BLAZING_BLOCK.get().defaultBlockState()));
     }
 
     /** 热情的暮光加水之后得到的方块：暮色森林的极光方块。也是测试的期望值来源 */

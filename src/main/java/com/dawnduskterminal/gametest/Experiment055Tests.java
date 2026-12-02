@@ -1,10 +1,11 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.item.BeetrootProcess;
-import com.dawnduskterminal.item.Experiment055Item;
-import com.dawnduskterminal.network.Experiment055SoundPayload;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment055;
+import com.dawnduskterminal.modules.experiment.item.BeetrootProcess;
+import com.dawnduskterminal.modules.experiment.item.Experiment055Item;
+import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -48,9 +49,9 @@ public final class Experiment055Tests {
     @GameTest(template = "ddt_empty", batch = "experiment_055")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(Integer.valueOf(55)),
+                ModExperiments.placeholders().containsKey(Integer.valueOf(55)),
                 "55 must not be a placeholder item anymore");
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_055.get());
+        ItemStack stack = new ItemStack(Experiment055.ITEM.get());
         helper.assertTrue(
                 stack.getItem() instanceof Experiment055Item,
                 "experiment_055 must be built from Experiment055Item, got " + stack.getItem());
@@ -334,7 +335,7 @@ public final class Experiment055Tests {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos((double) origin.getX() + 8.5D, (double) origin.getY() + lift, (double) origin.getZ() + 8.5D);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModExperimentItems.EXPERIMENT_055.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment055.ITEM.get()));
         player.startUsingItem(InteractionHand.MAIN_HAND);
         return player;
     }

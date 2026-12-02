@@ -1,8 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.Experiment011PlateEntity;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment011;
+import com.dawnduskterminal.modules.experiment.entity.Experiment011PlateEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -41,7 +40,7 @@ public final class Experiment011Tests {
 
     @GameTest(template = "ddt_empty")
     public static void sizeIsFourteenByOnePixels(GameTestHelper helper) {
-        EntityType<Experiment011PlateEntity> type = ModEntities.EXPERIMENT_011_PLATE.get();
+        EntityType<Experiment011PlateEntity> type = Experiment011.PLATE.get();
         helper.assertTrue(
                 Math.abs(type.getWidth() - 14.0F / 16.0F) < EPSILON,
                 "the plate must be 14 pixels wide, got " + type.getWidth());
@@ -170,12 +169,12 @@ public final class Experiment011Tests {
         helper.succeed();
     }
 
-    /** 点某一格摆一只：走的是真的 {@link com.dawnduskterminal.item.Experiment011Item#useOn} */
+    /** 点某一格摆一只：走的是真的 {@link com.dawnduskterminal.modules.experiment.item.Experiment011Item#useOn} */
     private static InteractionResult place(ServerLevel level, BlockPos clicked, Direction face) {
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_011.get());
+        ItemStack stack = new ItemStack(Experiment011.ITEM.get());
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(clicked), face, clicked, false);
         UseOnContext context = new UseOnContext(level, null, InteractionHand.MAIN_HAND, stack, hit);
-        return ModExperimentItems.EXPERIMENT_011.get().useOn(context);
+        return Experiment011.ITEM.get().useOn(context);
     }
 
     /** 这一格上方有没有盘子；没有时返回 {@code null} */

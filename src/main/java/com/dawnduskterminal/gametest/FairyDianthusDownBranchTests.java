@@ -1,8 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.FairyDianthusBlock;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
-import com.dawnduskterminal.world.FairyDianthusFeature;
+import com.dawnduskterminal.modules.terrain.block.FairyDianthusBlock;
+import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
+import com.dawnduskterminal.modules.terrain.content.Sands;
+import com.dawnduskterminal.modules.terrain.world.FairyDianthusFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -78,7 +79,7 @@ public final class FairyDianthusDownBranchTests {
 
         BlockState corner = level.getBlockState(dropPos);
         helper.assertTrue(
-                corner.is(ModTerrainBlocks.FAIRY_DIANTHUS.get()) && FairyDianthusBlock.isDrop(corner),
+                corner.is(FairyDianthus.FAIRY_DIANTHUS.get()) && FairyDianthusBlock.isDrop(corner),
                 "the opposite cell must be the downward corner, got " + corner);
         helper.assertTrue(
                 corner.getValue(FairyDianthusBlock.stub(BRANCH)),
@@ -143,7 +144,7 @@ public final class FairyDianthusDownBranchTests {
         }
         // 主柱与向上的那根分支不受影响
         helper.assertTrue(
-                level.getBlockState(base.above(JOINT_Y)).is(ModTerrainBlocks.FAIRY_DIANTHUS.get()),
+                level.getBlockState(base.above(JOINT_Y)).is(FairyDianthus.FAIRY_DIANTHUS.get()),
                 "the main column must survive the downward branch");
         helper.succeed();
     }
@@ -182,7 +183,7 @@ public final class FairyDianthusDownBranchTests {
         List<ItemEntity> drops = level.getEntitiesOfClass(
                 ItemEntity.class,
                 new AABB(mined).inflate(6.0D),
-                entity -> entity.getItem().is(ModTerrainBlocks.FAIRY_HANIWA_ITEM.get()));
+                entity -> entity.getItem().is(FairyDianthus.FAIRY_HANIWA_ITEM.get()));
         helper.assertTrue(
                 drops.size() == 1, "the whole column must drop exactly one fairy haniwa, got " + drops.size());
         ItemStack stack = drops.get(0).getItem();
@@ -214,7 +215,7 @@ public final class FairyDianthusDownBranchTests {
                 "the west side must be free before the haniwa is used");
 
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModTerrainBlocks.FAIRY_HANIWA_ITEM.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FairyDianthus.FAIRY_HANIWA_ITEM.get()));
         InteractionResult result = useHaniwaOn(player, joint, BRANCH.getOpposite());
         helper.assertTrue(result.consumesAction(), "using the haniwa on a side must report success, got " + result);
 
@@ -246,7 +247,7 @@ public final class FairyDianthusDownBranchTests {
         BlockPos joint = base.above(3);
 
         Player survival = helper.makeMockPlayer(GameType.SURVIVAL);
-        survival.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModTerrainBlocks.FAIRY_HANIWA_ITEM.get()));
+        survival.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FairyDianthus.FAIRY_HANIWA_ITEM.get()));
         helper.assertFalse(
                 useHaniwaOn(survival, joint, BRANCH.getOpposite()).consumesAction(),
                 "a survival player must not place a downward branch with the haniwa");
@@ -255,7 +256,7 @@ public final class FairyDianthusDownBranchTests {
                 "the survival click must not touch the main column");
 
         Player creative = helper.makeMockPlayer(GameType.CREATIVE);
-        creative.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModTerrainBlocks.FAIRY_HANIWA_ITEM.get()));
+        creative.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FairyDianthus.FAIRY_HANIWA_ITEM.get()));
         helper.assertFalse(
                 useHaniwaOn(creative, joint, Direction.UP).consumesAction(),
                 "clicking a top or bottom face must not place a downward branch");
@@ -278,7 +279,7 @@ public final class FairyDianthusDownBranchTests {
         Direction side = BRANCH.getOpposite();
         BlockPos corner = joint.relative(side);
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModTerrainBlocks.FAIRY_HANIWA_ITEM.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FairyDianthus.FAIRY_HANIWA_ITEM.get()));
 
         Set<Integer> lengths = new LinkedHashSet<>();
         int samples = 60;
@@ -295,7 +296,7 @@ public final class FairyDianthusDownBranchTests {
                 level.removeBlock(corner.below(block), false);
             }
             level.removeBlock(corner, false);
-            level.setBlockAndUpdate(joint, ModTerrainBlocks.FAIRY_DIANTHUS.get().defaultBlockState());
+            level.setBlockAndUpdate(joint, FairyDianthus.FAIRY_DIANTHUS.get().defaultBlockState());
         }
         helper.assertTrue(
                 lengths.size() >= 2,
@@ -313,9 +314,9 @@ public final class FairyDianthusDownBranchTests {
     /** 一根主柱 + 一根向东的上分支，分支点就在 {@link #JOINT_Y} */
     private static BlockPos buildStemWithOneBranch(ServerLevel level, GameTestHelper helper) {
         BlockPos ground = helper.absolutePos(BlockPos.ZERO).above(LIFT);
-        level.setBlockAndUpdate(ground, ModTerrainBlocks.ROAD_SAND.get().defaultBlockState());
+        level.setBlockAndUpdate(ground, Sands.ROAD_SAND.get().defaultBlockState());
         BlockPos base = ground.above();
-        Block block = ModTerrainBlocks.FAIRY_DIANTHUS.get();
+        Block block = FairyDianthus.FAIRY_DIANTHUS.get();
         for (int i = 0; i < MAIN_HEIGHT; i++) {
             level.setBlockAndUpdate(base.above(i), block.defaultBlockState());
         }

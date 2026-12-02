@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.block.PortalWaterfallBlock;
-import com.dawnduskterminal.fluid.WaterfallFluid;
+import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
+import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
 import com.dawnduskterminal.registry.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

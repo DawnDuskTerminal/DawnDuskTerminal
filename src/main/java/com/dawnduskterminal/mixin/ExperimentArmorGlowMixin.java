@@ -1,11 +1,12 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.client.model.ExperimentArmorModel;
-import com.dawnduskterminal.item.ExperimentArmorItem;
+import com.dawnduskterminal.modules.experiment.client.model.ExperimentArmorModel;
+import com.dawnduskterminal.modules.experiment.item.ExperimentArmorItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
@@ -55,7 +56,7 @@ public abstract class ExperimentArmorGlowMixin {
             Model glow = IClientItemExtensions.of(stack).getGenericArmorModel(entity, stack, slot, model);
             VertexConsumer consumer =
                     bufferSource.getBuffer(RenderType.armorCutoutNoCull(ExperimentArmorModel.GLOW_TEXTURE));
-            glow.renderToBuffer(poseStack, consumer, 15728880, OverlayTexture.NO_OVERLAY);
+            glow.renderToBuffer(poseStack, consumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
     }
 }

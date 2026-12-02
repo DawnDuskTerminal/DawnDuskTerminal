@@ -1,7 +1,7 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.block.PortalWaterfallBlock;
-import com.dawnduskterminal.registry.ModBlocks;
+import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
+import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -69,7 +69,7 @@ public final class PortalWaterfallColumns {
 
     private static void schedule(ServerLevel level, BlockPos changed, Iterable<Integer> heights) {
         for (int y : heights) {
-            level.scheduleTick(changed.atY(y), ModBlocks.PORTAL_WATERFALL.get(), 1);
+            level.scheduleTick(changed.atY(y), PortalWaterfall.BLOCK.get(), 1);
         }
     }
 

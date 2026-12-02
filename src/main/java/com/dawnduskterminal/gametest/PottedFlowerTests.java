@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.entity.PottedFlowerBlockEntity;
+import com.dawnduskterminal.modules.terrain.block.entity.PottedFlowerBlockEntity;
+import com.dawnduskterminal.modules.terrain.content.Sunflowers;
+import com.dawnduskterminal.modules.terrain.world.SunflowerPlant;
 import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
-import com.dawnduskterminal.world.SunflowerPlant;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -50,8 +50,8 @@ import java.util.List;
 public final class PottedFlowerTests {
     @GameTest(template = "ddt_empty")
     public static void pottedVariantsHoldTheirFlowers(GameTestHelper helper) {
-        assertPotted(helper, "sunflower", ModTerrainBlocks.POTTED_SUNFLOWER.get(), ModTerrainBlocks.SUNFLOWER.get());
-        assertPotted(helper, "moonflower", ModTerrainBlocks.POTTED_MOONFLOWER.get(), ModTerrainBlocks.MOONFLOWER.get());
+        assertPotted(helper, "sunflower", Sunflowers.POTTED_SUNFLOWER.get(), Sunflowers.SUNFLOWER.get());
+        assertPotted(helper, "moonflower", Sunflowers.POTTED_MOONFLOWER.get(), Sunflowers.MOONFLOWER.get());
         helper.succeed();
     }
 
@@ -63,8 +63,8 @@ public final class PottedFlowerTests {
      */
     @GameTest(template = "ddt_empty")
     public static void pottedVariantsDropThePotAndThePlant(GameTestHelper helper) {
-        assertDrops(helper, "sunflower", ModTerrainBlocks.POTTED_SUNFLOWER.get(), ModTerrainBlocks.SUNFLOWER.get());
-        assertDrops(helper, "moonflower", ModTerrainBlocks.POTTED_MOONFLOWER.get(), ModTerrainBlocks.MOONFLOWER.get());
+        assertDrops(helper, "sunflower", Sunflowers.POTTED_SUNFLOWER.get(), Sunflowers.SUNFLOWER.get());
+        assertDrops(helper, "moonflower", Sunflowers.POTTED_MOONFLOWER.get(), Sunflowers.MOONFLOWER.get());
         helper.succeed();
     }
 
@@ -78,9 +78,8 @@ public final class PottedFlowerTests {
     public static void pottedVariantsCarryTheirOwnModelAndBlockEntity(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         for (String name : new String[] {"sunflower", "moonflower"}) {
-            Block potted = name.equals("sunflower")
-                    ? ModTerrainBlocks.POTTED_SUNFLOWER.get()
-                    : ModTerrainBlocks.POTTED_MOONFLOWER.get();
+            Block potted =
+                    name.equals("sunflower") ? Sunflowers.POTTED_SUNFLOWER.get() : Sunflowers.POTTED_MOONFLOWER.get();
             BlockPos pos = helper.absolutePos(new BlockPos(3, 2, 3));
             level.setBlockAndUpdate(pos, potted.defaultBlockState());
             BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -140,11 +139,11 @@ public final class PottedFlowerTests {
         player.setXRot(40.0F);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0.0D, 0.5D, 0.0D), Direction.UP, pos, false);
 
-        ItemStack stack = new ItemStack(ModTerrainBlocks.SUNFLOWER_ITEM.get());
+        ItemStack stack = new ItemStack(Sunflowers.SUNFLOWER_ITEM.get());
         level.getBlockState(pos).useItemOn(stack, level, player, InteractionHand.MAIN_HAND, hit);
 
         helper.assertTrue(
-                level.getBlockState(pos).getBlock() == ModTerrainBlocks.POTTED_SUNFLOWER.get(),
+                level.getBlockState(pos).getBlock() == Sunflowers.POTTED_SUNFLOWER.get(),
                 "planting a sunflower into a flower pot must place potted_sunflower, got " + level.getBlockState(pos));
         BlockEntity blockEntity = level.getBlockEntity(pos);
         helper.assertTrue(

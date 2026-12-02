@@ -1,12 +1,11 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.block.AntibuilderType2Block;
-import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModBlocks;
+import com.dawnduskterminal.modules.machine.block.AntibuilderType2Block;
+import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
+import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
+import com.dawnduskterminal.modules.machine.world.AntibuilderType2Field;
 import com.dawnduskterminal.registry.ModCreativeTabs;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.world.AntibuilderType2Field;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -80,15 +79,15 @@ public final class AntibuilderType2Tests {
 
     @GameTest(template = "ddt_empty")
     public static void blockMatchesTheTwilightAntibuilder(GameTestHelper helper) {
-        Item item = ModItems.ANTIBUILDER_TYPE2.get();
+        Item item = AntibuilderType2.ITEM.get();
         helper.assertTrue(
-                item instanceof BlockItem blockItem && blockItem.getBlock() == ModBlocks.ANTIBUILDER_TYPE2.get(),
+                item instanceof BlockItem blockItem && blockItem.getBlock() == AntibuilderType2.BLOCK.get(),
                 SUBJECT + " must be the item form of its own block, got " + item);
         helper.assertTrue(
                 item.getDescriptionId().equals("block.dawnduskterminal.antibuilder_type2"),
                 "a block item must take its name from the block, got " + item.getDescriptionId());
 
-        BlockState state = ModBlocks.ANTIBUILDER_TYPE2.get().defaultBlockState();
+        BlockState state = AntibuilderType2.BLOCK.get().defaultBlockState();
         helper.assertTrue(
                 state.hasProperty(AntibuilderType2Block.RANGE),
                 SUBJECT + " must carry the range property, the right click adjusts it");
@@ -132,15 +131,15 @@ public final class AntibuilderType2Tests {
 
         // 反建方块二型：有物品形态（暮色森林那一块没有，这一块为了拿得到而给了），
         // 硬度与那一块同档，不进镐子标签
-        Item product = ModItems.ANTIBUILD_BLOCK_TYPE2.get();
+        Item product = AntibuildBlockType2.ITEM.get();
         helper.assertTrue(
-                product instanceof BlockItem blockItem && blockItem.getBlock() == ModBlocks.ANTIBUILD_BLOCK_TYPE2.get(),
+                product instanceof BlockItem blockItem && blockItem.getBlock() == AntibuildBlockType2.BLOCK.get(),
                 PRODUCT + " must be the item form of its own block, got " + product);
         helper.assertTrue(
                 product.getDescriptionId().equals("block.dawnduskterminal.antibuildblock_type2"),
                 "a block item must take its name from the block, got " + product.getDescriptionId());
         helper.assertFalse(
-                ModBlocks.ANTIBUILD_BLOCK_TYPE2.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE),
+                AntibuildBlockType2.BLOCK.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE),
                 PRODUCT + " is a 0.3 strength block, it stays out of #minecraft:mineable/pickaxe");
         helper.succeed();
     }
@@ -159,10 +158,10 @@ public final class AntibuilderType2Tests {
         List<Item> listed =
                 tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
         helper.assertTrue(
-                listed.contains(ModItems.ANTIBUILDER_TYPE2.get()),
+                listed.contains(AntibuilderType2.ITEM.get()),
                 SUBJECT + " must be listed in dawnduskterminal:main, the tab would hide it completely");
         helper.assertTrue(
-                listed.contains(ModItems.ANTIBUILD_BLOCK_TYPE2.get()),
+                listed.contains(AntibuildBlockType2.ITEM.get()),
                 PRODUCT + " must be listed in dawnduskterminal:main, the tab would hide it completely");
         helper.succeed();
     }
@@ -183,7 +182,7 @@ public final class AntibuilderType2Tests {
 
             breakBlock(level, inside);
             helper.assertTrue(
-                    level.getBlockState(inside).is(ModBlocks.ANTIBUILD_BLOCK_TYPE2.get()),
+                    level.getBlockState(inside).is(AntibuildBlockType2.BLOCK.get()),
                     "a block broken inside the field must leave " + PRODUCT + " behind, got "
                             + level.getBlockState(inside));
 
@@ -191,7 +190,7 @@ public final class AntibuilderType2Tests {
             setMachineRange(level, centre, 1);
             breakBlock(level, adjacent);
             helper.assertTrue(
-                    level.getBlockState(adjacent).is(ModBlocks.ANTIBUILD_BLOCK_TYPE2.get()),
+                    level.getBlockState(adjacent).is(AntibuildBlockType2.BLOCK.get()),
                     "the smallest field is 3x3x3, one block out from the centre is still inside it, got "
                             + level.getBlockState(adjacent));
 
@@ -234,14 +233,13 @@ public final class AntibuilderType2Tests {
 
             // 相邻：切比雪夫距离 1，正着挨、斜着挨都算，摆不下来
             BlockPos sideBySide = centre.east(1);
-            level.setBlockAndUpdate(
-                    sideBySide, ModBlocks.ANTIBUILDER_TYPE2.get().defaultBlockState());
+            level.setBlockAndUpdate(sideBySide, AntibuilderType2.BLOCK.get().defaultBlockState());
             helper.assertTrue(
                     level.getBlockState(sideBySide).isAir(),
                     "an antibuilder type II placed right next to another one must be destroyed, got "
                             + level.getBlockState(sideBySide));
             BlockPos diagonal = centre.offset(-1, 1, -1);
-            level.setBlockAndUpdate(diagonal, ModBlocks.ANTIBUILDER_TYPE2.get().defaultBlockState());
+            level.setBlockAndUpdate(diagonal, AntibuilderType2.BLOCK.get().defaultBlockState());
             helper.assertTrue(
                     level.getBlockState(diagonal).isAir(),
                     "the adjacency is Chebyshev, so a diagonal neighbour must be destroyed too, got "
@@ -256,15 +254,15 @@ public final class AntibuilderType2Tests {
 
             // 隔开两格以上：放着不管
             BlockPos second = centre.east(4);
-            level.setBlockAndUpdate(second, ModBlocks.ANTIBUILDER_TYPE2.get().defaultBlockState());
+            level.setBlockAndUpdate(second, AntibuilderType2.BLOCK.get().defaultBlockState());
             helper.assertTrue(
-                    level.getBlockState(second).is(ModBlocks.ANTIBUILDER_TYPE2.get()),
+                    level.getBlockState(second).is(AntibuilderType2.BLOCK.get()),
                     "another antibuilder type II placed inside the field must be left alone, got "
                             + level.getBlockState(second));
 
             // 反建方块二型不是反建器家族，摆进空位照样退回去
             BlockPos empty = centre.east(3);
-            level.setBlockAndUpdate(empty, ModBlocks.ANTIBUILD_BLOCK_TYPE2.get().defaultBlockState());
+            level.setBlockAndUpdate(empty, AntibuildBlockType2.BLOCK.get().defaultBlockState());
             helper.assertTrue(
                     level.getBlockState(empty).isAir(),
                     "the antibuild block itself is not an antibuilder, it must be thrown back out, got "
@@ -321,14 +319,14 @@ public final class AntibuilderType2Tests {
             placeMachine(level, centre, 8);
 
             BlockPos other = centre.east(4);
-            level.setBlockAndUpdate(other, ModBlocks.ANTIBUILDER_TYPE2.get().defaultBlockState());
+            level.setBlockAndUpdate(other, AntibuilderType2.BLOCK.get().defaultBlockState());
             helper.assertTrue(
-                    level.getBlockState(other).is(ModBlocks.ANTIBUILDER_TYPE2.get()),
+                    level.getBlockState(other).is(AntibuilderType2.BLOCK.get()),
                     "an antibuilder placed inside the field must be left alone, got " + level.getBlockState(other));
 
             breakBlock(level, other);
             helper.assertTrue(
-                    level.getBlockState(other).is(ModBlocks.ANTIBUILDER_TYPE2.get()),
+                    level.getBlockState(other).is(AntibuilderType2.BLOCK.get()),
                     "an antibuilder type II broken inside another one's field must be put back as it was, got "
                             + level.getBlockState(other));
             helper.succeed();
@@ -414,11 +412,11 @@ public final class AntibuilderType2Tests {
             BlockPlaceContext context = new BlockPlaceContext(
                     helper.makeMockPlayer(GameType.CREATIVE),
                     InteractionHand.MAIN_HAND,
-                    new ItemStack(ModItems.ANTIBUILDER_TYPE2.get()),
+                    new ItemStack(AntibuilderType2.ITEM.get()),
                     hitAt(centre));
             level.setBlockAndUpdate(
                     centre,
-                    ModBlocks.ANTIBUILDER_TYPE2
+                    AntibuilderType2.BLOCK
                             .get()
                             .getStateForPlacement(context)
                             .setValue(AntibuilderType2Block.RANGE, 8));
@@ -473,7 +471,7 @@ public final class AntibuilderType2Tests {
             placeMachine(level, machine, 8);
             breakBlock(level, across);
             helper.assertTrue(
-                    level.getBlockState(across).is(ModBlocks.ANTIBUILD_BLOCK_TYPE2.get()),
+                    level.getBlockState(across).is(AntibuildBlockType2.BLOCK.get()),
                     "the field must reach into the neighbouring chunk, got " + level.getBlockState(across));
             helper.succeed();
         });
@@ -582,11 +580,9 @@ public final class AntibuilderType2Tests {
         }
 
         // 场的范围由立方框粒子画：服务端一颗都不发，所以服务端那颗 ticker 必须是空的
-        BlockState state = ModBlocks.ANTIBUILDER_TYPE2.get().defaultBlockState();
+        BlockState state = AntibuilderType2.BLOCK.get().defaultBlockState();
         helper.assertTrue(
-                ModBlocks.ANTIBUILDER_TYPE2
-                                .get()
-                                .getTicker(helper.getLevel(), state, ModBlockEntities.ANTIBUILDER_TYPE2.get())
+                AntibuilderType2.BLOCK.get().getTicker(helper.getLevel(), state, AntibuilderType2.BLOCK_ENTITY.get())
                         == null,
                 "the field frame is drawn on the client only, the server must get no ticker at all");
         helper.succeed();
@@ -624,8 +620,7 @@ public final class AntibuilderType2Tests {
     /** 摆一台反建器二型，半径给 {@code radius} */
     private static void placeMachine(ServerLevel level, BlockPos pos, int radius) {
         level.setBlockAndUpdate(
-                pos,
-                ModBlocks.ANTIBUILDER_TYPE2.get().defaultBlockState().setValue(AntibuilderType2Block.RANGE, radius));
+                pos, AntibuilderType2.BLOCK.get().defaultBlockState().setValue(AntibuilderType2Block.RANGE, radius));
     }
 
     /** 改一台已经摆下的机器的半径 */
@@ -676,7 +671,7 @@ public final class AntibuilderType2Tests {
         List<BlockPos> machines = new ArrayList<>();
         for (int offset = -OUTSIDE; offset <= OUTSIDE; offset++) {
             BlockPos pos = centre.east(offset);
-            if (level.getBlockState(pos).is(ModBlocks.ANTIBUILDER_TYPE2.get())) {
+            if (level.getBlockState(pos).is(AntibuilderType2.BLOCK.get())) {
                 machines.add(pos);
             }
         }
@@ -705,8 +700,8 @@ public final class AntibuilderType2Tests {
     /** 这一格是测试自己摆的东西就换回空气，并把场心表里那一项也删掉 */
     private static void clearAt(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (state.is(ModBlocks.ANTIBUILDER_TYPE2.get())
-                || state.is(ModBlocks.ANTIBUILD_BLOCK_TYPE2.get())
+        if (state.is(AntibuilderType2.BLOCK.get())
+                || state.is(AntibuildBlockType2.BLOCK.get())
                 || state.is(TFBlocks.ANTIBUILDER.get())
                 || state.is(Blocks.REDSTONE_LAMP)
                 || state.is(Blocks.REDSTONE_BLOCK)

@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.Experiment057BladeEntity;
-import com.dawnduskterminal.item.Experiment057Item;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment057;
+import com.dawnduskterminal.modules.experiment.entity.Experiment057BladeEntity;
+import com.dawnduskterminal.modules.experiment.item.Experiment057Item;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -82,9 +82,9 @@ public final class Experiment057Tests {
     @GameTest(template = "ddt_empty")
     public static void itemIsAnEightOnePointSixBlade(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(57),
+                ModExperiments.placeholders().containsKey(57),
                 "number 57 must not be a placeholder anymore, it has a real item now");
-        Item item = ModExperimentItems.EXPERIMENT_057.get();
+        Item item = Experiment057.ITEM.get();
         ItemStack stack = new ItemStack(item);
         helper.assertTrue(
                 item instanceof Experiment057Item,
@@ -121,7 +121,7 @@ public final class Experiment057Tests {
      */
     @GameTest(template = "ddt_empty")
     public static void itemAcceptsMeleeEnchantments(GameTestHelper helper) {
-        ItemStack blade = new ItemStack(ModExperimentItems.EXPERIMENT_057.get());
+        ItemStack blade = new ItemStack(Experiment057.ITEM.get());
         helper.assertTrue(
                 blade.is(ItemTags.SWORDS),
                 "experiment_057 must sit in #minecraft:swords, otherwise no melee enchantment reaches it");
@@ -166,8 +166,7 @@ public final class Experiment057Tests {
         helper.assertTrue(
                 stack.getDamageValue() == 1, "one shot must cost one durability, got " + stack.getDamageValue());
         helper.assertTrue(
-                player.getCooldowns().isOnCooldown(ModExperimentItems.EXPERIMENT_057.get()),
-                "one shot must put the item on cooldown");
+                player.getCooldowns().isOnCooldown(Experiment057.ITEM.get()), "one shot must put the item on cooldown");
         helper.assertTrue(
                 blades(helper).size() == 1,
                 "one shot must spawn exactly one blade, got " + blades(helper).size());
@@ -238,8 +237,7 @@ public final class Experiment057Tests {
         player.setOldPosAndRot();
         Vec3 line = player.getViewVector(1.0F).normalize();
 
-        Experiment057BladeEntity blade =
-                new Experiment057BladeEntity(ModEntities.EXPERIMENT_057_BLADE.get(), helper.getLevel());
+        Experiment057BladeEntity blade = new Experiment057BladeEntity(Experiment057.BLADE.get(), helper.getLevel());
         blade.setOwner(player);
         Vec3 start = player.getEyePosition().add(0.0D, 10.0D, 0.0D).add(3.0D, 0.0D, 0.0D);
         blade.setPos(start.x, start.y, start.z);
@@ -273,8 +271,7 @@ public final class Experiment057Tests {
     @GameTest(template = "ddt_empty")
     public static void bladeExpiresAfterEightSeconds(GameTestHelper helper) {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        Experiment057BladeEntity blade =
-                new Experiment057BladeEntity(ModEntities.EXPERIMENT_057_BLADE.get(), helper.getLevel());
+        Experiment057BladeEntity blade = new Experiment057BladeEntity(Experiment057.BLADE.get(), helper.getLevel());
         blade.setPos(origin.getX() + 1.5D, origin.getY() + 3.5D, origin.getZ() + 1.5D);
         blade.setDeltaMovement(Vec3.ZERO);
         helper.getLevel().addFreshEntity(blade);
@@ -302,8 +299,7 @@ public final class Experiment057Tests {
     public static void bladeBouncesOffBlocksWithoutDying(GameTestHelper helper) {
         helper.setBlock(new BlockPos(2, 1, 1), Blocks.STONE);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        Experiment057BladeEntity blade =
-                new Experiment057BladeEntity(ModEntities.EXPERIMENT_057_BLADE.get(), helper.getLevel());
+        Experiment057BladeEntity blade = new Experiment057BladeEntity(Experiment057.BLADE.get(), helper.getLevel());
         blade.setPos(origin.getX() + 1.5D, origin.getY() + 1.5D, origin.getZ() + 1.5D);
         blade.setDeltaMovement(1.5D, 0.0D, 0.0D);
         helper.getLevel().addFreshEntity(blade);
@@ -411,7 +407,7 @@ public final class Experiment057Tests {
     public static void bladeDamageIncludesSharpness(GameTestHelper helper) {
         Player player = plainPlayer(helper);
         player.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(ATTACK_DAMAGE);
-        ItemStack weapon = new ItemStack(ModExperimentItems.EXPERIMENT_057.get());
+        ItemStack weapon = new ItemStack(Experiment057.ITEM.get());
         weapon.enchant(
                 helper.getLevel()
                         .registryAccess()
@@ -530,7 +526,7 @@ public final class Experiment057Tests {
     /** 一个站在模板原点、朝 +Z（yaw 0）、手里拿着 057 的替身玩家 */
     private static Player aimPlayer(GameTestHelper helper) {
         Player player = plainPlayer(helper);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModExperimentItems.EXPERIMENT_057.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment057.ITEM.get()));
         return player;
     }
 

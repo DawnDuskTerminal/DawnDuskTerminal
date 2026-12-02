@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.GhastEliteEntity;
-import com.dawnduskterminal.registry.ModEntities;
+import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,7 +25,7 @@ public final class GhastEliteMinionTests {
     @GameTest(template = "ddt_large", batch = "elite_minions", timeoutTicks = 200)
     public static void legacyMinionMovesAndIsRemovedWithOwner(GameTestHelper helper) {
         Vec3 origin = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(16, 12, 16)));
-        GhastEliteEntity elite = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+        GhastEliteEntity elite = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
         elite.setPos(origin);
         elite.setNoAi(true);
         helper.getLevel().addFreshEntity(elite);
@@ -51,11 +51,11 @@ public final class GhastEliteMinionTests {
     @GameTest(template = "ddt_large", batch = "elite_minions_isolation")
     public static void ambiguousLegacyAndWildMinionsAreNotClaimed(GameTestHelper helper) {
         Vec3 origin = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(16, 12, 16)));
-        GhastEliteEntity first = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+        GhastEliteEntity first = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
         first.setPos(origin.add(-8.0D, 0.0D, 0.0D));
         first.setNoAi(true);
         helper.getLevel().addFreshEntity(first);
-        GhastEliteEntity second = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+        GhastEliteEntity second = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
         second.setPos(origin.add(8.0D, 0.0D, 0.0D));
         second.setNoAi(true);
         helper.getLevel().addFreshEntity(second);
@@ -87,7 +87,7 @@ public final class GhastEliteMinionTests {
     @GameTest(template = "ddt_large", batch = "elite_minions_reload")
     public static void savedOwnerAndMinionRestoreInEitherOrder(GameTestHelper helper) {
         Vec3 origin = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(16, 12, 16)));
-        GhastEliteEntity originalOwner = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+        GhastEliteEntity originalOwner = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
         originalOwner.setPos(origin);
         CarminiteGhastling original = TFEntities.CARMINITE_GHASTLING.get().create(helper.getLevel());
         helper.assertTrue(original != null, "the minion must be creatable");
@@ -103,7 +103,7 @@ public final class GhastEliteMinionTests {
         helper.getLevel().addFreshEntity(first);
         GhastEliteEntity.restoreMinion(first);
         helper.assertTrue(followGoals(first) == 0 && !first.isRemoved(), "unloaded owner must not dismiss the minion");
-        GhastEliteEntity restoredOwner = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+        GhastEliteEntity restoredOwner = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
         restoredOwner.load(ownerData);
         helper.getLevel().addFreshEntity(restoredOwner);
         GhastEliteEntity.restoreMinion(first);
@@ -130,7 +130,7 @@ public final class GhastEliteMinionTests {
             }
         }
         Vec3 origin = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(12, 12, 16)));
-        GhastEliteEntity owner = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+        GhastEliteEntity owner = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
         owner.setPos(origin);
         owner.setNoAi(true);
         helper.getLevel().addFreshEntity(owner);
@@ -155,7 +155,7 @@ public final class GhastEliteMinionTests {
     @GameTest(template = "ddt_large", batch = "elite_minions_six", timeoutTicks = 400)
     public static void summonedMinionsMoveAfterOwnerMoves(GameTestHelper helper) {
         Vec3 origin = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(10, 12, 16)));
-        GhastEliteEntity owner = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel());
+        GhastEliteEntity owner = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel());
         owner.setPos(origin);
         owner.setNoAi(true);
         helper.getLevel().addFreshEntity(owner);

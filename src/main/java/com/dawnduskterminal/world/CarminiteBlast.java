@@ -1,9 +1,10 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.block.CarminiteFireBlock;
-import com.dawnduskterminal.block.Experiment052Block;
-import com.dawnduskterminal.registry.ModBlocks;
+import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
+import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.machine.block.CarminiteFireBlock;
+import com.dawnduskterminal.modules.machine.content.CarminiteFire;
 import com.dawnduskterminal.registry.ModParticles;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.core.BlockPos;
@@ -191,7 +192,7 @@ public final class CarminiteBlast {
             return;
         }
         Level level = event.getLevel();
-        Block armed = ModBlocks.EXPERIMENT_052.get();
+        Block armed = Experiment052.BLOCK.get();
         List<BlockPos> neighbours = new ArrayList<>();
         for (BlockPos pos : event.getAffectedBlocks()) {
             if (level.getBlockState(pos).is(armed)) {
@@ -410,8 +411,7 @@ public final class CarminiteBlast {
                 if (!CarminiteFireBlock.canSurviveAt(level, candidate)) {
                     continue;
                 }
-                level.setBlockAndUpdate(
-                        candidate, ModBlocks.CARMINITE_FIRE.get().defaultBlockState());
+                level.setBlockAndUpdate(candidate, CarminiteFire.BLOCK.get().defaultBlockState());
                 placed++;
                 break;
             }

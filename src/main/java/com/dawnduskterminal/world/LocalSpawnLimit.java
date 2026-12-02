@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.entity.SurfaceAnomaly;
+import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -65,7 +65,7 @@ public final class LocalSpawnLimit {
         if (event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        if (event.getEntity() instanceof Mob || event.getEntity() instanceof SurfaceAnomaly) {
+        if (event.getEntity() instanceof Mob || event.getEntity() instanceof SurfaceAnomalyEntity) {
             CACHED_COUNTS.remove(level);
         }
     }

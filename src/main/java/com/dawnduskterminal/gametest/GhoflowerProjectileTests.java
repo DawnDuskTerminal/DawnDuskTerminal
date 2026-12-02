@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.GhoflowerProjectile;
+import com.dawnduskterminal.modules.terrain.entity.GhoflowerProjectile;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;

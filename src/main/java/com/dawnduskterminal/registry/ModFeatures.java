@@ -1,10 +1,10 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.world.CharnockiteLichenPatchFeature;
+import com.dawnduskterminal.modules.terrain.world.CharnockiteLichenPatchFeature;
+import com.dawnduskterminal.modules.terrain.world.FairyDianthusFeature;
+import com.dawnduskterminal.modules.terrain.world.SunflowerFeature;
 import com.dawnduskterminal.world.ChronoFreezeFeature;
-import com.dawnduskterminal.world.FairyDianthusFeature;
-import com.dawnduskterminal.world.SunflowerFeature;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.neoforged.bus.api.IEventBus;

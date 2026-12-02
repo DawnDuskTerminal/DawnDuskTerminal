@@ -1,9 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.entity.Experiment004BlockEntity;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModMenus;
+import com.dawnduskterminal.modules.experiment.block.entity.Experiment004BlockEntity;
+import com.dawnduskterminal.modules.experiment.content.Experiment004;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -44,7 +42,7 @@ public final class Experiment004Tests {
     @GameTest(template = "ddt_empty")
     @SuppressWarnings("deprecation") // 爆炸抗性只有这个没带 Explosion 的取值入口，NeoForge 把它标了废弃
     public static void propertiesCopyTheFurnace(GameTestHelper helper) {
-        Block ours = ModBlocks.EXPERIMENT_004.get();
+        Block ours = Experiment004.BLOCK.get();
         helper.assertTrue(
                 ours.defaultDestroyTime() == 3.5F,
                 SUBJECT + " destroy time must be the furnace's 3.5, got " + ours.defaultDestroyTime());
@@ -65,14 +63,14 @@ public final class Experiment004Tests {
                 ours.defaultBlockState().requiresCorrectToolForDrops(),
                 SUBJECT + " must require the correct tool, exactly like the furnace");
         helper.assertTrue(
-                new ItemStack(ModItems.EXPERIMENT_004.get()).is(ours.asItem()),
+                new ItemStack(Experiment004.ITEM.get()).is(ours.asItem()),
                 SUBJECT + " must have a block item registered under the same id");
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void stateSetMatchesTheFurnace(GameTestHelper helper) {
-        BlockState state = ModBlocks.EXPERIMENT_004.get().defaultBlockState();
+        BlockState state = Experiment004.BLOCK.get().defaultBlockState();
         helper.assertFalse(state.getValue(AbstractFurnaceBlock.LIT), "a placed " + SUBJECT + " must start unlit");
         helper.assertTrue(
                 state.getValue(AbstractFurnaceBlock.FACING).equals(Direction.NORTH),
@@ -254,7 +252,7 @@ public final class Experiment004Tests {
         AbstractContainerMenu menu = machine.createMenu(0, player.getInventory(), player);
         helper.assertTrue(menu != null, SUBJECT + " must open a menu");
         helper.assertTrue(
-                menu.getType() == ModMenus.EXPERIMENT_004.get(),
+                menu.getType() == Experiment004.MENU.get(),
                 "the menu must use dawnduskterminal:experiment_004, got " + menu.getType());
         // 三格机器加玩家背包 36 格
         helper.assertTrue(menu.slots.size() == 39, "the furnace menu must hold 3 + 36 slots, got " + menu.slots.size());
@@ -265,7 +263,7 @@ public final class Experiment004Tests {
     }
 
     private static Experiment004BlockEntity placeMachine(ServerLevel level, BlockPos pos) {
-        level.setBlockAndUpdate(pos, ModBlocks.EXPERIMENT_004.get().defaultBlockState());
+        level.setBlockAndUpdate(pos, Experiment004.BLOCK.get().defaultBlockState());
         Experiment004BlockEntity machine = (Experiment004BlockEntity) level.getBlockEntity(pos);
         // 假玩家与结构里的方块实体不一定已经挂上 level，这里显式补一次，机器刻才有配方表可读
         machine.setLevel(level);

@@ -1,9 +1,8 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModPotions;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -47,19 +46,19 @@ public final class StabilityPotionTests {
 
     @GameTest(template = "ddt_empty")
     public static void potionIsThreeMinutesOfStability(GameTestHelper helper) {
-        assertDefaultContents(helper, ModItems.STABILITY_POTION.get(), ModPotions.STABILITY, 3 * 60 * 20);
+        assertDefaultContents(helper, ModPotions.STABILITY_POTION.get(), ModPotions.STABILITY, 3 * 60 * 20);
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void splashPotionDefaultsToThreeMinutesOfStability(GameTestHelper helper) {
-        assertDefaultContents(helper, ModItems.STABILITY_SPLASH_POTION.get(), ModPotions.STABILITY, 3 * 60 * 20);
+        assertDefaultContents(helper, ModPotions.STABILITY_SPLASH_POTION.get(), ModPotions.STABILITY, 3 * 60 * 20);
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void lingeringPotionDefaultsToThreeMinutesOfStability(GameTestHelper helper) {
-        assertDefaultContents(helper, ModItems.STABILITY_LINGERING_POTION.get(), ModPotions.STABILITY, 3 * 60 * 20);
+        assertDefaultContents(helper, ModPotions.STABILITY_LINGERING_POTION.get(), ModPotions.STABILITY, 3 * 60 * 20);
         helper.succeed();
     }
 
@@ -86,7 +85,7 @@ public final class StabilityPotionTests {
     @GameTest(template = "ddt_empty")
     public static void chickweedBrewsAndContainerRulesApply(GameTestHelper helper) {
         PotionBrewing brewing = helper.getLevel().potionBrewing();
-        ItemStack veges = new ItemStack(ModTerrainBlocks.STELLARIA_VEGES_ITEM.get());
+        ItemStack veges = new ItemStack(FairyDianthus.STELLARIA_VEGES_ITEM.get());
         helper.assertTrue(brewing.isIngredient(veges), "stellaria_veges must count as a brewing ingredient");
 
         // 水瓶子 + 繁缕菜 → 平凡药水（原版的失败分支，与糖、岩浆膏那批一致）
@@ -102,7 +101,7 @@ public final class StabilityPotionTests {
         helper.assertTrue(brewing.hasMix(awkward, veges), "awkward + stellaria_veges must be a recognised mix");
         ItemStack brewed = brewing.mix(veges, awkward);
         helper.assertTrue(
-                brewed.is(ModItems.STABILITY_POTION.get()),
+                brewed.is(ModPotions.STABILITY_POTION.get()),
                 "awkward + stellaria_veges must brew dawnduskterminal:stability_potion, got " + brewed);
         PotionContents stability = contents(brewed);
         helper.assertTrue(
@@ -117,7 +116,7 @@ public final class StabilityPotionTests {
         helper.assertTrue(brewing.hasMix(brewed, gunpowder), "gunpowder must be accepted on the stability potion");
         ItemStack splash = brewing.mix(gunpowder, brewed);
         helper.assertTrue(
-                splash.is(ModItems.STABILITY_SPLASH_POTION.get()),
+                splash.is(ModPotions.STABILITY_SPLASH_POTION.get()),
                 "gunpowder must brew dawnduskterminal:stability_splash_potion, got " + splash);
         helper.assertTrue(
                 contents(splash).is(ModPotions.STABILITY), "gunpowder must keep the potion contents of the input");
@@ -127,15 +126,15 @@ public final class StabilityPotionTests {
         helper.assertTrue(brewing.hasMix(splash, dragonBreath), "dragon breath must be accepted on the splash potion");
         ItemStack lingering = brewing.mix(dragonBreath, splash);
         helper.assertTrue(
-                lingering.is(ModItems.STABILITY_LINGERING_POTION.get()),
+                lingering.is(ModPotions.STABILITY_LINGERING_POTION.get()),
                 "dragon breath must brew dawnduskterminal:stability_lingering_potion, got " + lingering);
         helper.assertTrue(contents(lingering).is(ModPotions.STABILITY), "dragon breath must keep the potion contents");
 
         // 三种瓶型都要能放进酿造台下面三个槽，否则配方在界面上根本摆不进去
         for (Item bottle : List.of(
-                ModItems.STABILITY_POTION.get(),
-                ModItems.STABILITY_SPLASH_POTION.get(),
-                ModItems.STABILITY_LINGERING_POTION.get())) {
+                ModPotions.STABILITY_POTION.get(),
+                ModPotions.STABILITY_SPLASH_POTION.get(),
+                ModPotions.STABILITY_LINGERING_POTION.get())) {
             helper.assertTrue(
                     brewing.isInput(new ItemStack(bottle)),
                     bottle.getDescriptionId() + " must be accepted as a brewing input");
@@ -152,11 +151,11 @@ public final class StabilityPotionTests {
     @GameTest(template = "ddt_empty")
     public static void lingeringPotionStillLeavesACloud(GameTestHelper helper) {
         helper.assertTrue(
-                throwsAsLingering(helper, ModItems.STABILITY_LINGERING_POTION.get()),
+                throwsAsLingering(helper, ModPotions.STABILITY_LINGERING_POTION.get()),
                 "the lingering stability potion must throw a lingering cloud, not a splash; "
                         + "check mixin/ThrownPotionLingeringMixin");
         helper.assertTrue(
-                !throwsAsLingering(helper, ModItems.STABILITY_SPLASH_POTION.get()),
+                !throwsAsLingering(helper, ModPotions.STABILITY_SPLASH_POTION.get()),
                 "the splash stability potion must stay a splash potion");
         helper.succeed();
     }

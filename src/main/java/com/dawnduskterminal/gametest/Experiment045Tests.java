@@ -1,7 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.item.Experiment045Item;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment045;
+import com.dawnduskterminal.modules.experiment.item.Experiment045Item;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.gametest.framework.GameTest;
@@ -37,9 +38,9 @@ public final class Experiment045Tests {
     @GameTest(template = "ddt_empty")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(Integer.valueOf(45)),
+                ModExperiments.placeholders().containsKey(Integer.valueOf(45)),
                 "number 45 must not be a placeholder anymore, it has a real item now");
-        Item item = (Item) ModExperimentItems.EXPERIMENT_045.get();
+        Item item = (Item) Experiment045.ITEM.get();
         ItemStack stack = new ItemStack(item);
         helper.assertTrue(
                 item instanceof Experiment045Item,
@@ -60,7 +61,7 @@ public final class Experiment045Tests {
 
     @GameTest(template = "ddt_empty")
     public static void itemBlocksLikeAVanillaShield(GameTestHelper helper) {
-        Item item = (Item) ModExperimentItems.EXPERIMENT_045.get();
+        Item item = (Item) Experiment045.ITEM.get();
         ItemStack stack = new ItemStack(item);
         helper.assertTrue(
                 stack.getUseAnimation() == UseAnim.BLOCK,
@@ -80,7 +81,7 @@ public final class Experiment045Tests {
 
     @GameTest(template = "ddt_empty")
     public static void brokenShieldRepairsWithPlanks(GameTestHelper helper) {
-        Item item = (Item) ModExperimentItems.EXPERIMENT_045.get();
+        Item item = (Item) Experiment045.ITEM.get();
         ItemStack stack = new ItemStack(item);
         helper.assertTrue(
                 item.isValidRepairItem(stack, new ItemStack(Items.OAK_PLANKS)),

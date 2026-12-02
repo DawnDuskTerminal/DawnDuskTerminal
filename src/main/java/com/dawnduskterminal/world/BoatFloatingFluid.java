@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModFluids;
+import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.material.FluidState;
 
@@ -22,7 +22,7 @@ public final class BoatFloatingFluid {
         if (fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA)) {
             return true;
         }
-        return fluid.getType() == ModFluids.PORTAL_FLUID.get() || fluid.getType() == ModFluids.PORTAL_FLOWING.get();
+        return fluid.getType() == PortalFluid.FLUID.get() || fluid.getType() == PortalFluid.FLOWING.get();
     }
 
     private BoatFloatingFluid() {}

@@ -1,7 +1,11 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.creature.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.creature.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -25,22 +29,22 @@ public final class SpawnEggTests {
     @GameTest(template = "ddt_empty")
     public static void eggsPointAtTheirEntities(GameTestHelper helper) {
         helper.assertTrue(
-                spawns(ModItems.TOWER_GHAST_SPAWN_EGG.get(), ModEntities.TOWER_GHAST.get()),
+                spawns(TowerGhast.SPAWN_EGG.get(), TowerGhast.TOWER_GHAST.get()),
                 "tower_ghast_spawn_egg must spawn dawnduskterminal:tower_ghast and be reachable through SpawnEggItem#byId");
         helper.assertTrue(
-                spawns(ModItems.STRING_SPAWN_EGG.get(), ModEntities.STRING.get()),
+                spawns(Strings.SPAWN_EGG.get(), Strings.STRING.get()),
                 "string_spawn_egg must spawn dawnduskterminal:string and be reachable through SpawnEggItem#byId");
         helper.assertTrue(
-                spawns(ModItems.GHASTFRUITY_SPAWN_EGG.get(), ModEntities.GHASTFRUITY.get()),
+                spawns(GhastFruity.SPAWN_EGG.get(), GhastFruity.GHASTFRUITY.get()),
                 "ghastfruity_spawn_egg must spawn dawnduskterminal:ghastfruity and be reachable through SpawnEggItem#byId");
         helper.assertTrue(
-                spawns(ModItems.GHAST_ELITE_SPAWN_EGG.get(), ModEntities.GHAST_ELITE.get()),
+                spawns(GhastElite.SPAWN_EGG.get(), GhastElite.GHAST_ELITE.get()),
                 "ghast_elite_spawn_egg must spawn dawnduskterminal:ghast_elite and be reachable through SpawnEggItem#byId");
         helper.assertTrue(
-                spawns(ModItems.LIVING_ARMOR_SPAWN_EGG.get(), ModEntities.LIVING_ARMOR.get()),
+                spawns(LivingArmor.SPAWN_EGG.get(), LivingArmor.LIVING_ARMOR.get()),
                 "living_armor_spawn_egg must spawn dawnduskterminal:living_armor and be reachable through SpawnEggItem#byId");
         helper.assertTrue(
-                spawns(ModItems.FOREST_RANGER_SPAWN_EGG.get(), ModEntities.FOREST_RANGER.get()),
+                spawns(ForestRanger.SPAWN_EGG.get(), ForestRanger.FOREST_RANGER.get()),
                 "forest_ranger_spawn_egg must point at the Forest Ranger");
         helper.succeed();
     }

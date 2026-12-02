@@ -1,8 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.Experiment012Block;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.block.Experiment012Block;
+import com.dawnduskterminal.modules.experiment.content.Experiment012;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -44,16 +43,14 @@ public final class Experiment012Tests {
 
     @GameTest(template = "ddt_empty")
     public static void itemPlacesTheCupBlock(GameTestHelper helper) {
-        Block block = ModBlocks.EXPERIMENT_012.get();
+        Block block = Experiment012.BLOCK.get();
+        helper.assertTrue(Experiment012.ITEM.get() instanceof BlockItem, BLOCK_ID + " must be placed by a BlockItem");
         helper.assertTrue(
-                ModItems.EXPERIMENT_012.get() instanceof BlockItem, BLOCK_ID + " must be placed by a BlockItem");
+                ((BlockItem) Experiment012.ITEM.get()).getBlock() == block, "the block item must place " + BLOCK_ID);
         helper.assertTrue(
-                ((BlockItem) ModItems.EXPERIMENT_012.get()).getBlock() == block,
-                "the block item must place " + BLOCK_ID);
-        helper.assertTrue(
-                ModItems.EXPERIMENT_012.get().getDescriptionId().equals("block." + BLOCK_ID.replace(':', '.')),
+                Experiment012.ITEM.get().getDescriptionId().equals("block." + BLOCK_ID.replace(':', '.')),
                 "a block item must take its name from the block, got "
-                        + ModItems.EXPERIMENT_012.get().getDescriptionId());
+                        + Experiment012.ITEM.get().getDescriptionId());
         // 植物那一层给的是「底下的方块没了自己消失」，杯子要的正是这一条
         helper.assertTrue(
                 block instanceof BushBlock,
@@ -81,7 +78,7 @@ public final class Experiment012Tests {
             helper.assertTrue(result.consumesAction(), "click " + cups + " must place a cup, got " + result);
             BlockState state = level.getBlockState(support.above());
             helper.assertTrue(
-                    state.is(ModBlocks.EXPERIMENT_012.get()),
+                    state.is(Experiment012.BLOCK.get()),
                     "click " + cups + " must leave a cup above the stone, got " + state);
             helper.assertTrue(
                     state.getValue(Experiment012Block.CUPS) == cups,
@@ -106,7 +103,7 @@ public final class Experiment012Tests {
      */
     @GameTest(template = "ddt_empty")
     public static void threeCupsSpreadOutInsteadOfStackingUp(GameTestHelper helper) {
-        Block block = ModBlocks.EXPERIMENT_012.get();
+        Block block = Experiment012.BLOCK.get();
         BlockState three = block.defaultBlockState().setValue(Experiment012Block.CUPS, 3);
         VoxelShape shape = three.getShape(helper.getLevel(), BlockPos.ZERO);
         List<AABB> boxes = shape.toAabbs();
@@ -139,14 +136,14 @@ public final class Experiment012Tests {
         for (int cups = 1; cups <= Experiment012Block.MAX_CUPS; cups++) {
             BlockPos pos = support.above();
             level.setBlockAndUpdate(
-                    pos, ModBlocks.EXPERIMENT_012.get().defaultBlockState().setValue(Experiment012Block.CUPS, cups));
+                    pos, Experiment012.BLOCK.get().defaultBlockState().setValue(Experiment012Block.CUPS, cups));
             List<ItemStack> drops = Block.getDrops(level.getBlockState(pos), level, pos, null);
             int total = drops.stream().mapToInt(ItemStack::getCount).sum();
             helper.assertTrue(
                     total == cups,
                     "a pile of " + cups + " cups must drop " + cups + " items, got " + total + " from " + drops);
             helper.assertTrue(
-                    drops.stream().allMatch(stack -> stack.is(ModItems.EXPERIMENT_012.get())),
+                    drops.stream().allMatch(stack -> stack.is(Experiment012.ITEM.get())),
                     "a cup pile must drop cups, got " + drops);
         }
         helper.succeed();
@@ -158,9 +155,9 @@ public final class Experiment012Tests {
         ServerLevel level = helper.getLevel();
         BlockPos support = helper.absolutePos(new BlockPos(4, 2, 4));
         level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(support.above(), ModBlocks.EXPERIMENT_012.get().defaultBlockState());
+        level.setBlockAndUpdate(support.above(), Experiment012.BLOCK.get().defaultBlockState());
         helper.assertTrue(
-                level.getBlockState(support.above()).is(ModBlocks.EXPERIMENT_012.get()),
+                level.getBlockState(support.above()).is(Experiment012.BLOCK.get()),
                 "sanity: the cup must sit on the stone");
         level.setBlockAndUpdate(support, Blocks.AIR.defaultBlockState());
         helper.assertTrue(
@@ -171,11 +168,11 @@ public final class Experiment012Tests {
 
     /** 拿着杯子点某一格：走的是真的 {@link BlockItem#useOn}，手上那一栈每次重新给一支 */
     private static InteractionResult place(GameTestHelper helper, ServerLevel level, BlockPos clicked, Direction face) {
-        ItemStack stack = new ItemStack(ModItems.EXPERIMENT_012.get());
+        ItemStack stack = new ItemStack(Experiment012.ITEM.get());
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(clicked), face, clicked, false);
         UseOnContext context = new UseOnContext(
                 level, helper.makeMockPlayer(GameType.SURVIVAL), InteractionHand.MAIN_HAND, stack, hit);
-        return ModItems.EXPERIMENT_012.get().useOn(context);
+        return Experiment012.ITEM.get().useOn(context);
     }
 
     private Experiment012Tests() {}

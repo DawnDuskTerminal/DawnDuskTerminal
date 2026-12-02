@@ -1,8 +1,8 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.structure.HollowTreeShaftPiece;
-import com.dawnduskterminal.structure.HollowTreeShafts;
 import com.dawnduskterminal.world.ChronoDimensionProbe;
+import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
+import com.dawnduskterminal.world.structure.HollowTreeShafts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;

@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.GhastPaintingEntity;
-import com.dawnduskterminal.item.GhastPaintingItem;
-import com.dawnduskterminal.registry.ModPaintingVariants;
+import com.dawnduskterminal.modules.trophy.entity.GhastPaintingEntity;
+import com.dawnduskterminal.modules.trophy.item.GhastPaintingItem;
+import com.dawnduskterminal.modules.trophy.registry.ModPaintingVariants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -258,7 +258,7 @@ public final class PaintingTests {
     }
 
     /**
-     * 实体类型与变体同名（见 {@code ModEntities#painting}），这里照这个约定从注册表取，
+     * 实体类型与变体同名（见 {@code Paintings#painting}），这里照这个约定从注册表取，
      * 顺带把命名钉住：改了一处忘了另一处，这个测试先失败
      */
     @SuppressWarnings("unchecked")

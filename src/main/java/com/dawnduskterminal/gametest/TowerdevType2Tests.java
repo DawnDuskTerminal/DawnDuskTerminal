@@ -1,13 +1,12 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.block.TowerdevBuilderType2Block;
-import com.dawnduskterminal.block.TowerdevBuiltType2Block;
-import com.dawnduskterminal.block.entity.TowerdevBuilderType2BlockEntity;
-import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModBlocks;
+import com.dawnduskterminal.modules.machine.block.TowerdevBuilderType2Block;
+import com.dawnduskterminal.modules.machine.block.TowerdevBuiltType2Block;
+import com.dawnduskterminal.modules.machine.block.entity.TowerdevBuilderType2BlockEntity;
+import com.dawnduskterminal.modules.machine.content.TowerdevBuilderType2;
+import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
 import com.dawnduskterminal.registry.ModCreativeTabs;
-import com.dawnduskterminal.registry.ModItems;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -82,9 +81,9 @@ public final class TowerdevType2Tests {
 
     @GameTest(template = "ddt_empty")
     public static void blockMatchesTheTwilightBuilder(GameTestHelper helper) {
-        Item item = ModItems.TOWERDEV_BUILDER_TYPE2.get();
+        Item item = TowerdevBuilderType2.ITEM.get();
         helper.assertTrue(
-                item instanceof BlockItem blockItem && blockItem.getBlock() == ModBlocks.TOWERDEV_BUILDER_TYPE2.get(),
+                item instanceof BlockItem blockItem && blockItem.getBlock() == TowerdevBuilderType2.BLOCK.get(),
                 BUILDER + " must be the item form of its own block, got " + item);
         helper.assertTrue(
                 item.getDescriptionId().equals("block.dawnduskterminal.towerdev_builder_type2"),
@@ -92,7 +91,7 @@ public final class TowerdevType2Tests {
 
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
-        BlockState state = ModBlocks.TOWERDEV_BUILDER_TYPE2.get().defaultBlockState();
+        BlockState state = TowerdevBuilderType2.BLOCK.get().defaultBlockState();
         helper.assertTrue(
                 state.getProperties().size() == 1 && state.hasProperty(TowerdevBuilderType2Block.ACTIVE),
                 BUILDER + " carries exactly one state, the active property: no range, and no timeout variant either,"
@@ -125,14 +124,14 @@ public final class TowerdevType2Tests {
                 "the builder must be able to walk past the row it already built, got a scan limit of "
                         + TowerdevBuilderType2BlockEntity.SCAN_PER_TICK);
 
-        Item product = ModItems.TOWERDEV_BUILT_TYPE2.get();
+        Item product = TowerdevBuiltType2.ITEM.get();
         helper.assertTrue(
-                product instanceof BlockItem blockItem && blockItem.getBlock() == ModBlocks.TOWERDEV_BUILT_TYPE2.get(),
+                product instanceof BlockItem blockItem && blockItem.getBlock() == TowerdevBuiltType2.BLOCK.get(),
                 BUILT + " must be the item form of its own block, got " + product);
         helper.assertTrue(
                 product.getDescriptionId().equals("block.dawnduskterminal.towerdev_built_type2"),
                 "a block item must take its name from the block, got " + product.getDescriptionId());
-        BlockState built = ModBlocks.TOWERDEV_BUILT_TYPE2.get().defaultBlockState();
+        BlockState built = TowerdevBuiltType2.BLOCK.get().defaultBlockState();
         helper.assertTrue(
                 built.getProperties().size() == 1 && built.hasProperty(TowerdevBuiltType2Block.ON),
                 BUILT + " carries exactly one state, the on property, got " + built.getProperties());
@@ -159,10 +158,10 @@ public final class TowerdevType2Tests {
         List<Item> listed =
                 tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
         helper.assertTrue(
-                listed.contains(ModItems.TOWERDEV_BUILDER_TYPE2.get()),
+                listed.contains(TowerdevBuilderType2.ITEM.get()),
                 BUILDER + " must be listed in dawnduskterminal:main, the tab would hide it completely");
         helper.assertTrue(
-                listed.contains(ModItems.TOWERDEV_BUILT_TYPE2.get()),
+                listed.contains(TowerdevBuiltType2.ITEM.get()),
                 BUILT + " must be listed in dawnduskterminal:main, the tab would hide it completely");
         helper.succeed();
     }
@@ -213,7 +212,7 @@ public final class TowerdevType2Tests {
                     "a player coming back must resume the row, got "
                             + builtAlong(level, machine, Direction.SOUTH, LINE + 4));
             helper.assertTrue(
-                    level.getBlockState(machine.south(LINE + 1)).is(ModBlocks.TOWERDEV_BUILT_TYPE2.get()),
+                    level.getBlockState(machine.south(LINE + 1)).is(TowerdevBuiltType2.BLOCK.get()),
                     "the next block must land right behind the last one, got "
                             + level.getBlockState(machine.south(LINE + 1)));
             helper.succeed();
@@ -266,7 +265,7 @@ public final class TowerdevType2Tests {
             level.setBlockAndUpdate(blocked, Blocks.AIR.defaultBlockState());
             tick(level, machine, builder, watcher, TowerdevBuilderType2BlockEntity.BUILD_INTERVAL);
             helper.assertTrue(
-                    level.getBlockState(blocked).is(ModBlocks.TOWERDEV_BUILT_TYPE2.get()),
+                    level.getBlockState(blocked).is(TowerdevBuiltType2.BLOCK.get()),
                     "once the cell is free the builder must fill it, got " + level.getBlockState(blocked));
             helper.succeed();
         } finally {
@@ -289,8 +288,7 @@ public final class TowerdevType2Tests {
         try {
             for (int offset = 1; offset <= existing; offset++) {
                 level.setBlockAndUpdate(
-                        machine.south(offset),
-                        ModBlocks.TOWERDEV_BUILT_TYPE2.get().defaultBlockState());
+                        machine.south(offset), TowerdevBuiltType2.BLOCK.get().defaultBlockState());
             }
             running(level, machine, source);
             TowerdevBuilderType2BlockEntity builder = (TowerdevBuilderType2BlockEntity) level.getBlockEntity(machine);
@@ -307,7 +305,7 @@ public final class TowerdevType2Tests {
             level.setBlockAndUpdate(source, Blocks.REDSTONE_BLOCK.defaultBlockState());
             tick(level, machine, builder, watcher, TowerdevBuilderType2BlockEntity.BUILD_INTERVAL);
             helper.assertTrue(
-                    level.getBlockState(machine.south(existing + 1)).is(ModBlocks.TOWERDEV_BUILT_TYPE2.get()),
+                    level.getBlockState(machine.south(existing + 1)).is(TowerdevBuiltType2.BLOCK.get()),
                     "the builder must continue at the far end of the row it already built, expected "
                             + BUILT + " at the offset after " + existing + ", got "
                             + level.getBlockState(machine.south(existing + 1)));
@@ -328,8 +326,8 @@ public final class TowerdevType2Tests {
         BlockPos east = here.east(1);
         BlockPos north = here.north(1);
         try {
-            level.setBlockAndUpdate(here, ModBlocks.TOWERDEV_BUILT_TYPE2.get().defaultBlockState());
-            level.setBlockAndUpdate(east, ModBlocks.TOWERDEV_BUILT_TYPE2.get().defaultBlockState());
+            level.setBlockAndUpdate(here, TowerdevBuiltType2.BLOCK.get().defaultBlockState());
+            level.setBlockAndUpdate(east, TowerdevBuiltType2.BLOCK.get().defaultBlockState());
             level.setBlockAndUpdate(north, Blocks.STONE.defaultBlockState());
 
             helper.assertFalse(
@@ -374,8 +372,8 @@ public final class TowerdevType2Tests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         BlockHitResult hit = hitAt(here);
         try {
-            level.setBlockAndUpdate(here, ModBlocks.TOWERDEV_BUILT_TYPE2.get().defaultBlockState());
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.TOWERDEV_BUILT_TYPE2.get()));
+            level.setBlockAndUpdate(here, TowerdevBuiltType2.BLOCK.get().defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TowerdevBuiltType2.ITEM.get()));
 
             ItemInteractionResult holding = level.getBlockState(here)
                     .useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
@@ -395,7 +393,7 @@ public final class TowerdevType2Tests {
                     player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
             helper.assertTrue(used.consumesAction(), "the placement must actually happen, got " + used);
             helper.assertTrue(
-                    level.getBlockState(above).is(ModBlocks.TOWERDEV_BUILT_TYPE2.get()),
+                    level.getBlockState(above).is(TowerdevBuiltType2.BLOCK.get()),
                     "the block must land on the clicked face, got " + level.getBlockState(above));
             helper.assertFalse(
                     isOn(level, here), "the clicked cell must not have been flipped, got " + level.getBlockState(here));
@@ -434,10 +432,9 @@ public final class TowerdevType2Tests {
             BlockPlaceContext context = new BlockPlaceContext(
                     helper.makeMockPlayer(GameType.CREATIVE),
                     InteractionHand.MAIN_HAND,
-                    new ItemStack(ModItems.TOWERDEV_BUILDER_TYPE2.get()),
+                    new ItemStack(TowerdevBuilderType2.ITEM.get()),
                     hitAt(machine));
-            level.setBlockAndUpdate(
-                    machine, ModBlocks.TOWERDEV_BUILDER_TYPE2.get().getStateForPlacement(context));
+            level.setBlockAndUpdate(machine, TowerdevBuilderType2.BLOCK.get().getStateForPlacement(context));
 
             helper.assertTrue(
                     level.getBlockState(machine).getValue(TowerdevBuilderType2Block.ACTIVE),
@@ -476,8 +473,7 @@ public final class TowerdevType2Tests {
         BlockPos sideways = first.east(1).south(2);
         try {
             for (BlockPos pos : new BlockPos[] {first, second, third, sideways}) {
-                level.setBlockAndUpdate(
-                        pos, ModBlocks.TOWERDEV_BUILT_TYPE2.get().defaultBlockState());
+                level.setBlockAndUpdate(pos, TowerdevBuiltType2.BLOCK.get().defaultBlockState());
             }
 
             helper.assertTrue(
@@ -514,8 +510,7 @@ public final class TowerdevType2Tests {
             for (int offset = 0; offset < CROWD; offset++) {
                 BlockPos pos = start.east(offset);
                 cells.add(pos);
-                level.setBlockAndUpdate(
-                        pos, ModBlocks.TOWERDEV_BUILT_TYPE2.get().defaultBlockState());
+                level.setBlockAndUpdate(pos, TowerdevBuiltType2.BLOCK.get().defaultBlockState());
             }
 
             helper.assertTrue(
@@ -554,7 +549,7 @@ public final class TowerdevType2Tests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
         Player entity = helper.makeMockPlayer(GameType.SURVIVAL);
-        BlockState off = ModBlocks.TOWERDEV_BUILT_TYPE2.get().defaultBlockState();
+        BlockState off = TowerdevBuiltType2.BLOCK.get().defaultBlockState();
         BlockState on = off.setValue(TowerdevBuiltType2Block.ON, true);
 
         helper.assertFalse(
@@ -738,14 +733,12 @@ public final class TowerdevType2Tests {
         }
 
         // 服务端有 ticker（建造要走它），客户端一颗都不要
-        BlockState running = ModBlocks.TOWERDEV_BUILDER_TYPE2
-                .get()
-                .defaultBlockState()
-                .setValue(TowerdevBuilderType2Block.ACTIVE, true);
+        BlockState running =
+                TowerdevBuilderType2.BLOCK.get().defaultBlockState().setValue(TowerdevBuilderType2Block.ACTIVE, true);
         helper.assertTrue(
-                ModBlocks.TOWERDEV_BUILDER_TYPE2
+                TowerdevBuilderType2.BLOCK
                                 .get()
-                                .getTicker(helper.getLevel(), running, ModBlockEntities.TOWERDEV_BUILDER_TYPE2.get())
+                                .getTicker(helper.getLevel(), running, TowerdevBuilderType2.BLOCK_ENTITY.get())
                         != null,
                 "the server must tick the builder, that is where the building happens");
         helper.succeed();
@@ -795,7 +788,7 @@ public final class TowerdevType2Tests {
     private static int builtAlong(ServerLevel level, BlockPos machine, Direction direction, int cells) {
         int count = 0;
         for (int i = 1; i <= cells; i++) {
-            if (level.getBlockState(machine.relative(direction, i)).is(ModBlocks.TOWERDEV_BUILT_TYPE2.get())) {
+            if (level.getBlockState(machine.relative(direction, i)).is(TowerdevBuiltType2.BLOCK.get())) {
                 count++;
             }
         }
@@ -820,16 +813,13 @@ public final class TowerdevType2Tests {
         level.setBlockAndUpdate(source, Blocks.REDSTONE_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(
                 machine,
-                ModBlocks.TOWERDEV_BUILDER_TYPE2
-                        .get()
-                        .defaultBlockState()
-                        .setValue(TowerdevBuilderType2Block.ACTIVE, true));
+                TowerdevBuilderType2.BLOCK.get().defaultBlockState().setValue(TowerdevBuilderType2Block.ACTIVE, true));
     }
 
     private static boolean isOn(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         BooleanProperty on = TowerdevBuiltType2Block.ON;
-        return state.is(ModBlocks.TOWERDEV_BUILT_TYPE2.get()) && state.getValue(on);
+        return state.is(TowerdevBuiltType2.BLOCK.get()) && state.getValue(on);
     }
 
     private static void set(ServerLevel level, BlockPos pos, Block block) {
@@ -841,8 +831,8 @@ public final class TowerdevType2Tests {
         for (int i = 0; i <= cells; i++) {
             BlockPos pos = machine.relative(direction, i);
             BlockState state = level.getBlockState(pos);
-            if (state.is(ModBlocks.TOWERDEV_BUILDER_TYPE2.get())
-                    || state.is(ModBlocks.TOWERDEV_BUILT_TYPE2.get())
+            if (state.is(TowerdevBuilderType2.BLOCK.get())
+                    || state.is(TowerdevBuiltType2.BLOCK.get())
                     || state.is(Blocks.REDSTONE_BLOCK)
                     || state.is(Blocks.STONE)) {
                 set(level, pos, Blocks.AIR);

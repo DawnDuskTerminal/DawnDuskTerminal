@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.CampCarminiteFireBlock;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.world.CampCarminiteFireAura;
-import com.dawnduskterminal.world.CubeField;
+import com.dawnduskterminal.modules.experiment.world.CubeField;
+import com.dawnduskterminal.modules.machine.block.CampCarminiteFireBlock;
+import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
+import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -202,7 +202,7 @@ final class LocalFieldQueryChecks {
             this.blocks.putIfAbsent(pos.immutable(), this.level.getBlockState(pos));
             this.level.setBlock(
                     pos,
-                    (this.player == null ? Blocks.STONE : ModBlocks.CAMP_CARMINITE_FIRE.get()).defaultBlockState(),
+                    (this.player == null ? Blocks.STONE : CampCarminiteFire.BLOCK.get()).defaultBlockState(),
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             track(pos);
         }
@@ -299,7 +299,7 @@ final class LocalFieldQueryChecks {
                     continue;
                 }
                 BlockState state = this.level.getBlockState(centre);
-                if (state.is(this.player == null ? Blocks.STONE : ModBlocks.CAMP_CARMINITE_FIRE.get())
+                if (state.is(this.player == null ? Blocks.STONE : CampCarminiteFire.BLOCK.get())
                         && (this.player == null || state.getValue(CampCarminiteFireBlock.LIT))) {
                     return true;
                 }

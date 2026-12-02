@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModChronoOres;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
+import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
 import com.dawnduskterminal.registry.ModCreativeTabs;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.ChronoVeinPalette;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -128,8 +128,8 @@ public final class OverworldOreTests {
     /** 硬度照抄宿主石：前六块是苍穹石，后六块是紫苏岩 */
     @GameTest(template = "ddt_empty")
     public static void paletteOresKeepTheirHostStoneHardness(GameTestHelper helper) {
-        Block canopy = ModTerrainBlocks.CANOPY_STONE.get();
-        Block charnockite = ModTerrainBlocks.CHARNOCKITE.get();
+        Block canopy = TerrainStones.CANOPY_STONE.get();
+        Block charnockite = TerrainStones.CHARNOCKITE.get();
         List<Block> palette = ModChronoOres.overworldOres().stream()
                 .map(holder -> (Block) holder.get())
                 .toList();

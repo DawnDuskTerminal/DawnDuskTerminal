@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.block.AbstractSunflowerBlock;
+import com.dawnduskterminal.modules.terrain.block.AbstractSunflowerBlock;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

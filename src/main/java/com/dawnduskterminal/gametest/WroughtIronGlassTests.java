@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
 import com.dawnduskterminal.registry.ModBlockSetTypes;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -60,7 +60,7 @@ public final class WroughtIronGlassTests {
      */
     @GameTest(template = "ddt_empty")
     public static void wroughtIronGlassIsVanillaGlassClass(GameTestHelper helper) {
-        Block glass = ModTerrainBlocks.WROUGHT_IRON_GLASS.get();
+        Block glass = WroughtIronGlass.WROUGHT_IRON_GLASS.get();
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(LOWER);
         BlockState state = glass.defaultBlockState();
@@ -86,7 +86,7 @@ public final class WroughtIronGlassTests {
      */
     @GameTest(template = "ddt_empty")
     public static void stackedGlassCullsTheFaceBetweenThem(GameTestHelper helper) {
-        Block glass = ModTerrainBlocks.WROUGHT_IRON_GLASS.get();
+        Block glass = WroughtIronGlass.WROUGHT_IRON_GLASS.get();
         helper.setBlock(LOWER, glass);
         helper.setBlock(UPPER, glass);
         ServerLevel level = helper.getLevel();
@@ -117,7 +117,7 @@ public final class WroughtIronGlassTests {
     public static void wroughtIronGlassIsInTheCommonGlassTag(GameTestHelper helper) {
         TagKey<Block> tag = BlockTags.create(ResourceLocation.fromNamespaceAndPath("c", "glass_blocks"));
         helper.assertTrue(
-                ModTerrainBlocks.WROUGHT_IRON_GLASS.get().defaultBlockState().is(tag),
+                WroughtIronGlass.WROUGHT_IRON_GLASS.get().defaultBlockState().is(tag),
                 "dawnduskterminal:wrought_iron_glass 必须在 #c:glass_blocks 里");
         helper.succeed();
     }
@@ -156,7 +156,7 @@ public final class WroughtIronGlassTests {
 
         ItemStack result = holder.value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(
-                result.is(ModTerrainBlocks.WROUGHT_IRON_GLASS_ITEM.get()),
+                result.is(WroughtIronGlass.WROUGHT_IRON_GLASS_ITEM.get()),
                 "产物必须是 dawnduskterminal:wrought_iron_glass，实际是 " + result);
         helper.assertTrue(result.getCount() == 8, "产物要一次给 8 个，实际给 " + result.getCount() + " 个");
         helper.succeed();
@@ -200,7 +200,7 @@ public final class WroughtIronGlassTests {
      */
     @GameTest(template = "ddt_empty")
     public static void trapdoorIsAVanillaTrapdoorWithItsOwnAssets(GameTestHelper helper) {
-        Block trapdoor = ModTerrainBlocks.WROUGHT_IRON_GLASS_TRAPDOOR.get();
+        Block trapdoor = WroughtIronGlass.WROUGHT_IRON_GLASS_TRAPDOOR.get();
         helper.assertTrue(
                 trapdoor instanceof TrapDoorBlock,
                 "锻铁玻璃活板门必须继承原版 TrapDoorBlock，开合与红石逻辑才走原版，实际是 "
@@ -219,10 +219,10 @@ public final class WroughtIronGlassTests {
                     state.hasProperty(property),
                     "活板门要有原版那五个状态，缺 " + property.getName() + "，实际状态集 " + state.getProperties());
         }
-        helper.assertTrue(state.is(ModTerrainBlocks.WROUGHT_IRON_GLASS_TRAPDOOR.get()), "默认状态必须还指向自己");
+        helper.assertTrue(state.is(WroughtIronGlass.WROUGHT_IRON_GLASS_TRAPDOOR.get()), "默认状态必须还指向自己");
 
         helper.assertTrue(
-                ModTerrainBlocks.WROUGHT_IRON_GLASS_TRAPDOOR_ITEM.get().getBlock() == trapdoor,
+                WroughtIronGlass.WROUGHT_IRON_GLASS_TRAPDOOR_ITEM.get().getBlock() == trapdoor,
                 "活板门的物品必须是它自己的 BlockItem");
 
         // 空手点得开：原版铁那一档 canOpenByHand 是 false，用错了就是「活板门点不动」
@@ -300,11 +300,11 @@ public final class WroughtIronGlassTests {
                 "活板门配方必须有形状，实际是 " + holder.value().getClass().getName());
         var ingredients = holder.value().getIngredients();
         helper.assertTrue(ingredients.size() == 6, "配方要正好六格，实际 " + ingredients.size() + " 格");
-        ItemStack glass = new ItemStack(ModTerrainBlocks.WROUGHT_IRON_GLASS_ITEM.get());
+        ItemStack glass = new ItemStack(WroughtIronGlass.WROUGHT_IRON_GLASS_ITEM.get());
         helper.assertTrue(ingredients.stream().allMatch(ingredient -> ingredient.test(glass)), "六格都要吃锻铁玻璃方块");
         ItemStack result = holder.value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(
-                result.is(ModTerrainBlocks.WROUGHT_IRON_GLASS_TRAPDOOR_ITEM.get()), "产物必须是锻铁玻璃活板门，实际是 " + result);
+                result.is(WroughtIronGlass.WROUGHT_IRON_GLASS_TRAPDOOR_ITEM.get()), "产物必须是锻铁玻璃活板门，实际是 " + result);
         helper.assertTrue(result.getCount() == 2, "产物要一次给 2 个，实际给 " + result.getCount() + " 个");
         helper.succeed();
     }
@@ -319,8 +319,8 @@ public final class WroughtIronGlassTests {
     @GameTest(template = "ddt_empty")
     public static void abuttingFacesAreCulled(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Block glass = ModTerrainBlocks.WROUGHT_IRON_GLASS.get();
-        Block trapdoor = ModTerrainBlocks.WROUGHT_IRON_GLASS_TRAPDOOR.get();
+        Block glass = WroughtIronGlass.WROUGHT_IRON_GLASS.get();
+        Block trapdoor = WroughtIronGlass.WROUGHT_IRON_GLASS_TRAPDOOR.get();
         BlockState closedBottom = trapdoor.defaultBlockState()
                 .setValue(TrapDoorBlock.OPEN, false)
                 .setValue(TrapDoorBlock.HALF, Half.BOTTOM);

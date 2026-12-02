@@ -1,8 +1,8 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
@@ -70,7 +70,7 @@ public final class DarkForestSpawns {
      * @param ground 生成位置脚下方块的方块状态
      */
     public static boolean allowsOn(EntityType<?> type, BlockState ground) {
-        if (type == ModEntities.LIVING_ARMOR.get()
+        if (type == LivingArmor.LIVING_ARMOR.get()
                 || type == TFEntities.KING_SPIDER.get()
                 || type == TFEntities.PINCH_BEETLE.get()) {
             return isRosyGround(ground);
@@ -79,6 +79,6 @@ public final class DarkForestSpawns {
     }
 
     private static boolean isRosyGround(BlockState ground) {
-        return ground.is(ModTerrainBlocks.ROSY_GRASS.get()) || ground.is(ModTerrainBlocks.ROSY_DIRT.get());
+        return ground.is(RosyGround.ROSY_GRASS.get()) || ground.is(RosyGround.ROSY_DIRT.get());
     }
 }

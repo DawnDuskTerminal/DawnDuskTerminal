@@ -1,7 +1,7 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.portal.PortalState;
+import com.dawnduskterminal.modules.portal.logic.PortalState;
 import com.dawnduskterminal.progression.BossProgress;
 import com.dawnduskterminal.world.HuiVitals;
 import net.neoforged.bus.api.IEventBus;

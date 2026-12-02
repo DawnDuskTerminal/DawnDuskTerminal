@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.ForestRangerEntity;
-import com.dawnduskterminal.registry.ModEntities;
+import com.dawnduskterminal.modules.creature.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -33,7 +33,7 @@ public final class ForestRangerTests {
         var bow = ranger.getMainHandItem();
         helper.assertTrue(bow.is(TFItems.SEEKER_BOW.get()) && bow.isEnchanted(), "Expected an enchanted Seeker Bow");
 
-        ForestRangerEntity loaded = ModEntities.FOREST_RANGER.get().create(helper.getLevel());
+        ForestRangerEntity loaded = ForestRanger.FOREST_RANGER.get().create(helper.getLevel());
         loaded.load(ranger.saveWithoutId(new CompoundTag()));
         helper.assertTrue(
                 net.minecraft.world.item.ItemStack.matches(loaded.getMainHandItem(), bow),
@@ -110,7 +110,7 @@ public final class ForestRangerTests {
     private static ForestRangerEntity spawnRanger(GameTestHelper helper) {
         BlockPos pos = new BlockPos(4, 4, 4);
         helper.setBlock(pos.below(), Blocks.STONE);
-        ForestRangerEntity ranger = helper.spawn(ModEntities.FOREST_RANGER.get(), pos);
+        ForestRangerEntity ranger = helper.spawn(ForestRanger.FOREST_RANGER.get(), pos);
         ranger.finalizeSpawn(
                 helper.getLevel(),
                 helper.getLevel().getCurrentDifficultyAt(ranger.blockPosition()),

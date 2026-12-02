@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.terrain.content.BlazingBlock;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.gametest.framework.GameTest;
@@ -32,7 +32,7 @@ import java.util.List;
  * 匹配到的配方 ID 也必须对得上，否则玩家手里的试验物品029 会被当成前者白白吃掉一份
  *
  * <p>试验物品030 现在有自己的图标（{@code textures/item/experiment_030.png}），
- * 所以它从占位表搬到了 {@link ModExperimentItems#textured()}；这条的对应断言在
+ * 所以它从占位表搬到了 {@link ModExperiments#textured()}；这条的对应断言在
  * {@code ExperimentItemTests#placeholdersOnlyCoverTheBlankIcons} 与
  * {@code ExperimentItemTests#placeholderTableMatchesTheIcons} 里
  */
@@ -53,16 +53,16 @@ public final class BloodRupertTests {
         var recipe = crafting(
                 helper,
                 List.of(
-                        new ItemStack(ModItems.BLOOD_RUPERT.get()),
-                        new ItemStack(ModItems.GARNET.get()),
-                        new ItemStack(ModItems.ILLUSTRIOUS_POWDER.get()),
+                        new ItemStack(Materials.BLOOD_RUPERT.get()),
+                        new ItemStack(Materials.GARNET.get()),
+                        new ItemStack(Materials.ILLUSTRIOUS_POWDER.get()),
                         new ItemStack(Items.GHAST_TEAR),
                         new ItemStack(Items.GHAST_TEAR),
                         new ItemStack(Items.GHAST_TEAR)));
         assertRecipeId(helper, recipe, "blood_rupert");
         ItemStack result = resultOf(helper, recipe);
         helper.assertTrue(
-                result.is(ModItems.BLOOD_RUPERT.get()),
+                result.is(Materials.BLOOD_RUPERT.get()),
                 "the duplication recipe must yield dawnduskterminal:blood_rupert, got " + result);
         helper.assertTrue(result.getCount() == 4, "the duplication recipe must yield 4, got " + result.getCount());
         helper.succeed();
@@ -77,22 +77,22 @@ public final class BloodRupertTests {
         var fromBloodRupert = crafting(
                 helper,
                 List.of(
-                        new ItemStack(ModItems.BLOOD_RUPERT.get()),
-                        new ItemStack(ModItems.RAW_SCARLET_MOLYBDENUM.get()),
+                        new ItemStack(Materials.BLOOD_RUPERT.get()),
+                        new ItemStack(Materials.RAW_SCARLET_MOLYBDENUM.get()),
                         new ItemStack(Items.CAULDRON)));
         assertRecipeId(helper, fromBloodRupert, "experiment_030");
         ItemStack single = resultOf(helper, fromBloodRupert);
         helper.assertTrue(
-                single.is(ModExperimentItems.textured().get(30).get()),
+                single.is(ModExperiments.textured().get(30).get()),
                 "the cauldron recipe must yield experiment_030, got " + single);
         helper.assertTrue(single.getCount() == 1, "the blood rupert recipe must yield 1, got " + single.getCount());
 
         var from029 = crafting(
                 helper,
                 List.of(
-                        new ItemStack(ModExperimentItems.textured().get(29).get()),
-                        new ItemStack(ModItems.RAW_SCARLET_MOLYBDENUM.get()),
-                        new ItemStack(ModItems.RAW_SCARLET_MOLYBDENUM.get()),
+                        new ItemStack(ModExperiments.textured().get(29).get()),
+                        new ItemStack(Materials.RAW_SCARLET_MOLYBDENUM.get()),
+                        new ItemStack(Materials.RAW_SCARLET_MOLYBDENUM.get()),
                         new ItemStack(Items.CAULDRON)));
         assertRecipeId(helper, from029, "experiment_030_from_experiment_029");
         ItemStack doubled = resultOf(helper, from029);
@@ -109,14 +109,14 @@ public final class BloodRupertTests {
      */
     @GameTest(template = "ddt_empty", batch = "blood_rupert")
     public static void experiment030SmeltsIntoScarletMolybdenumIngot(GameTestHelper helper) {
-        ItemStack input = new ItemStack(ModExperimentItems.textured().get(30).get());
+        ItemStack input = new ItemStack(ModExperiments.textured().get(30).get());
         var smelting = helper.getLevel()
                 .getRecipeManager()
                 .getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), helper.getLevel());
         helper.assertTrue(smelting.isPresent(), "dawnduskterminal:experiment_030 must be smeltable in a furnace");
         ItemStack result = resultOf(helper, smelting.get());
         helper.assertTrue(
-                result.is(ModItems.SCARLET_MOLYBDENUM_INGOT.get()),
+                result.is(Materials.SCARLET_MOLYBDENUM_INGOT.get()),
                 "dawnduskterminal:experiment_030 must smelt into dawnduskterminal:scarlet_molybdenum_ingot, got "
                         + result);
         helper.succeed();
@@ -131,10 +131,10 @@ public final class BloodRupertTests {
         var fromBloodRupert = crafting(
                 helper,
                 List.of(
-                        new ItemStack(ModItems.BLOOD_RUPERT.get()),
+                        new ItemStack(Materials.BLOOD_RUPERT.get()),
                         new ItemStack(Items.GLASS_BOTTLE),
                         new ItemStack(Items.GHAST_TEAR),
-                        new ItemStack(ModTerrainBlocks.BLAZING_BLOCK_ITEM.get())));
+                        new ItemStack(BlazingBlock.BLAZING_BLOCK_ITEM.get())));
         assertRecipeId(helper, fromBloodRupert, "fiery_tears_from_blood_rupert");
         ItemStack single = resultOf(helper, fromBloodRupert);
         helper.assertTrue(
@@ -145,10 +145,10 @@ public final class BloodRupertTests {
         var from029 = crafting(
                 helper,
                 List.of(
-                        new ItemStack(ModExperimentItems.textured().get(29).get()),
+                        new ItemStack(ModExperiments.textured().get(29).get()),
                         new ItemStack(Items.GLASS_BOTTLE),
                         new ItemStack(Items.GHAST_TEAR),
-                        new ItemStack(ModTerrainBlocks.BLAZING_BLOCK_ITEM.get())));
+                        new ItemStack(BlazingBlock.BLAZING_BLOCK_ITEM.get())));
         assertRecipeId(helper, from029, "fiery_tears_from_experiment_029");
         ItemStack doubled = resultOf(helper, from029);
         helper.assertTrue(doubled.is(TFItems.FIERY_TEARS.get()), "both routes must yield fiery tears, got " + doubled);
@@ -164,7 +164,8 @@ public final class BloodRupertTests {
      */
     @GameTest(template = "ddt_empty", batch = "blood_rupert_assets")
     public static void bloodRupertAndExperiment030AssetsArePinned(GameTestHelper helper) {
-        helper.assertFalse(ModItems.BLOOD_RUPERT.get().getDescriptionId().isEmpty(), "blood_rupert must be registered");
+        helper.assertFalse(
+                Materials.BLOOD_RUPERT.get().getDescriptionId().isEmpty(), "blood_rupert must be registered");
 
         for (String item : List.of("blood_rupert", "experiment_030")) {
             JsonObject model = readJson(helper, "/assets/dawnduskterminal/models/item/" + item + ".json");
@@ -190,10 +191,10 @@ public final class BloodRupertTests {
         }
 
         helper.assertTrue(
-                ModExperimentItems.textured().containsKey(30),
-                "experiment_030 owns its icon now, so it must be listed in ModExperimentItems.textured()");
+                ModExperiments.textured().containsKey(30),
+                "experiment_030 owns its icon now, so it must be listed in ModExperiments.textured()");
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(30),
+                ModExperiments.placeholders().containsKey(30),
                 "experiment_030 owns its icon now, it must not stay a placeholder");
         helper.succeed();
     }

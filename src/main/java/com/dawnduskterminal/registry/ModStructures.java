@@ -4,7 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.structure.ChronoMineshaftPieces;
 import com.dawnduskterminal.structure.ChronoMineshaftStructure;
 import com.dawnduskterminal.structure.GridStructure;
-import com.dawnduskterminal.structure.HollowTreeShaftPiece;
+import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;

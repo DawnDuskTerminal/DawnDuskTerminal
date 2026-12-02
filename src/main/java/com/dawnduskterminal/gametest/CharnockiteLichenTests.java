@@ -1,7 +1,8 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.terrain.content.Lichen;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -44,7 +45,7 @@ public final class CharnockiteLichenTests {
     @GameTest(template = "ddt_empty")
     public static void lichenSheetPatchPlacesSeveralSheets(GameTestHelper helper) {
         BlockPos center = new BlockPos(8, 2, 8);
-        BlockState stone = ModTerrainBlocks.CHARNOCKITE.get().defaultBlockState();
+        BlockState stone = TerrainStones.CHARNOCKITE.get().defaultBlockState();
         BlockPos.betweenClosedStream(center.offset(-5, -1, -5), center.offset(5, -1, 5))
                 .forEach(pos -> helper.setBlock(pos, stone));
         ServerLevel level = helper.getLevel();
@@ -57,7 +58,7 @@ public final class CharnockiteLichenTests {
                 patch.place(level, level.getChunkSource().getGenerator(), RandomSource.create(0L), origin),
                 "the lichen sheet patch must place on exposed charnockite");
         long sheets = BlockPos.betweenClosedStream(origin.offset(-5, 0, -5), origin.offset(5, 0, 5))
-                .filter(pos -> level.getBlockState(pos).is(ModTerrainBlocks.LICHEN_SHEET.get()))
+                .filter(pos -> level.getBlockState(pos).is(Lichen.LICHEN_SHEET.get()))
                 .count();
         helper.assertTrue(sheets > 1, "a successful patch must place several lichen sheets on the test floor");
         helper.succeed();
@@ -66,7 +67,7 @@ public final class CharnockiteLichenTests {
     @GameTest(template = "ddt_empty")
     public static void veinFeaturePlacesGlowingLichenSheet(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 2, 2);
-        helper.setBlock(pos.below(), ModTerrainBlocks.CHARNOCKITE.get().defaultBlockState());
+        helper.setBlock(pos.below(), TerrainStones.CHARNOCKITE.get().defaultBlockState());
         ServerLevel level = helper.getLevel();
         BlockPos absolutePos = helper.absolutePos(pos);
         ConfiguredFeature<?, ?> feature = level.registryAccess()
@@ -76,7 +77,7 @@ public final class CharnockiteLichenTests {
         helper.assertTrue(
                 feature.place(level, level.getChunkSource().getGenerator(), RandomSource.create(0L), absolutePos),
                 "the vein feature must place growth on charnockite");
-        helper.assertBlockPresent(ModTerrainBlocks.LICHEN_SHEET.get(), pos);
+        helper.assertBlockPresent(Lichen.LICHEN_SHEET.get(), pos);
         BlockState sheet = level.getBlockState(absolutePos);
         helper.assertTrue(sheet.getValue(BlockStateProperties.DOWN), "the sheet must attach to the floor");
         helper.assertTrue(sheet.getLightEmission(level, absolutePos) == 4, "the sheet must emit light level 4");
@@ -86,7 +87,7 @@ public final class CharnockiteLichenTests {
     @GameTest(template = "ddt_empty")
     public static void lichenEmitsLightLevelFour(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 2, 2);
-        BlockState lichen = ModTerrainBlocks.CHARNOCKITE_LICHEN.get().defaultBlockState();
+        BlockState lichen = Lichen.CHARNOCKITE_LICHEN.get().defaultBlockState();
         ServerLevel level = helper.getLevel();
         BlockPos absolutePos = helper.absolutePos(pos);
         helper.assertTrue(
@@ -101,19 +102,19 @@ public final class CharnockiteLichenTests {
         ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
         BlockPos regular = new BlockPos(2, 2, 2);
         mine(helper, regular, player, pickaxe, false);
-        helper.assertBlockPresent(ModTerrainBlocks.CHARNOCKITE.get(), regular);
+        helper.assertBlockPresent(TerrainStones.CHARNOCKITE.get(), regular);
         helper.assertEntityNotPresent(EntityType.ITEM);
 
         pickaxe.enchant(level.registryAccess().holderOrThrow(Enchantments.SILK_TOUCH), 1);
         BlockPos silk = new BlockPos(6, 2, 2);
         mine(helper, silk, player, pickaxe, false);
         helper.assertTrue(level.isEmptyBlock(helper.absolutePos(silk)), "silk touch must remove the entire block");
-        helper.assertItemEntityCountIs(ModTerrainBlocks.CHARNOCKITE_LICHEN_ITEM.get(), silk, 1, 1);
+        helper.assertItemEntityCountIs(Lichen.CHARNOCKITE_LICHEN_ITEM.get(), silk, 1, 1);
 
         BlockPos lastUse = new BlockPos(10, 2, 2);
         mine(helper, lastUse, player, pickaxe, true);
         helper.assertTrue(level.isEmptyBlock(helper.absolutePos(lastUse)), "silk touch must work on the last use");
-        helper.assertItemEntityCountIs(ModTerrainBlocks.CHARNOCKITE_LICHEN_ITEM.get(), lastUse, 1, 1);
+        helper.assertItemEntityCountIs(Lichen.CHARNOCKITE_LICHEN_ITEM.get(), lastUse, 1, 1);
         helper.succeed();
     }
 
@@ -121,7 +122,7 @@ public final class CharnockiteLichenTests {
             GameTestHelper helper, BlockPos relative, Player player, ItemStack tool, boolean toolBroke) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(relative);
-        BlockState state = ModTerrainBlocks.CHARNOCKITE_LICHEN.get().defaultBlockState();
+        BlockState state = Lichen.CHARNOCKITE_LICHEN.get().defaultBlockState();
         helper.setBlock(relative, state);
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);
         boolean canHarvest = state.canHarvestBlock(level, pos, player);

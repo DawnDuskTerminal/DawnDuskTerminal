@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.block.Experiment114Block;
-import com.dawnduskterminal.block.SusCakeBlock;
+import com.dawnduskterminal.modules.experiment.block.Experiment114Block;
+import com.dawnduskterminal.modules.food.block.SusCakeBlock;
 import com.dawnduskterminal.world.HuiArmor;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

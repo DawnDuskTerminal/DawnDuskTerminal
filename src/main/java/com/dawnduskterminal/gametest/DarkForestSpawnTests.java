@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.world.DarkForestSpawns;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -75,14 +75,14 @@ public final class DarkForestSpawnTests {
      */
     @GameTest(template = "ddt_empty")
     public static void blockRulesFollowTheRequest(GameTestHelper helper) {
-        BlockState rosyGrass = ModTerrainBlocks.ROSY_GRASS.get().defaultBlockState();
-        BlockState rosyDirt = ModTerrainBlocks.ROSY_DIRT.get().defaultBlockState();
+        BlockState rosyGrass = RosyGround.ROSY_GRASS.get().defaultBlockState();
+        BlockState rosyDirt = RosyGround.ROSY_DIRT.get().defaultBlockState();
         BlockState darkLeaves = TFBlocks.DARK_LEAVES.get().defaultBlockState();
         BlockState hardenedDarkLeaves = TFBlocks.HARDENED_DARK_LEAVES.get().defaultBlockState();
         BlockState stone = Blocks.STONE.defaultBlockState();
 
         for (EntityType<?> ground : new EntityType<?>[] {
-            ModEntities.LIVING_ARMOR.get(), TFEntities.KING_SPIDER.get(), TFEntities.PINCH_BEETLE.get()
+            LivingArmor.LIVING_ARMOR.get(), TFEntities.KING_SPIDER.get(), TFEntities.PINCH_BEETLE.get()
         }) {
             helper.assertTrue(DarkForestSpawns.allowsOn(ground, rosyGrass), ground + " must spawn on rosy grass");
             helper.assertTrue(DarkForestSpawns.allowsOn(ground, rosyDirt), ground + " must spawn on rosy dirt");
@@ -113,7 +113,7 @@ public final class DarkForestSpawnTests {
     @GameTest(template = "ddt_empty")
     public static void vetoOnlyAppliesToTheDarkForest(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Mob armor = ModEntities.LIVING_ARMOR.get().create(level);
+        Mob armor = LivingArmor.LIVING_ARMOR.get().create(level);
         if (armor == null) {
             helper.fail("living_armor could not be created");
             return;

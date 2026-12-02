@@ -1,8 +1,9 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.item.Experiment027Item;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment027;
+import com.dawnduskterminal.modules.experiment.item.Experiment027Item;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -41,9 +42,9 @@ public final class Experiment027Tests {
     @GameTest(template = "ddt_empty")
     public static void itemReplacesThePlaceholderAndKeepsUsingWhileHeld(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(27),
+                ModExperiments.placeholders().containsKey(27),
                 "number 27 must not be a placeholder anymore, it has a real item now");
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_027.get());
+        ItemStack stack = new ItemStack(Experiment027.ITEM.get());
         helper.assertTrue(
                 stack.getItem() instanceof Experiment027Item,
                 SUBJECT + " must be an " + Experiment027Item.class.getSimpleName() + ", got " + stack.getItem());

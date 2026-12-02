@@ -2,7 +2,9 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.config.DdtConfig;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoSkyLight;
 import net.minecraft.core.BlockPos;
@@ -320,8 +322,8 @@ public final class ChronoSpawnTests {
      */
     @GameTest(template = "ddt_empty")
     public static void theChronoSurfaceSatisfiesTheGroundTags(GameTestHelper helper) {
-        Block grass = ModTerrainBlocks.ROSY_GRASS.get();
-        Block ice = ModTerrainBlocks.FROZEN_CANOPY.get();
+        Block grass = RosyGround.ROSY_GRASS.get();
+        Block ice = CanopyFrost.FROZEN_CANOPY.get();
         helper.assertTrue(
                 grass.defaultBlockState().is(BlockTags.ANIMALS_SPAWNABLE_ON),
                 "rosy grass must be in #minecraft:animals_spawnable_on, otherwise no animal can spawn");
@@ -346,7 +348,7 @@ public final class ChronoSpawnTests {
         // GameTestHelper#setBlock 收的是相对坐标，落点判定收的是绝对坐标，两者别混
         BlockPos ground = new BlockPos(2, 1, 2);
         BlockPos spawn = helper.absolutePos(ground.above());
-        helper.setBlock(ground, ModTerrainBlocks.ROSY_GRASS.get());
+        helper.setBlock(ground, RosyGround.ROSY_GRASS.get());
         helper.setBlock(ground.above(), Blocks.AIR);
         helper.setBlock(ground.offset(1, 1, 0), Blocks.GLOWSTONE);
         helper.assertTrue(
@@ -362,7 +364,7 @@ public final class ChronoSpawnTests {
                             spawn,
                             helper.getLevel().getRandom()),
                     BuiltInRegistries.ENTITY_TYPE.getKey(type) + " must accept rosy grass as its ground");
-            helper.setBlock(ground, ModTerrainBlocks.CANOPY_STONE.get());
+            helper.setBlock(ground, TerrainStones.CANOPY_STONE.get());
             helper.assertFalse(
                     SpawnPlacements.checkSpawnRules(
                             type,
@@ -372,7 +374,7 @@ public final class ChronoSpawnTests {
                             helper.getLevel().getRandom()),
                     BuiltInRegistries.ENTITY_TYPE.getKey(type)
                             + " must reject canopy stone: the ground tag is what makes spawning work");
-            helper.setBlock(ground, ModTerrainBlocks.ROSY_GRASS.get());
+            helper.setBlock(ground, RosyGround.ROSY_GRASS.get());
         }
         helper.succeed();
     }

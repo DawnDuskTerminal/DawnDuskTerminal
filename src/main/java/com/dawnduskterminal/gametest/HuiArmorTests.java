@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModEquipment;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
+import com.dawnduskterminal.modules.experiment.content.Experiment020;
 import com.dawnduskterminal.world.HuiArmor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -76,7 +76,7 @@ public final class HuiArmorTests {
         Player player = armored(helper);
         player.getFoodData().setFoodLevel(19);
         player.getFoodData().setSaturation(17);
-        ItemStack meal = ModExperimentItems.EXPERIMENT_020.toStack();
+        ItemStack meal = Experiment020.ITEM.toStack();
         player.eat(player.level(), meal, meal.getFoodProperties(player));
         helper.assertTrue(HuiArmor.visibleShield(player) == 3, "only actual saturation gain counts");
         player.setHealth(2.5F);
@@ -97,7 +97,7 @@ public final class HuiArmorTests {
         helper.assertTrue(player.getFoodData().getFoodLevel() == 8, "downed hunger drains every four ticks");
         player.getFoodData().setFoodLevel(20);
         helper.assertTrue(player.canEat(false), "ordinary food is usable at full hunger while downed");
-        meal = ModExperimentItems.EXPERIMENT_020.toStack();
+        meal = Experiment020.ITEM.toStack();
         player.eat(player.level(), meal, meal.getFoodProperties(player));
         helper.assertTrue(
                 !HuiArmor.downed(player)
@@ -113,7 +113,7 @@ public final class HuiArmorTests {
     public static void huiEatingAndArmorBreak(GameTestHelper helper) {
         Player player = armored(helper);
         hit(player, 100);
-        player.setItemInHand(InteractionHand.MAIN_HAND, ModExperimentItems.EXPERIMENT_020.toStack());
+        player.setItemInHand(InteractionHand.MAIN_HAND, Experiment020.ITEM.toStack());
         player.startUsingItem(InteractionHand.MAIN_HAND);
         ticks(player, 19);
         helper.assertTrue(player.getFoodData().getFoodLevel() == 20, "eating slows the downed drain");
@@ -138,7 +138,7 @@ public final class HuiArmorTests {
         Player player = armored(helper);
         player.getFoodData().setFoodLevel(19);
         player.getFoodData().setSaturation(18);
-        ItemStack meal = ModExperimentItems.EXPERIMENT_020.toStack();
+        ItemStack meal = Experiment020.ITEM.toStack();
         player.eat(player.level(), meal, meal.getFoodProperties(player));
         player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200));
         float absorption = player.getAbsorptionAmount();

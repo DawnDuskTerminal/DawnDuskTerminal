@@ -31,7 +31,7 @@ import java.time.format.DateTimeFormatter;
  * <h2>怎么打开</h2>
  *
  * <p>系统属性 {@code ddt.watchdogMs}，0 表示关闭（默认）。开发客户端用
- * {@code ./gradlew runClient -Pddt_watchdog=3000} 打开，见 {@code docs/development.md}。
+ * {@code ./gradlew runClient -Pddt_watchdog=3000} 打开，见 {@code docs/development/testing.md}。
  * 阈值不能低于 1000 毫秒：正常存盘偶尔就要几百毫秒，阈值太低会写出一堆没用的文件
  */
 public final class ThreadWatchdog {

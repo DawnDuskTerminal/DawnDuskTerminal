@@ -2,12 +2,17 @@ package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.crafting.ChickweedStabilityBrewing;
+import com.dawnduskterminal.modules.portal.content.Canocan;
+import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.LingeringPotionItem;
+import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.SplashPotionItem;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -20,12 +25,13 @@ import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * 药水。目前有两瓶：稳定与复方侵蚀
  *
- * <p>「稳定」见 {@code docs/设定.md}：喝下之后身体被稳定在这个世界，足以抵抗不稳定液体的传送，
+ * <p>「稳定」见 {@code docs/设定/主要设定.md}：喝下之后身体被稳定在这个世界，足以抵抗不稳定液体的传送，
  * 代价是每抵抗一次都受伤（判定在 {@code PortalBlock#entityInside}，效果本身是纯标记，见 {@code StabilityEffect}）
  *
  * <p>「复方侵蚀」是它的反面：稳定药水在酿造台上加一罐不稳定液体酿出来，效果每 2 秒造成 3 点
@@ -40,6 +46,44 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * 而两个效果都是 {@code 0x7F159E}（也是传送门流体的雾色），只有这一条效果时平均出来就是它，与传送门同色
  */
 public final class ModPotions {
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DawnDuskTerminal.MOD_ID);
+
+    /**
+     * 稳定药水：通用药水瓶外观，紫色由客户端的物品染色按 {@code potion_contents} 算出，与传送门流体同色
+     *
+     * <p>默认药水内容（3 分钟稳定，本型）由 {@link #modifyDefaultComponents} 补，不在这里写：
+     * 物品注册早于药水注册。四条炼药配方见 {@link #registerBrewingRecipes}
+     */
+    public static final DeferredItem<PotionItem> STABILITY_POTION =
+            ITEMS.register("stability_potion", () -> new PotionItem(new Item.Properties().stacksTo(1)));
+
+    /** 喷溅型稳定药水：火药在酿造台里换出来的瓶型，物理来自 {@link SplashPotionItem} */
+    public static final DeferredItem<SplashPotionItem> STABILITY_SPLASH_POTION =
+            ITEMS.register("stability_splash_potion", () -> new SplashPotionItem(new Item.Properties().stacksTo(1)));
+
+    /** 滞留型稳定药水：喷溅瓶再放龙息换出来的瓶型，落地留一片药水云 */
+    public static final DeferredItem<LingeringPotionItem> STABILITY_LINGERING_POTION = ITEMS.register(
+            "stability_lingering_potion", () -> new LingeringPotionItem(new Item.Properties().stacksTo(1)));
+
+    /**
+     * 复方侵蚀药水：稳定药水在酿造台上倒进一罐不稳定液体酿出来的那一瓶
+     *
+     * <p>空罐不是配方自己退的：两桶流体都是 {@code CanocanBucketItem}，剩余物是苍穹罐，
+     * NeoForge 补过的 {@code BrewingStandBlockEntity#doBrew} 会把原料的剩余物写回原料槽
+     *
+     * <p>本型 45 秒，延长与两种瓶型也在酿造台上（红石、火药、龙息），见 {@link #registerBrewingRecipes}
+     */
+    public static final DeferredItem<PotionItem> COMPOUND_EROSION_POTION =
+            ITEMS.register("compound_erosion_potion", () -> new PotionItem(new Item.Properties().stacksTo(1)));
+
+    /** 喷溅型复方侵蚀药水：火药换出来的瓶型 */
+    public static final DeferredItem<SplashPotionItem> COMPOUND_EROSION_SPLASH_POTION = ITEMS.register(
+            "compound_erosion_splash_potion", () -> new SplashPotionItem(new Item.Properties().stacksTo(1)));
+
+    /** 滞留型复方侵蚀药水：喷溅瓶再放龙息换出来的瓶型，落地留一片药水云 */
+    public static final DeferredItem<LingeringPotionItem> COMPOUND_EROSION_LINGERING_POTION = ITEMS.register(
+            "compound_erosion_lingering_potion", () -> new LingeringPotionItem(new Item.Properties().stacksTo(1)));
+
     public static final DeferredRegister<Potion> POTIONS =
             DeferredRegister.create(Registries.POTION, DawnDuskTerminal.MOD_ID);
 
@@ -96,6 +140,7 @@ public final class ModPotions {
 
     public static void register(IEventBus bus) {
         POTIONS.register(bus);
+        ITEMS.register(bus);
     }
 
     /**
@@ -121,16 +166,16 @@ public final class ModPotions {
      */
     public static void registerBrewingRecipes(RegisterBrewingRecipesEvent event) {
         PotionBrewing.Builder builder = event.getBuilder();
-        Item veges = ModTerrainBlocks.STELLARIA_VEGES_ITEM.get();
-        Item bucket = ModItems.PORTAL_BUCKET.get();
+        Item veges = FairyDianthus.STELLARIA_VEGES_ITEM.get();
+        Item bucket = Canocan.BUCKET.get();
 
         // 每瓶药水的三种瓶型都要先登记成「容器」，否则酿造台下面三个槽连放都不让放（PotionBrewing#isInput）
-        builder.addContainer(ModItems.STABILITY_POTION.get());
-        builder.addContainer(ModItems.STABILITY_SPLASH_POTION.get());
-        builder.addContainer(ModItems.STABILITY_LINGERING_POTION.get());
-        builder.addContainer(ModItems.COMPOUND_EROSION_POTION.get());
-        builder.addContainer(ModItems.COMPOUND_EROSION_SPLASH_POTION.get());
-        builder.addContainer(ModItems.COMPOUND_EROSION_LINGERING_POTION.get());
+        builder.addContainer(ModPotions.STABILITY_POTION.get());
+        builder.addContainer(ModPotions.STABILITY_SPLASH_POTION.get());
+        builder.addContainer(ModPotions.STABILITY_LINGERING_POTION.get());
+        builder.addContainer(ModPotions.COMPOUND_EROSION_POTION.get());
+        builder.addContainer(ModPotions.COMPOUND_EROSION_SPLASH_POTION.get());
+        builder.addContainer(ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
 
         // 起手原料：繁缕菜。粗制的药水那一支由自定义配方接住，水瓶子那一支落到平凡药水（原版的失败分支）
         builder.addRecipe(new ChickweedStabilityBrewing());
@@ -138,13 +183,13 @@ public final class ModPotions {
 
         // 复方侵蚀的本型：一罐不稳定液体倒进稳定药水（3 分钟、8 分钟两种都收）
         builder.addRecipe(
-                potionBottle(ModItems.STABILITY_POTION.get(), STABILITY),
+                potionBottle(ModPotions.STABILITY_POTION.get(), STABILITY),
                 Ingredient.of(bucket),
-                PotionContents.createItemStack(ModItems.COMPOUND_EROSION_POTION.get(), COMPOUND_EROSION));
+                PotionContents.createItemStack(ModPotions.COMPOUND_EROSION_POTION.get(), COMPOUND_EROSION));
         builder.addRecipe(
-                potionBottle(ModItems.STABILITY_POTION.get(), LONG_STABILITY),
+                potionBottle(ModPotions.STABILITY_POTION.get(), LONG_STABILITY),
                 Ingredient.of(bucket),
-                PotionContents.createItemStack(ModItems.COMPOUND_EROSION_POTION.get(), LONG_COMPOUND_EROSION));
+                PotionContents.createItemStack(ModPotions.COMPOUND_EROSION_POTION.get(), LONG_COMPOUND_EROSION));
 
         // 延长：红石把本型推到延长型（稳定 3 分钟 → 8 分钟，复方侵蚀 45 秒 → 1 分 30 秒）
         builder.addMix(STABILITY, Items.REDSTONE, LONG_STABILITY);
@@ -152,15 +197,19 @@ public final class ModPotions {
 
         // 瓶型：火药换喷溅瓶，龙息把喷溅瓶换成滞留瓶，与原版同一套
         builder.addContainerRecipe(
-                ModItems.STABILITY_POTION.get(), Items.GUNPOWDER, ModItems.STABILITY_SPLASH_POTION.get());
+                ModPotions.STABILITY_POTION.get(), Items.GUNPOWDER, ModPotions.STABILITY_SPLASH_POTION.get());
         builder.addContainerRecipe(
-                ModItems.STABILITY_SPLASH_POTION.get(), Items.DRAGON_BREATH, ModItems.STABILITY_LINGERING_POTION.get());
-        builder.addContainerRecipe(
-                ModItems.COMPOUND_EROSION_POTION.get(), Items.GUNPOWDER, ModItems.COMPOUND_EROSION_SPLASH_POTION.get());
-        builder.addContainerRecipe(
-                ModItems.COMPOUND_EROSION_SPLASH_POTION.get(),
+                ModPotions.STABILITY_SPLASH_POTION.get(),
                 Items.DRAGON_BREATH,
-                ModItems.COMPOUND_EROSION_LINGERING_POTION.get());
+                ModPotions.STABILITY_LINGERING_POTION.get());
+        builder.addContainerRecipe(
+                ModPotions.COMPOUND_EROSION_POTION.get(),
+                Items.GUNPOWDER,
+                ModPotions.COMPOUND_EROSION_SPLASH_POTION.get());
+        builder.addContainerRecipe(
+                ModPotions.COMPOUND_EROSION_SPLASH_POTION.get(),
+                Items.DRAGON_BREATH,
+                ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
     }
 
     /**
@@ -196,12 +245,12 @@ public final class ModPotions {
      * 「凭空出现的一瓶」长什么样，取本型与最基础的那条配方一致
      */
     public static void modifyDefaultComponents(ModifyDefaultComponentsEvent event) {
-        setDefaultContents(event, ModItems.STABILITY_POTION, STABILITY);
-        setDefaultContents(event, ModItems.STABILITY_SPLASH_POTION, STABILITY);
-        setDefaultContents(event, ModItems.STABILITY_LINGERING_POTION, STABILITY);
-        setDefaultContents(event, ModItems.COMPOUND_EROSION_POTION, COMPOUND_EROSION);
-        setDefaultContents(event, ModItems.COMPOUND_EROSION_SPLASH_POTION, COMPOUND_EROSION);
-        setDefaultContents(event, ModItems.COMPOUND_EROSION_LINGERING_POTION, COMPOUND_EROSION);
+        setDefaultContents(event, ModPotions.STABILITY_POTION, STABILITY);
+        setDefaultContents(event, ModPotions.STABILITY_SPLASH_POTION, STABILITY);
+        setDefaultContents(event, ModPotions.STABILITY_LINGERING_POTION, STABILITY);
+        setDefaultContents(event, ModPotions.COMPOUND_EROSION_POTION, COMPOUND_EROSION);
+        setDefaultContents(event, ModPotions.COMPOUND_EROSION_SPLASH_POTION, COMPOUND_EROSION);
+        setDefaultContents(event, ModPotions.COMPOUND_EROSION_LINGERING_POTION, COMPOUND_EROSION);
     }
 
     /**
@@ -215,10 +264,10 @@ public final class ModPotions {
      * 是可写的一张表，原版自己也是在静态块里往里写
      */
     public static void registerDispenserBehaviors() {
-        DispenserBlock.registerProjectileBehavior(ModItems.STABILITY_SPLASH_POTION.get());
-        DispenserBlock.registerProjectileBehavior(ModItems.STABILITY_LINGERING_POTION.get());
-        DispenserBlock.registerProjectileBehavior(ModItems.COMPOUND_EROSION_SPLASH_POTION.get());
-        DispenserBlock.registerProjectileBehavior(ModItems.COMPOUND_EROSION_LINGERING_POTION.get());
+        DispenserBlock.registerProjectileBehavior(ModPotions.STABILITY_SPLASH_POTION.get());
+        DispenserBlock.registerProjectileBehavior(ModPotions.STABILITY_LINGERING_POTION.get());
+        DispenserBlock.registerProjectileBehavior(ModPotions.COMPOUND_EROSION_SPLASH_POTION.get());
+        DispenserBlock.registerProjectileBehavior(ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
     }
 
     private static void setDefaultContents(ModifyDefaultComponentsEvent event, ItemLike item, Holder<Potion> potion) {

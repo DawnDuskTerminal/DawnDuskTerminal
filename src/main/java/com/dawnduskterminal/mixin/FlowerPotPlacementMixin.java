@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.block.PottedFlowerBlock;
-import com.dawnduskterminal.block.entity.PottedFlowerBlockEntity;
+import com.dawnduskterminal.modules.terrain.block.PottedFlowerBlock;
+import com.dawnduskterminal.modules.terrain.block.entity.PottedFlowerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;

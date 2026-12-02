@@ -1,9 +1,9 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.mixin.HuiTotemAccess;
+import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
 import com.dawnduskterminal.registry.ModAttachments;
 import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModEquipment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;

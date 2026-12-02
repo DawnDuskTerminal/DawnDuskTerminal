@@ -2,7 +2,7 @@
 //
 // 直接把 ddt_native.cpp 整份 include 进来 所以量到的就是 jar 里那份代码
 // 输入与容差也复用库里的 fillKernelProbe 与 withinKernelTolerance 不另抄一份
-// 编译方法见 docs/development.md 的「native 网格内核」一节
+// 编译方法见 docs/development/native.md 的「SIMD 分发与数值检查」。
 //
 // 输出四件事
 // 1 当前 CPU 上实际会选中的内核

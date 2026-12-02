@@ -6,7 +6,7 @@ plugins {
 
 // 格式化规范：palantir-java-format 是 google-java-format 的 4 空格分支，与本仓库现有风格最接近
 // geckolib3 与 molang 是来自 TouhouLittleMaid 的上游代码，不参与格式化
-// 否则将来与上游对拍时满屏都是排版差异 见 docs/ysm.md
+// 否则将来与上游对拍时满屏都是排版差异 见 docs/development/ysm/runtime.md
 // spotlessCheck 由插件自动挂到 check 上 因此 ./gradlew build 会拒绝未格式化的代码
 spotless {
     lineEndings = com.diffplug.spotless.LineEnding.UNIX
@@ -49,7 +49,7 @@ neoForge {
             jvmArguments.addAll(
                 "-Xmx${project.findProperty('ddt_client_heap') ?: '6G'}".toString(),
                 // 主线程卡死取证：服务端线程超过该毫秒数没有推进 tick 就把全部线程栈写进游戏目录。
-                // 0 表示关闭。用法见 docs/development.md 的「主线程卡死」一节。
+                // 0 表示关闭。用法见 docs/development/testing.md 的「主线程卡死取证」一节。
                 "-Dddt.watchdogMs=${project.findProperty('ddt_watchdog') ?: '0'}".toString(),
                 '-XX:MaxMetaspaceSize=1G',
                 '-XX:ReservedCodeCacheSize=256m',
@@ -151,6 +151,16 @@ tasks.register('animatedStripTextureCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.client.animation.AnimatedStripTextureTest'
 }
 
+// 内容类的注册名必须来自 public static final String ID；例外表写在该检查类里。
+tasks.register('contentIdCheck', JavaExec) {
+    group = 'verification'
+    description = '检查每个内容类都声明了 public static final String ID'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.common.ContentIdTest'
+    args layout.projectDirectory.dir('src/main/java/com/dawnduskterminal/modules').asFile.absolutePath
+}
+
 // 会话检查必须运行于独立进程，不能清空正在运行的世界生成线程所读取的快照。
 ['serverSessionCheck': [], 'serverSessionFailureCheck': ['probe-failure']].each { taskName, testArgs ->
     tasks.register(taskName, JavaExec) {
@@ -165,7 +175,8 @@ tasks.register('animatedStripTextureCheck', JavaExec) {
 
 tasks.named('check') {
     dependsOn tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
-        tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck')
+        tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck'),
+        tasks.named('contentIdCheck')
 }
 
 repositories {

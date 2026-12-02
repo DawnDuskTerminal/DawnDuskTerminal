@@ -1,15 +1,20 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.TransformationPowderEntity;
-import com.dawnduskterminal.item.TransformationPowderItem;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModChronoOres;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
-import com.dawnduskterminal.world.TransformationBlast;
-import com.dawnduskterminal.world.TransformationConversion;
+import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
+import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.material.entity.TransformationPowderEntity;
+import com.dawnduskterminal.modules.material.item.TransformationPowderItem;
+import com.dawnduskterminal.modules.material.world.TransformationBlast;
+import com.dawnduskterminal.modules.material.world.TransformationConversion;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
+import com.dawnduskterminal.modules.terrain.content.ChaosStone;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
+import com.dawnduskterminal.modules.terrain.content.Sands;
+import com.dawnduskterminal.modules.terrain.content.ScarletMolybdenumOre;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
+import com.dawnduskterminal.modules.terrain.ore.content.OverworldOres;
+import com.dawnduskterminal.modules.terrain.ore.content.OwnOres;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleTypes;
@@ -62,54 +67,54 @@ public final class TransformationPowderTests {
     private static final double SEARCH_MARGIN = TransformationConversion.RADIUS + 2.0D;
 
     /**
-     * 方块表整张往返：{@code docs/biomes.md} 附录那份地表调色板，加十二块两档矿石
+     * 方块表整张往返：{@code docs/reference/worldgen/biomes.md} 附录那份地表调色板，加十二块两档矿石
      *
      * <p>逐对查「晨昏线 → 主世界」与「主世界 → 晨昏线」两个方向，少写一半也红
      */
     @GameTest(template = "ddt_empty")
     public static void blockPairsCoverThePalette(GameTestHelper helper) {
-        assertPair(helper, Blocks.GRASS_BLOCK, ModTerrainBlocks.ROSY_GRASS.get());
-        assertPair(helper, Blocks.DIRT, ModTerrainBlocks.ROSY_DIRT.get());
-        assertPair(helper, Blocks.STONE, ModTerrainBlocks.CANOPY_STONE.get());
-        assertPair(helper, Blocks.GRANITE, ModTerrainBlocks.OCHRE.get());
-        assertPair(helper, Blocks.DIORITE, ModTerrainBlocks.GREENSCHIST.get());
-        assertPair(helper, Blocks.ANDESITE, ModTerrainBlocks.ECLOGITE.get());
-        assertPair(helper, Blocks.DEEPSLATE, ModTerrainBlocks.CHARNOCKITE.get());
-        assertPair(helper, Blocks.TUFF, ModTerrainBlocks.TWILIGHT_STONE.get());
-        assertPair(helper, Blocks.SAND, ModTerrainBlocks.ROAD_SAND.get());
-        assertPair(helper, Blocks.RED_SAND, ModTerrainBlocks.UNCONSCIOUS_SAND.get());
-        assertPair(helper, Blocks.SANDSTONE, ModTerrainBlocks.SILTSTONE.get());
-        assertPair(helper, Blocks.ICE, ModTerrainBlocks.FROZEN_CANOPY.get());
-        assertPair(helper, Blocks.SNOW, ModTerrainBlocks.CANOPY_FROST.get());
-        assertPair(helper, Blocks.SNOW_BLOCK, ModTerrainBlocks.CANOPY_FROST_BLOCK.get());
-        assertPair(helper, Blocks.WATER, ModBlocks.PORTAL_FLUID.get());
+        assertPair(helper, Blocks.GRASS_BLOCK, RosyGround.ROSY_GRASS.get());
+        assertPair(helper, Blocks.DIRT, RosyGround.ROSY_DIRT.get());
+        assertPair(helper, Blocks.STONE, TerrainStones.CANOPY_STONE.get());
+        assertPair(helper, Blocks.GRANITE, TerrainStones.OCHRE.get());
+        assertPair(helper, Blocks.DIORITE, TerrainStones.GREENSCHIST.get());
+        assertPair(helper, Blocks.ANDESITE, TerrainStones.ECLOGITE.get());
+        assertPair(helper, Blocks.DEEPSLATE, TerrainStones.CHARNOCKITE.get());
+        assertPair(helper, Blocks.TUFF, TerrainStones.TWILIGHT_STONE.get());
+        assertPair(helper, Blocks.SAND, Sands.ROAD_SAND.get());
+        assertPair(helper, Blocks.RED_SAND, Sands.UNCONSCIOUS_SAND.get());
+        assertPair(helper, Blocks.SANDSTONE, TerrainStones.SILTSTONE.get());
+        assertPair(helper, Blocks.ICE, CanopyFrost.FROZEN_CANOPY.get());
+        assertPair(helper, Blocks.SNOW, CanopyFrost.CANOPY_FROST.get());
+        assertPair(helper, Blocks.SNOW_BLOCK, CanopyFrost.CANOPY_FROST_BLOCK.get());
+        assertPair(helper, Blocks.WATER, PortalFluidBlock.BLOCK.get());
         // 岩浆与热情的暮光不参与转换
         helper.assertTrue(
                 TransformationConversion.toOverworldBlock(
-                                        ModScorchingTwilight.BLOCK.get().defaultBlockState())
+                                        ScorchingTwilight.BLOCK.get().defaultBlockState())
                                 == null
                         && TransformationConversion.toChronoBlock(Blocks.LAVA.defaultBlockState()) == null,
                 "lava and the scorching twilight fluid are out of scope, they must not map either way");
 
-        assertPair(helper, Blocks.COPPER_ORE, ModChronoOres.CANOPY_STONE_COPPER_ORE.get());
-        assertPair(helper, Blocks.IRON_ORE, ModChronoOres.CANOPY_STONE_IRON_ORE.get());
-        assertPair(helper, Blocks.GOLD_ORE, ModChronoOres.CANOPY_STONE_GOLD_ORE.get());
-        assertPair(helper, Blocks.REDSTONE_ORE, ModChronoOres.CANOPY_STONE_REDSTONE_ORE.get());
-        assertPair(helper, Blocks.LAPIS_ORE, ModChronoOres.CANOPY_STONE_LAPIS_ORE.get());
-        assertPair(helper, Blocks.DIAMOND_ORE, ModChronoOres.CANOPY_STONE_DIAMOND_ORE.get());
-        assertPair(helper, Blocks.DEEPSLATE_COPPER_ORE, ModChronoOres.CHARNOCKITE_COPPER_ORE.get());
-        assertPair(helper, Blocks.DEEPSLATE_IRON_ORE, ModChronoOres.CHARNOCKITE_IRON_ORE.get());
-        assertPair(helper, Blocks.DEEPSLATE_GOLD_ORE, ModChronoOres.CHARNOCKITE_GOLD_ORE.get());
-        assertPair(helper, Blocks.DEEPSLATE_REDSTONE_ORE, ModChronoOres.CHARNOCKITE_REDSTONE_ORE.get());
-        assertPair(helper, Blocks.DEEPSLATE_LAPIS_ORE, ModChronoOres.CHARNOCKITE_LAPIS_ORE.get());
-        assertPair(helper, Blocks.DEEPSLATE_DIAMOND_ORE, ModChronoOres.CHARNOCKITE_DIAMOND_ORE.get());
+        assertPair(helper, Blocks.COPPER_ORE, OverworldOres.CANOPY_STONE_COPPER_ORE.get());
+        assertPair(helper, Blocks.IRON_ORE, OverworldOres.CANOPY_STONE_IRON_ORE.get());
+        assertPair(helper, Blocks.GOLD_ORE, OverworldOres.CANOPY_STONE_GOLD_ORE.get());
+        assertPair(helper, Blocks.REDSTONE_ORE, OverworldOres.CANOPY_STONE_REDSTONE_ORE.get());
+        assertPair(helper, Blocks.LAPIS_ORE, OverworldOres.CANOPY_STONE_LAPIS_ORE.get());
+        assertPair(helper, Blocks.DIAMOND_ORE, OverworldOres.CANOPY_STONE_DIAMOND_ORE.get());
+        assertPair(helper, Blocks.DEEPSLATE_COPPER_ORE, OverworldOres.CHARNOCKITE_COPPER_ORE.get());
+        assertPair(helper, Blocks.DEEPSLATE_IRON_ORE, OverworldOres.CHARNOCKITE_IRON_ORE.get());
+        assertPair(helper, Blocks.DEEPSLATE_GOLD_ORE, OverworldOres.CHARNOCKITE_GOLD_ORE.get());
+        assertPair(helper, Blocks.DEEPSLATE_REDSTONE_ORE, OverworldOres.CHARNOCKITE_REDSTONE_ORE.get());
+        assertPair(helper, Blocks.DEEPSLATE_LAPIS_ORE, OverworldOres.CHARNOCKITE_LAPIS_ORE.get());
+        assertPair(helper, Blocks.DEEPSLATE_DIAMOND_ORE, OverworldOres.CHARNOCKITE_DIAMOND_ORE.get());
 
         // 模组独有的矿与方块没有对应物：查出来必须是 null，不许瞎猜一个
         for (Block orphan : List.of(
-                ModTerrainBlocks.SCARLET_MOLYBDENUM_ORE.get(),
-                ModChronoOres.TRANSFORE_ORE.get(),
-                ModChronoOres.DIRAC_ORE.get(),
-                ModTerrainBlocks.CHAOS_STONE.get())) {
+                ScarletMolybdenumOre.SCARLET_MOLYBDENUM_ORE.get(),
+                OwnOres.TRANSFORE_ORE.get(),
+                OwnOres.DIRAC_ORE.get(),
+                ChaosStone.CHAOS_STONE.get())) {
             helper.assertTrue(
                     TransformationConversion.toOverworldBlock(orphan.defaultBlockState()) == null,
                     orphan.getDescriptionId() + " has no overworld counterpart, it must stay untouched");
@@ -120,8 +125,7 @@ public final class TransformationPowderTests {
     /** 同名属性要照抄：五层霜层换过去还是五层 */
     @GameTest(template = "ddt_empty")
     public static void blockSwapKeepsTheSharedProperties(GameTestHelper helper) {
-        BlockState frost =
-                ModTerrainBlocks.CANOPY_FROST.get().defaultBlockState().setValue(SnowLayerBlock.LAYERS, 5);
+        BlockState frost = CanopyFrost.CANOPY_FROST.get().defaultBlockState().setValue(SnowLayerBlock.LAYERS, 5);
         BlockState snow = TransformationConversion.toOverworldBlock(frost);
         helper.assertTrue(
                 snow != null && snow.is(Blocks.SNOW) && snow.getValue(SnowLayerBlock.LAYERS) == 5,
@@ -209,11 +213,11 @@ public final class TransformationPowderTests {
     public static void potentBlastConvertsOnlyInsideTheRadius(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos centre = helper.absolutePos(CENTRE);
-        helper.setBlock(CENTRE, ModTerrainBlocks.CANOPY_STONE.get());
-        helper.setBlock(CENTRE.east(), ModTerrainBlocks.OCHRE.get());
+        helper.setBlock(CENTRE, TerrainStones.CANOPY_STONE.get());
+        helper.setBlock(CENTRE.east(), TerrainStones.OCHRE.get());
         // 冰不需要下方承托，霜层要：测试模板是空的，摆下去会当场碎掉
-        helper.setBlock(CENTRE.north(), ModTerrainBlocks.FROZEN_CANOPY.get());
-        helper.setBlock(CENTRE.east(OUTSIDE), ModTerrainBlocks.CANOPY_STONE.get());
+        helper.setBlock(CENTRE.north(), CanopyFrost.FROZEN_CANOPY.get());
+        helper.setBlock(CENTRE.east(OUTSIDE), TerrainStones.CANOPY_STONE.get());
         helper.spawn(TFEntities.BIGHORN_SHEEP.get(), CENTRE.above());
 
         TransformationBlast.detonate(level, Vec3.atCenterOf(centre), false);
@@ -221,7 +225,7 @@ public final class TransformationPowderTests {
         helper.assertBlockPresent(Blocks.STONE, CENTRE);
         helper.assertBlockPresent(Blocks.GRANITE, CENTRE.east());
         helper.assertBlockPresent(Blocks.ICE, CENTRE.north());
-        helper.assertBlockPresent(ModTerrainBlocks.CANOPY_STONE.get(), CENTRE.east(OUTSIDE));
+        helper.assertBlockPresent(TerrainStones.CANOPY_STONE.get(), CENTRE.east(OUTSIDE));
 
         AABB box = new AABB(Vec3.atCenterOf(centre), Vec3.atCenterOf(centre)).inflate(SEARCH_MARGIN);
         helper.assertTrue(
@@ -255,7 +259,7 @@ public final class TransformationPowderTests {
 
         TransformationBlast.detonate(level, Vec3.atCenterOf(centre), true);
 
-        helper.assertBlockPresent(ModTerrainBlocks.CANOPY_STONE.get(), CENTRE);
+        helper.assertBlockPresent(TerrainStones.CANOPY_STONE.get(), CENTRE);
         if (expected != null) {
             ResourceKey<Biome> after = level.getBiome(centre).unwrapKey().orElse(null);
             helper.assertTrue(
@@ -363,10 +367,10 @@ public final class TransformationPowderTests {
 
         TransformationBlast.detonate(level, Vec3.atCenterOf(centre), true);
 
-        helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), CENTRE);
-        helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), CENTRE.east(1));
-        helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), CENTRE.east(SHELL - 1));
-        helper.assertBlockPresent(ModTerrainBlocks.FRAGILE_CANOPY.get(), CENTRE.east(SHELL));
+        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE);
+        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE.east(1));
+        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE.east(SHELL - 1));
+        helper.assertBlockPresent(CanopyFrost.FRAGILE_CANOPY.get(), CENTRE.east(SHELL));
         helper.assertBlockPresent(Blocks.WATER, CENTRE.east(SHELL + 1));
         helper.succeed();
     }
@@ -379,8 +383,8 @@ public final class TransformationPowderTests {
     public static void fragileCanopyMeltsBackIntoWater(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos centre = helper.absolutePos(CENTRE);
-        helper.setBlock(CENTRE, ModTerrainBlocks.FRAGILE_CANOPY.get());
-        helper.setBlock(CENTRE.east(2), ModTerrainBlocks.FRAGILE_CANOPY.get());
+        helper.setBlock(CENTRE, CanopyFrost.FRAGILE_CANOPY.get());
+        helper.setBlock(CENTRE.east(2), CanopyFrost.FRAGILE_CANOPY.get());
 
         TransformationBlast.detonate(level, Vec3.atCenterOf(centre), false);
 
@@ -394,13 +398,13 @@ public final class TransformationPowderTests {
     public static void reversedPowderMeltsFragileCanopyIntoPortalFluid(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos centre = helper.absolutePos(CENTRE);
-        helper.setBlock(CENTRE, ModTerrainBlocks.FRAGILE_CANOPY.get());
-        helper.setBlock(CENTRE.east(2), ModTerrainBlocks.FRAGILE_CANOPY.get());
+        helper.setBlock(CENTRE, CanopyFrost.FRAGILE_CANOPY.get());
+        helper.setBlock(CENTRE.east(2), CanopyFrost.FRAGILE_CANOPY.get());
 
         TransformationBlast.detonate(level, Vec3.atCenterOf(centre), true);
 
-        helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), CENTRE);
-        helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), CENTRE.east(2));
+        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE);
+        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE.east(2));
         helper.succeed();
     }
 
@@ -417,8 +421,8 @@ public final class TransformationPowderTests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(at.x, at.y, at.z);
 
-        throwOnce(helper, level, player, ModItems.POTENT_TRANSFORMATION_POWDER.get(), at, false);
-        throwOnce(helper, level, player, ModItems.REVERSED_TRANSFORMATION_POWDER.get(), at, true);
+        throwOnce(helper, level, player, Materials.POTENT_TRANSFORMATION_POWDER.get(), at, false);
+        throwOnce(helper, level, player, Materials.REVERSED_TRANSFORMATION_POWDER.get(), at, true);
         helper.succeed();
     }
 
@@ -435,13 +439,13 @@ public final class TransformationPowderTests {
         helper.setBlock(CENTRE, Blocks.WATER);
 
         TransformationPowderEntity powder =
-                new TransformationPowderEntity(ModEntities.REVERSED_TRANSFORMATION_POWDER.get(), level);
+                new TransformationPowderEntity(Materials.REVERSED_POWDER_PROJECTILE.get(), level);
         Vec3 at = Vec3.atCenterOf(centre);
         powder.setPos(at.x, at.y, at.z);
         powder.tick();
 
         helper.assertTrue(powder.isRemoved(), "the powder must burst as soon as it touches a liquid");
-        helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), CENTRE);
+        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE);
         helper.succeed();
     }
 
@@ -457,26 +461,26 @@ public final class TransformationPowderTests {
         BlockPos centre = helper.absolutePos(CENTRE);
 
         helper.setBlock(CENTRE, Blocks.WATER);
-        TransformationPowderEntity potent = powder(level, ModEntities.POTENT_TRANSFORMATION_POWDER.get(), centre);
+        TransformationPowderEntity potent = powder(level, Materials.POTENT_POWDER_PROJECTILE.get(), centre);
         potent.tick();
         helper.assertFalse(
                 potent.isRemoved(), "the potent powder must fly through water, water is the side it produces");
         helper.assertBlockPresent(Blocks.WATER, CENTRE);
 
         BlockPos chrono = CENTRE.east(3);
-        helper.setBlock(chrono, ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(chrono, PortalFluidBlock.BLOCK.get());
         TransformationPowderEntity reversed =
-                powder(level, ModEntities.REVERSED_TRANSFORMATION_POWDER.get(), helper.absolutePos(chrono));
+                powder(level, Materials.REVERSED_POWDER_PROJECTILE.get(), helper.absolutePos(chrono));
         reversed.tick();
         helper.assertFalse(
                 reversed.isRemoved(),
                 "the reversed powder must fly through portal fluid, that is the side it produces");
-        helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), chrono);
+        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), chrono);
 
         BlockPos other = CENTRE.west(3);
-        helper.setBlock(other, ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(other, PortalFluidBlock.BLOCK.get());
         TransformationPowderEntity potentInChrono =
-                powder(level, ModEntities.POTENT_TRANSFORMATION_POWDER.get(), helper.absolutePos(other));
+                powder(level, Materials.POTENT_POWDER_PROJECTILE.get(), helper.absolutePos(other));
         potentInChrono.tick();
         helper.assertTrue(
                 potentInChrono.isRemoved(),

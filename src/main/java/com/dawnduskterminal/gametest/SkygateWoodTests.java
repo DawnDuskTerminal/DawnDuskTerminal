@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.ClimbableHollowLogBlock;
-import com.dawnduskterminal.block.HollowLogVariants;
-import com.dawnduskterminal.block.HorizontalHollowLogBlock;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.terrain.block.ClimbableHollowLogBlock;
+import com.dawnduskterminal.modules.terrain.block.HollowLogVariants;
+import com.dawnduskterminal.modules.terrain.block.HorizontalHollowLogBlock;
+import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -43,7 +43,7 @@ public final class SkygateWoodTests {
     @GameTest(template = "ddt_empty")
     public static void hollowLogItemPlacesBothOrientations(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Item item = ModTerrainBlocks.HOLLOW_SKYGATE_PINE_LOG_ITEM.get();
+        Item item = SkygatePine.HOLLOW_SKYGATE_PINE_LOG_ITEM.get();
         Player placer = helper.makeMockPlayer(GameType.SURVIVAL);
 
         BlockPos ground = helper.absolutePos(BlockPos.ZERO).above(PLACEMENT_LIFT);
@@ -61,7 +61,7 @@ public final class SkygateWoodTests {
 
         BlockPos verticalPos = ground.above();
         helper.assertTrue(
-                level.getBlockState(verticalPos).is(ModTerrainBlocks.HOLLOW_SKYGATE_PINE_LOG_VERTICAL.get()),
+                level.getBlockState(verticalPos).is(SkygatePine.HOLLOW_SKYGATE_PINE_LOG_VERTICAL.get()),
                 "a top face click must place the vertical hollow log, got " + level.getBlockState(verticalPos));
 
         BlockPos wall = ground.offset(3, 0, 0);
@@ -79,7 +79,7 @@ public final class SkygateWoodTests {
 
         BlockState horizontal = level.getBlockState(wall.north());
         helper.assertTrue(
-                horizontal.is(ModTerrainBlocks.HOLLOW_SKYGATE_PINE_LOG_HORIZONTAL.get()),
+                horizontal.is(SkygatePine.HOLLOW_SKYGATE_PINE_LOG_HORIZONTAL.get()),
                 "a side face click must place the horizontal hollow log, got " + horizontal);
         helper.assertTrue(
                 horizontal.getValue(HorizontalHollowLogBlock.HORIZONTAL_AXIS) == Direction.Axis.Z,
@@ -104,8 +104,7 @@ public final class SkygateWoodTests {
         BlockPos pos = helper.absolutePos(BlockPos.ZERO).above(PLACEMENT_LIFT);
         level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
 
-        BlockState vertical =
-                ModTerrainBlocks.HOLLOW_SKYGATE_PINE_LOG_VERTICAL.get().defaultBlockState();
+        BlockState vertical = SkygatePine.HOLLOW_SKYGATE_PINE_LOG_VERTICAL.get().defaultBlockState();
         level.setBlockAndUpdate(pos, vertical);
 
         Player placer = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -118,7 +117,7 @@ public final class SkygateWoodTests {
 
         BlockState climbed = level.getBlockState(pos);
         helper.assertTrue(
-                climbed.is(ModTerrainBlocks.HOLLOW_SKYGATE_PINE_LOG_CLIMBABLE.get()),
+                climbed.is(SkygatePine.HOLLOW_SKYGATE_PINE_LOG_CLIMBABLE.get()),
                 "a ladder must turn the hollow log into its climbable block, got " + climbed);
         helper.assertTrue(
                 climbed.getValue(ClimbableHollowLogBlock.VARIANT) == HollowLogVariants.Climbable.LADDER,
@@ -132,7 +131,7 @@ public final class SkygateWoodTests {
     /** 去皮走 NeoForge 数据图，木不能只在代码里注册、映射漏写 */
     @GameTest(template = "ddt_empty")
     public static void axeStripsTheWoodKeepingTheAxis(GameTestHelper helper) {
-        BlockState wood = ModTerrainBlocks.SKYGATE_PINE_WOOD
+        BlockState wood = SkygatePine.SKYGATE_PINE_WOOD
                 .get()
                 .defaultBlockState()
                 .setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
@@ -143,7 +142,7 @@ public final class SkygateWoodTests {
                 stripped != null,
                 "the strippables data map must map skygate_pine_wood to a stripped block, AxeItem returned null");
         helper.assertTrue(
-                stripped.is(ModTerrainBlocks.STRIPPED_SKYGATE_PINE_WOOD.get()),
+                stripped.is(SkygatePine.STRIPPED_SKYGATE_PINE_WOOD.get()),
                 "skygate_pine_wood must strip into stripped_skygate_pine_wood, got " + stripped);
         helper.assertTrue(
                 stripped.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Z,

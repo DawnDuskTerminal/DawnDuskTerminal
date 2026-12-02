@@ -1,7 +1,6 @@
 package com.dawnduskterminal.client.animation;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.entity.YsmPackUser;
 import com.dawnduskterminal.geckolib3.core.AnimatableEntity;
 import com.dawnduskterminal.geckolib3.core.PlayState;
 import com.dawnduskterminal.geckolib3.core.builder.Animation;

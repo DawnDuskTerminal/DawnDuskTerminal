@@ -1,7 +1,9 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.experiment.content.Experiment057;
+import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModEntities;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.Entity;
@@ -17,9 +19,9 @@ public final class AnimationAttachmentTests {
     @GameTest(template = "ddt_empty")
     public static void animationIsEntityOwnedAndNotPersistent(GameTestHelper helper) {
         for (Entity entity : new Entity[] {
-            ModEntities.GHAST_ELITE.get().create(helper.getLevel()),
-            ModEntities.EXPOWHEEL.get().create(helper.getLevel()),
-            ModEntities.EXPERIMENT_057_BLADE.get().create(helper.getLevel())
+            GhastElite.GHAST_ELITE.get().create(helper.getLevel()),
+            ExpowheelFleshbook.EXPOWHEEL.get().create(helper.getLevel()),
+            Experiment057.BLADE.get().create(helper.getLevel())
         }) {
             helper.assertTrue(entity != null, "the model entity must be constructible");
             var type = ModAttachments.CLIENT_ANIMATION.get();

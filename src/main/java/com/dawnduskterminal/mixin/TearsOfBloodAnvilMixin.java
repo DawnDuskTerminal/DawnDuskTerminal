@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -26,7 +26,7 @@ public abstract class TearsOfBloodAnvilMixin {
             Holder<Enchantment> second,
             Operation<Boolean> original,
             @Local(ordinal = 0) ItemStack input) {
-        if (input.is(ModItems.TEARS_OF_BLOOD.get())
+        if (input.is(Weapons.TEARS_OF_BLOOD.get())
                 && ((first.is(Enchantments.PIERCING) && second.is(Enchantments.MULTISHOT))
                         || (first.is(Enchantments.MULTISHOT) && second.is(Enchantments.PIERCING)))) {
             return true;

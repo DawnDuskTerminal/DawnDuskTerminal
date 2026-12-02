@@ -1,12 +1,13 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.LivingArmorEntity;
-import com.dawnduskterminal.entity.SeekRainShelterGoal;
-import com.dawnduskterminal.entity.StringEntity;
+import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
+import com.dawnduskterminal.modules.creature.entity.SeekRainShelterGoal;
+import com.dawnduskterminal.modules.creature.entity.StringEntity;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoPlantTints;
@@ -94,7 +95,7 @@ public final class ChronoRainTests {
         helper.assertTrue(ChronoRain.isWalkingMob(zombie), "僵尸走地面，必须算");
         helper.assertTrue(ChronoRain.takesRainDamage(zombie), "走地面的生物挨雨滴伤害");
 
-        LivingArmorEntity armor = ModEntities.LIVING_ARMOR.get().create(level);
+        LivingArmorEntity armor = LivingArmor.LIVING_ARMOR.get().create(level);
         helper.assertTrue(armor != null, "living armor must create");
         helper.assertTrue(ChronoRain.isWalkingMob(armor), "活盔甲走地面，必须算");
         helper.assertTrue(ChronoRain.takesRainDamage(armor), "本模组的走地生物也挨");
@@ -112,7 +113,7 @@ public final class ChronoRainTests {
         helper.assertTrue(stand != null, "armor stand must create");
         helper.assertFalse(ChronoRain.takesRainDamage(stand), "不寻路的活物不挨这一下");
 
-        StringEntity flyer = new StringEntity(ModEntities.STRING.get(), level);
+        StringEntity flyer = new StringEntity(Strings.STRING.get(), level);
         flyer.setKind(StringEntity.Kind.FLYER);
         helper.assertFalse(ChronoRain.takesRainDamage(flyer), "弦的飞行型不算走地面");
 
@@ -150,7 +151,7 @@ public final class ChronoRainTests {
             helper.assertFalse(ChronoRain.isExposed(zombie), "别的维度的露天格子不能触发淋雨");
             helper.assertFalse(ChronoRain.shouldHurt(zombie), "别的维度不该扣雨滴伤害");
 
-            StringEntity flyer = new StringEntity(ModEntities.STRING.get(), level);
+            StringEntity flyer = new StringEntity(Strings.STRING.get(), level);
             flyer.setKind(StringEntity.Kind.FLYER);
             helper.assertFalse(flyer.isRainFreeFlight(), "放开流体约束只在这个维度的雨天成立");
         } finally {
@@ -276,7 +277,7 @@ public final class ChronoRainTests {
     /** 对 {@code stability} 免疫的生物挨不到这一下：弦的那几种都写着免疫 */
     @GameTest(template = "ddt_empty", batch = "chrono_rain")
     public static void immuneMobTakesNoRainDamage(GameTestHelper helper) {
-        StringEntity string = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity string = new StringEntity(Strings.STRING.get(), helper.getLevel());
         string.setVariant(false, 1.0F);
         string.setHealth(string.getMaxHealth());
         float before = string.getHealth();

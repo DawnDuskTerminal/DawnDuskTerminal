@@ -1,35 +1,35 @@
 package com.dawnduskterminal.server;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.entity.GhastEliteEntity;
-import com.dawnduskterminal.entity.VirtualImageRecording;
-import com.dawnduskterminal.item.BeetrootProcess;
-import com.dawnduskterminal.item.FireJetProcess;
-import com.dawnduskterminal.item.FruitGunItem;
-import com.dawnduskterminal.item.GhastTrapProcess;
-import com.dawnduskterminal.item.RequiemProcess;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalySpawner;
+import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
+import com.dawnduskterminal.modules.equipment.item.FruitGunItem;
+import com.dawnduskterminal.modules.experiment.content.Experiment046;
+import com.dawnduskterminal.modules.experiment.item.BeetrootProcess;
+import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
+import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
+import com.dawnduskterminal.modules.experiment.item.RequiemProcess;
+import com.dawnduskterminal.modules.experiment.world.Experiment065Field;
+import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
+import com.dawnduskterminal.modules.experiment.world.Experiment076Reaction;
+import com.dawnduskterminal.modules.machine.world.AntibuilderType2Field;
+import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
+import com.dawnduskterminal.modules.portal.block.PortalBlock;
+import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.portal.logic.PortalRoute;
+import com.dawnduskterminal.modules.portal.logic.PortalTrigger;
 import com.dawnduskterminal.network.ChronoLinePayload;
-import com.dawnduskterminal.portal.PortalBlock;
-import com.dawnduskterminal.portal.PortalRoute;
-import com.dawnduskterminal.portal.PortalTrigger;
 import com.dawnduskterminal.progression.BossProgressTracker;
 import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModFluids;
-import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import com.dawnduskterminal.structure.StructureExclusions;
-import com.dawnduskterminal.world.AntibuilderType2Field;
-import com.dawnduskterminal.world.CampCarminiteFireAura;
 import com.dawnduskterminal.world.ChronoCold;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoRain;
-import com.dawnduskterminal.world.Experiment065Field;
-import com.dawnduskterminal.world.Experiment069Field;
-import com.dawnduskterminal.world.Experiment076Reaction;
 import com.dawnduskterminal.world.HuiArmor;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.StringSpawner;
-import com.dawnduskterminal.world.SurfaceAnomalySpawner;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -92,7 +92,7 @@ public final class DdtServerEvents {
      * 权杖每发都要消耗弹药，无限对它没有意义，所以在结果算出来之前就拦掉
      */
     public static void onAnvilUpdate(AnvilUpdateEvent event) {
-        if (!event.getLeft().is(ModItems.CARMINITE_MOLYBDENUM_REACTOR_STAFF.get())) {
+        if (!event.getLeft().is(Experiment046.ITEM.get())) {
             return;
         }
         for (Holder<Enchantment> enchantment :
@@ -382,7 +382,7 @@ public final class DdtServerEvents {
      * 原版 {@code minecraft:bucket} 不能舀 portal_fluid 与 enthu_fluid
      *
      * 尝试去舀不会拾起流体：交互被取消，播工具损坏音效，销毁一个桶。这两种流体交给苍穹罐处理
-     * （见 {@link com.dawnduskterminal.item.CanocanItem}）
+     * （见 {@link com.dawnduskterminal.modules.portal.item.CanocanItem}）
      */
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         ItemStack stack = event.getItemStack();
@@ -397,7 +397,7 @@ public final class DdtServerEvents {
         BlockPos pos = hit.getBlockPos();
         FluidState fluidState = level.getFluidState(pos);
         if (!fluidState.isSource()
-                || (fluidState.getType() != ModFluids.PORTAL_FLUID.get()
+                || (fluidState.getType() != PortalFluid.FLUID.get()
                         && fluidState.getType() != ModScorchingTwilight.SOURCE.get())) {
             return;
         }

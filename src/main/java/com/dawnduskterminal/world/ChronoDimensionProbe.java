@@ -1,7 +1,7 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -21,7 +21,7 @@ public final class ChronoDimensionProbe {
     private ChronoDimensionProbe() {}
 
     public static boolean isChrono(NoiseGeneratorSettings settings) {
-        return settings.defaultFluid().is(ModBlocks.PORTAL_FLUID.get());
+        return settings.defaultFluid().is(PortalFluidBlock.BLOCK.get());
     }
 
     public static boolean isChrono(Structure.GenerationContext context) {
@@ -41,6 +41,6 @@ public final class ChronoDimensionProbe {
      * 岩浆带不会落到含水带范围内：{@link ChronoAquifer} 对 y<0 的非含水带位置直接给空气
      */
     public static boolean isChronoFluid(BlockState fluidType) {
-        return fluidType.is(ModBlocks.PORTAL_FLUID.get()) || fluidType.is(ModScorchingTwilight.BLOCK.get());
+        return fluidType.is(PortalFluidBlock.BLOCK.get()) || fluidType.is(ScorchingTwilight.BLOCK.get());
     }
 }

@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.entity.LivingArmorEntity;
-import com.dawnduskterminal.entity.LivingArmorLoadout;
-import com.dawnduskterminal.registry.ModEntities;
+import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
+import com.dawnduskterminal.modules.creature.entity.LivingArmorLoadout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -85,7 +85,7 @@ public final class LivingArmorTests {
     @GameTest(template = "ddt_empty")
     public static void spawnsFullyEquipped(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 2, 2);
-        LivingArmorEntity armor = ModEntities.LIVING_ARMOR.get().create(helper.getLevel());
+        LivingArmorEntity armor = LivingArmor.LIVING_ARMOR.get().create(helper.getLevel());
         if (armor == null) {
             helper.fail("living_armor could not be created");
             return;
@@ -418,7 +418,7 @@ public final class LivingArmorTests {
                 level.setBlockAndUpdate(from.offset(dx, 1, dz), Blocks.AIR.defaultBlockState());
             }
         }
-        LivingArmorEntity mob = ModEntities.LIVING_ARMOR.get().create(level);
+        LivingArmorEntity mob = LivingArmor.LIVING_ARMOR.get().create(level);
         if (mob == null) {
             throw new IllegalStateException("living_armor could not be created");
         }
@@ -664,7 +664,7 @@ public final class LivingArmorTests {
 
     /** 一只不进世界的活盔甲：只摆位置，不给重力，也不让它自己走 */
     private static LivingArmorEntity spawnImmobile(ServerLevel level, BlockPos pos) {
-        LivingArmorEntity armor = ModEntities.LIVING_ARMOR.get().create(level);
+        LivingArmorEntity armor = LivingArmor.LIVING_ARMOR.get().create(level);
         if (armor == null) {
             throw new IllegalStateException("living_armor could not be created");
         }

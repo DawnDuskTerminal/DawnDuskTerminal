@@ -1,6 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModBlocks;
+import com.dawnduskterminal.modules.experiment.content.Experiment001;
+import com.dawnduskterminal.registry.ModBlockTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -20,7 +21,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  *
  * <p>重点是那两条 {@code stillValid} 断言。原版 {@code CraftingMenu#stillValid} 把判定写死成
  * {@code Blocks.CRAFTING_TABLE}，不接管的话本方块开合成界面会被服务端当场关掉；接管方式见
- * {@code mixin/CraftingMenuMixin}，它读 {@link ModBlocks#CRAFTING_TABLES}。直接问菜单要答案，
+ * {@code mixin/CraftingMenuMixin}，它读 {@link ModBlockTags#CRAFTING_TABLES}。直接问菜单要答案，
  * 比开一个真界面再等它关靠谱
  */
 @GameTestHolder("dawnduskterminal")
@@ -31,7 +32,7 @@ public final class ExperimentBlockTests {
     @GameTest(template = "ddt_empty")
     @SuppressWarnings("deprecation") // 爆炸抗性只有这个没带 Explosion 的取值入口，NeoForge 把它标了废弃
     public static void propertiesMatchCraftingTable(GameTestHelper helper) {
-        Block ours = ModBlocks.EXPERIMENT_001.get();
+        Block ours = Experiment001.BLOCK.get();
         helper.assertTrue(
                 ours instanceof CraftingTableBlock,
                 SUBJECT + " must be a CraftingTableBlock, otherwise right click cannot open the crafting menu");
@@ -53,14 +54,14 @@ public final class ExperimentBlockTests {
     @GameTest(template = "ddt_empty")
     public static void craftingTableTagHoldsBoth(GameTestHelper helper) {
         helper.assertTrue(
-                ModBlocks.EXPERIMENT_001.get().defaultBlockState().is(ModBlocks.CRAFTING_TABLES),
+                Experiment001.BLOCK.get().defaultBlockState().is(ModBlockTags.CRAFTING_TABLES),
                 SUBJECT + " must be in #dawnduskterminal:crafting_tables, otherwise its crafting menu closes at once");
         helper.assertTrue(
-                Blocks.CRAFTING_TABLE.defaultBlockState().is(ModBlocks.CRAFTING_TABLES),
+                Blocks.CRAFTING_TABLE.defaultBlockState().is(ModBlockTags.CRAFTING_TABLES),
                 "minecraft:crafting_table must stay in #dawnduskterminal:crafting_tables, "
                         + "otherwise the vanilla crafting table breaks");
         helper.assertFalse(
-                Blocks.DIRT.defaultBlockState().is(ModBlocks.CRAFTING_TABLES),
+                Blocks.DIRT.defaultBlockState().is(ModBlockTags.CRAFTING_TABLES),
                 "minecraft:dirt must not be in #dawnduskterminal:crafting_tables");
         helper.succeed();
     }
@@ -70,7 +71,7 @@ public final class ExperimentBlockTests {
         assertCraftingMenuValidity(
                 helper,
                 new BlockPos(1, 1, 1),
-                ModBlocks.EXPERIMENT_001.get(),
+                Experiment001.BLOCK.get(),
                 true,
                 "a crafting menu opened on " + SUBJECT + " must stay valid");
         helper.succeed();

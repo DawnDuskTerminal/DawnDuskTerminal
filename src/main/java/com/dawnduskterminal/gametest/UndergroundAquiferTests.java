@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModBlocks;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -61,7 +61,7 @@ public final class UndergroundAquiferTests {
                         if (!stateAtY.isEmpty()) {
                             fluid++;
                         }
-                        if (block.is(ModBlocks.PORTAL_FLUID.get()) || stateAtY.is(FluidTags.WATER)) {
+                        if (block.is(PortalFluidBlock.BLOCK.get()) || stateAtY.is(FluidTags.WATER)) {
                             water++;
                             wet = true;
                             minY = Math.min(minY, y);

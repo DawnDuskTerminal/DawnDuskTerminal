@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import com.dawnduskterminal.world.SkygateBranchTrunkPlacer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -86,7 +86,7 @@ public final class SkygatePineTests {
         helper.assertTrue(height >= 20 && height <= 30, "skygate pine must be 20~30 blocks tall, got " + height);
 
         int trunkHeight = height;
-        BlockState wood = ModTerrainBlocks.SKYGATE_PINE_WOOD.get().defaultBlockState();
+        BlockState wood = SkygatePine.SKYGATE_PINE_WOOD.get().defaultBlockState();
         Set<Integer> branchHeights = new HashSet<>();
         int branchLogs = 0;
         int stackedLogs = 0;
@@ -149,7 +149,7 @@ public final class SkygatePineTests {
      */
     @GameTest(template = "ddt_empty")
     public static void axeStripsTheLogKeepingTheAxis(GameTestHelper helper) {
-        BlockState log = ModTerrainBlocks.SKYGATE_PINE_LOG
+        BlockState log = SkygatePine.SKYGATE_PINE_LOG
                 .get()
                 .defaultBlockState()
                 .setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
@@ -160,7 +160,7 @@ public final class SkygatePineTests {
                 stripped != null,
                 "the strippables data map must map skygate_pine_log to a stripped block, AxeItem returned null");
         helper.assertTrue(
-                stripped.is(ModTerrainBlocks.STRIPPED_SKYGATE_PINE_LOG.get()),
+                stripped.is(SkygatePine.STRIPPED_SKYGATE_PINE_LOG.get()),
                 "skygate_pine_log must strip into stripped_skygate_pine_log, got " + stripped);
         helper.assertTrue(
                 stripped.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.X,

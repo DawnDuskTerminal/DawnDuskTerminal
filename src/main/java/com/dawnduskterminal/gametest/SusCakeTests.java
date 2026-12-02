@@ -1,10 +1,10 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.block.SusCakeBlock;
-import com.dawnduskterminal.item.SusCakeItem;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment107;
+import com.dawnduskterminal.modules.food.block.SusCakeBlock;
+import com.dawnduskterminal.modules.food.item.SusCakeItem;
+import com.dawnduskterminal.modules.food.registry.ModSusCakes;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -99,9 +99,9 @@ public final class SusCakeTests {
     @GameTest(template = "ddt_empty")
     public static void everyFlavourFeedsItsOwnServing(GameTestHelper helper) {
         Map<String, Block> blocks = new LinkedHashMap<>();
-        ModBlocks.susCakes().forEach((id, holder) -> blocks.put(id, holder.get()));
+        ModSusCakes.susCakes().forEach((id, holder) -> blocks.put(id, holder.get()));
         Map<String, Item> items = new LinkedHashMap<>();
-        ModItems.susCakes().forEach((id, holder) -> items.put(id, holder.get()));
+        ModSusCakes.items().forEach((id, holder) -> items.put(id, holder.get()));
 
         helper.assertTrue(
                 blocks.size() == SUS_CAKE_COUNT,
@@ -133,7 +133,7 @@ public final class SusCakeTests {
 
     @GameTest(template = "ddt_empty")
     public static void eachItemPlacesASingleSliceLikeExperiment115(GameTestHelper helper) {
-        ModBlocks.susCakes().forEach((id, block) -> {
+        ModSusCakes.susCakes().forEach((id, block) -> {
             BlockState placed = block.get().defaultBlockState();
             // 115 的默认态就是 7：摆一次只放一片
             helper.assertTrue(
@@ -161,10 +161,10 @@ public final class SusCakeTests {
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         Player player = mockPlayerAt(helper, pos);
         BlockHitResult hit = hitOn(pos);
-        Block lamingtonCake = ModBlocks.susCakes().get(LAMINGTON).get();
+        Block lamingtonCake = ModSusCakes.susCakes().get(LAMINGTON).get();
 
         level.setBlockAndUpdate(pos, lamingtonCake.defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 3));
-        ItemStack lamington = new ItemStack(ModItems.susCakes().get(LAMINGTON).get());
+        ItemStack lamington = new ItemStack(ModSusCakes.items().get(LAMINGTON).get());
         ItemInteractionResult added =
                 level.getBlockState(pos).useItemOn(lamington, level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(
@@ -178,7 +178,7 @@ public final class SusCakeTests {
 
         // 别的口味补不上
         level.setBlockAndUpdate(pos, lamingtonCake.defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 3));
-        ItemStack cheese = new ItemStack(ModItems.susCakes().get(CHEESE).get());
+        ItemStack cheese = new ItemStack(ModSusCakes.items().get(CHEESE).get());
         ItemInteractionResult refused =
                 level.getBlockState(pos).useItemOn(cheese, level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertFalse(refused.consumesAction(), "another flavour must not refill this cake, got " + refused);
@@ -192,7 +192,7 @@ public final class SusCakeTests {
         level.setBlockAndUpdate(pos, lamingtonCake.defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 0));
         ItemInteractionResult full = level.getBlockState(pos)
                 .useItemOn(
-                        new ItemStack(ModItems.susCakes().get(LAMINGTON).get()),
+                        new ItemStack(ModSusCakes.items().get(LAMINGTON).get()),
                         level,
                         player,
                         InteractionHand.MAIN_HAND,
@@ -208,8 +208,8 @@ public final class SusCakeTests {
         Player player = mockPlayerAt(helper, pos);
         player.setShiftKeyDown(true);
         BlockHitResult hit = hitOn(pos);
-        Block pineappleCake = ModBlocks.susCakes().get(PINEAPPLE).get();
-        Item pineapple = ModItems.susCakes().get(PINEAPPLE).get();
+        Block pineappleCake = ModSusCakes.susCakes().get(PINEAPPLE).get();
+        Item pineapple = ModSusCakes.items().get(PINEAPPLE).get();
 
         // 吃到一半也能取，一次取回一片：3 -> 4
         level.setBlockAndUpdate(pos, pineappleCake.defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 3));
@@ -240,7 +240,7 @@ public final class SusCakeTests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         BlockState full =
-                ModBlocks.susCakes().get(CHEESE).get().defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 0);
+                ModSusCakes.susCakes().get(CHEESE).get().defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 0);
         level.setBlockAndUpdate(pos, full);
 
         Player eater = mockPlayerAt(helper, pos);
@@ -264,7 +264,11 @@ public final class SusCakeTests {
         // 血橙那一块是配方单独指定的 8 点饥饿、8 点饱和度
         level.setBlockAndUpdate(
                 pos,
-                ModBlocks.susCakes().get(BLOODORANGE).get().defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 0));
+                ModSusCakes.susCakes()
+                        .get(BLOODORANGE)
+                        .get()
+                        .defaultBlockState()
+                        .setValue(SusCakeBlock.BITES_TAKEN, 0));
         eater.getFoodData().setFoodLevel(10);
         eater.getFoodData().setSaturation(0.0F);
         InteractionResult bloodorange = level.getBlockState(pos).useWithoutItem(level, eater, hitOn(pos));
@@ -311,7 +315,7 @@ public final class SusCakeTests {
 
             ItemStack result = holder.value().getResultItem(helper.getLevel().registryAccess());
             helper.assertTrue(
-                    result.is(ModItems.susCakes().get(id).get()),
+                    result.is(ModSusCakes.items().get(id).get()),
                     "recipe " + recipeId + " must produce " + id + ", got " + result);
             helper.assertTrue(
                     result.getCount() == 1, "recipe " + recipeId + " must produce one cake, got " + result.getCount());
@@ -335,7 +339,7 @@ public final class SusCakeTests {
     public static void randomTicksRegrowWithoutRedstone(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        Block block = ModBlocks.susCakes().get(PAVLOVA).get();
+        Block block = ModSusCakes.susCakes().get(PAVLOVA).get();
 
         level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 5));
         level.getBlockState(pos).randomTick(level, pos, level.getRandom());
@@ -358,7 +362,7 @@ public final class SusCakeTests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         BlockState full =
-                ModBlocks.susCakes().get(PINEAPPLE).get().defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 0);
+                ModSusCakes.susCakes().get(PINEAPPLE).get().defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 0);
         helper.assertTrue(full.hasAnalogOutputSignal(), "a sus cake must drive a comparator");
         helper.assertTrue(
                 full.getAnalogOutputSignal(level, pos) == 8,
@@ -380,8 +384,8 @@ public final class SusCakeTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experiment107IsAWholeRedVelvetCake(GameTestHelper helper) {
-        Item item = ModItems.EXPERIMENT_107.get();
-        Block redVelvet = ModBlocks.susCakes().get(REDVELVET).get();
+        Item item = Experiment107.ITEM.get();
+        Block redVelvet = ModSusCakes.susCakes().get(REDVELVET).get();
         helper.assertTrue(
                 item instanceof SusCakeItem,
                 "dawnduskterminal:experiment_107 must be a " + SusCakeItem.class.getSimpleName() + ", got "
@@ -405,7 +409,7 @@ public final class SusCakeTests {
                 "the whole cake must not share the slice item's name, both resolve to " + redVelvet.getDescriptionId());
         // 一块方块两件物品：方块对外的物品必须仍是那件一片的，否则补片与取片都会换成整块那件
         helper.assertTrue(
-                redVelvet.asItem() == ModItems.susCakes().get(REDVELVET).get(),
+                redVelvet.asItem() == ModSusCakes.items().get(REDVELVET).get(),
                 "the block's own item must stay the slice item, got "
                         + redVelvet.asItem().getDescriptionId()
                         + " (Item.BY_BLOCK is a put, a second BlockItem for the same block would win it)");
@@ -428,7 +432,7 @@ public final class SusCakeTests {
         level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
 
-        Block redVelvet = ModBlocks.susCakes().get(REDVELVET).get();
+        Block redVelvet = ModSusCakes.susCakes().get(REDVELVET).get();
         BlockState full = redVelvet.defaultBlockState().setValue(SusCakeBlock.BITES_TAKEN, 0);
         helper.assertTrue(
                 level.getBlockState(ground).is(Blocks.STONE),
@@ -442,14 +446,14 @@ public final class SusCakeTests {
                         + level.getBlockState(target.below()));
 
         Player placer = mockPlayerAt(helper, target);
-        ItemStack stack = new ItemStack(ModItems.EXPERIMENT_107.get());
+        ItemStack stack = new ItemStack(Experiment107.ITEM.get());
         placer.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockPlaceContext context = new BlockPlaceContext(
                 placer,
                 InteractionHand.MAIN_HAND,
                 stack,
                 new BlockHitResult(Vec3.atCenterOf(ground), Direction.UP, ground, false));
-        InteractionResult placed = ModItems.EXPERIMENT_107.get().place(context);
+        InteractionResult placed = Experiment107.ITEM.get().place(context);
 
         helper.assertTrue(
                 placed.consumesAction(),

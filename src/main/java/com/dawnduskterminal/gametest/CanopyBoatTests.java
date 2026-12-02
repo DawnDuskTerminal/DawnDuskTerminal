@@ -1,15 +1,16 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.entity.CanopyBoatEntity;
-import com.dawnduskterminal.item.CanopyBoatItem;
-import com.dawnduskterminal.portal.PortalBlock;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModFluids;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.material.content.CanopyBoat;
+import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.material.entity.CanopyBoatEntity;
+import com.dawnduskterminal.modules.material.item.CanopyBoatItem;
+import com.dawnduskterminal.modules.portal.block.PortalBlock;
+import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
+import com.dawnduskterminal.modules.terrain.content.ChaosStone;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.BoatFloatingFluid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -61,16 +62,16 @@ public final class CanopyBoatTests {
 
     @GameTest(template = "ddt_empty", batch = "canopy_boat")
     public static void boatIsRegisteredAsABambooRaft(GameTestHelper helper) {
-        CanopyBoatEntity boat = new CanopyBoatEntity(ModEntities.CANOPY_BOAT.get(), helper.getLevel());
+        CanopyBoatEntity boat = new CanopyBoatEntity(CanopyBoat.CANOPY_BOAT_ENTITY.get(), helper.getLevel());
         helper.assertTrue(
-                ModItems.CANOPY_BOAT.get() instanceof CanopyBoatItem,
+                CanopyBoat.CANOPY_BOAT.get() instanceof CanopyBoatItem,
                 "canopy_boat must be built from CanopyBoatItem, got "
-                        + ModItems.CANOPY_BOAT.get().getClass().getSimpleName());
+                        + CanopyBoat.CANOPY_BOAT.get().getClass().getSimpleName());
         helper.assertTrue(
                 boat.getVariant() == Boat.Type.BAMBOO,
                 "the canopy boat must wear the bamboo raft model, got " + boat.getVariant());
         helper.assertTrue(
-                boat.getDropItem() == ModItems.CANOPY_BOAT.get(),
+                boat.getDropItem() == CanopyBoat.CANOPY_BOAT.get(),
                 "a broken canopy boat must drop itself, it drops " + boat.getDropItem());
         helper.assertTrue(
                 boat.getType().getCategory() == MobCategory.MISC,
@@ -95,10 +96,10 @@ public final class CanopyBoatTests {
         helper.assertTrue(
                 BoatFloatingFluid.floatsBoat(Fluids.FLOWING_LAVA.getSource(false)), "flowing lava must float the boat");
         helper.assertTrue(
-                BoatFloatingFluid.floatsBoat(ModFluids.PORTAL_FLUID.get().defaultFluidState()),
+                BoatFloatingFluid.floatsBoat(PortalFluid.FLUID.get().defaultFluidState()),
                 "portal fluid must float the boat");
         helper.assertTrue(
-                BoatFloatingFluid.floatsBoat(ModFluids.PORTAL_FLOWING.get().defaultFluidState()),
+                BoatFloatingFluid.floatsBoat(PortalFluid.FLOWING.get().defaultFluidState()),
                 "flowing portal fluid must float the boat");
         helper.assertFalse(
                 BoatFloatingFluid.floatsBoat(ModScorchingTwilight.SOURCE.get().defaultFluidState()),
@@ -120,7 +121,7 @@ public final class CanopyBoatTests {
 
     @GameTest(template = "ddt_empty", batch = "canopy_boat")
     public static void boatFloatsOnPortalFluid(GameTestHelper helper) {
-        assertFloats(helper, ModBlocks.PORTAL_FLUID.get());
+        assertFloats(helper, PortalFluidBlock.BLOCK.get());
         helper.succeed();
     }
 
@@ -131,30 +132,30 @@ public final class CanopyBoatTests {
         // 苍穹船：五块苍穹锭摆成原版船那个 U 形
         RecipeHolder<?> boat = recipe(helper, manager, "canopy_boat");
         helper.assertTrue(boat.value() instanceof ShapedRecipe, "canopy_boat must be a shaped recipe");
-        assertResult(helper, boat, ModItems.CANOPY_BOAT.get());
-        assertAccepts(helper, boat, new ItemStack(ModItems.CANOPY_INGOT.get()));
+        assertResult(helper, boat, CanopyBoat.CANOPY_BOAT.get());
+        assertAccepts(helper, boat, new ItemStack(Materials.CANOPY_INGOT.get()));
 
         // 狄拉克精炼粉：苍穹锭 + 混乱石 + 狄拉克 + 弦 + 炼药锅，无序
         RecipeHolder<?> mix = recipe(helper, manager, "dirac_mix");
         helper.assertTrue(mix.value() instanceof ShapelessRecipe, "dirac_mix must be a shapeless recipe");
-        assertResult(helper, mix, ModItems.DIRAC_MIX.get());
+        assertResult(helper, mix, Materials.DIRAC_MIX.get());
         helper.assertTrue(
                 mix.value().getIngredients().size() == 5,
                 "dirac_mix must take exactly five ingredients, got "
                         + mix.value().getIngredients().size());
         for (ItemStack ingredient : List.of(
-                new ItemStack(ModItems.CANOPY_INGOT.get()),
-                new ItemStack(ModTerrainBlocks.CHAOS_STONE_ITEM.get()),
-                new ItemStack(ModItems.DIRAC.get()),
-                new ItemStack(ModItems.STRING.get()),
+                new ItemStack(Materials.CANOPY_INGOT.get()),
+                new ItemStack(ChaosStone.CHAOS_STONE_ITEM.get()),
+                new ItemStack(Materials.DIRAC.get()),
+                new ItemStack(Materials.STRING.get()),
                 new ItemStack(Items.CAULDRON))) {
             assertAccepts(helper, mix, ingredient);
         }
 
         // 烧炼：狄拉克精炼粉 → 狄拉克锭
         RecipeHolder<?> smelting = recipe(helper, manager, "dirac_mix_smelting");
-        assertResult(helper, smelting, ModItems.DIRAC_INGOT.get());
-        assertAccepts(helper, smelting, new ItemStack(ModItems.DIRAC_MIX.get()));
+        assertResult(helper, smelting, Materials.DIRAC_INGOT.get());
+        assertAccepts(helper, smelting, new ItemStack(Materials.DIRAC_MIX.get()));
 
         // 狄拉克锭只能从精炼粉烧出来：原来那两条「狄拉克直接烧成锭」的配方必须不在了，
         // 只要留着一条，精炼粉这一步就白做了
@@ -168,14 +169,14 @@ public final class CanopyBoatTests {
                 manager.getRecipes().stream()
                                 .filter(holder -> holder.value()
                                         .getResultItem(helper.getLevel().registryAccess())
-                                        .is(ModItems.DIRAC_INGOT.get()))
+                                        .is(Materials.DIRAC_INGOT.get()))
                                 .count()
                         == 1,
                 "dirac_ingot must come from exactly one recipe (dirac_mix_smelting), got "
                         + manager.getRecipes().stream()
                                 .filter(holder -> holder.value()
                                         .getResultItem(helper.getLevel().registryAccess())
-                                        .is(ModItems.DIRAC_INGOT.get()))
+                                        .is(Materials.DIRAC_INGOT.get()))
                                 .map(RecipeHolder::id)
                                 .toList());
 
@@ -185,8 +186,8 @@ public final class CanopyBoatTests {
         RecipeHolder<?> glass = recipe(helper, manager, "glass_sword");
         assertResult(helper, glass, TFItems.GLASS_SWORD.get());
         for (ItemStack ingredient : List.of(
-                new ItemStack(ModTerrainBlocks.FRAGILE_CANOPY.get()),
-                new ItemStack(ModTerrainBlocks.FROZEN_CANOPY.get()),
+                new ItemStack(CanopyFrost.FRAGILE_CANOPY.get()),
+                new ItemStack(CanopyFrost.FROZEN_CANOPY.get()),
                 new ItemStack(canopySword),
                 new ItemStack(TFItems.WROUGHT_IRON_BAR.get()))) {
             assertAccepts(helper, glass, ingredient);
@@ -288,14 +289,14 @@ public final class CanopyBoatTests {
                 }
             }
         }
-        return helper.spawn(ModEntities.CANOPY_BOAT.get(), POOL / 2 + 1, 2, POOL / 2 + 1);
+        return helper.spawn(CanopyBoat.CANOPY_BOAT_ENTITY.get(), POOL / 2 + 1, 2, POOL / 2 + 1);
     }
 
     /** 免火不是可选项：岩浆里的船会被 {@code Entity#lavaHurt} 每 tick 打掉 4 点，见上面的断言 */
     @GameTest(template = "ddt_empty", batch = "canopy_boat")
     public static void boatTypeIsFireImmune(GameTestHelper helper) {
         helper.assertTrue(
-                ModEntities.CANOPY_BOAT.get().fireImmune(),
+                CanopyBoat.CANOPY_BOAT_ENTITY.get().fireImmune(),
                 "the canopy boat must be fire immune, otherwise lava destroys it in a dozen ticks");
         helper.succeed();
     }
@@ -315,9 +316,9 @@ public final class CanopyBoatTests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = new BlockPos(3, 2, 3);
         helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
-        helper.setBlock(pos, ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(pos, PortalFluidBlock.BLOCK.get());
         BlockPos absolute = helper.absolutePos(pos);
-        PortalBlock portal = ModBlocks.PORTAL_FLUID.get();
+        PortalBlock portal = PortalFluidBlock.BLOCK.get();
         BlockState state = level.getBlockState(absolute);
         helper.assertTrue(
                 BoatFloatingFluid.floatsBoat(level.getFluidState(absolute)),
@@ -334,7 +335,7 @@ public final class CanopyBoatTests {
                 "control: a pig that is not riding must take the 2 point stability hit, it has " + loose.getHealth());
 
         // 实验组：坐在苍穹船上的猪，同样压在液体那一格里，血量不动
-        CanopyBoatEntity boat = helper.spawn(ModEntities.CANOPY_BOAT.get(), pos.getX(), pos.getY(), pos.getZ());
+        CanopyBoatEntity boat = helper.spawn(CanopyBoat.CANOPY_BOAT_ENTITY.get(), pos.getX(), pos.getY(), pos.getZ());
         Pig rider =
                 helper.spawn(EntityType.PIG, new Vec3(absolute.getX() + 0.5D, absolute.getY(), absolute.getZ() + 0.5D));
         rider.tickCount = 40;

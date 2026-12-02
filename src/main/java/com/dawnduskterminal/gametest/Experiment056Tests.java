@@ -1,19 +1,18 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.block.Experiment056Block;
-import com.dawnduskterminal.block.entity.Experiment056BlockEntity;
-import com.dawnduskterminal.block.entity.InstrumentTier;
-import com.dawnduskterminal.network.Experiment056NotePayload;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.block.Experiment056Block;
+import com.dawnduskterminal.modules.experiment.block.entity.Experiment056BlockEntity;
+import com.dawnduskterminal.modules.experiment.block.entity.InstrumentTier;
+import com.dawnduskterminal.modules.experiment.content.Experiment056;
+import com.dawnduskterminal.modules.experiment.network.Experiment056NotePayload;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.world.Experiment056Melody;
+import com.dawnduskterminal.modules.experiment.world.music.OpeningPhrase;
+import com.dawnduskterminal.modules.experiment.world.music.StyleProfile;
+import com.dawnduskterminal.modules.experiment.world.music.StyleTable;
+import com.dawnduskterminal.modules.experiment.world.music.Texture;
 import com.dawnduskterminal.registry.ModSounds;
-import com.dawnduskterminal.world.Experiment056Melody;
-import com.dawnduskterminal.world.music.OpeningPhrase;
-import com.dawnduskterminal.world.music.StyleProfile;
-import com.dawnduskterminal.world.music.StyleTable;
-import com.dawnduskterminal.world.music.Texture;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -95,14 +94,14 @@ public final class Experiment056Tests {
         var later = first.east(3);
         helper.setBlock(first.below(), Blocks.DIRT);
         helper.setBlock(later.below(), Blocks.DIRT);
-        helper.setBlock(first, ModBlocks.EXPERIMENT_056.get());
+        helper.setBlock(first, Experiment056.BLOCK.get());
         var pos = helper.absolutePos(first);
         var active = (Experiment056BlockEntity) level.getBlockEntity(pos);
         tick(level, pos, active);
         long start = active.saveWithoutMetadata(level.registryAccess()).getLong("NextNoteAt");
         helper.runAfterDelay(start - level.getGameTime() + 9, () -> {
             var before = active.saveWithoutMetadata(level.registryAccess());
-            helper.setBlock(later, ModBlocks.EXPERIMENT_056.get());
+            helper.setBlock(later, Experiment056.BLOCK.get());
             var otherPos = helper.absolutePos(later);
             var other = (Experiment056BlockEntity) level.getBlockEntity(otherPos);
             tick(level, otherPos, other);
@@ -134,7 +133,7 @@ public final class Experiment056Tests {
         var center = new BlockPos(5, 9, 8);
         for (var site : List.of(center, center.east(3), center.east(6))) {
             helper.setBlock(site.below(), support);
-            helper.setBlock(site, ModBlocks.EXPERIMENT_056.get());
+            helper.setBlock(site, Experiment056.BLOCK.get());
             var pos = helper.absolutePos(site);
             var entity = (Experiment056BlockEntity) level.getBlockEntity(pos);
             tick(level, pos, entity);
@@ -192,7 +191,7 @@ public final class Experiment056Tests {
             helper.setBlock(pos.below(), support);
         }
         for (BlockPos pos : relative) {
-            helper.setBlock(pos, ModBlocks.EXPERIMENT_056.get());
+            helper.setBlock(pos, Experiment056.BLOCK.get());
         }
         var trio = relative.stream()
                 .map(helper::absolutePos)
@@ -235,7 +234,7 @@ public final class Experiment056Tests {
 
     @GameTest(template = "ddt_empty")
     public static void legacyIndependentPhaseReturnsToThePublicBar(GameTestHelper helper) {
-        helper.setBlock(FIRST, ModBlocks.EXPERIMENT_056.get());
+        helper.setBlock(FIRST, Experiment056.BLOCK.get());
         var level = helper.getLevel();
         var pos = helper.absolutePos(FIRST);
         var entity = (Experiment056BlockEntity) level.getBlockEntity(pos);
@@ -258,9 +257,9 @@ public final class Experiment056Tests {
 
     @GameTest(template = "ddt_empty", timeoutTicks = 400)
     public static void togglesAndReplaysAtAnotherPosition(GameTestHelper helper) {
-        var block = ModBlocks.EXPERIMENT_056.get();
-        helper.assertTrue(ModItems.EXPERIMENT_056.get().getBlock() == block, "方块物品应放置残响");
-        helper.assertFalse(ModExperimentItems.placeholders().containsKey(56), "应移除原有占位物品");
+        var block = Experiment056.BLOCK.get();
+        helper.assertTrue(Experiment056.ITEM.get().getBlock() == block, "方块物品应放置残响");
+        helper.assertFalse(ModExperiments.placeholders().containsKey(56), "应移除原有占位物品");
         helper.setBlock(FIRST, block);
         helper.setBlock(SECOND, block);
         ServerLevel level = helper.getLevel();
@@ -322,7 +321,7 @@ public final class Experiment056Tests {
     @GameTest(template = "ddt_empty", timeoutTicks = 500)
     public static void sharesBarLineAcrossPlacementsAndLateLoads(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        var block = ModBlocks.EXPERIMENT_056.get();
+        var block = Experiment056.BLOCK.get();
         helper.setBlock(FIRST, block);
         helper.setBlock(FIRST.above(), Blocks.REDSTONE_BLOCK);
 
@@ -453,7 +452,7 @@ public final class Experiment056Tests {
 
     @GameTest(template = "ddt_empty", timeoutTicks = 1600)
     public static void motorTurnsByTickAndStopsDuringRests(GameTestHelper helper) {
-        helper.setBlock(FIRST, ModBlocks.EXPERIMENT_056.get());
+        helper.setBlock(FIRST, Experiment056.BLOCK.get());
         helper.setBlock(FIRST.below(), Blocks.REDSTONE_BLOCK);
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(FIRST);
@@ -491,7 +490,7 @@ public final class Experiment056Tests {
      */
     @GameTest(template = "ddt_empty")
     public static void poweredAndUnpoweredUseDifferentSeeds(GameTestHelper helper) {
-        helper.setBlock(FIRST, ModBlocks.EXPERIMENT_056.get());
+        helper.setBlock(FIRST, Experiment056.BLOCK.get());
         helper.setBlock(FIRST.below(), Blocks.DIRT);
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(FIRST);

@@ -1,9 +1,10 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.item.Experiment066Item;
-import com.dawnduskterminal.item.GhastTrapProcess;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment066;
+import com.dawnduskterminal.modules.experiment.item.Experiment066Item;
+import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -64,9 +65,9 @@ public final class Experiment066Tests {
     @GameTest(template = "ddt_empty")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(Integer.valueOf(66)),
+                ModExperiments.placeholders().containsKey(Integer.valueOf(66)),
                 "number 66 must not be a placeholder anymore, it has a real item now");
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_066.get());
+        ItemStack stack = new ItemStack(Experiment066.ITEM.get());
         helper.assertTrue(
                 stack.getItem() instanceof Experiment066Item,
                 "dawnduskterminal:experiment_066 must be an " + Experiment066Item.class.getSimpleName() + ", got "
@@ -90,7 +91,7 @@ public final class Experiment066Tests {
     public static void singleClickCostsDurabilityAndCooldown(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Player player = aimPlayer(helper);
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_066.get());
+        ItemStack stack = new ItemStack(Experiment066.ITEM.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         InteractionResultHolder<ItemStack> result = stack.use(level, player, InteractionHand.MAIN_HAND);
         helper.assertTrue(
@@ -495,7 +496,7 @@ public final class Experiment066Tests {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos((double) origin.getX() + x, (double) origin.getY(), (double) origin.getZ() + z);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModExperimentItems.EXPERIMENT_066.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment066.ITEM.get()));
         aim(player, 0.0F, -90.0F);
         return player;
     }
