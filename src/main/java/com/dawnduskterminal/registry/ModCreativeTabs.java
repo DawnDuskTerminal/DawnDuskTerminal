@@ -179,7 +179,7 @@ public final class ModCreativeTabs {
             "experiment_items",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.dawnduskterminal.experiment_items"))
-                    .withTabsBefore(DawnDuskTerminal.id("main"))
+                    .withTabsBefore(MAIN.getId())
                     .icon(() -> new ItemStack(TFItems.EXPERIMENT_115.get()))
                     .displayItems((params, output) -> {
                         SortedMap<Integer, ItemLike> sequence = new TreeMap<>();

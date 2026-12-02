@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -81,9 +82,12 @@ public final class GameTestInfrastructureTests {
         GameTestInfo probe = probe(helper, unloaded, notifications);
         probe.tick(null);
         helper.assertFalse(probe.isDone(), "A new chunk wait must retain its grace period");
-        setField(probe, "ddt$firstTickMillis", Util.getMillis() - 5001L);
-        probe.tick(null);
-        helper.assertTrue(probe.hasFailed(), "An expired chunk wait must fail instead of running the test");
+        // 期间若有别的区块进图，期限会被重置，所以最多试三次
+        for (int attempt = 0; attempt < 3 && !probe.isDone(); attempt++) {
+            setField(probe, "ddt$lastProgressMillis", Util.getMillis() - 15001L);
+            probe.tick(null);
+        }
+        helper.assertTrue(probe.hasFailed(), "A stalled chunk wait must fail instead of running the test");
         helper.assertTrue(
                 probe.getError() instanceof GameTestTimeoutException, "Chunk readiness must report a timeout");
         helper.assertFalse(probe.hasStarted(), "The test body must not execute without entity-ticking chunks");
@@ -99,12 +103,27 @@ public final class GameTestInfrastructureTests {
     public static void readyChunksWinOverAnExpiredWait(GameTestHelper helper) throws ReflectiveOperationException {
         int[] notifications = new int[2];
         GameTestInfo probe = probe(helper, helper.absolutePos(BlockPos.ZERO).below(), notifications);
-        setField(probe, "ddt$firstTickMillis", Util.getMillis() - 5001L);
+        setField(probe, "ddt$lastProgressMillis", Util.getMillis() - 15001L);
         probe.tick(null);
         helper.assertTrue(probe.hasSucceeded(), "Ready chunks must execute before checking the wait deadline");
         helper.assertTrue(
                 notifications[0] == 1 && notifications[1] == 0,
                 "The runner listener must receive one success and no timeout");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void newlyLoadedChunkResetsTheStallDeadline(GameTestHelper helper)
+            throws ReflectiveOperationException {
+        BlockPos unloaded = new BlockPos(29_000_048, 0, 29_000_048);
+        int[] notifications = new int[2];
+        GameTestInfo probe = probe(helper, unloaded, notifications);
+        probe.tick(null);
+        setField(probe, "ddt$lastProgressMillis", Util.getMillis() - 15001L);
+        // 取一块尚未加载的区块：等同区块生成仍在推进，停滞期限必须重置而不是判失败
+        helper.getLevel().getChunkSource().getChunk(unloaded.getX() >> 4, unloaded.getZ() >> 4, ChunkStatus.FULL, true);
+        probe.tick(null);
+        helper.assertFalse(probe.isDone(), "A newly loaded chunk must reset the stall deadline");
         helper.succeed();
     }
 

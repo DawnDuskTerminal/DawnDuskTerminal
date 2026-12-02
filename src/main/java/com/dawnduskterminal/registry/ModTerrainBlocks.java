@@ -197,8 +197,8 @@ public final class ModTerrainBlocks {
     public static final DeferredItem<BlockItem> CANOPY_FROST_ITEM = ITEMS.registerSimpleBlockItem(CANOPY_FROST);
     public static final DeferredItem<BlockItem> CANOPY_FROST_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem(CANOPY_FROST_BLOCK);
-    public static final DeferredItem<BlockItem> CHAOS_STONE_ITEM =
-            ITEMS.register("chaos_stone", () -> new BlockItem(CHAOS_STONE.get(), new Item.Properties()) {
+    public static final DeferredItem<BlockItem> CHAOS_STONE_ITEM = ITEMS.register(
+            CHAOS_STONE.getId().getPath(), () -> new BlockItem(CHAOS_STONE.get(), new Item.Properties()) {
                 @Override
                 public void appendHoverText(
                         ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
@@ -396,8 +396,10 @@ public final class ModTerrainBlocks {
             ITEMS.registerSimpleBlockItem(FAIRY_DIANTHUS_SMALL);
 
     // 这个物品会接管「点在侧面就接一根分支」的放置，所以不是普通的 BlockItem
-    public static final DeferredItem<FairyDianthusItem> FAIRY_DIANTHUS_ITEM =
-            ITEMS.register("fairy_dianthus", () -> new FairyDianthusItem(FAIRY_DIANTHUS.get(), new Item.Properties()));
+    public static final DeferredItem<FairyDianthusItem> FAIRY_DIANTHUS_ITEM = ITEMS.registerItem(
+            FAIRY_DIANTHUS.getId().getPath(),
+            props -> new FairyDianthusItem(FAIRY_DIANTHUS.get(), props),
+            new Item.Properties());
 
     // 向日葵：1~3 格，底段与中段是茎、顶段是花盘，只向下依附。花盘按所在侧朝太阳或月亮，
     // 几何由 client/SunflowerRenderer 按株底坐标现算
@@ -442,7 +444,9 @@ public final class ModTerrainBlocks {
 
     /** 鬼花武器（昼侧）：拿在手里右键打一发，不放置方块 */
     public static final DeferredItem<GhoflowerItem> GHOFLOWER_ITEM = ITEMS.registerItem(
-            "ghoflower", props -> new GhoflowerItem(GHOFLOWER.get(), false, props), new Item.Properties());
+            GHOFLOWER.getId().getPath(),
+            props -> new GhoflowerItem(GHOFLOWER.get(), false, props),
+            new Item.Properties());
 
     /** 月鬼花：夜侧的鬼花，与月葵同一套拆法 */
     public static final DeferredBlock<LunarGhoflowerBlock> LUNAR_GHOFLOWER =
@@ -450,7 +454,9 @@ public final class ModTerrainBlocks {
 
     /** 鬼花武器（夜侧） */
     public static final DeferredItem<GhoflowerItem> LUNAR_GHOFLOWER_ITEM = ITEMS.registerItem(
-            "lunarghoflower", props -> new GhoflowerItem(LUNAR_GHOFLOWER.get(), true, props), new Item.Properties());
+            LUNAR_GHOFLOWER.getId().getPath(),
+            props -> new GhoflowerItem(LUNAR_GHOFLOWER.get(), true, props),
+            new Item.Properties());
 
     /**
      * 繁缕菜的食用属性：饥饿 2、饱和度 2

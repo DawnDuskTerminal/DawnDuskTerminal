@@ -23,6 +23,7 @@ import com.dawnduskterminal.entity.TowerGhastEntity;
 import com.dawnduskterminal.entity.TransformationPowderEntity;
 import com.dawnduskterminal.entity.VirtualImageEntity;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
@@ -40,14 +41,13 @@ public final class ModEntities {
 
     // 碰撞箱与玩家同尺寸（0.6 x 1.8，眼高 1.62）：模型本体比这大得多（头发 袖子伸出去，
     // 量出来约 3.6 x 3.8），拿模型外廓做碰撞箱会让它庞大得不好打，所以按感觉对齐玩家
-    public static final DeferredHolder<EntityType<?>, EntityType<TowerGhastEntity>> TOWER_GHAST = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<TowerGhastEntity>> TOWER_GHAST = register(
             "tower_ghast",
-            () -> EntityType.Builder.of(TowerGhastEntity::new, MobCategory.CREATURE)
+            EntityType.Builder.of(TowerGhastEntity::new, MobCategory.CREATURE)
                     .sized(0.6F, 1.8F)
                     .eyeHeight(1.62F)
                     .clientTrackingRange(10)
-                    .updateInterval(3)
-                    .build("tower_ghast"));
+                    .updateInterval(3));
 
     /**
      * 「恶果」。碰撞箱照几何里的 {@code Root_spin_M}：那个立方体是 24 单位见方，即 1.5x1.5x1.5 格，
@@ -56,24 +56,21 @@ public final class ModEntities {
      * <p>模型按 1:1 绘制，不做任何缩放（见 {@code GhastFruityRenderer}）；{@code fireImmune()}
      * 照抄原版恶魂 —— 这只生物自己就在喷火球，会烧伤反而奇怪
      */
-    public static final DeferredHolder<EntityType<?>, EntityType<GhastFruityEntity>> GHASTFRUITY = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<GhastFruityEntity>> GHASTFRUITY = register(
             "ghastfruity",
-            () -> EntityType.Builder.of(GhastFruityEntity::new, MobCategory.MONSTER)
+            EntityType.Builder.of(GhastFruityEntity::new, MobCategory.MONSTER)
                     .sized(1.5F, 1.5F)
                     .eyeHeight(0.75F)
                     .fireImmune()
-                    .clientTrackingRange(10)
-                    .build("ghastfruity"));
+                    .clientTrackingRange(10));
 
     /** 权杖的弹体。updateInterval 1，跟踪范围小：它是一个很快就消失的飞行物 */
-    public static final DeferredHolder<EntityType<?>, EntityType<CarminiteBallEntity>> CARMINITE_BALL =
-            ENTITIES.register(
-                    "carminite_ball",
-                    () -> EntityType.Builder.<CarminiteBallEntity>of(CarminiteBallEntity::new, MobCategory.MISC)
-                            .sized(0.5F, 0.5F)
-                            .clientTrackingRange(4)
-                            .updateInterval(1)
-                            .build("carminite_ball"));
+    public static final DeferredHolder<EntityType<?>, EntityType<CarminiteBallEntity>> CARMINITE_BALL = register(
+            "carminite_ball",
+            EntityType.Builder.<CarminiteBallEntity>of(CarminiteBallEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1));
 
     /**
      * 鬼花射弹：无重力直线飞行，外观由客户端渲染器画成面向镜头的四边形
@@ -82,48 +79,42 @@ public final class ModEntities {
      * 按位置换的话，射弹飞过晨昏线（{@code param} 变号）会在半路改颜色。
      * 发射时按发射方确定类型，颜色从出膛到命中都不变。
      */
-    public static final DeferredHolder<EntityType<?>, EntityType<GhoflowerProjectile>> GHOFLOWER_PROJECTILE =
-            ENTITIES.register(
-                    "ghoflower_projectile",
-                    () -> EntityType.Builder.<GhoflowerProjectile>of(GhoflowerProjectile::new, MobCategory.MISC)
-                            .sized(0.35F, 0.35F)
-                            .clientTrackingRange(8)
-                            .updateInterval(1)
-                            .build("ghoflower_projectile"));
+    public static final DeferredHolder<EntityType<?>, EntityType<GhoflowerProjectile>> GHOFLOWER_PROJECTILE = register(
+            "ghoflower_projectile",
+            EntityType.Builder.<GhoflowerProjectile>of(GhoflowerProjectile::new, MobCategory.MISC)
+                    .sized(0.35F, 0.35F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1));
 
     /** 夜侧的鬼花射弹：夜版贴图，沿途粒子换成 {@code enchanted_hit} */
     public static final DeferredHolder<EntityType<?>, EntityType<GhoflowerProjectile>> GHOFLOWER_PROJECTILE_NIGHT =
-            ENTITIES.register(
+            register(
                     "ghoflower_projectile_night",
-                    () -> EntityType.Builder.<GhoflowerProjectile>of(GhoflowerProjectile::new, MobCategory.MISC)
+                    EntityType.Builder.<GhoflowerProjectile>of(GhoflowerProjectile::new, MobCategory.MISC)
                             .sized(0.35F, 0.35F)
                             .clientTrackingRange(8)
-                            .updateInterval(1)
-                            .build("ghoflower_projectile_night"));
+                            .updateInterval(1));
 
     /** 命中后留在原地的反应场。不可见 不参与碰撞，客户端靠它每 tick 生成边缘粒子 */
-    public static final DeferredHolder<EntityType<?>, EntityType<CarminiteFieldEntity>> CARMINITE_FIELD =
-            ENTITIES.register(
-                    "carminite_field",
-                    () -> EntityType.Builder.<CarminiteFieldEntity>of(CarminiteFieldEntity::new, MobCategory.MISC)
-                            .sized(0.1F, 0.1F)
-                            .fireImmune()
-                            .clientTrackingRange(4)
-                            .updateInterval(1)
-                            .build("carminite_field"));
+    public static final DeferredHolder<EntityType<?>, EntityType<CarminiteFieldEntity>> CARMINITE_FIELD = register(
+            "carminite_field",
+            EntityType.Builder.<CarminiteFieldEntity>of(CarminiteFieldEntity::new, MobCategory.MISC)
+                    .sized(0.1F, 0.1F)
+                    .fireImmune()
+                    .clientTrackingRange(4)
+                    .updateInterval(1));
 
     /**
      * 试验物品 052 炸出来的碎片。碰撞箱比一颗球还小，跟踪范围与更新间隔按原版权杖弹体那一档：
      * 它也是一闪就没的飞行物
      */
     public static final DeferredHolder<EntityType<?>, EntityType<CarminiteShrapnelEntity>> CARMINITE_SHRAPNEL =
-            ENTITIES.register(
+            register(
                     "carminite_shrapnel",
-                    () -> EntityType.Builder.<CarminiteShrapnelEntity>of(CarminiteShrapnelEntity::new, MobCategory.MISC)
+                    EntityType.Builder.<CarminiteShrapnelEntity>of(CarminiteShrapnelEntity::new, MobCategory.MISC)
                             .sized(0.25F, 0.25F)
                             .clientTrackingRange(4)
-                            .updateInterval(1)
-                            .build("carminite_shrapnel"));
+                            .updateInterval(1));
 
     /**
      * 试验物品 057 打出去的那片飞刃
@@ -132,14 +123,12 @@ public final class ModEntities {
      * updateInterval 1——它每 tick 都被制导拐向发射者的视线，位置包慢一拍就会看出折线
      */
     public static final DeferredHolder<EntityType<?>, EntityType<Experiment057BladeEntity>> EXPERIMENT_057_BLADE =
-            ENTITIES.register(
+            register(
                     "experiment_057_blade",
-                    () -> EntityType.Builder.<Experiment057BladeEntity>of(
-                                    Experiment057BladeEntity::new, MobCategory.MISC)
+                    EntityType.Builder.<Experiment057BladeEntity>of(Experiment057BladeEntity::new, MobCategory.MISC)
                             .sized(0.8F, 0.8F)
                             .clientTrackingRange(4)
-                            .updateInterval(1)
-                            .build("experiment_057_blade"));
+                            .updateInterval(1));
 
     /**
      * 博览轮舞打出去的那片飞轮（试验物品 057 的加强版）
@@ -149,13 +138,12 @@ public final class ModEntities {
      * 对得上；0.8 见方的方盒比模型小一半，得等中心点擦到才算命中。updateInterval 1——它每 tick 都被
      * 索敌或制导拐一次，位置包慢一拍就会看出折线；跟踪范围沿用 057 的 4
      */
-    public static final DeferredHolder<EntityType<?>, EntityType<ExpowheelEntity>> EXPOWHEEL = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<ExpowheelEntity>> EXPOWHEEL = register(
             "expowheel",
-            () -> EntityType.Builder.<ExpowheelEntity>of(ExpowheelEntity::new, MobCategory.MISC)
+            EntityType.Builder.<ExpowheelEntity>of(ExpowheelEntity::new, MobCategory.MISC)
                     .sized(2.0F, 0.5F)
                     .clientTrackingRange(4)
-                    .updateInterval(1)
-                    .build("expowheel"));
+                    .updateInterval(1));
 
     /**
      * 西瓜炮的炮弹
@@ -176,15 +164,14 @@ public final class ModEntities {
      *
      * <p>updateInterval 2：它水平移动很快，位置包慢一点就会看到明显的折线
      */
-    public static final DeferredHolder<EntityType<?>, EntityType<StringEntity>> STRING = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<StringEntity>> STRING = register(
             "string",
-            () -> EntityType.Builder.of(StringEntity::new, MobCategory.CREATURE)
+            EntityType.Builder.of(StringEntity::new, MobCategory.CREATURE)
                     .sized(1.8F, 1.8F)
                     .eyeHeight(0.9F)
                     .fireImmune()
                     .clientTrackingRange(10)
-                    .updateInterval(2)
-                    .build("string"));
+                    .updateInterval(2));
 
     /**
      * 「虚像」。碰撞箱按玩家取 0.6 x 1.8、眼高 1.62：几何是一具玩家比例的人形骨架，
@@ -193,44 +180,39 @@ public final class ModEntities {
      * <p>类别取 {@code MONSTER}，落点判定与刷怪表因此走敌对生物那一套；
      * 「只站在霞草上」另由 {@link VirtualImageEntity#checkVirtualImageSpawnRules} 补上
      */
-    public static final DeferredHolder<EntityType<?>, EntityType<VirtualImageEntity>> VIRTUAL_IMAGE = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<VirtualImageEntity>> VIRTUAL_IMAGE = register(
             "virtual_image",
-            () -> EntityType.Builder.of(VirtualImageEntity::new, MobCategory.MONSTER)
+            EntityType.Builder.of(VirtualImageEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.8F)
                     .eyeHeight(1.62F)
                     .clientTrackingRange(10)
-                    .updateInterval(3)
-                    .build("virtual_image"));
+                    .updateInterval(3));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<SurfaceAnomaly>> SURFACE_ANOMALY = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<SurfaceAnomaly>> SURFACE_ANOMALY = register(
             "surface_anomaly",
-            () -> EntityType.Builder.of(SurfaceAnomaly::new, MobCategory.MISC)
+            EntityType.Builder.of(SurfaceAnomaly::new, MobCategory.MISC)
                     .sized(0.1F, 0.1F)
                     .noSave()
                     .noSummon()
                     .clientTrackingRange(4)
-                    .updateInterval(1)
-                    .build("surface_anomaly"));
+                    .updateInterval(1));
 
     /** 泪滴的碰撞箱为 0.8×0.8 格；远距离显示另由视觉消息负责。 */
-    public static final DeferredHolder<EntityType<?>, EntityType<GhastEliteTear>> GHAST_ELITE_TEAR = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<GhastEliteTear>> GHAST_ELITE_TEAR = register(
             "ghast_elite_tear",
-            () -> EntityType.Builder.<GhastEliteTear>of(GhastEliteTear::new, MobCategory.MISC)
+            EntityType.Builder.<GhastEliteTear>of(GhastEliteTear::new, MobCategory.MISC)
                     .sized(0.8F, 0.8F)
                     .fireImmune()
                     .clientTrackingRange(4)
-                    .updateInterval(1)
-                    .build("ghast_elite_tear"));
+                    .updateInterval(1));
 
     /** 大恶魂的火球：不与其他弹体相撞，见 {@link GhastEliteFireball} */
-    public static final DeferredHolder<EntityType<?>, EntityType<GhastEliteFireball>> GHAST_ELITE_FIREBALL =
-            ENTITIES.register(
-                    "ghast_elite_fireball",
-                    () -> EntityType.Builder.<GhastEliteFireball>of(GhastEliteFireball::new, MobCategory.MISC)
-                            .sized(1.0F, 1.0F)
-                            .clientTrackingRange(4)
-                            .updateInterval(10)
-                            .build("ghast_elite_fireball"));
+    public static final DeferredHolder<EntityType<?>, EntityType<GhastEliteFireball>> GHAST_ELITE_FIREBALL = register(
+            "ghast_elite_fireball",
+            EntityType.Builder.<GhastEliteFireball>of(GhastEliteFireball::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10));
 
     /**
      * 「大恶魂」
@@ -240,14 +222,13 @@ public final class ModEntities {
      *
      * <p>模型按 1:1 绘制，不做缩放；{@code fireImmune()} 与原版恶魂一致。
      */
-    public static final DeferredHolder<EntityType<?>, EntityType<GhastEliteEntity>> GHAST_ELITE = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<GhastEliteEntity>> GHAST_ELITE = register(
             "ghast_elite",
-            () -> EntityType.Builder.of(GhastEliteEntity::new, MobCategory.MONSTER)
+            EntityType.Builder.of(GhastEliteEntity::new, MobCategory.MONSTER)
                     .sized(8.0F, 8.0F)
                     .eyeHeight(4.0F)
                     .fireImmune()
-                    .clientTrackingRange(10)
-                    .build("ghast_elite"));
+                    .clientTrackingRange(10));
 
     /**
      * 恶魂画：一幅画一个实体类型，各自只认自己那一幅变体，见 {@link GhastPaintingEntity}
@@ -294,13 +275,21 @@ public final class ModEntities {
      * <p>不注册自然生成：作者暂时不做自然生成，现在只有刷怪蛋与 {@code /summon} 两条路能放出来，
      * 所以 {@link #onRegisterSpawnPlacements} 里也没有它
      */
-    public static final DeferredHolder<EntityType<?>, EntityType<LivingArmorEntity>> LIVING_ARMOR = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<LivingArmorEntity>> LIVING_ARMOR = register(
             "living_armor",
-            () -> EntityType.Builder.of(LivingArmorEntity::new, MobCategory.MONSTER)
+            EntityType.Builder.of(LivingArmorEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.8F)
                     .eyeHeight(1.62F)
-                    .clientTrackingRange(10)
-                    .build("living_armor"));
+                    .clientTrackingRange(10));
+
+    /**
+     * 实体类型的登记入口。{@link EntityType.Builder#build(String)} 要的 id 与注册名是同一个，
+     * 两者都由本方法的 {@code name} 传下去，调用点因此只写一次名字
+     */
+    private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> register(
+            String name, EntityType.Builder<T> builder) {
+        return ENTITIES.register(name, () -> builder.build(name));
+    }
 
     /**
      * 一幅画一个实体类型。注册名直接取变体名（{@code painting_ghast_1} 等），
@@ -309,14 +298,13 @@ public final class ModEntities {
     private static DeferredHolder<EntityType<?>, EntityType<GhastPaintingEntity>> painting(
             ModPaintingVariants.Kind kind) {
         String name = kind.variant().location().getPath();
-        return ENTITIES.register(
+        return register(
                 name,
-                () -> EntityType.Builder.<GhastPaintingEntity>of(
+                EntityType.Builder.<GhastPaintingEntity>of(
                                 (type, level) -> new GhastPaintingEntity(type, level, kind), MobCategory.MISC)
                         .sized(0.5F, 0.5F)
                         .clientTrackingRange(10)
-                        .updateInterval(Integer.MAX_VALUE)
-                        .build(name));
+                        .updateInterval(Integer.MAX_VALUE));
     }
 
     /**
@@ -325,14 +313,13 @@ public final class ModEntities {
      */
     private static DeferredHolder<EntityType<?>, EntityType<FruitProjectileEntity>> fruitProjectile(FruitKind kind) {
         String name = kind.id() + "_projectile";
-        return ENTITIES.register(
+        return register(
                 name,
-                () -> EntityType.Builder.<FruitProjectileEntity>of(
+                EntityType.Builder.<FruitProjectileEntity>of(
                                 (type, level) -> new FruitProjectileEntity(type, level, kind), MobCategory.MISC)
                         .sized(1.0F, 1.0F)
                         .clientTrackingRange(4)
-                        .updateInterval(1)
-                        .build(name));
+                        .updateInterval(1));
     }
 
     private ModEntities() {}
@@ -410,13 +397,12 @@ public final class ModEntities {
      * 点燃 15 秒再挨 4 点 {@code lava} 伤害，而船的耐久只有 40 点、每 tick 结算一次，十来个 tick
      * 就 {@code destroy()} 掉了。免火之后这一整条路都不再进来
      */
-    public static final DeferredHolder<EntityType<?>, EntityType<CanopyBoatEntity>> CANOPY_BOAT = ENTITIES.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<CanopyBoatEntity>> CANOPY_BOAT = register(
             "canopy_boat",
-            () -> EntityType.Builder.of(CanopyBoatEntity::new, MobCategory.MISC)
+            EntityType.Builder.of(CanopyBoatEntity::new, MobCategory.MISC)
                     .fireImmune()
                     .sized(1.375F, 0.5625F)
-                    .clientTrackingRange(10)
-                    .build("canopy_boat"));
+                    .clientTrackingRange(10));
 
     /**
      * 试验物品 011 摆下来的那只盘子
@@ -427,14 +413,12 @@ public final class ModEntities {
      * 而那一条走的是 {@code SynchedEntityData}，与位置包无关
      */
     public static final DeferredHolder<EntityType<?>, EntityType<Experiment011PlateEntity>> EXPERIMENT_011_PLATE =
-            ENTITIES.register(
+            register(
                     "experiment_011_plate",
-                    () -> EntityType.Builder.<Experiment011PlateEntity>of(
-                                    Experiment011PlateEntity::new, MobCategory.MISC)
+                    EntityType.Builder.<Experiment011PlateEntity>of(Experiment011PlateEntity::new, MobCategory.MISC)
                             .sized(14.0F / 16.0F, 1.0F / 16.0F)
                             .clientTrackingRange(10)
-                            .updateInterval(20)
-                            .build("experiment_011_plate"));
+                            .updateInterval(20));
 
     /**
      * 强效转换粉的投掷物：两瓶粉共用一个类，方向靠实体类型分，见
@@ -444,23 +428,19 @@ public final class ModEntities {
      * 它也是一颗很快就落地的东西
      */
     public static final DeferredHolder<EntityType<?>, EntityType<TransformationPowderEntity>>
-            POTENT_TRANSFORMATION_POWDER = ENTITIES.register(
+            POTENT_TRANSFORMATION_POWDER = register(
                     "potent_transformation_powder",
-                    () -> EntityType.Builder.<TransformationPowderEntity>of(
-                                    TransformationPowderEntity::new, MobCategory.MISC)
+                    EntityType.Builder.<TransformationPowderEntity>of(TransformationPowderEntity::new, MobCategory.MISC)
                             .sized(0.25F, 0.25F)
                             .clientTrackingRange(4)
-                            .updateInterval(10)
-                            .build("potent_transformation_powder"));
+                            .updateInterval(10));
 
     /** 反转转换粉的投掷物：物理与强效那瓶同一份，只有转换方向相反 */
     public static final DeferredHolder<EntityType<?>, EntityType<TransformationPowderEntity>>
-            REVERSED_TRANSFORMATION_POWDER = ENTITIES.register(
+            REVERSED_TRANSFORMATION_POWDER = register(
                     "reversed_transformation_powder",
-                    () -> EntityType.Builder.<TransformationPowderEntity>of(
-                                    TransformationPowderEntity::new, MobCategory.MISC)
+                    EntityType.Builder.<TransformationPowderEntity>of(TransformationPowderEntity::new, MobCategory.MISC)
                             .sized(0.25F, 0.25F)
                             .clientTrackingRange(4)
-                            .updateInterval(10)
-                            .build("reversed_transformation_powder"));
+                            .updateInterval(10));
 }

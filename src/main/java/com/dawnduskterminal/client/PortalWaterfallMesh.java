@@ -20,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
@@ -235,6 +236,20 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
         @Override
         public LevelLightEngine getLightEngine() {
             return region.getLightEngine();
+        }
+
+        /**
+         * Sodium 交给区块构建线程的是 LevelSlice，它的 getLightEngine 直接抛异常，
+         * 光照只能按层取值，因此下方两个方法不得经过光照引擎。
+         */
+        @Override
+        public int getBrightness(LightLayer layer, BlockPos pos) {
+            return region.getBrightness(layer, pos);
+        }
+
+        @Override
+        public int getRawBrightness(BlockPos pos, int amount) {
+            return region.getRawBrightness(pos, amount);
         }
 
         @Override

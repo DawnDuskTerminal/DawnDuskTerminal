@@ -218,7 +218,8 @@ feature 引用与 `neoforge:remove_features` 中的 ID 必须真实存在，否�
 
 GameTest 空模板的 `size` 必须是整数列表，不得使用整数数组。
 默认模板为 16×16×16，大实体与长距离建造测试使用 32×32×32 的 `ddt_large`。
-区块等待实体刻资格超过 5 秒时，`mixin/GameTestChunkWaitMixin` 明确判定失败并推进后续批次。
+区块生成停滞超过 15 秒时，`mixin/GameTestChunkWaitMixin` 明确判定失败并推进后续批次；
+期限按停滞计，服务端每进图一个区块即重置。
 不得跳过实体刻准备条件，也不得以强行放行为测试通过依据。
 详见 `docs/development.md` 的「已知的失败与卡死」一节。
 

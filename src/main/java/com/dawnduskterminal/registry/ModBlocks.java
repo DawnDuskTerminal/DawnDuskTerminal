@@ -228,6 +228,11 @@ public final class ModBlocks {
                     .sound(SoundType.WOOL)
                     .strength(0.5F));
 
+    /** 两种非默认饥饿值的口味：下面两张表都要用到，所以各写一份名字 */
+    private static final String BLOODORANGE = "bloodorange";
+
+    private static final String REDVELVET = "redvelvet";
+
     /**
      * 七种可疑蛋糕（{@code sus_<口味>_cake}）：暮色森林试验物品 115 的衍生物
      *
@@ -236,7 +241,7 @@ public final class ModBlocks {
      * 外加 {@code randomTicks()}：这一版不需要先撒红石粉，吃到一半靠随机刻自己补片，见 {@link SusCakeBlock}
      */
     public static final List<String> SUS_CAKE_FLAVORS =
-            List.of("bloodorange", "cheese", "cherrycheese", "lamington", "pavlova", "pineapple", "redvelvet");
+            List.of(BLOODORANGE, "cheese", "cherrycheese", "lamington", "pavlova", "pineapple", REDVELVET);
 
     /**
      * 各口味一片的数值，没列出的走 {@link SusCakeBlock#DEFAULT_SERVING}
@@ -245,9 +250,8 @@ public final class ModBlocks {
      * 血橙那条数值是配方指定的，红丝绒是单独给定的（暂无配方）。必须写在 {@link #SUS_CAKES} 前面：
      * 那张表在静态初始化里就要读这份数值
      */
-    private static final Map<String, SusCakeBlock.Serving> SUS_CAKE_SERVINGS = Map.of(
-            "bloodorange", SusCakeBlock.EIGHT_SERVING,
-            "redvelvet", SusCakeBlock.EIGHT_SERVING);
+    private static final Map<String, SusCakeBlock.Serving> SUS_CAKE_SERVINGS =
+            Map.of(BLOODORANGE, SusCakeBlock.EIGHT_SERVING, REDVELVET, SusCakeBlock.EIGHT_SERVING);
 
     /** 六种可疑蛋糕的方块，键是完整注册 ID（{@code sus_<口味>_cake}），顺序同 {@link #SUS_CAKE_FLAVORS} */
     private static final Map<String, DeferredBlock<SusCakeBlock>> SUS_CAKES = registerSusCakes();

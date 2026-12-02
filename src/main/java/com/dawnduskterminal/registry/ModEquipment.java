@@ -66,8 +66,8 @@ public final class ModEquipment {
 
     private static Map<String, Set> registerSets() {
         Map<String, Set> sets = new LinkedHashMap<>();
-        sets.put(
-                "skygate_pine",
+        add(
+                sets,
                 registerSet(
                         "skygate_pine",
                         ModTiers.SKYGATE_PINE,
@@ -75,8 +75,8 @@ public final class ModEquipment {
                         IRON_DAMAGE,
                         IRON_SPEED,
                         IRON_DURABILITY_FACTOR));
-        sets.put(
-                "canopy",
+        add(
+                sets,
                 registerSet(
                         "canopy",
                         ModTiers.CANOPY,
@@ -84,8 +84,8 @@ public final class ModEquipment {
                         DIAMOND_DAMAGE,
                         DIAMOND_SPEED,
                         DIAMOND_DURABILITY_FACTOR));
-        sets.put(
-                "carminite",
+        add(
+                sets,
                 registerSet(
                         "carminite",
                         ModTiers.CARMINITE,
@@ -94,8 +94,8 @@ public final class ModEquipment {
                         DIAMOND_SPEED,
                         DIAMOND_DURABILITY_FACTOR));
         // 绯色钼的护甲带套装效果，物品在 ModItems 里注册，这里只借那四个 holder 拼成一整套
-        sets.put(
-                "scarlet_molybd",
+        add(
+                sets,
                 registerSet(
                         "scarlet_molybd",
                         ModTiers.SCARLET_MOLYBDENUM,
@@ -108,8 +108,8 @@ public final class ModEquipment {
                                 ModItems.SCARLET_MOLYBD_CHESTPLATE,
                                 ModItems.SCARLET_MOLYBD_LEGGINGS,
                                 ModItems.SCARLET_MOLYBD_BOOTS)));
-        sets.put(
-                "dirac",
+        add(
+                sets,
                 registerSet(
                         "dirac",
                         ModTiers.DIRAC,
@@ -117,8 +117,8 @@ public final class ModEquipment {
                         DIAMOND_DAMAGE,
                         DIAMOND_SPEED,
                         T2_DURABILITY_FACTOR));
-        sets.put(
-                "hui",
+        add(
+                sets,
                 registerSet(
                         "hui",
                         ModTiers.HUI,
@@ -137,6 +137,11 @@ public final class ModEquipment {
             float[] speed,
             int durabilityFactor) {
         return registerSet(material, tier, armor, damage, speed, durabilityFactor, null);
+    }
+
+    /** 集合的键与 {@link Set#material()} 始终相同，由 {@code set} 自己带过来 */
+    private static void add(Map<String, Set> sets, Set set) {
+        sets.put(set.material(), set);
     }
 
     /**
