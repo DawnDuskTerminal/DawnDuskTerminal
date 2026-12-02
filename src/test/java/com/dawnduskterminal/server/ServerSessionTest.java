@@ -1,9 +1,8 @@
 package com.dawnduskterminal.server;
 
-import com.dawnduskterminal.entity.GhastElitePopulation;
-import com.dawnduskterminal.entity.GhastFruityPopulation;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
+import com.dawnduskterminal.world.LocalSpawnLimit;
 import java.lang.reflect.Field;
 import java.util.Map;
 import net.minecraft.server.MinecraftServer;
@@ -26,17 +25,15 @@ public final class ServerSessionTest {
         ChronoLineState.resetServerLine();
         check(ChronoLineState.clientLine().equals(ChronoLine.fallback()), "重复清理后应使用兜底值");
 
-        Map<Object, Object> elite = snapshots(GhastElitePopulation.class);
-        Map<Object, Object> fruity = snapshots(GhastFruityPopulation.class);
+        Map<Object, Object> quota = snapshots();
         for (ChronoLine line : new ChronoLine[] {A, B}) {
             DdtServerEvents.onServerAboutToStart(new ServerAboutToStartEvent(null));
             ChronoLineState.setServerLine(line);
             check(ChronoLineState.clientLine().equals(line), "客户端空快照应回退到当前会话");
-            // 清理只依赖映射内容，不依赖私有 Snapshot 的布局。
-            elite.put(null, null);
-            fruity.put(null, null);
+            // 清理只依赖映射内容，不依赖私有快照的布局。
+            quota.put(null, null);
             DdtServerEvents.finishServerSession(false);
-            check(elite.isEmpty() && fruity.isEmpty(), "停服应清空两个实体容量缓存");
+            check(quota.isEmpty(), "停服应清空名额计数缓存");
             check(!ChronoLineState.hasServerLine(), "停服应清空服务端快照");
             check(ChronoLineState.clientLine().equals(ChronoLine.fallback()), "客户端不得读取上一会话快照");
         }
@@ -44,8 +41,7 @@ public final class ServerSessionTest {
         System.out.println("PASS: 正常会话 A、B 及重复清理");
 
         ChronoLineState.setServerLine(A);
-        elite.put(null, null);
-        fruity.put(null, null);
+        quota.put(null, null);
         if (args.length == 0) {
             DdtServerEvents.finishServerSession(true);
         } else {
@@ -53,7 +49,7 @@ public final class ServerSessionTest {
             DdtServerEvents.finishServerSession((MinecraftServer) null);
         }
         check(ChronoLineState.serverLine().equals(A), "无法确认任务结束时必须保留快照");
-        check(!elite.isEmpty() && !fruity.isEmpty(), "无法确认任务结束时必须保留容量缓存");
+        check(!quota.isEmpty(), "无法确认任务结束时必须保留名额计数缓存");
         try {
             DdtServerEvents.onServerAboutToStart(new ServerAboutToStartEvent(null));
             throw new AssertionError("异常停服后必须拒绝新会话");
@@ -72,8 +68,8 @@ public final class ServerSessionTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<Object, Object> snapshots(Class<?> population) throws ReflectiveOperationException {
-        Field field = population.getDeclaredField("SNAPSHOTS");
+    private static Map<Object, Object> snapshots() throws ReflectiveOperationException {
+        Field field = LocalSpawnLimit.class.getDeclaredField("CACHED_COUNTS");
         field.setAccessible(true);
         return (Map<Object, Object>) field.get(null);
     }

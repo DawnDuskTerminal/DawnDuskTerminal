@@ -6,6 +6,7 @@ import com.dawnduskterminal.block.entity.CampCarminiteFireBlockEntity;
 import com.dawnduskterminal.block.entity.E115RegeneratorBlockEntity;
 import com.dawnduskterminal.block.entity.Experiment004BlockEntity;
 import com.dawnduskterminal.block.entity.Experiment051BlockEntity;
+import com.dawnduskterminal.block.entity.Experiment056BlockEntity;
 import com.dawnduskterminal.block.entity.Experiment065BlockEntity;
 import com.dawnduskterminal.block.entity.Experiment069BlockEntity;
 import com.dawnduskterminal.block.entity.Experiment076BlockEntity;
@@ -61,6 +62,11 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Experiment069BlockEntity>> EXPERIMENT_069 =
             BLOCK_ENTITIES.register("experiment_069", () -> BlockEntityType.Builder.of(
                             Experiment069BlockEntity::new, ModBlocks.EXPERIMENT_069.get())
+                    .build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Experiment056BlockEntity>> EXPERIMENT_056 =
+            BLOCK_ENTITIES.register("experiment_056", () -> BlockEntityType.Builder.of(
+                            Experiment056BlockEntity::new, ModBlocks.EXPERIMENT_056.get())
                     .build(null));
 
     /**

@@ -23,7 +23,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -34,6 +33,17 @@ public final class PaletteBiomeSource extends BiomeSource {
     private static final long VANILLA_TEMPERATURE_EDGE = Climate.quantizeCoord(1.0F);
     private static final Climate.Parameter HOT = Climate.Parameter.span(1.0F, ChronoTemperature.CLIMATE_LIMIT);
     private static final Climate.Parameter COLD = Climate.Parameter.span(-ChronoTemperature.CLIMATE_LIMIT, -1.0F);
+    /** 极温表继续继承的原版路径：水面、河流、洞穴、蘑菇岛。海岸带另由 stony_shore / snowy_beach 换成极带海滩 */
+    private static final java.util.Set<String> POLAR_KEPT_PATHS = java.util.Set.of(
+            "warm_ocean",
+            "frozen_ocean",
+            "deep_frozen_ocean",
+            "river",
+            "frozen_river",
+            "mushroom_fields",
+            "dripstone_caves",
+            "lush_caves",
+            "deep_dark");
 
     public static final MapCodec<PaletteBiomeSource> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
                     MultiNoiseBiomeSourceParameterList.CODEC.fieldOf("preset").forGetter(PaletteBiomeSource::preset),
@@ -163,40 +173,57 @@ public final class PaletteBiomeSource extends BiomeSource {
             Map<Climate.ParameterPoint, Holder<Biome>> hot = new LinkedHashMap<>();
             Map<Climate.ParameterPoint, Holder<Biome>> cold = new LinkedHashMap<>();
 
-            addTemplate(hot, vanilla, Biomes.BADLANDS, "polar_dawn", HOT);
-            addTemplate(hot, vanilla, Biomes.PLAINS, "white_land", HOT);
-            addTemplate(cold, vanilla, Biomes.BADLANDS, "polar_dusk", COLD);
-            addTemplate(cold, vanilla, Biomes.DESERT, "blue_desert", COLD);
-
-            // 延伸接触原版温度端点的气候点，使河海与极带陆地使用相同的温度区间。
-            // 自定义模板优先占用完全相同的气候点。两个自定义模板重合时按上面的声明顺序处理。
-            for (var entry : vanilla) {
+            // 极温表只继承水面、河流、洞穴、蘑菇岛与海岸带；内陆地表交给 PolarBandLayout 的 16 格。
+            for (Pair<Climate.ParameterPoint, Holder<Biome>> entry : vanilla) {
                 Climate.ParameterPoint point = entry.getFirst();
                 Holder<Biome> biome = entry.getSecond();
+                ResourceKey<Biome> key = biome.unwrapKey().orElse(null);
+                if (key == null || !"minecraft".equals(key.location().getNamespace())) {
+                    continue;
+                }
+                String path = key.location().getPath();
                 if (point.temperature().max() == VANILLA_TEMPERATURE_EDGE) {
-                    hot.putIfAbsent(withTemperature(point, HOT), biome);
+                    Holder<Biome> replacement = polarReplacement(path, true, biome);
+                    if (replacement != null) {
+                        hot.putIfAbsent(withTemperature(point, HOT), replacement);
+                    }
                 }
                 if (point.temperature().min() == -VANILLA_TEMPERATURE_EDGE) {
-                    cold.putIfAbsent(withTemperature(point, COLD), biome);
+                    Holder<Biome> replacement = polarReplacement(path, false, biome);
+                    if (replacement != null) {
+                        cold.putIfAbsent(withTemperature(point, COLD), replacement);
+                    }
                 }
             }
+            addBandCells(hot, PolarBandLayout.DAWN, HOT);
+            addBandCells(cold, PolarBandLayout.DUSK, COLD);
             this.polarTables = tables = new PolarTables(parameterList(hot), parameterList(cold));
         }
         return tables;
     }
 
-    private void addTemplate(
-            Map<Climate.ParameterPoint, Holder<Biome>> destination,
-            List<Pair<Climate.ParameterPoint, Holder<Biome>>> vanilla,
-            ResourceKey<Biome> template,
-            String replacement,
-            Climate.Parameter temperature) {
-        Holder<Biome> biome = copyOf(replacement);
-        if (biome != null) {
-            for (var entry : vanilla) {
-                if (entry.getSecond().is(template)) {
-                    destination.putIfAbsent(withTemperature(entry.getFirst(), temperature), biome);
-                }
+    /** 极温表保留哪些原版路径；返回 null 表示这张格子不再进极温表 */
+    private Holder<Biome> polarReplacement(String path, boolean hot, Holder<Biome> original) {
+        if (POLAR_KEPT_PATHS.contains(path)) {
+            return original;
+        }
+        if ("stony_shore".equals(path)) {
+            return copyOf(hot ? "polar_dawn_coast_shore" : "polar_dusk_coast_shore");
+        }
+        if ("snowy_beach".equals(path)) {
+            return copyOf("polar_dusk_coast_beach");
+        }
+        return null;
+    }
+
+    private void addBandCells(
+            Map<Climate.ParameterPoint, Holder<Biome>> destination, int side, Climate.Parameter band) {
+        for (Pair<Climate.ParameterPoint, String> entry : PolarBandLayout.all(side, band)) {
+            Holder<Biome> holder = copyOf(entry.getSecond());
+            if (holder != null) {
+                destination.putIfAbsent(entry.getFirst(), holder);
+            } else {
+                DawnDuskTerminal.LOGGER.error("polar band cell {} has no palette copy", entry.getSecond());
             }
         }
     }
@@ -250,7 +277,7 @@ public final class PaletteBiomeSource extends BiomeSource {
         DensityFunction.SinglePointContext context = new DensityFunction.SinglePointContext(
                 QuartPos.toBlock(quartX), QuartPos.toBlock(quartY), QuartPos.toBlock(quartZ));
         WildVoidDensity shape = this.voidShape;
-        if (shape != null && this.wildVoid != null && shape.coversBiome(context)) {
+        if (shape != null && this.wildVoid != null && shape.inBiomeBand(context)) {
             return this.wildVoid;
         }
         float depth = (float) sampler.depth().compute(context);

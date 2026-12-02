@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "dawnduskterminal:river",
+    "dawnduskterminal:frozen_river",
+    "dawnduskterminal:ocean",
+    "dawnduskterminal:deep_ocean",
+    "dawnduskterminal:warm_ocean",
+    "dawnduskterminal:lukewarm_ocean",
+    "dawnduskterminal:deep_lukewarm_ocean",
+    "dawnduskterminal:cold_ocean",
+    "dawnduskterminal:deep_cold_ocean",
+    "dawnduskterminal:frozen_ocean",
+    "dawnduskterminal:deep_frozen_ocean"
+  ]
+}

@@ -86,6 +86,40 @@ public final class ModDamageTypes {
             ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("hui_death"));
 
     /**
+     * 极寒缺氧的四条伤害类型，每次结算随机取一条
+     *
+     * <ul>
+     *   <li>{@code freeze_pluto}：「… 认为他找到了冥王星」
+     *   <li>{@code freeze_snow}：「… 喜欢玩雪」
+     *   <li>{@code freeze_eternal}：「… 永恒了」
+     *   <li>{@code freeze_dried}：「… 变成了冻干」
+     * </ul>
+     *
+     * <p>四条都进 {@code no_knockback}：冻毙不该把人推走。伤害由 {@code ChronoCold} 结算，
+     * 每秒 2 点。
+     */
+    public static final ResourceKey<DamageType> FREEZE_PLUTO =
+            ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("freeze_pluto"));
+
+    public static final ResourceKey<DamageType> FREEZE_SNOW =
+            ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("freeze_snow"));
+
+    public static final ResourceKey<DamageType> FREEZE_ETERNAL =
+            ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("freeze_eternal"));
+
+    public static final ResourceKey<DamageType> FREEZE_DRIED =
+            ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("freeze_dried"));
+
+    /** 四条极寒伤害，顺序即抽签顺序 */
+    public static final java.util.List<ResourceKey<DamageType>> FREEZE =
+            java.util.List.of(FREEZE_PLUTO, FREEZE_SNOW, FREEZE_ETERNAL, FREEZE_DRIED);
+
+    /** 随机取一条极寒伤害 */
+    public static ResourceKey<DamageType> randomFreeze(net.minecraft.util.RandomSource random) {
+        return FREEZE.get(random.nextInt(FREEZE.size()));
+    }
+
+    /**
      * 鬼花射弹的三条伤害类型，每次命中随机取一条，三条各有一句死亡信息
      *
      * <ul>
@@ -104,6 +138,9 @@ public final class ModDamageTypes {
 
     public static final ResourceKey<DamageType> GHOFLOWER_GHOST =
             ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("ghoflower_ghost"));
+
+    public static final ResourceKey<DamageType> SURFACE_ANOMALY =
+            ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("surface_anomaly"));
 
     private ModDamageTypes() {}
 }

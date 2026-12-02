@@ -17,7 +17,6 @@
     "MimicMiningMixin",
     "FluidStatusAccessor",
     "DensityNoiseAccessor",
-    "LavaBandPaletteMixin",
     "LavaAquiferPaletteMixin",
     "NoiseChunkVeinPaletteMixin",
     "SkyIslandDensityMixin",
@@ -32,9 +31,11 @@
     "ChunkSpawnBiomeMixin",
     "StructureExclusionMixin",
     "StructureTemplateManagerMixin",
+    "HollowTreeShaftMixin",
     "PaintingVariantGuardMixin",
     "CraftingMenuMixin",
     "SkyIslandCloudMixin",
+    "HeightmapPlacementMixin",
     "GameTestChunkWaitMixin",
     "BlockStateUpdateSuppressMixin",
     "LevelShapeUpdateSuppressMixin",
@@ -47,7 +48,9 @@
     "LevelSetBlockReactionMixin",
     "FluidReactionSuppressMixin",
     "ThrownPotionLingeringMixin",
-    "BucketItemEmptySuccessMixin"
+    "BucketItemEmptySuccessMixin",
+    "JukeboxBlockEntityMixin",
+    "JukeboxPlayableMixin"
   ],
   "client": [
     "ClientLevelLichenColorMixin",
@@ -61,7 +64,8 @@
     "PortalWaterfallSurfaceMixin",
     "PortalWaterfallSectionMixin",
     "PortalWaterfallLiquidViewMixin",
-    "PortalWaterfallClientUpdateMixin"
+    "PortalWaterfallClientUpdateMixin",
+    "LevelRendererJukeboxMixin"
   ],
   "injectors": {
     "defaultRequire": 1

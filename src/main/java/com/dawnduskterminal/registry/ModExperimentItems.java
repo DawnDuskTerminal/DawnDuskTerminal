@@ -13,6 +13,7 @@ import com.dawnduskterminal.item.Experiment066Item;
 import com.dawnduskterminal.item.Experiment095Item;
 import com.dawnduskterminal.item.ExperimentArmorItem;
 import com.dawnduskterminal.item.ExpowheelFleshbookItem;
+import com.dawnduskterminal.item.JukeboxRequiem;
 import com.dawnduskterminal.item.ThrustSpearItem;
 import com.dawnduskterminal.item.UnknownMeatItem;
 import java.util.Collections;
@@ -377,10 +378,17 @@ public final class ModExperimentItems {
      * 几种结束（换物品、物品碎掉、死亡、换维度）在 {@code onUseTick} 那条路上收不齐
      *
      * <p>{@value Experiment095Item#DURABILITY} 点耐久，每次按住扣 1 点、每秒一次，从头按到尾 5 分钟
+     *
+     * <p>另外带 {@code minecraft:jukebox_playable} 组件，可以放进唱片机：1.21.1 的唱片机只认这个组件，
+     * 组件指到的那条 {@code jukebox_song} 与声音事件取同一个 id，见 {@link ModJukeboxSongs}。
+     * 放进唱片机之后那一段（随机一支曲子、32 格伤害场、每秒 1 点耐久、300 点耐久放完即碎）由
+     * {@link JukeboxRequiem} 接管，组件在这里给的是默认那一支，真正摇曲子发生在投入的那一刻
      */
     public static final DeferredItem<Experiment095Item> EXPERIMENT_095 = ITEMS.register(
             "experiment_095",
-            () -> new Experiment095Item(new Item.Properties().durability(Experiment095Item.DURABILITY)));
+            () -> new Experiment095Item(new Item.Properties()
+                    .durability(Experiment095Item.DURABILITY)
+                    .component(DataComponents.JUKEBOX_PLAYABLE, ModJukeboxSongs.playable(0))));
 
     /** 序号上限：115 及以内 */
     private static final int LAST_NUMBER = 115;
@@ -412,6 +420,7 @@ public final class ModExperimentItems {
      * 物品在 {@link ModItems#EXPERIMENT_076}），
      * 036~038 与 040~042 是上面那批工具与简单物品（039 号留空），043 是上面那台喷火器，045 是上面那面盾，
      * 057 是上面那把制导飞刃，066 是那本恶魂陷阱书，095 是上面那支镇魂曲，
+     * 056 是上面那台残响（方块在 {@link ModBlocks#EXPERIMENT_056}、物品在 {@link ModItems#EXPERIMENT_056}），
      * 055 是上面那个充能的场，060 是上面那支往下探的金探针，
      * 061/070/074 是上面那三块不明肉块（同一份规格，见 {@link UnknownMeatItem}），
      * 047~050 是上面那套护甲，
@@ -425,7 +434,7 @@ public final class ModExperimentItems {
      */
     private static final Set<Integer> TAKEN = Set.of(
             1, 4, 7, 8, 11, 12, 17, 19, 20, 27, 32, 33, 36, 37, 38, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50, 51, 52, 55,
-            57, 59, 60, 61, 65, 66, 69, 70, 74, 76, 95, 104, 107, 114, 115);
+            56, 57, 59, 60, 61, 65, 66, 69, 70, 74, 76, 95, 104, 107, 114, 115);
 
     /**
      * 已经有自己那张图标的试验物品：贴图与物品模型各有一份，只差行为

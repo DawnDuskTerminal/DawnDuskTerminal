@@ -1,6 +1,7 @@
 package com.dawnduskterminal.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
@@ -43,12 +44,11 @@ final class Experiment076Cube {
     private static final int LIGHT = LightTexture.FULL_BRIGHT;
 
     /** 四张候选，按「地狱岩 黑曜石 基岩 传送门」的顺序排，全是原版方块图集里的贴图 */
-    private static final ResourceLocation[] CHOICES = {
-        ResourceLocation.withDefaultNamespace("block/netherrack"),
-        ResourceLocation.withDefaultNamespace("block/obsidian"),
-        ResourceLocation.withDefaultNamespace("block/bedrock"),
-        ResourceLocation.withDefaultNamespace("block/nether_portal"),
-    };
+    static final List<ResourceLocation> TEXTURES = List.of(
+            ResourceLocation.withDefaultNamespace("block/netherrack"),
+            ResourceLocation.withDefaultNamespace("block/obsidian"),
+            ResourceLocation.withDefaultNamespace("block/bedrock"),
+            ResourceLocation.withDefaultNamespace("block/nether_portal"));
 
     /** 单位立方体六个面的四个角，按「从外面看过去 左下 右下 右上 左上」排 */
     private static final float[][][] CORNERS = buildCorners();
@@ -64,8 +64,7 @@ final class Experiment076Cube {
 
     /** 画一个面：这张面上抽到哪张图由 {@code seed} 与该面的序号定 */
     static void drawFace(VertexConsumer buffer, Matrix4f matrix, Direction face, long seed, int overlay) {
-        int pick = (int) (mix(seed + face.ordinal()) & 3L);
-        TextureAtlasSprite sprite = sprite(CHOICES[pick]);
+        TextureAtlasSprite sprite = sprite(TEXTURES.get(textureIndex(seed, face.ordinal())));
         float u0 = sprite.getU0();
         float u1 = sprite.getU1();
         float v0 = sprite.getV0();
@@ -93,8 +92,16 @@ final class Experiment076Cube {
                 .apply(id);
     }
 
+    static long playbackSeed(long tick, long position) {
+        return mix(tick * 0x9E3779B97F4A7C15L ^ position);
+    }
+
+    static int textureIndex(long seed, int face) {
+        return (int) (mix(seed + face) & 3L);
+    }
+
     /** splitmix64 的收尾混合：把 tick 与坐标搅散，低两位拿来四选一 */
-    static long mix(long value) {
+    private static long mix(long value) {
         value ^= value >>> 30;
         value *= 0xBF58476D1CE4E5B9L;
         value ^= value >>> 27;

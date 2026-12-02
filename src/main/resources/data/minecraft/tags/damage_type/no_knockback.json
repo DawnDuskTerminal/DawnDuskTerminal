@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "dawnduskterminal:surface_anomaly",
     "dawnduskterminal:carminite_field",
     "dawnduskterminal:experiment_043",
     "dawnduskterminal:experiment_055",
@@ -10,6 +11,10 @@
     "dawnduskterminal:ghast_elite_explosion",
     "dawnduskterminal:ghoflower_fertiliser",
     "dawnduskterminal:ghoflower_beauty",
-    "dawnduskterminal:ghoflower_ghost"
+    "dawnduskterminal:ghoflower_ghost",
+    "dawnduskterminal:freeze_pluto",
+    "dawnduskterminal:freeze_snow",
+    "dawnduskterminal:freeze_eternal",
+    "dawnduskterminal:freeze_dried"
   ]
 }

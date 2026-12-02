@@ -17,15 +17,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 深部「熔岩含水层」是第二处写死的 {@code Blocks.LAVA}，数据包够不到
  *
  * <p>原版 {@code Aquifer.NoiseBasedAquifer.computeFluidType} 会把流体表面高度在 {@code -10} 及以下、
- * 且 {@code aquifer_lava} 噪声超过 0.3 的含水层格子升级成 {@code Blocks.LAVA}。
- * {@link LavaBandPaletteMixin} 只替换了 {@code NoiseBasedChunkGenerator.createFluidPicker} 产出的
- * {@code y < -54} 那一段；第二处仍会在晨昏线维度里放出原版 {@code minecraft:lava}，所以这里换成
- * enthu_fluid
+ * 且 {@code aquifer_lava} 噪声超过 0.3 的含水层格子升级成 {@code Blocks.LAVA}，
+ * 所以这里换成 enthu_fluid
  *
- * <p>维度靠流到本方法的流体类型来识别（见 {@link ChronoDimensionProbe#isChronoFluid}）：晨昏线维度里
- * 全局流体选择器（已被 {@link LavaBandPaletteMixin} 打过补丁）只会返回 portal_fluid 或 enthu_fluid，
- * 绝不会是原版的水或岩浆。其它流体一律原样走原版逻辑。原版判断 {@code status.fluidType != Blocks.LAVA}
- * 在这里变成「不是 enthu_fluid」，所以本来就是 enthu_fluid 的深部带不会被二次升级
+ * <p>维度靠流到本方法的流体类型来识别（见 {@link ChronoDimensionProbe#isChronoFluid}）：晨昏线维度的
+ * 含水带只会是 portal_fluid 或 enthu_fluid。{@code createFluidPicker} 里原版写死的 {@code y < -54}
+ * 岩浆带没有替换：{@link com.dawnduskterminal.world.ChronoAquifer} 对 y<0 的非含水带位置直接给空气，
+ * 那一段永远落不成方块，因此不需要额外的调色板补丁。其它流体一律原样走原版逻辑。
+ * 原版判断 {@code status.fluidType != Blocks.LAVA} 在这里变成「不是 enthu_fluid」，
+ * 所以本来就是 enthu_fluid 的深部带不会被二次升级
  */
 @Mixin(Aquifer.NoiseBasedAquifer.class)
 public abstract class LavaAquiferPaletteMixin {

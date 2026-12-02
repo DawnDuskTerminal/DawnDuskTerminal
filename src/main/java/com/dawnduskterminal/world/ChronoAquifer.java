@@ -1,16 +1,30 @@
 package com.dawnduskterminal.world;
 
+import com.dawnduskterminal.registry.ModScorchingTwilight;
 import java.util.List;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
-/** 在原版或 c2me 的含水层求值之前处理晨昏线的净空区域。 */
+/**
+ * 在原版或 c2me 的含水层求值之前处理晨昏线的净空区域与底层岩浆层
+ *
+ * <p>y=0 到 y=9 的实心块以外的位置一律填热情的暮光，这就是这个维度的岩浆层；y=0 本身是基岩隔层，
+ * 不参与填充。空置域在判定最前面，保持净空
+ *
+ * <p>这里直接给出方块而不是转交原版含水层，因此 {@link #shouldScheduleFluidUpdate()} 为 false：
+ * {@code NoiseBasedChunkGenerator} 只在这个方法返回 true 时排 postprocessing，于是这一层的流体在
+ * 区块生成时不产生流动 tick，只有被扰动之后才按流体规则继续
+ */
 public final class ChronoAquifer implements Aquifer {
+    /** 底层岩浆层的顶面（含）：y=0 到 y=9 的非实心格是热情的暮光 */
+    public static final int LAVA_TOP_Y = 9;
+
     private final Aquifer delegate;
     private final ChronoTerrain terrain;
     private final BlockState defaultBlock;
+    private final BlockState enthu;
     private final WildVoidDensity voidShape;
     private final List<WildVoidDensity.Region> voidRegions;
     private final boolean cacheWetnessByColumn;
@@ -21,6 +35,7 @@ public final class ChronoAquifer implements Aquifer {
         this.delegate = delegate;
         this.terrain = terrain;
         this.defaultBlock = defaultBlock;
+        this.enthu = ModScorchingTwilight.BLOCK.get().defaultBlockState();
         this.voidShape = terrain.wildVoidShape();
         this.voidRegions = this.voidShape == null ? List.of() : this.voidShape.regionsInChunk(minX, minZ);
         this.cacheWetnessByColumn = terrain.hasColumnWetness();
@@ -38,6 +53,9 @@ public final class ChronoAquifer implements Aquifer {
         }
         if (density > 0) {
             return null;
+        }
+        if (y >= 0 && y <= LAVA_TOP_Y) {
+            return this.enthu;
         }
         if (y < 0 && !allowsUndergroundFluid(context, y)) {
             return Blocks.AIR.defaultBlockState();

@@ -208,7 +208,9 @@ public final class RequiemProcess {
     }
 
     /**
-     * 一圈音符：从身体中段朝四周甩出去，初速大约 3.2 格每 tick
+     * 一圈音符：从 {@code (centreX, centreY, centreZ)} 朝四周甩出去，初速大约 3.2 格每 tick
+     *
+     * <p>手持版从身体中段甩出，唱片机版从机箱中心甩出，两处共用这一份，差别只在圆心。
      *
      * <p>整圈不是一条正圆：每一圈先整体转一个随机角度（{@link #RING_POINTS} 颗的格点因此不会和前一圈重合），
      * 颗数按 {@link #RING_POINTS_JITTER} 上下浮动，每颗再各自抖角度、抖速度、抖出生半径与高度，
@@ -217,12 +219,8 @@ public final class RequiemProcess {
      *
      * <p>速度走 {@code sendParticles} 的 {@code count == 0} 那条路（一颗一包，速度按原值落地）
      */
-    private void emitRing() {
-        this.rings++;
-        RandomSource random = this.level.getRandom();
-        double centreX = this.caster.getX();
-        double centreY = this.caster.getY() + this.caster.getBbHeight() * 0.5D;
-        double centreZ = this.caster.getZ();
+    public static void emitRing(ServerLevel level, double centreX, double centreY, double centreZ) {
+        RandomSource random = level.getRandom();
         double phase = random.nextDouble() * Mth.TWO_PI;
         int points = Math.max(4, RING_POINTS + random.nextInt(RING_POINTS_JITTER * 2 + 1) - RING_POINTS_JITTER);
         double step = Mth.TWO_PI / points;
@@ -233,7 +231,7 @@ public final class RequiemProcess {
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
             // 水平分量取 (cos, -sin)：x 向东、z 向南，俯视是逆时针，和砷铅铁爆炸那圈同一个方向
-            this.level.sendParticles(
+            level.sendParticles(
                     ModParticles.REQUIEM_NOTE.get(),
                     centreX + cos * radius,
                     centreY + (random.nextDouble() - 0.5D) * SPAWN_LIFT,
@@ -244,6 +242,16 @@ public final class RequiemProcess {
                     -sin * speed,
                     1.0D);
         }
+    }
+
+    /** 手持版那一圈：圆心取施放者的身体中段 */
+    private void emitRing() {
+        this.rings++;
+        emitRing(
+                this.level,
+                this.caster.getX(),
+                this.caster.getY() + this.caster.getBbHeight() * 0.5D,
+                this.caster.getZ());
     }
 
     /** 每秒扣 1 点耐久；碎了就收场，别让客户端那支曲子接着响 */

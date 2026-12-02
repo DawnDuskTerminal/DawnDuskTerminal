@@ -22,6 +22,11 @@ public record WildVoidDensity(NoiseHolder noise, DensityFunction edgeNoise) impl
     private static final double LEDGE_AMPLITUDE = 24;
     private static final double LEDGE_BAND = 36;
     private static final double WALL_DISPLACEMENT = OUTLINE_AMPLITUDE + LEDGE_AMPLITUDE;
+    /** 群系壳的厚度：从洞壁往里多少格之内算"壁附近"，再往里的洞腔交给普通气候群系 */
+    private static final double BIOME_SHELL = 24;
+    /** 群系带的外沿：洞壁外这一圈仍算壁，与净空判定的 signOnly 一致 */
+    private static final double BIOME_OUTSIDE = 8;
+
     private static final ThreadLocal<Neighborhood> NEIGHBORHOOD = ThreadLocal.withInitial(Neighborhood::new);
 
     @Override
@@ -57,11 +62,90 @@ public record WildVoidDensity(NoiseHolder noise, DensityFunction edgeNoise) impl
         return density;
     }
 
-    boolean coversBiome(FunctionContext context) {
-        int margin = 8;
-        return context.blockY() < TOP_Y
-                && computeAt(context, neighborhoodAt(context.blockX(), context.blockZ()).regions, false, margin)
-                        <= margin * 0.04;
+    /**
+     * 该点是否落在洞壁附近的群系壳里
+     *
+     * <p>壳的外沿沿用净空判定的外沿（壁外 8 格），内沿往洞里退 {@link #BIOME_SHELL} 格。再往里的洞腔
+     * 不再返回野生空置域，交给普通气候群系，这样空置域只在壁附近发黑，洞内保持正常的天光与降水。
+     *
+     * <p>早退与 {@link #computeAt} 同构：外沿之外与内沿之内的点都不用算岩肩位移。
+     */
+    boolean inBiomeBand(FunctionContext context) {
+        int y = context.blockY();
+        if (y >= TOP_Y) {
+            return false;
+        }
+        int x = context.blockX();
+        int z = context.blockZ();
+        double height = Math.max(0, Math.abs(y) - 4);
+        List<Region> regions = neighborhoodAt(x, z).regions;
+        for (int i = 0, size = regions.size(); i < size; i++) {
+            Region region = regions.get(i);
+            double outer = region.radius - Math.max(0, y - 105) * 3.4 + WALL_DISPLACEMENT + BIOME_OUTSIDE;
+            if (outer <= 0) {
+                continue;
+            }
+            int dx = x - region.x;
+            int dz = z - region.z;
+            if (Math.abs(dx) >= outer + 0.12 * height || Math.abs(dz) >= outer + 0.20 * height) {
+                continue;
+            }
+            double wall = withLedge(region, x, y, z, outerWall(region, x, y, z));
+            if (wall <= BIOME_OUTSIDE && wall > -BIOME_SHELL) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 洞壁的有符号距离，不含岩肩位移；正为外 */
+    private double outerWall(Region region, int x, int y, int z) {
+        double height = Math.max(0, Math.abs(y) - 4);
+        double u = (x - region.x) - height * 0.12;
+        double v = (z - region.z) + height * 0.20;
+        double radius = region.radius - Math.max(0, y - 105) * 3.4;
+        double distance = Math.sqrt(u * u + v * v);
+        double angularScale = 105 / Math.max(1, distance);
+        double outline = sample(region.x + u * angularScale, y * 0.30, region.z + v * angularScale);
+        return distance - radius - OUTLINE_AMPLITUDE * outline;
+    }
+
+    /** 岩肩位移：只在离壁 {@link #LEDGE_BAND} 格内生效 */
+    private double withLedge(Region region, int x, int y, int z, double wall) {
+        double wallWeight = Mth.clamp((LEDGE_BAND - Math.abs(wall)) / LEDGE_AMPLITUDE, 0, 1);
+        if (wallWeight <= 0) {
+            return wall;
+        }
+        EdgeContext edge = NEIGHBORHOOD.get().edge;
+        edge.x = x;
+        edge.y = y * 6;
+        edge.z = z;
+        // 地表噪声在洞壁采样中的振幅较小，位移仍受原有洞壁宽度限制。
+        double detail = Mth.clamp(this.edgeNoise.compute(edge) * 2.5, -1, 1);
+        return wall - LEDGE_AMPLITUDE * wallWeight * detail;
+    }
+
+    private double regionDensity(
+            Region region, int x, int y, int z, double dx, double dz, boolean signOnly, int margin) {
+        double height = Math.max(0, Math.abs(y) - 4);
+        double u = dx - height * 0.12;
+        double v = dz + height * 0.20;
+        double radius = region.radius - Math.max(0, y - 105) * 3.4;
+        double distanceSquared = u * u + v * v;
+        double outer = radius + WALL_DISPLACEMENT + margin;
+        if (outer <= 0 || distanceSquared >= outer * outer) {
+            return maxValue();
+        }
+        double inner = radius - WALL_DISPLACEMENT;
+        if (inner > 0 && distanceSquared < inner * inner) {
+            return minValue();
+        }
+        double wall = outerWall(region, x, y, z);
+        // 岩肩位移最多为 LEDGE_BAND - |wall|，超过半宽时无法翻转密度符号。
+        if (signOnly && Math.abs(wall) > LEDGE_BAND * 0.5) {
+            return wall * 0.04;
+        }
+        return Mth.clamp(withLedge(region, x, y, z, wall) * 0.04, minValue(), maxValue());
     }
 
     List<Region> regionsInChunk(int minX, int minZ) {
@@ -92,43 +176,6 @@ public record WildVoidDensity(NoiseHolder noise, DensityFunction edgeNoise) impl
             neighborhood.update(this, cellX, cellZ);
         }
         return neighborhood;
-    }
-
-    private double regionDensity(
-            Region region, int x, int y, int z, double dx, double dz, boolean signOnly, int margin) {
-        double height = Math.max(0, Math.abs(y) - 4);
-        double u = dx - height * 0.12;
-        double v = dz + height * 0.20;
-        double radius = region.radius - Math.max(0, y - 105) * 3.4;
-        double distanceSquared = u * u + v * v;
-        double outer = radius + WALL_DISPLACEMENT + margin;
-        if (outer <= 0 || distanceSquared >= outer * outer) {
-            return maxValue();
-        }
-        double inner = radius - WALL_DISPLACEMENT;
-        if (inner > 0 && distanceSquared < inner * inner) {
-            return minValue();
-        }
-        double distance = Math.sqrt(distanceSquared);
-        double angularScale = 105 / Math.max(1, distance);
-        double outline = sample(region.x + u * angularScale, y * 0.30, region.z + v * angularScale);
-        double wall = distance - radius - OUTLINE_AMPLITUDE * outline;
-        double distanceToWall = Math.abs(wall);
-        // 岩肩位移最多为 LEDGE_BAND - distanceToWall，超过半宽时无法翻转密度符号。
-        if (signOnly && distanceToWall > LEDGE_BAND * 0.5) {
-            return wall * 0.04;
-        }
-        double wallWeight = Mth.clamp((LEDGE_BAND - distanceToWall) / LEDGE_AMPLITUDE, 0, 1);
-        if (wallWeight > 0) {
-            EdgeContext edge = NEIGHBORHOOD.get().edge;
-            edge.x = x;
-            edge.y = y * 6;
-            edge.z = z;
-            // 地表噪声在洞壁采样中的振幅较小，位移仍受原有洞壁宽度限制。
-            double detail = Mth.clamp(this.edgeNoise.compute(edge) * 2.5, -1, 1);
-            wall -= LEDGE_AMPLITUDE * wallWeight * detail;
-        }
-        return Mth.clamp(wall * 0.04, minValue(), maxValue());
     }
 
     private double sample(double x, double y, double z) {

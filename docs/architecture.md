@@ -46,27 +46,25 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 |---|---|---|
 | 滑行型 | `StringMoveControl` 水平推进，脚部固定在不稳定流体液面 | 脚边一格存在流体的玩家 |
 | 低空飞行型 | `FlyingMoveControl(this,20,true)`、`FlyingPathNavigation` 与 `MeleeAttackGoal` | 无流体限制的玩家 |
-| 游动型 | `FluidMoveControl` 与鱼类水下运动 | 浸在传送门流体中的玩家 |
+| 游动型 | `FluidMoveControl` 控制水下方向 | 浸在传送门流体中的玩家 |
 
-滑行型每 8 至 17 tick 选取液面目标，控制器必须每 tick 推进，距离小于 0.35 格时停止。
-不能沿用只推进一次就回到 `WAIT` 的原版 `MoveControl`。
-空中推进由 `getFlyingSpeed` 将移动速度属性乘 0.045，不能使用非玩家恒定的 0.02。
-小型巡航约 9.2 格/秒、追击约 12.4 格/秒。
-大型基准为小型的 1.35 倍，分别约 12.4 与 16.7 格/秒，再统一乘 0.85 至 1.15 的随机系数。
-离开液面时由 `keepOnFluidSurface` 返回上一个合法点。
+滑行型定期选取液面目标，抵达时立即续接目标。
+三种弦均依据当前控制指令直接位移，每刻重新计算方向与步长。
+滑行型与低空飞行型使用速度值的一半作为步长，游动型使用八分之一。
+滑行型越出液面时返回上一个合法点，并重新选取目标。
 
-低空飞行型在导航结束且 `nextInt(10)==0` 时选择液面上方两格的游荡点。
-失去目标后由 `ReturnToFluidGoal` 返回液面，近距离每 tick 以 0.35 的目标距离悬停。
-`travel` 与 `checkFallDamage` 沿用 `FlyingMob` 的无重力、无摔伤语义。
-仅设置 `setNoGravity(true)` 不足以覆盖读档改写和俯冲积累的摔落距离。
+低空飞行型在寻路结束后选取下一个空中目标。
+失去目标并离开液面后，由 `ReturnToFluidGoal` 寻路归位。
+其移动不施加重力，并免疫摔伤。
 传送门流体不属于原版水标签，不能依赖入水清零摔落距离。
 
-游动型眼睛浸液时每 tick 增加 0.005 浮力，速度按 0.125 比例渐变并补充垂直推力。
+游动型以水下目标的高度差决定竖直位移，并在抵达前重新选取目标。
 `travel` 使用 `moveRelative(0.01)`，移动后整体速度乘 0.9，无目标时缓慢下沉。
 原版水判定替换为传送门流体判定，脚部范围限制为池底上方 0.2 至液面下方 0.9 格。
 
 三种形态只主动索敌玩家。
-`world/StringSpawner` 每 5 秒扫描列，自然生成仅产生滑行型，玩家周围 48 格内上限为 5 只。
+`world/StringSpawner` 每 5 秒扫描列，自然生成仅产生滑行型。
+名额按原版刷怪区数：每名玩家刷怪区内最多 5 只（`world/LocalSpawnLimit`，与虚像、液面异常、恶果、大恶魂同一处口径）。
 弦不计入 `MobCategory.CREATURE` 的刷怪容量：`StringEntity#getClassification(true)` 返回 `MISC`，
 否则它会与动物争同一份名额（单玩家约十只），名额满后动物连一次生成尝试都拿不到。
 滑行型每次承受高于 2 点的伤害时，有 10% 概率分裂为低空飞行型与游动型各一只。
@@ -119,8 +117,14 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 渲染分两趟：本体不透明度 1，盔甲壳 alpha 0.2，两趟都用 `client/EmissiveRenderTypes`。
 
 自然生成铺满河海类群系，含河与海的全部温度档，落点判定要求脚下是 `rosy_grass`。
-落点判定不读亮度，白天与夜里都刷。
-入口是 `VirtualImageEntity#checkVirtualImageSpawnRules`，回归用例在 `gametest/VirtualImageTests`。
+落点判定不读亮度，白天与夜里均可生成。
+刷怪完全交给原版 `NaturalSpawner`：群系权重、敌对组预算、`maxSpawnClusterSize` 与落点周围的横向游走
+都由原版决定，本模组只提供落点谓词与名额。
+每名玩家的原版刷怪范围内最多计入 16 只普通虚像，满额之后原版那一趟自然刷不出来。
+实体最终所在那一格的群系若没在 `monster` 表里写它，`world/VirtualImageSpawns` 在 `PositionCheck` 上否决。
+回放虚像由玩家死亡触发。
+入口是 `VirtualImageEntity#checkVirtualImageSpawnRules` 与 `world/LocalSpawnLimit`，
+回归用例在 `gametest/VirtualImageTests`。
 
 ### 高塔恶魂
 
@@ -136,9 +140,9 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 生命 250、索敌范围 100、护甲 10、击退抗性 0.9、击杀经验 317。
 `NearestAttackableTargetGoal<Player>` 周期选择玩家，不限制高度差，也不在受击时立即反击。
 
-`GhastElitePopulation` 为自然生成预留维度容量，加载范围内最多一只。
+自然生成的名额按原版刷怪区数：每名玩家刷怪区内最多一只（`GhastEliteEntity.NATURAL_CAP`，口径见 `world/LocalSpawnLimit`）。
 群系 `old_growth_birch_forest` 的 monster 表权重为 1，单批上限沿用恶魂的 1。
-刷怪蛋与刷怪笼不受该容量限制；会话清理要求见 [服务器会话隔离](development.md#服务器会话隔离)。
+刷怪蛋与刷怪笼不受该名额限制。
 掉落为砷铅铁 1 至 4、恶魂之泪 1 至 3、高塔恶魂皮 1 至 4、生恶魂肉 1 至 4、火药 0 至 3，均带抢夺加成。
 
 存在目标时 `requiresCustomPersistence` 为真，避免不主动接近目标而触发原版无动作消失。
@@ -296,6 +300,8 @@ Mixin 直接引用暮色森林类型，升级造成签名变化时应在编译�
 加工入口为 `UncraftingResolver`。
 持续施放入口为 `FireJetProcess`、`GhastTrapProcess`、`BeetrootProcess` 与 `RequiemProcess`。
 065 与 069 共用 `CubeField` 算法及 `CubeFieldMarker` 可视化，保持独立场心集合。
+056 的旋律由 `world/Experiment056Melody` 生成，风格表与群系名单在 `world/music/StyleTable`，
+音色分档在 `block/entity/InstrumentTier`，规格见 [试验物品与衍生机器](experiments.md) 的演奏方块一节。
 
 ## 火箭机弩
 
@@ -510,7 +516,8 @@ Mixin 直接引用暮色森林类型，升级造成签名变化时应在编译�
 原版结果按同名路径映射为模组群系。
 
 最终温度超出 [−1, 1] 时使用对应的极温表。
-极温表延伸原版端点的气候条目，并以原版陆地群系的参数配置极温占位。
+极温表只继承水面、河流、洞穴、蘑菇岛与海岸带，内陆地表由 `PolarBandLayout` 的 16 格铺满，每侧一套。
+换个说法，极温表不再是"原版格子换温度轴"，而是"继承条目 + 四轴二分格"。
 换表与映射均在群系源内部完成。
 参见 [世界生成](worldgen.md#调色板群系源) 和 [群系对照](biomes.md)。
 
@@ -521,7 +528,6 @@ Mixin 直接引用暮色森林类型，升级造成签名变化时应在编译�
 
 | Mixin | 职责 |
 |---|---|
-| `LavaBandPaletteMixin` | 将 `createFluidPicker` 的底部岩浆带替换为热情的暮光 |
 | `LavaAquiferPaletteMixin` | 将深部岩浆含水层替换为热情的暮光 |
 | `PillarsFluidBlockMixin` | 使石柱洞穴保持干燥 |
 | `NoiseChunkVeinPaletteMixin` | 通过 `ChronoVeinPalette` 将矿脉花岗岩与凝灰岩替换为赭石与暮光石 |
@@ -609,6 +615,11 @@ Boss 门槛的设计声明与执行链路仍存在未决分歧，不得以删除
 `ClientLevelSkyColorMixin` 将天空颜色乘 0.75，避免极昼浅色天空上的加色太阳不可辨识，并降低雾色过曝。
 常数位于该 mixin，减小会使画面变暗。
 
+野生空置域的雾由 `WildVoidFog` 接管，但它只调视距：对相机周围 ±24 格的群系加权求"壁壳占比"，
+按占比把远面从原版视距收到 8~64 格；`t` 为 0 时完全不接管。
+雾色与天穹色不另设覆盖，交给原版对群系雾色/天穹色的高斯采样——壳内为纯黑，混合本身就会平滑过渡。
+按格二值判定并直接写死雾色与远面会一步跳变，这条路径已删除。
+
 ## 事件
 
 `server/DdtServerEvents` 挂载 `NeoForge.EVENT_BUS`。
@@ -625,6 +636,10 @@ Boss 门槛的设计声明与执行链路仍存在未决分歧，不得以删除
 `ModStructures` 注册 `dawnduskterminal:grid` 与 `dawnduskterminal:mineshaft`。
 矿井件类型为 `mineshaft_room`、`mineshaft_corridor`、`mineshaft_crossing` 与 `mineshaft_stairs`。
 必须注册件类型，否则既有区块中的结构无法反序列化。
+
+巨型暮色橡树的竖井件类型是 `hollow_tree_shaft`（`HollowTreeShaftPiece`）。
+它挂在暮色森林的结构 `twilightforest:hollow_tree` 上，由 `HollowTreeShaftMixin` 在件列表算完时补进去，
+规则见 [树下的竖井](worldgen.md#树下的竖井)。
 
 `GridStructure` 生成屋群，`GridFrame` 规划布局，模板与资源代次的关系见 [模板与结构检查](development.md#模板与结构检查)。
 `ChronoMineshaftStructure` 与 `ChronoMineshaftPieces` 对应原版 1.21.1 矿井实现。

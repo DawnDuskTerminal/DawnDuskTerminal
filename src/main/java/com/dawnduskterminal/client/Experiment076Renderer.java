@@ -45,7 +45,7 @@ public final class Experiment076Renderer implements BlockEntityRenderer<Experime
         BlockPos pos = blockEntity.getBlockPos();
         BlockState state = blockEntity.getBlockState();
         // 只有「tick 数 + 坐标」进种子：同一刻所有客户端算出同一个样子，方块实体不用存东西
-        long seed = Experiment076Cube.mix(level.getGameTime() * 0x9E3779B97F4A7C15L ^ pos.asLong());
+        long seed = Experiment076Cube.playbackSeed(level.getGameTime(), pos.asLong());
 
         poseStack.pushPose();
         poseStack.translate(-EXPAND, -EXPAND, -EXPAND);

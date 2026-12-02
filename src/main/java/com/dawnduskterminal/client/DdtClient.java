@@ -72,6 +72,7 @@ public final class DdtClient {
             ChronoLineState.resetClientLine();
             // 095 与 055 的循环音：断开之后不会再有哪一方来发停止包，不在这里清就会跟着下一次存档一起挂着
             RequiemSounds.clear();
+            JukeboxRequiemSounds.clear();
             Experiment055Sounds.clear();
             // 血肉之书的持续音跟着弹体走，断开时弹体已经不在，实例自己也不会再收到 tick
             ExpowheelSounds.clear();
@@ -83,7 +84,13 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onUnload);
         NeoForge.EVENT_BUS.addListener(PortalWaterfallMesh::addSectionGeometry);
         NeoForge.EVENT_BUS.addListener(WildVoidFog::distance);
-        NeoForge.EVENT_BUS.addListener(WildVoidFog::color);
+        WildVoidArtifacts wildVoidArtifacts = new WildVoidArtifacts();
+        NeoForge.EVENT_BUS.addListener(wildVoidArtifacts::tick);
+        NeoForge.EVENT_BUS.addListener(wildVoidArtifacts::turn);
+        NeoForge.EVENT_BUS.addListener(wildVoidArtifacts::key);
+        NeoForge.EVENT_BUS.addListener(wildVoidArtifacts::mouseButton);
+        NeoForge.EVENT_BUS.addListener(wildVoidArtifacts::scroll);
+        NeoForge.EVENT_BUS.addListener(wildVoidArtifacts::render);
         modBus.addListener(DdtClient::onClientSetup);
         modBus.addListener(DdtClient::registerFluidExtensions);
         modBus.addListener(DdtClient::registerItemExtensions);
@@ -94,6 +101,7 @@ public final class DdtClient {
         modBus.addListener(DdtClient::registerBlockColors);
         modBus.addListener(DdtClient::registerItemColors);
         modBus.addListener(DdtClient::onModifyBakingResult);
+        modBus.addListener(Experiment056Renderer::registerModel);
         modBus.addListener(TowerGhastRenderer::onRegisterRenderers);
         modBus.addListener(StringRenderer::onRegisterRenderers);
         modBus.addListener(VirtualImageRenderer::onRegisterRenderers);
@@ -502,6 +510,7 @@ public final class DdtClient {
         // 苍穹船：竹筏那套模型 + 自己那张 128x64 贴图，见 CanopyBoatRenderer
         event.registerEntityRenderer(ModEntities.CANOPY_BOAT.get(), CanopyBoatRenderer::new);
         event.registerEntityRenderer(ModEntities.CARMINITE_FIELD.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntities.SURFACE_ANOMALY.get(), NoopRenderer::new);
         // 试验物品 052 的碎片不画贴图，外观只有每 tick 那几颗红石粒子，见 CarminiteShrapnelEntity
         event.registerEntityRenderer(ModEntities.CARMINITE_SHRAPNEL.get(), NoopRenderer::new);
         event.registerEntityRenderer(ModEntities.GHAST_ELITE_TEAR.get(), NoopRenderer::new);
@@ -517,6 +526,7 @@ public final class DdtClient {
         event.registerEntityRenderer(ModEntities.GHAST_PAINTING_9.get(), PaintingRenderer::new);
         // 试验物品 076 的外观整个在这一边：每个面每 tick 抽一张贴图，见 Experiment076Renderer
         event.registerBlockEntityRenderer(ModBlockEntities.EXPERIMENT_076.get(), Experiment076Renderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.EXPERIMENT_056.get(), Experiment056Renderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PORTAL_WATERFALL.get(), PortalWaterfallRenderer::new);
         // 红篝火火堆上那四格食材：自带的渲染器，照原版 CampfireRenderer 的摆法画
         event.registerBlockEntityRenderer(ModBlockEntities.CAMP_CARMINITE_FIRE.get(), CampCarminiteFireRenderer::new);

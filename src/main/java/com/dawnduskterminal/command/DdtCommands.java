@@ -1,6 +1,7 @@
 package com.dawnduskterminal.command;
 
 import com.dawnduskterminal.config.DdtConfig;
+import com.dawnduskterminal.entity.SurfaceAnomaly;
 import com.dawnduskterminal.entity.YsmPackUser;
 import com.dawnduskterminal.portal.PortalTeleporter;
 import com.dawnduskterminal.registry.ModDimensions;
@@ -61,6 +62,20 @@ public final class DdtCommands {
         event.getDispatcher()
                 .register(Commands.literal("ddt")
                         .requires(source -> source.hasPermission(2))
+                        .then(Commands.literal("anomaly")
+                                .then(Commands.literal("spawn").executes(ctx -> {
+                                    var source = ctx.getSource();
+                                    var pos = source.getPosition();
+                                    if (!SurfaceAnomaly.spawnAt(source.getLevel(), pos.x, pos.z, false)) {
+                                        source.sendFailure(Component.translatable(
+                                                "commands.dawnduskterminal.anomaly.invalid_surface"));
+                                        return 0;
+                                    }
+                                    source.sendSuccess(
+                                            () -> Component.translatable("commands.dawnduskterminal.anomaly.spawned"),
+                                            false);
+                                    return 1;
+                                })))
                         .then(Commands.literal("line").executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                             ChronoLine line = ChronoLineState.serverLine();

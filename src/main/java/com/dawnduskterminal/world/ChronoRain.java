@@ -97,6 +97,11 @@ public final class ChronoRain {
         return level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.RAIN;
     }
 
+    /** 根据群系及当前位置的温度判断降水类型是否为雪。 */
+    public static boolean snowsAt(LevelReader level, BlockPos pos) {
+        return level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.SNOW;
+    }
+
     /**
      * 已经确认在下雨时，「这一格露天、并且所在群系落雨」这一条几何判据
      *

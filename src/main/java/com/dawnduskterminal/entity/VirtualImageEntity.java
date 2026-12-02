@@ -1,11 +1,15 @@
 package com.dawnduskterminal.entity;
 
 import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.HazardousFluid;
+import com.dawnduskterminal.world.LocalSpawnLimit;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -26,6 +30,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -41,7 +46,9 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
@@ -74,7 +81,11 @@ import org.jetbrains.annotations.Nullable;
  * <h2>生成</h2>
  * 只出现在河海类群系（河与海的全部温度档）的霞草方块上，
  * 见 {@link #checkVirtualImageSpawnRules}。群系条目写在 {@code worldgen/biome/} 下
- * 每一份河海群系的 {@code monster} 表里。
+ * 每一份河海群系的 {@code monster} 表里；表里没写它的群系由 {@code VirtualImageSpawns}
+ * 在 {@code PositionCheck} 上否决，判据是实体最终所在那一格的群系。
+ * 刷怪完全走原版 {@code NaturalSpawner}：群系权重、敌对组预算、{@code maxSpawnClusterSize}
+ * 与落点周围的横向游走都由原版决定，本类只提供落点谓词与那一份 16 只的名额。
+ * 16 只按原版刷怪区统计（{@code LocalSpawnLimit}），满额之后原版那一趟自然刷不出来。
  *
  * <h2>免疫</h2>
  * 与「弦」同一套：不吃击退，也不被活塞与水流推动；药水无效；传送门流体那条稳定伤害对它无效。
@@ -542,6 +553,10 @@ public class VirtualImageEntity extends Monster {
      * <b>不读亮度</b>：本维度不存在原版那套「天光越亮越不刷」的固定关系，刷怪规则由
      * 位置与群系决定，这只生物白天与夜里都该出现。难度与「脚下方块能不能站」仍交给
      * {@link Monster#checkAnyLightMonsterSpawnRules}，于是和平难度下照样刷不出来
+     *
+     * <p>群系这一条不在谓词里：谓词只管落点方块，群系由 {@link #isNaturalSpawnBiome} 判，
+     * 挂在 {@code VirtualImageSpawns} 的 {@code PositionCheck} 上。这样刷怪蛋、{@code /summon}
+     * 与测试里的直接调用照旧走这一个谓词，而自然生成多一道按实体最终位置的群系否决
      */
     public static boolean checkVirtualImageSpawnRules(
             EntityType<VirtualImageEntity> type,
@@ -550,7 +565,31 @@ public class VirtualImageEntity extends Monster {
             BlockPos pos,
             RandomSource random) {
         return level.getBlockState(pos.below()).is(ModTerrainBlocks.ROSY_GRASS.get())
-                && Monster.checkAnyLightMonsterSpawnRules(type, level, spawnType, pos, random);
+                && Monster.checkAnyLightMonsterSpawnRules(type, level, spawnType, pos, random)
+                && (spawnType != MobSpawnType.NATURAL
+                        || !level.getLevel().dimension().equals(ModDimensions.CHRONO)
+                        || hasNaturalSpawnRoom(level.getLevel(), pos));
+    }
+
+    public static boolean hasNaturalSpawnRoom(ServerLevel level, BlockPos pos) {
+        return LocalSpawnLimit.hasRoom(level, pos, VirtualImageEntity.class, 16, image -> !image.isReplaying());
+    }
+
+    /**
+     * 这一点所属群系的怪物表里写没写虚像
+     *
+     * <p>河海类群系是唯一写它的地方，所以这一问等价于「这个群系是不是它的群系」。
+     * 判据取注册表里那份 {@code worldgen/biome/*} 的数据，不在 Java 里另抄一份群系名单：
+     * 名单只有一处，增删群系时判定自动跟着走
+     */
+    public static boolean isNaturalSpawnBiome(LevelReader level, BlockPos pos) {
+        return listsVirtualImage(level.getBiome(pos));
+    }
+
+    /** 该群系的敌对生物表里有没有虚像；见 {@link #isNaturalSpawnBiome} */
+    public static boolean listsVirtualImage(Holder<Biome> biome) {
+        return biome.value().getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
+                .anyMatch(entry -> entry.type == ModEntities.VIRTUAL_IMAGE.get());
     }
 
     // ---------------------------------------------------------------- 每 tick

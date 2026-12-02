@@ -9,21 +9,24 @@
 因此移植暮色森林群系时，实际做法是在 `birch_forest.json` 中装入 `firefly_forest` 的内容，
 而不是新建 `firefly_forest.json`。
 只有完全没有同名原版格子的自建群系才使用新 ID：
-`floatrees`、`white_land`、`blue_desert`、`polar_dawn` 与 `polar_dusk`。
+`floatrees`、`white_land`、`blue_desert` 与极昼／极夜系列。
 
 ## 选格
 
 普通温区使用原版主世界气候表，选格后按同名路径映射到模组群系。
 沙漠与恶地的选格参数沿用原版。
 温度高于 1 或低于 −1 时，群系源使用相应的极温表。
-极温表保留原版河海的非温度参数，同时在陆地上配置自建群系。
+极温表只继承水面、河流、洞穴与蘑菇岛，海岸带保留极带石岸与雪滩；
+内陆地表由 `PolarBandLayout` 的 16 格铺满，每侧一套。
 
-| 温区 | 模组群系 | 原版气候模板 |
-|---|---|---|
-| 高于 1 | 白地 | 平原 |
-| 高于 1 | 极昼平原 | 恶地 |
-| 低于 −1 | 极夜平原 | 恶地 |
-| 低于 −1 | 蓝沙沙漠 | 沙漠 |
+| 温区 | 内容 |
+|---|---|
+| 高于 1 | 极昼 16 格（含白地） |
+| 高于 1 | 继承：`warm_ocean`、`river`、`mushroom_fields`、三类洞穴 |
+| 高于 1 | 海岸带：`polar_dawn_stony_shore` |
+| 低于 −1 | 极夜 16 格（含蓝沙沙漠） |
+| 低于 −1 | 继承：`frozen_ocean`、`deep_frozen_ocean`、`frozen_river`、`mushroom_fields`、三类洞穴 |
+| 低于 −1 | 海岸带：`polar_dusk_snowy_beach`、`polar_dusk_stony_shore` |
 
 详见 [温度映射与极温气候表](worldgen.md#温度映射与极温气候表)。
 
@@ -63,10 +66,60 @@
 | 模组 ID | 显示名 | 位置 | 说明 |
 |---|---|---|---|
 | `floatrees` | 天门 | 全维度 | 不经过替换表，采样深度低于 -1.6 时直接返回，早于 delegate |
-| `white_land` | 白地 | 高温，平原气候点 | 裸地，地表 `siltstone`，恶魂支线 T2 |
-| `blue_desert` | 蓝色沙漠 | 低温，沙漠气候点 | 蓝沙地，地表 `road_sand`；不铺苍穹霜片；长仙灵石竹 |
-| `polar_dawn` | 极昼平原 | 高温，恶地气候点 | 占位，内容依照白地 |
-| `polar_dusk` | 极夜平原 | 低温，恶地气候点 | 占位，内容依照白地 |
+| `white_land` | 白地 | 高温，热端最平坦的原型（沙漠） | 裸地，地表 `siltstone`，恶魂支线 T2 |
+| `blue_desert` | 蓝色沙漠 | 低温，冷端最平坦的原型（雪原） | 蓝沙地，地表 `road_sand`；不铺苍穹霜片；长仙灵石竹 |
+
+白地的 `temperature` 为 2.0，蓝沙沙漠为 −1.2。
+极夜侧留在 −1 以下，是极寒缺氧判据的取值来源；该字段只影响降水类型与冻结积雪，不参与选点。
+
+极昼平原（`polar_dawn`）与极夜平原（`polar_dusk`）是被拆分的对象，已删除，见下一节。
+
+### 极昼 / 极夜系列（工作名）
+
+极昼 16 张、极夜 16 张，另加海岸带 3 张（`polar_dawn_coast_shore`、`polar_dusk_coast_beach`、
+`polar_dusk_coast_shore`），合计 35 张自建极带群系。
+内陆 16 格的 ID 后缀直接写出二分情况，四段依次是大陆性、湿度、侵蚀、|怪异度| 落在切点的哪一侧：
+
+| 段 | 取值 | 含义 |
+|---|---|---|
+| 大陆性 | `near` / `far` | 近海（≤ 切点）/ 内陆（> 切点） |
+| 湿度 | `dry` / `wet` | 干燥 / 湿润 |
+| 侵蚀 | `low` / `high` | 侵蚀值低 / 高 |
+| \|怪异度\| | `valley` / `ridge` | 谷地（≤ 切点）/ 山脊（> 切点） |
+
+例如 `polar_dawn_far_dry_high_valley` 是"内陆、干燥、高侵蚀、谷地"那一格，
+`polar_dusk_near_wet_low_ridge` 是"近海、湿润、低侵蚀、山脊"那一格。
+16 格按这四条轴各自二分切开，切点见 `PolarBandLayout`；
+新增群系复用 `tools/templates/` 的昼夜内容模板，气候格子由布局给出。
+混凝土粉末标记的深度由 `stone_depth` 限制。
+标记地表通过 `#dawnduskterminal:no_surface_frost` 排除霜片覆盖。
+`tools/generate_polar_biomes.py --check` 校验生成配置。
+
+| 格号 | 极昼群系 ID | 极夜群系 ID | 地表方块（昼 / 夜） |
+|---|---|---|---|
+| 0 | `polar_dawn_near_dry_low_valley` | `polar_dusk_near_dry_low_valley` | 红 / 白 |
+| 1 | `polar_dawn_near_dry_low_ridge` | `polar_dusk_near_dry_low_ridge` | 橙 / 浅灰 |
+| 2 | `polar_dawn_near_dry_high_valley` | `polar_dusk_near_dry_high_valley` | 绿 / 淡蓝 |
+| 3 | `polar_dawn_near_dry_high_ridge` | `polar_dusk_near_dry_high_ridge` | 黄 / 青 |
+| 4 | `polar_dawn_near_wet_low_valley` | `polar_dusk_near_wet_low_valley` | 棕 / 蓝 |
+| 5 | `polar_dawn_near_wet_low_ridge` | `polar_dusk_near_wet_low_ridge` | 白 / 紫 |
+| 6 | `polar_dawn_near_wet_high_valley` | `polar_dusk_near_wet_high_valley` | 品红 / 洋红 |
+| 7 | `polar_dawn_near_wet_high_ridge` | `polar_dusk_near_wet_high_ridge` | 淡蓝 / 粉 |
+| 8 | `polar_dawn_far_dry_low_valley` | `blue_desert` | 黄绿 / `road_sand`（原样） |
+| 9 | `polar_dawn_far_dry_low_ridge` | `polar_dusk_far_dry_low_ridge` | 粉 / 黑 |
+| 10 | `white_land` | `polar_dusk_far_dry_high_valley` | `siltstone`（原样）/ 绿 |
+| 11 | `polar_dawn_far_dry_high_ridge` | `polar_dusk_far_dry_high_ridge` | 浅灰 / 橙 |
+| 12 | `polar_dawn_far_wet_low_valley` | `polar_dusk_far_wet_low_valley` | 青 / 黄 |
+| 13 | `polar_dawn_far_wet_low_ridge` | `polar_dusk_far_wet_low_ridge` | 紫 / 红 |
+| 14 | `polar_dawn_far_wet_high_valley` | `polar_dusk_far_wet_high_valley` | 蓝 / 棕 |
+| 15 | `polar_dawn_far_wet_high_ridge` | `polar_dusk_far_wet_high_ridge` | 黑 / 灰 |
+
+格号同样是四位二进制，依次对应四段是否"大于切点"。
+白地落极昼第 10 格、蓝沙沙漠落极夜第 8 格，都是"内陆、干燥、高侵蚀、谷地"那一格。
+混凝土粉末只有 16 色，同一侧会出现重色；群系身份以 ID 为准，标注只作调试用。
+
+格子的分布与丰度见 `PolarBandLayout` 与 `WorldgenTests#polarBandCellsAreEvenlySpread`。
+音乐风格按 `polar_dawn_` / `polar_dusk_` 前缀落档，不逐条列举，改名不会失配。
 
 上述自建群系由仓库直接维护。
 重新运行世界生成移植脚本后，应保留极温群系的调色板标签和维度现有地表规则。
@@ -130,7 +183,8 @@
 | 通用动物表 | 暮色森林 `forest` 那一份 | `taiga`、`old_growth_pine_taiga`、`old_growth_spruce_taiga`、`meadow`、`sunflower_plains`、`savanna_plateau`、`windswept_savanna`、`windswept_forest`、`sparse_jungle`、`bamboo_jungle` |
 | 雪地一族 | `glacier` 与 `snowy_forest` 两份合起来 | `frozen_peaks`、`jagged_peaks` |
 
-雪地一族只给温度 −0.7 的两个群系，这是本项目数据里最冷的一档。
+雪地一族只给温度 −0.7 的两个群系。
+这两张不是数据里最冷的一档：极夜系列与 `blue_desert` 是 −1.2，但它们是自建群系，刷怪表另有安排。
 其余雪地群系不铺：`snowy_taiga` 为 −0.5、`snowy_slopes` 为 −0.3、`grove` 为 −0.2、`ice_spikes` 为 0.0、`snowy_beach` 为 0.05。
 `cherry_grove` 与 `windswept_gravelly_hills` 同样不铺，保持只有蝙蝠。
 
@@ -173,7 +227,15 @@
 `VirtualImageEntity#checkVirtualImageSpawnRules` 里。
 低温的河海群系地表同样由霞草与霞土铺成，因此它们也在列表之内；
 落点判定不读亮度，这只生物白天与夜里都刷。
-条目、落点判定与数值由 `gametest/VirtualImageTests` 钉住。
+
+群系那一条另有一道路由否决：实体最终所在那一格的群系若没在 `monster` 表里写它，
+`world/VirtualImageSpawns` 在 `PositionCheck` 上判 `FAIL`，
+因此落点不会随原版那趟横向游走跑到别的群系。
+每次刷怪尝试末尾的额外地表抽样已删除：那是绕开原版刷怪器直接塞一只，每个区块每 tick 都可能成功一次，
+名额会在一小片地面上瞬间填满。
+现在刷怪完全走原版 `NaturalSpawner`，群系权重、敌对组预算、`maxSpawnClusterSize` 与落点周围的横向游走
+都由原版执行，本模组只提供落点谓词与 16 只名额（`world/LocalSpawnLimit`，按原版刷怪区统计，满额即拒绝）。
+条目、落点判定、群系否决与数值由 `gametest/VirtualImageTests` 钉住。
 
 运行时另有天气与群系的自定义规则，见 [雨天](weather.md#露天的自然生成被压掉)。
 
@@ -206,8 +268,7 @@
 - `earth_light`：地光。
 - `sky_island`：空岛。
 
-`polar_dawn`（极昼平原）与 `polar_dusk`（极夜平原）虽然同样在语言文件里设了键，但已具备对应的群系文件，
-属于自建群系，见前文的自建群系表。
+极昼／极夜系列的各张群系同样在语言文件里设了键，属于自建群系，见前文的自建群系表。
 
 ## 附录：原版方块到模组方块
 

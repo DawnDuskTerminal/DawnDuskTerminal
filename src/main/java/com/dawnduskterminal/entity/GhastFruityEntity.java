@@ -5,6 +5,7 @@ import com.dawnduskterminal.item.FireJetProcess;
 import com.dawnduskterminal.item.GhastTrapProcess;
 import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.world.LocalSpawnLimit;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -292,12 +293,19 @@ public class GhastFruityEntity extends Ghast {
     }
 
     /**
+     * 自然生成的容量：每名玩家的原版刷怪区内最多 4 只
+     *
+     * <p>{@code getMaxSpawnClusterSize} 只管「一次生成最多几只」，拦不住「一批接一批地刷下去」；
+     * 累计数量由 {@link #hasNaturalSpawnRoom} 按原版刷怪区统计，口径见 {@link LocalSpawnLimit}
+     */
+    public static final int NATURAL_CAP = 4;
+
+    /**
      * 自然生成判定
      *
-     * <p>先按原版 {@code Ghast#checkGhastSpawnRules} 的那两条来（非和平、落点合法），
-     * 自然生成时再去问 {@link GhastFruityPopulation}：玩家加载范围里已经有
-     * {@value GhastFruityPopulation#CAP} 只就不再生成。后者才是「容量」—— 原版那 1/20 只是稀罕度，
-     * 靠它拦不住「一批一批地刷下去」
+     * <p>先按原版 {@code Ghast#checkGhastSpawnRules} 的那两条来（非和平、脚下方块可站），
+     * 再问一次 {@link #hasNaturalSpawnRoom}：原版刷怪区里已经满了就不再生成。
+     * 刷怪本身完全由原版 {@code NaturalSpawner} 驱动，这里只做落点与名额
      *
      * <p>只拦 {@code NATURAL}：刷怪笼（{@code SPAWNER}）与刷怪蛋是玩家自己放的，不该被自然容量卡住
      */
@@ -310,7 +318,12 @@ public class GhastFruityEntity extends Ghast {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !checkMobSpawnRules(type, level, spawnType, pos, random)) {
             return false;
         }
-        return spawnType != MobSpawnType.NATURAL || GhastFruityPopulation.tryReserve(level.getLevel());
+        return spawnType != MobSpawnType.NATURAL || hasNaturalSpawnRoom(level.getLevel(), pos);
+    }
+
+    /** 落点附近还放不放得下；口径见 {@link LocalSpawnLimit} */
+    public static boolean hasNaturalSpawnRoom(ServerLevel level, BlockPos pos) {
+        return LocalSpawnLimit.hasRoom(level, pos, GhastFruityEntity.class, NATURAL_CAP, fruity -> true);
     }
 
     @Override
@@ -335,7 +348,7 @@ public class GhastFruityEntity extends Ghast {
      * 一次只生成一只
      *
      * <p>{@code NaturalSpawner} 用它卡同一批的数量（{@code EventHooks.getMaxSpawnClusterSize}），
-     * 原版恶魂就是 1；「一个玩家加载范围里最多 4 只」是另一件事，归 {@link GhastFruityPopulation} 管，
+     * 原版恶魂就是 1；「每名玩家刷怪区内最多 4 只」是另一件事，归 {@link #hasNaturalSpawnRoom} 管，
      * 两者别混
      */
     @Override

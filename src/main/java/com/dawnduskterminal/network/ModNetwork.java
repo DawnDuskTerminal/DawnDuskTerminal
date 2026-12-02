@@ -21,6 +21,12 @@ public final class ModNetwork {
                 Experiment055SoundPayload.TYPE,
                 Experiment055SoundPayload.STREAM_CODEC,
                 Experiment055SoundPayload::handle);
+        registrar
+                .versioned("4")
+                .playToClient(
+                        Experiment056NotePayload.TYPE,
+                        Experiment056NotePayload.STREAM_CODEC,
+                        Experiment056NotePayload::handle);
         // 055 每 tick 那一条 enchant 射线：只发方向与长度，粒子由客户端自己铺
         registrar.playToClient(
                 Experiment055RayPayload.TYPE, Experiment055RayPayload.STREAM_CODEC, Experiment055RayPayload::handle);

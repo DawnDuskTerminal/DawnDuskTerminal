@@ -1,0 +1,8 @@
+{
+  "sound_event": "dawnduskterminal:requiem/flower",
+  "description": {
+    "translate": "jukebox_song.dawnduskterminal.requiem"
+  },
+  "length_in_seconds": 300.0,
+  "comparator_output": 15
+}

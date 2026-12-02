@@ -290,5 +290,41 @@
     "sounds": [
       "minecraft:ambient/cave/cave10"
     ]
+  },
+  "experiment_056_tone": {
+    "subtitle": "subtitles.dawnduskterminal.experiment_056",
+    "sounds": [
+      {
+        "name": "dawnduskterminal:experiment_056/tone",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "experiment_056_tone_low": {
+    "subtitle": "subtitles.dawnduskterminal.experiment_056",
+    "sounds": [
+      {
+        "name": "dawnduskterminal:experiment_056/tone_low",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "experiment_056_tone_high": {
+    "subtitle": "subtitles.dawnduskterminal.experiment_056",
+    "sounds": [
+      {
+        "name": "dawnduskterminal:experiment_056/tone_high",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "experiment_056_tone_upper": {
+    "subtitle": "subtitles.dawnduskterminal.experiment_056",
+    "sounds": [
+      {
+        "name": "dawnduskterminal:experiment_056/tone_upper",
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

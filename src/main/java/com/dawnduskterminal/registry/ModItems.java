@@ -446,6 +446,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> EXPERIMENT_052 =
             ITEMS.registerSimpleBlockItem(ModBlocks.EXPERIMENT_052);
 
+    public static final DeferredItem<BlockItem> EXPERIMENT_056 =
+            ITEMS.registerSimpleBlockItem(ModBlocks.EXPERIMENT_056);
+
     /**
      * 试验物品 059：铂催化网格的物品形态，放下来就是 {@link ModBlocks#EXPERIMENT_059}
      *

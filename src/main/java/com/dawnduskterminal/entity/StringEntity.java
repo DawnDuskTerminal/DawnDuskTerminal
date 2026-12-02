@@ -48,7 +48,6 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -64,17 +63,19 @@ import org.jetbrains.annotations.Nullable;
  * 每 tick 把脚底钉回所在列的液面，位置一旦离开流体就弹回上一个合法点，因此它不会飞出去，
  * 也不会沉下去。水平移动由 {@link StringMoveControl} 驱动，不经过任何地面寻路：
  * 行为层每 8 到 17 tick 给一个落在液面上的目标点，控制器每 tick 朝它推一次，
- * 推进量由 {@link #getFlyingSpeed} 从速度属性折算（原版这一格对非玩家操控的生物是常量，
+ * 推进量由 {@link #surfaceStep(double)} 从速度属性折算（原版这一格对非玩家操控的生物是常量，
  * 速度属性不参与）。
  *
  * <h2>雨天：飞行型不受流体区域约束</h2>
  * 低空飞行型平时在液面上方两格盘旋，追丢目标后由 {@link ReturnToFluidGoal} 飞回液体上空。
- * 晨昏线维度下雨时（{@link ChronoRain#isRainy}），这两条约束一起放开：巡航点改成任意一处空气，
- * 回家行为整个不触发，于是它可以一直飘在露天的雨里（见 {@link #isRainFreeFlight}）。
+ * 晨昏线维度下雨、并且它自己这一列落的是雨时（{@link ChronoRain#isRainy} 与 {@link ChronoRain#rainsAt}），
+ * 这两条约束一起放开：巡航点改成同一片雨区里任意一处空气，回家行为整个不触发，
+ * 于是它可以在雨里一直飞（见 {@link #isRainFreeFlight}）。
+ * 干群系与寒带不放行：那里没有雨，飞进去的飞行型按天气收场，见 {@link #tickRainClear()}。
  * 滑行型与游动型不受影响——它们的活动范围本来就是流体本身。
  *
  * <p>雨停之后，这一趟刷出来的飞行型由 {@link #tickRainClear()} 自行收场：它出生时脚下没有液体，
- * 全靠雨天那一条撑着，雨一停就没有立足点了。归位期间回到液面上空就转成普通飞行型，
+ * 全靠雨天那一条撑着，雨一停就没有立足点了。飞到不落雨的列也一样。归位期间回到液面上空就转成普通飞行型，
  * 归位不成则带着一圈传送粒子消散——不是死亡，不掉战利品，也不算击杀。
  * 只有雨天刷出的那一批带这个标记，分裂出来的飞行型不受影响。
  *
@@ -125,6 +126,28 @@ public class StringEntity extends PathfinderMob implements Enemy {
     private static final double SMALL_BASE_SPEED = 0.80D;
     /** 大型相对小型的移动速度倍率：体型越大越快 */
     private static final double LARGE_SPEED_FACTOR = 1.35D;
+
+    static final int[] SHORE_TURNS = {30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180};
+
+    static double naturalMovementSpeed(boolean large, float scale) {
+        return SMALL_BASE_SPEED * (large ? LARGE_SPEED_FACTOR : 1.0D) * scale;
+    }
+
+    static float randomSizeScale(RandomSource random) {
+        return MIN_SIZE + random.nextFloat() * (MAX_SIZE - MIN_SIZE);
+    }
+
+    static double surfaceSpeedMultiplier(boolean fast) {
+        return fast ? 1.55D : 1.15D;
+    }
+
+    static float surfaceStep(double speed) {
+        return (float) (speed * 0.5D);
+    }
+
+    static float turnOnSurface(float heading, float target) {
+        return heading + Mth.clamp(Mth.wrapDegrees(target - heading), -30.0F, 30.0F);
+    }
 
     /**
      * 索敌的液面距离：目标脚部方块周围一格（3×3×3）之内必须有传送门流体
@@ -293,7 +316,7 @@ public class StringEntity extends PathfinderMob implements Enemy {
         this.setNoGravity(true);
         this.moveControl = switch (this.kind) {
             case SURFACE -> new StringMoveControl(this);
-            case FLYER -> new FlyingMoveControl(this, 20, true);
+            case FLYER -> new ContinuousFlightControl(this);
             case SWIMMER -> new FluidMoveControl(this);
         };
         if (!this.level().isClientSide) {
@@ -325,7 +348,6 @@ public class StringEntity extends PathfinderMob implements Enemy {
             }
             case SWIMMER -> {
                 this.goalSelector.addGoal(2, new StalkGoal(this));
-                this.goalSelector.addGoal(3, new SwimWanderGoal(this));
             }
         }
     }
@@ -409,7 +431,7 @@ public class StringEntity extends PathfinderMob implements Enemy {
         float geometry = this.largeVariant ? 2.5F : 1.0F;
         double health = 60.0D * geometry * this.sizeScale;
         double attack = 10.0D * geometry * this.sizeScale;
-        double speed = SMALL_BASE_SPEED * (this.largeVariant ? LARGE_SPEED_FACTOR : 1.0D) * this.sizeScale;
+        double speed = naturalMovementSpeed(this.largeVariant, this.sizeScale);
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(attack);
         this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
@@ -449,7 +471,7 @@ public class StringEntity extends PathfinderMob implements Enemy {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, spawnData);
         RandomSource random = level.getRandom();
         boolean large = random.nextFloat() < LARGE_CHANCE;
-        float scale = MIN_SIZE + random.nextFloat() * (MAX_SIZE - MIN_SIZE);
+        float scale = randomSizeScale(random);
         this.setVariant(large, scale);
         // 一群「弦」同时刷出来时不要齐声开口
         this.ambientTimer = random.nextInt(AMBIENT_PERIOD_TICKS);
@@ -505,27 +527,16 @@ public class StringEntity extends PathfinderMob implements Enemy {
         tickAmbientSound();
     }
 
-    /**
-     * 雨停之后：雨天刷出来的飞行型自行收场
-     *
-     * <p>它出生时脚下没有液体（见 {@code StringSpawner#trySpawnFlyerAround}），全靠 {@link #isRainFreeFlight}
-     * 那一条撑着；雨一停，{@link ReturnToFluidGoal} 与 {@link FlyerWanderGoal} 又只认液面，
-     * 附近找不到液体的那一只就永远吊在空中。这里给它 {@value #RAIN_CLEAR_GRACE_TICKS} tick 归位：
-     * 回到液面上空就转成普通飞行型，回不去就消散——不掉战利品、不算击杀、不播倒地动画。
-     *
-     * <p><b>判据放在自己身上，不在天气变化时统一扫一遍。</b>实体只在已加载的区块里 tick，
-     * 所以区块没加载的那些，等加载进来时天气已经是晴天，同一段代码照样收得掉；
-     * 反过来，雨停那一刻去遍历所有维度反而要为判定加载区块，那是先前踩过的坑
-     * （见 {@code docs/weather.md}）。雨又下起来时计时清零，取雨的渐入渐出不会把它提前判死。
-     *
-     * <p>只认 {@link Kind#FLYER}，且必须带雨天出生标记：滑行型与游动型本来就钉在流体上，
-     * 分裂出来的飞行型（{@link #spawnKind}）也不带这个标记。
-     */
+    /** 无液面依托的飞行型有五秒归位时间，期满后消散。 */
     private void tickRainClear() {
-        if (!this.rainSpawned || this.kind != Kind.FLYER) {
+        if (this.kind != Kind.FLYER) {
             return;
         }
-        if (ChronoRain.isRainy(this.level())) {
+        Level level = this.level();
+        boolean raining = ChronoRain.isRainy(level);
+        boolean rainsHere = ChronoRain.rainsAt(level, this.blockPosition());
+        boolean snowsHere = raining && ChronoRain.snowsAt(level, this.blockPosition());
+        if (weatherHolds(this.rainSpawned, raining, rainsHere, snowsHere)) {
             this.clearTicks = 0;
             return;
         }
@@ -538,6 +549,14 @@ public class StringEntity extends PathfinderMob implements Enemy {
             return;
         }
         this.vanish();
+    }
+
+    /** 雨天生成的飞行型依赖当前降雨，其余飞行型仅在落雪处开始消散计时。 */
+    public static boolean weatherHolds(boolean rainSpawned, boolean raining, boolean rainsHere, boolean snowsHere) {
+        if (rainSpawned) {
+            return raining && rainsHere;
+        }
+        return !snowsHere;
     }
 
     /** 消散：与分裂同一套传送粒子，不走死亡流程 */
@@ -612,54 +631,14 @@ public class StringEntity extends PathfinderMob implements Enemy {
         this.setDeltaMovement(motion.x, 0.0D, motion.z);
     }
 
-    /**
-     * 鱼与飞行两套移动分支，各自照抄原版
-     *
-     * <p><b>游动型</b>照 {@code AbstractFish#travel}：原版鱼在水里不走 {@code LivingEntity} 那套空中/地面摩擦，
-     * 而是自己推、自己衰减——{@code moveRelative(0.01)} 推一下、{@code move} 走、速度整体乘 0.9，
-     * 没有目标时每 tick 往下沉一点。这里把 {@code isInWater()} 换成传送门流体（本模组的流体不是
-     * {@code #minecraft:water}，原版那个判定不会命中它），其余数值一字不改
-     *
-     * <p><b>飞行型</b>照 {@code FlyingMob#travel}（恶魂与幻翼的父类）：<strong>整段不扣重力</strong>，
-     * 推力取 {@code getFlyingSpeed()}、摩擦 0.91，水面 0.8 / 岩浆 0.5 的衰减照抄。这一点是关键——
-     * 光靠 {@code setNoGravity(true)} 飘着的飞行生物，重力标记一旦被别的路径关掉（读档、NBT、
-     * 别的代码调 {@code setNoGravity(false)}）就会自由落体；原版飞行生物从来不掉，
-     * 是因为它们的 {@code travel} 里压根没有重力项
-     */
+    /** 每刻按当前朝向与速度直接位移，碰撞与液面约束仍由世界判定。 */
     @Override
     public void travel(Vec3 input) {
-        if (this.kind == Kind.SWIMMER && this.isEffectiveAi() && this.isEyeInPortalFluid()) {
-            this.moveRelative(0.01F, input);
-            this.move(MoverType.SELF, this.getDeltaMovement());
-            this.setDeltaMovement(this.getDeltaMovement().scale(0.9D));
-            if (this.getTarget() == null) {
-                this.setDeltaMovement(this.getDeltaMovement().add(0.0D, -0.005D, 0.0D));
-            }
-            return;
-        }
-        if (this.kind == Kind.FLYER) {
-            if (this.isInWater()) {
-                this.moveRelative(0.02F, input);
-                this.move(MoverType.SELF, this.getDeltaMovement());
-                this.setDeltaMovement(this.getDeltaMovement().scale(0.8F));
-            } else if (this.isInLava()) {
-                this.moveRelative(0.02F, input);
-                this.move(MoverType.SELF, this.getDeltaMovement());
-                this.setDeltaMovement(this.getDeltaMovement().scale(0.5D));
-            } else {
-                BlockPos ground = this.getBlockPosBelowThatAffectsMyMovement();
-                float friction = 0.91F;
-                if (this.onGround()) {
-                    friction = this.level().getBlockState(ground).getFriction(this.level(), ground, this) * 0.91F;
-                }
-                this.moveRelative(this.getFlyingSpeed(), input);
-                this.move(MoverType.SELF, this.getDeltaMovement());
-                this.setDeltaMovement(this.getDeltaMovement().scale((double) friction));
-            }
-            this.calculateEntityAnimation(false);
-            return;
-        }
-        super.travel(input);
+        float step = this.kind == Kind.SWIMMER ? this.getSpeed() * 0.125F : surfaceStep(this.getSpeed());
+        this.setDeltaMovement(Vec3.ZERO);
+        this.moveRelative(step, input);
+        this.move(MoverType.SELF, this.getDeltaMovement());
+        this.calculateEntityAnimation(false);
     }
 
     /**
@@ -917,23 +896,14 @@ public class StringEntity extends PathfinderMob implements Enemy {
         return null;
     }
 
-    /**
-     * 雨天里飞行型是不是可以脱离流体区域自由飞
-     *
-     * <p>只看天气：这个维度在不在下雨。不要求它自己淋着雨——树下、洞里那一只也照样算「这个天气」，
-     * 不然一只飞进屋檐的飞行型会立刻掉头回湖里
-     */
+    /** 判断飞行型能否在当地降雨期间脱离液面活动。 */
     public boolean isRainFreeFlight() {
-        return this.kind == Kind.FLYER && ChronoRain.isRainy(this.level());
+        return this.kind == Kind.FLYER
+                && ChronoRain.isRainy(this.level())
+                && ChronoRain.rainsAt(this.level(), this.blockPosition());
     }
 
-    /**
-     * 雨天里的自由巡航点：附近任意一处能塞下它的空气，不看流体
-     *
-     * <p>竖直方向在当前位置上下各 {@value #FREE_FLIGHT_VERTICAL} 格之内摇，钳在建造高度以内；
-     * 落点必须自己是空气、上面一格也是空气（碰撞箱宽 1.8 格，按最小的体型也占两格竖直空间）。
-     * 找不到就返回 {@code null}，由调用方下一轮重掷——与 {@link #randomHoverPoint} 的约定一致
-     */
+    /** 在降雨范围内选择可容纳飞行型的巡航点。 */
     @Nullable
     private Vec3 randomFreeAirPoint(double radius) {
         for (int attempt = 0; attempt < 6; attempt++) {
@@ -945,9 +915,13 @@ public class StringEntity extends PathfinderMob implements Enemy {
             y = Mth.clamp(
                     y, this.level().getMinBuildHeight() + 1.0D, this.level().getMaxBuildHeight() - 2.0D);
             BlockPos pos = BlockPos.containing(x + 0.5D, y, z + 0.5D);
-            if (this.level().isEmptyBlock(pos) && this.level().isEmptyBlock(pos.above())) {
-                return new Vec3(x + 0.5D, y, z + 0.5D);
+            if (!this.level().isEmptyBlock(pos) || !this.level().isEmptyBlock(pos.above())) {
+                continue;
             }
+            if (!ChronoRain.rainsAt(this.level(), pos)) {
+                continue;
+            }
+            return new Vec3(x + 0.5D, y, z + 0.5D);
         }
         return null;
     }
@@ -1007,58 +981,12 @@ public class StringEntity extends PathfinderMob implements Enemy {
      * 这里再给大型压低一档，等于把它的速度优势又抹平回去
      */
     private static double wanderSpeed() {
-        return 1.15D;
+        return surfaceSpeedMultiplier(false);
     }
 
     /** 追击倍率，同样两档共用 */
     private static double stalkSpeed() {
-        return 1.55D;
-    }
-
-    /**
-     * 空中的每 tick 推进量，折算自 {@link StringMoveControl} 写下的速度
-     *
-     * <p>原版这条路对非玩家操控的生物返回恒定的 0.02，<strong>完全不看速度属性</strong>
-     * （{@code LivingEntity#getFlyingSpeed} 只在有玩家乘客时才用 {@code getSpeed()}），
-     * 于是「倍率 × 移动速度」这一步白算：大小变种的差异、追击比巡航快这一档全部失效。
-     *
-     * <p>这里的 0.045 是按原版那个 0.02 反推的：空中摩擦 0.91 把每 tick 的推进积分成
-     * 约 1/0.09 ≈ 11 倍的终速。小型基准 0.80 的移动速度乘 1.15 的巡航倍率再乘 0.045，
-     * 折出来约 9.2 格每秒；追击那档 12.4 格每秒。大型基准是 1.35 倍（1.08），
-     * 对应 12.4 与 16.7 格每秒；随机体型 0.85~1.15 也一起乘。想整体调快调慢就动这个系数
-     */
-    @Override
-    protected float getFlyingSpeed() {
-        return (float) (this.getSpeed() * 0.045D);
-    }
-
-    private static boolean canHurtContact(LivingEntity candidate) {
-        if (candidate instanceof StringEntity) {
-            return false;
-        }
-        if (candidate instanceof Player player && (player.isCreative() || player.isSpectator())) {
-            return false;
-        }
-        return candidate.isAlive();
-    }
-
-    @Override
-    public void aiStep() {
-        super.aiStep();
-        if (this.attackCooldown > 0) {
-            this.attackCooldown--;
-        }
-        if (this.level().isClientSide || this.isDeadOrDying() || this.attackCooldown > 0) {
-            return;
-        }
-        AABB contact = this.getBoundingBox().inflate(0.15D);
-        for (LivingEntity candidate :
-                this.level().getEntitiesOfClass(LivingEntity.class, contact, StringEntity::canHurtContact)) {
-            if (candidate != this && this.doHurtTarget(candidate)) {
-                this.attackCooldown = ATTACK_COOLDOWN;
-                break;
-            }
-        }
+        return surfaceSpeedMultiplier(true);
     }
 
     /**
@@ -1250,29 +1178,53 @@ public class StringEntity extends PathfinderMob implements Enemy {
      * 照抄的结果是「推一 tick、滑一程」，实测速度只有设定值的十分之一
      */
     private static final class StringMoveControl extends MoveControl {
-        private static final float TURN_SPEED = 30.0F;
+        private final StringEntity string;
         /** 到这个距离以内算到达，停下等行为层给下一个目标点 */
         private static final double ARRIVE_DISTANCE = 0.35D;
 
         private StringMoveControl(StringEntity mob) {
             super(mob);
+            this.string = mob;
+            this.speedModifier = wanderSpeed();
+        }
+
+        private boolean staysOnSurface(float heading) {
+            double speed = this.speedModifier * this.mob.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            Vec3 next = this.mob
+                    .position()
+                    .add(Vec3.directionFromRotation(0.0F, heading).scale(surfaceStep(speed)));
+            return !Double.isNaN(
+                    findFluidSurface(this.mob.level(), Mth.floor(next.x), Mth.floor(next.z), Mth.floor(next.y)));
         }
 
         @Override
         public void tick() {
-            if (this.operation != Operation.MOVE_TO) {
-                stop();
-                return;
+            if (this.operation != Operation.MOVE_TO
+                    || this.mob.distanceToSqr(this.wantedX, this.mob.getY(), this.wantedZ)
+                            < ARRIVE_DISTANCE * ARRIVE_DISTANCE) {
+                Vec3 point = this.string.randomSurfacePoint(5.0D);
+                if (point == null) {
+                    point = this.string.randomSurfacePoint(1.0D);
+                }
+                if (point != null) {
+                    this.setWantedPosition(point.x, point.y, point.z, wanderSpeed());
+                }
             }
             double dx = this.wantedX - this.mob.getX();
             double dz = this.wantedZ - this.mob.getZ();
-            if (Math.sqrt(dx * dx + dz * dz) < ARRIVE_DISTANCE) {
-                this.operation = Operation.WAIT;
-                stop();
-                return;
+            float yaw = this.operation == Operation.MOVE_TO && dx * dx + dz * dz > 1.0E-6D
+                    ? (float) (Mth.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F
+                    : this.mob.getYRot() + 30.0F;
+            float heading = turnOnSurface(this.mob.getYRot(), yaw);
+            if (!this.staysOnSurface(heading)) {
+                for (int angle : SHORE_TURNS) {
+                    if (this.staysOnSurface(this.mob.getYRot() + angle)) {
+                        heading = this.mob.getYRot() + angle;
+                        break;
+                    }
+                }
             }
-            float yaw = (float) (Mth.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F;
-            this.mob.setYRot(this.rotlerp(this.mob.getYRot(), yaw, TURN_SPEED));
+            this.mob.setYRot(heading);
             this.mob.yBodyRot = this.mob.getYRot();
             this.mob.yHeadRot = this.mob.getYRot();
             this.mob.setSpeed((float) (this.speedModifier * this.mob.getAttributeValue(Attributes.MOVEMENT_SPEED)));
@@ -1295,53 +1247,46 @@ public class StringEntity extends PathfinderMob implements Enemy {
         }
     }
 
-    /**
-     * 游动型的控制器：照抄 {@code AbstractFish.FishMoveControl}
-     *
-     * <p>原版鱼的做法：眼睛泡在水里时每 tick 补 0.005 的浮力；速度按 0.125 的比重渐变过去，
-     * 不瞬间拉满；按目标点补一点垂直推力；只改朝向、不硬掰俯仰；横向推进量靠
-     * {@code Mob#setSpeed}（它内部会把 {@code zza} 一起写掉）。
-     *
-     * <p>只换掉一处判定：{@code isEyeInFluid(FluidTags.WATER)} → {@link #isEyeInPortalFluid()}。
-     * 本模组的流体不是 {@code #minecraft:water}，原版那个判定不会命中它
-     */
+    /** 游动型沿当前目标方向直接移动，并持续选取新的水下目标。 */
     private static final class FluidMoveControl extends MoveControl {
         private final StringEntity string;
 
         private FluidMoveControl(StringEntity mob) {
             super(mob);
             this.string = mob;
+            this.speedModifier = 1.0D;
         }
 
         @Override
         public void tick() {
-            if (this.string.isEyeInPortalFluid()) {
-                this.mob.setDeltaMovement(this.mob.getDeltaMovement().add(0.0D, 0.005D, 0.0D));
-            }
-            if (this.operation != Operation.MOVE_TO) {
-                this.mob.setSpeed(0.0F);
-                return;
+
+            if (this.operation != Operation.MOVE_TO
+                    || this.mob.distanceToSqr(this.wantedX, this.wantedY, this.wantedZ) < 1.0D) {
+                Vec3 point = this.string.randomSwimPoint(8.0D);
+                if (point == null) {
+                    point = this.string.randomSwimPoint(1.0D);
+                }
+                if (point != null) {
+                    this.setWantedPosition(point.x, point.y, point.z, 1.0D);
+                }
             }
             float speed = (float) (this.speedModifier * this.mob.getAttributeValue(Attributes.MOVEMENT_SPEED));
-            this.mob.setSpeed(Mth.lerp(0.125F, this.mob.getSpeed(), speed));
+            this.mob.setSpeed(speed);
             double dx = this.wantedX - this.mob.getX();
             double dy = this.wantedY - this.mob.getY();
             double dz = this.wantedZ - this.mob.getZ();
-            if (dy != 0.0D) {
-                double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                if (distance > 1.0E-4D) {
-                    this.mob.setDeltaMovement(
-                            this.mob.getDeltaMovement().add(0.0D, this.mob.getSpeed() * (dy / distance) * 0.1D, 0.0D));
-                }
+            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (this.operation == Operation.MOVE_TO && distance > 1.0E-4D) {
+                this.mob.setYya((float) (dy / distance));
+                this.mob.setZza((float) (Math.sqrt(dx * dx + dz * dz) / distance));
+            } else {
+                this.mob.setYya(0.0F);
+                this.mob.setZza(1.0F);
             }
             if (dx != 0.0D || dz != 0.0D) {
                 float yaw = (float) (Mth.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F;
                 this.mob.setYRot(this.rotlerp(this.mob.getYRot(), yaw, 90.0F));
                 this.mob.yBodyRot = this.mob.getYRot();
-            }
-            if (Math.sqrt(dx * dx + dz * dz) < 0.35D && Math.abs(dy) < 0.5D) {
-                this.operation = Operation.WAIT;
-                this.mob.setSpeed(0.0F);
             }
         }
 
@@ -1387,47 +1332,71 @@ public class StringEntity extends PathfinderMob implements Enemy {
         }
     }
 
-    /**
-     * 游动型的巡航：照 {@code AbstractFish.FishSwimGoal} 的写法
-     *
-     * <p>原版的鱼用 {@code RandomSwimmingGoal(mob, 1.0, 40)}：每 40 tick 掷一次、挑一个
-     * 附近可游的格子，然后靠寻路游过去。这里的可游格子是传送门流体的水体（原版那个
-     * {@code getRandomSwimmablePos} 只认水），其余结构照搬：挑点 → 给目标点 → 游到之前不换
-     */
-    private static final class SwimWanderGoal extends Goal {
-        private final StringEntity mob;
+    /** 寻路结束或无法开始时，续接有效的空中目标。 */
+    private static final class ContinuousFlightControl extends FlyingMoveControl {
+        private final StringEntity string;
 
-        private SwimWanderGoal(StringEntity mob) {
-            this.mob = mob;
-            this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+        @Nullable
+        private Vec3 cruisePoint;
+
+        private ContinuousFlightControl(StringEntity string) {
+            super(string, 20, true);
+            this.string = string;
         }
 
         @Override
-        public boolean canUse() {
-            return this.mob.getTarget() == null
-                    && this.mob.isAlive()
-                    && this.mob.getMoveControl().hasWanted() == false
-                    && this.mob.getRandom().nextInt(40) == 0;
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return this.mob.getMoveControl().hasWanted();
-        }
-
-        @Override
-        public void start() {
-            Vec3 point = this.mob.randomSwimPoint(8.0D);
-            if (point != null) {
-                this.mob.getMoveControl().setWantedPosition(point.x, point.y, point.z, 1.0D);
+        public void tick() {
+            if (this.operation != Operation.MOVE_TO
+                    || this.string.distanceToSqr(this.wantedX, this.wantedY, this.wantedZ) < 0.25D) {
+                if (this.cruisePoint == null
+                        || this.string.distanceToSqr(this.cruisePoint) < 1.0D
+                        || this.string.horizontalCollision
+                        || this.string.verticalCollision) {
+                    this.cruisePoint = this.string.isRainFreeFlight()
+                            ? this.string.randomFreeAirPoint(6.0D)
+                            : this.string.randomHoverPoint(6.0D);
+                    if (!this.canFlyTo(this.cruisePoint)) {
+                        this.cruisePoint = this.localFlightPoint();
+                    }
+                }
+                if (this.cruisePoint != null) {
+                    this.setWantedPosition(this.cruisePoint.x, this.cruisePoint.y, this.cruisePoint.z, 1.0D);
+                }
+            } else {
+                this.cruisePoint = null;
             }
+            super.tick();
+        }
+
+        private boolean canFlyTo(@Nullable Vec3 point) {
+            return point != null
+                    && this.string
+                            .level()
+                            .noCollision(
+                                    this.string,
+                                    this.string.getBoundingBox().move(point.subtract(this.string.position())));
+        }
+
+        @Nullable
+        private Vec3 localFlightPoint() {
+            for (int attempt = 0; attempt < 8; attempt++) {
+                float heading = this.string.getYRot() + 45.0F * attempt;
+                Vec3 point = this.string
+                        .position()
+                        .add(Vec3.directionFromRotation(0.0F, heading).scale(1.5D));
+                if (this.canFlyTo(point)) {
+                    return point;
+                }
+            }
+            Vec3 above = this.string.position().add(0.0D, 1.0D, 0.0D);
+            return this.canFlyTo(above) ? above : null;
         }
     }
 
     /**
      * 飞行型的巡航：照蜜蜂 {@code Bee.BeeWanderGoal} 的写法
      *
-     * <p>蜜蜂是「寻路空了 + 十次里掷中一次」就挑一个点，再用
+     * <p>蜜蜂是「寻路结束」就挑一个点，再用
      * {@code navigation.moveTo(navigation.createPath(...), 1.0)} 飞过去；飞行、转向、俯仰、
      * 垂直推进都归原版 {@link FlyingMoveControl}。这里挑的是附近液面上方的盘旋点，
      * 所以没有目标时它一直在液体上空转
@@ -1442,9 +1411,7 @@ public class StringEntity extends PathfinderMob implements Enemy {
 
         @Override
         public boolean canUse() {
-            return this.mob.getTarget() == null
-                    && this.mob.getNavigation().isDone()
-                    && this.mob.getRandom().nextInt(10) == 0;
+            return this.mob.getTarget() == null && this.mob.getNavigation().isDone();
         }
 
         @Override
@@ -1465,13 +1432,7 @@ public class StringEntity extends PathfinderMob implements Enemy {
         }
     }
 
-    /**
-     * 目标没了就回液体上空
-     *
-     * <p>追丢、打死目标以后它可能停在岸上或任何高度。这一条在「没有目标、寻路也空着、
-     * 自己又不在液面上方两格」时触发：远处先寻路飞回去，近了就照蜜蜂在巢口悬停的做法，
-     * 每 tick 用很小的速度给一次目标点（{@code Bee} 的 {@code getMoveControl().setWantedPosition(hoverPos, 0.35F)}）
-     */
+    /** 脱离液面后寻路归位，抵达液面上空时交回巡航。 */
     private static final class ReturnToFluidGoal extends Goal {
         private final StringEntity mob;
 
@@ -1495,12 +1456,15 @@ public class StringEntity extends PathfinderMob implements Enemy {
             if (!this.mob.getNavigation().isDone() || this.mob.isHoveringOverFluid()) {
                 return false;
             }
-            return this.mob.getRandom().nextInt(20) == 0;
+            return true;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return this.hover != null && this.mob.getTarget() == null;
+            return this.hover != null
+                    && this.mob.getTarget() == null
+                    && !this.mob.isHoveringOverFluid()
+                    && !this.mob.isRainFreeFlight();
         }
 
         @Override
@@ -1518,14 +1482,10 @@ public class StringEntity extends PathfinderMob implements Enemy {
             if (this.hover == null) {
                 return;
             }
-            if (this.mob.position().distanceTo(this.hover) > 3.0D) {
-                if (this.mob.getNavigation().isDone()) {
-                    this.mob
-                            .getNavigation()
-                            .moveTo(this.mob.getNavigation().createPath(BlockPos.containing(this.hover), 1), 1.0D);
-                }
-            } else {
-                this.mob.getMoveControl().setWantedPosition(this.hover.x, this.hover.y, this.hover.z, 0.35D);
+            if (this.mob.getNavigation().isDone()) {
+                this.mob
+                        .getNavigation()
+                        .moveTo(this.mob.getNavigation().createPath(BlockPos.containing(this.hover), 1), 1.0D);
             }
         }
     }

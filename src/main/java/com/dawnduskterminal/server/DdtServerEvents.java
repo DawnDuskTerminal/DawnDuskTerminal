@@ -2,8 +2,6 @@ package com.dawnduskterminal.server;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.entity.GhastEliteEntity;
-import com.dawnduskterminal.entity.GhastElitePopulation;
-import com.dawnduskterminal.entity.GhastFruityPopulation;
 import com.dawnduskterminal.entity.VirtualImageRecording;
 import com.dawnduskterminal.item.BeetrootProcess;
 import com.dawnduskterminal.item.FireJetProcess;
@@ -14,19 +12,23 @@ import com.dawnduskterminal.portal.PortalBlock;
 import com.dawnduskterminal.portal.PortalRoute;
 import com.dawnduskterminal.portal.PortalTrigger;
 import com.dawnduskterminal.progression.BossProgressTracker;
+import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModFluids;
 import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import com.dawnduskterminal.structure.StructureExclusions;
 import com.dawnduskterminal.world.AntibuilderType2Field;
 import com.dawnduskterminal.world.CampCarminiteFireAura;
+import com.dawnduskterminal.world.ChronoCold;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoRain;
 import com.dawnduskterminal.world.Experiment065Field;
 import com.dawnduskterminal.world.Experiment069Field;
 import com.dawnduskterminal.world.Experiment076Reaction;
 import com.dawnduskterminal.world.HuiArmor;
+import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.StringSpawner;
+import com.dawnduskterminal.world.SurfaceAnomalySpawner;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -39,6 +41,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -56,7 +60,10 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
+import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDrownEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -67,6 +74,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import twilightforest.init.TFMobEffects;
 
 public final class DdtServerEvents {
     private static final double ITEM_SCAN_RADIUS = 12.0D;
@@ -143,6 +151,7 @@ public final class DdtServerEvents {
         BeetrootProcess.tickAll();
         Experiment076Reaction.tickAll();
         StringSpawner.tick(event.getServer());
+        SurfaceAnomalySpawner.tick(event.getServer());
     }
 
     /**
@@ -172,6 +181,55 @@ public final class DdtServerEvents {
         }
         if (ChronoRain.shouldHurt(living)) {
             ChronoRain.hurtInRain(living);
+        }
+    }
+
+    /**
+     * 极寒缺氧：呼吸判定改成「不换气」，氧气条按水下同一节拍消耗
+     *
+     * <p>对象与门槛全在 {@link ChronoCold#freezes(LivingEntity)}：维度、天气、地表、群系温度与资格。
+     * 水下呼吸、潮涌能量与本来就能水下呼吸的生物在那里就排除了。
+     */
+    public static void onLivingBreathe(LivingBreatheEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (!ChronoCold.freezes(entity)) {
+            return;
+        }
+        event.setCanBreathe(false);
+        event.setConsumeAirAmount(ChronoCold.AIR_CONSUME);
+        event.setRefillAirAmount(0);
+    }
+
+    /**
+     * 氧气条耗尽：原版溺水伤害置零，改由本模组的冰冻伤害每秒 2 点结算，并持续施加霜冻
+     *
+     * <p>事件每 tick 都会来（NeoForge 把空气压在 0），所以续期没有时长；伤害按
+     * {@link ChronoCold#DAMAGE_INTERVAL_TICKS} 排节拍。气泡与气泡音沿用原版那一段。
+     */
+    public static void onLivingDrown(LivingDrownEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (!ChronoCold.freezes(entity)) {
+            return;
+        }
+        event.setDamageAmount(0.0F);
+        entity.addEffect(new MobEffectInstance(TFMobEffects.FROSTY, ChronoCold.FROST_DURATION_TICKS, 0));
+        if (entity.tickCount % ChronoCold.DAMAGE_INTERVAL_TICKS != 0) {
+            return;
+        }
+        entity.hurt(entity.damageSources().source(ModDamageTypes.randomFreeze(entity.getRandom())), ChronoCold.DAMAGE);
+    }
+
+    /**
+     * 霜冻效果带来的原版 {@code minecraft:freeze} 伤害压掉
+     *
+     * <p>参与结算的只有上面那每秒 2 点；霜冻只负责结霜表现与移速惩罚。
+     */
+    public static void onLivingDamage(LivingDamageEvent.Pre event) {
+        if (!event.getSource().is(DamageTypes.FREEZE)) {
+            return;
+        }
+        if (ChronoCold.freezes(event.getEntity())) {
+            event.setNewDamage(0.0F);
         }
     }
 
@@ -214,8 +272,7 @@ public final class DdtServerEvents {
                     "Stopped server may still have chunk tasks; retaining session snapshots. Restart required.");
             return;
         }
-        GhastElitePopulation.clear();
-        GhastFruityPopulation.clear();
+        LocalSpawnLimit.clear();
         ChronoLineState.resetServerLine();
     }
 

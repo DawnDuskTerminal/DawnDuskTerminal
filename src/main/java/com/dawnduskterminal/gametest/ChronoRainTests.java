@@ -16,10 +16,14 @@ import com.dawnduskterminal.world.ChronoSkyLight;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import javax.imageio.ImageIO;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -32,6 +36,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -149,6 +155,30 @@ public final class ChronoRainTests {
         } finally {
             level.setRainLevel(previous);
         }
+        helper.succeed();
+    }
+
+    /** 验证雨雪判定互斥，并覆盖较高处的降水类型。 */
+    @GameTest(template = "ddt_empty", batch = "chrono_rain")
+    public static void snowingBiomesAreNeverFlyerWeather(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        HolderLookup.RegistryLookup<Biome> biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
+        BlockPos seaLevel = new BlockPos(0, 64, 0);
+        BlockPos aboveSpawnHeight = new BlockPos(0, 141, 0);
+        for (ResourceKey<Biome> key :
+                List.of(Biomes.SNOWY_TAIGA, Biomes.SNOWY_PLAINS, Biomes.FROZEN_PEAKS, Biomes.ICE_SPIKES)) {
+            Biome biome = biomes.getOrThrow(key).value();
+            helper.assertTrue(
+                    biome.getPrecipitationAt(seaLevel) == Biome.Precipitation.SNOW, key.location() + " 落的是雪，不能算雨");
+            helper.assertTrue(
+                    biome.getPrecipitationAt(aboveSpawnHeight) == Biome.Precipitation.SNOW,
+                    key.location() + " 抬到出生高度之上仍然落雪：温度只随高度继续下降");
+        }
+        Biome plains = biomes.getOrThrow(Biomes.PLAINS).value();
+        helper.assertTrue(plains.getPrecipitationAt(seaLevel) == Biome.Precipitation.RAIN, "温带群系落的是雨，必须放行");
+
+        BlockPos at = helper.absolutePos(new BlockPos(8, 1, 8));
+        helper.assertFalse(ChronoRain.rainsAt(level, at) && ChronoRain.snowsAt(level, at), "同一格不可能既落雨又落雪");
         helper.succeed();
     }
 

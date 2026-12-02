@@ -19,6 +19,9 @@ import net.minecraft.world.entity.Entity;
  * <p>音量 1.0、音源 {@link SoundSource#RECORDS}：唱片那一档默认满音量、也不会跟背景音乐抢音量条。
  * 「32 格内听得见」不靠这里的音量，靠 {@code sounds.json} 里每一条曲子的
  * {@code attenuation_distance: 32}——线性衰减从 0 格满音量降到 32 格静音
+ *
+ * <p>一支曲子一直循环到松手，中途不换：换曲只发生在唱片机那一路，
+ * 见 {@code client/JukeboxRequiemSound}
  */
 public final class RequiemSoundInstance extends EntityBoundSoundInstance {
     public static final float VOLUME = 1.0F;

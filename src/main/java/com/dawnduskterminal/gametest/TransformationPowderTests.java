@@ -153,7 +153,8 @@ public final class TransformationPowderTests {
                 helper, biomes, biome("twilightforest", "forest"), biome("minecraft", "forest"), "the twilight forest");
 
         // 白地与极昼极夜没有对应的原版格子：查出来必须是 null
-        for (String orphan : List.of("white_land", "polar_dawn", "polar_dusk")) {
+        for (String orphan :
+                List.of("white_land", "polar_dawn_near_dry_low_valley", "polar_dusk_near_dry_low_valley")) {
             helper.assertTrue(
                     TransformationConversion.toOverworldBiome(biome("dawnduskterminal", orphan), biomes) == null,
                     orphan + " has no overworld counterpart, it must stay untouched");

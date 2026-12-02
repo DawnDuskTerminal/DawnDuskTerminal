@@ -3,6 +3,7 @@ package com.dawnduskterminal.world;
 import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -24,11 +25,21 @@ public final class ChronoDimensionProbe {
     }
 
     public static boolean isChrono(Structure.GenerationContext context) {
-        return context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator
+        return isChrono(context.chunkGenerator());
+    }
+
+    /** 树苗生长那条路径拿不到 {@code GenerationContext}，只有区块生成器 */
+    public static boolean isChrono(ChunkGenerator chunkGenerator) {
+        return chunkGenerator instanceof NoiseBasedChunkGenerator generator
                 && isChrono(generator.generatorSettings().value());
     }
 
-    /** 晨昏线维度的全局流体选择器只会吐出这两种流体，别的流体一律是原版维度 */
+    /**
+     * 含水带与流体选择器那两处只看得到流体类型
+     *
+     * <p>晨昏线维度的含水带只会是这两种流体。原版 {@code createFluidPicker} 写死的 {@code y < -54}
+     * 岩浆带不会落到含水带范围内：{@link ChronoAquifer} 对 y<0 的非含水带位置直接给空气
+     */
     public static boolean isChronoFluid(BlockState fluidType) {
         return fluidType.is(ModBlocks.PORTAL_FLUID.get()) || fluidType.is(ModScorchingTwilight.BLOCK.get());
     }

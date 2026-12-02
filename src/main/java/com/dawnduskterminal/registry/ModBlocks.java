@@ -1,6 +1,7 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.block.AnomalySurfaceBlock;
 import com.dawnduskterminal.block.AntibuilderType2Block;
 import com.dawnduskterminal.block.CampCarminiteFireBlock;
 import com.dawnduskterminal.block.CarminiteFireBlock;
@@ -10,6 +11,7 @@ import com.dawnduskterminal.block.Experiment012Block;
 import com.dawnduskterminal.block.Experiment019Block;
 import com.dawnduskterminal.block.Experiment051Block;
 import com.dawnduskterminal.block.Experiment052Block;
+import com.dawnduskterminal.block.Experiment056Block;
 import com.dawnduskterminal.block.Experiment059Block;
 import com.dawnduskterminal.block.Experiment065Block;
 import com.dawnduskterminal.block.Experiment069Block;
@@ -57,6 +59,18 @@ public final class ModBlocks {
                     .pushReaction(PushReaction.DESTROY)
                     .noLootTable()
                     .liquid()
+                    .sound(SoundType.EMPTY));
+
+    public static final DeferredBlock<AnomalySurfaceBlock> ANOMALY_SURFACE = BLOCKS.registerBlock(
+            "anomaly_surface",
+            AnomalySurfaceBlock::new,
+            BlockBehaviour.Properties.of()
+                    .noCollission()
+                    .noOcclusion()
+                    .strength(-1.0F, 100.0F)
+                    .lightLevel(state -> 15)
+                    .pushReaction(PushReaction.BLOCK)
+                    .noLootTable()
                     .sound(SoundType.EMPTY));
 
     public static final DeferredBlock<TwilightPoolPortalBlock> TWILIGHT_PORTAL = BLOCKS.registerBlock(
@@ -323,6 +337,11 @@ public final class ModBlocks {
                     .strength(3.5F)
                     .sound(SoundType.STONE)
                     .lightLevel(state -> state.getValue(Experiment052Block.ACTIVE) ? 15 : 0));
+
+    public static final DeferredBlock<Experiment056Block> EXPERIMENT_056 = BLOCKS.registerBlock(
+            "experiment_056",
+            Experiment056Block::new,
+            BlockBehaviour.Properties.of().strength(2.5F).sound(SoundType.METAL).noOcclusion());
 
     /**
      * 试验物品 059：铂催化网格，一块能摆在场地里的金属网，行为与格子选取在 {@link Experiment059Block}

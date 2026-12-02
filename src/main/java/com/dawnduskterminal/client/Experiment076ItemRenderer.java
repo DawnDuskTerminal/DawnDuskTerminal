@@ -41,7 +41,6 @@ public final class Experiment076ItemRenderer extends BlockEntityWithoutLevelRend
         Level level = Minecraft.getInstance().level;
         long tick = level == null ? 0L : level.getGameTime();
         VertexConsumer buffer = bufferSource.getBuffer(Experiment076Cube.LAYER);
-        Experiment076Cube.drawCube(
-                buffer, poseStack.last().pose(), Experiment076Cube.mix(tick * 0x9E3779B97F4A7C15L), overlay);
+        Experiment076Cube.drawCube(buffer, poseStack.last().pose(), Experiment076Cube.playbackSeed(tick, 0L), overlay);
     }
 }

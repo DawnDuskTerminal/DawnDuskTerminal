@@ -5,6 +5,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.RandomSource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -116,20 +117,37 @@ public final class ModSounds {
      *
      * <p>素材整份放在 {@code assets/dawnduskterminal/sounds/requiem/}，事件名与文件名一对一，
      * 与 {@code ghast_universal/moan1} 那套同一个写法。每次按住右键由服务端摇一个下标，客户端据此挑事件，
-     * 所以这里必须是一张有序的表——下标就是协议里那个整数，顺序不能随手改。往目录里加曲子时三处一起改：
-     * 这张表、{@code sounds.json} 里的一条、以及目录里那个 {@code .ogg}
+     * 所以这里必须是一张有序的表——下标就是协议里那个整数，顺序不能随手改。表名与顺序的唯一来源是
+     * {@link ModJukeboxSongs#TRACK_NAMES}：唱片机那六条 {@code jukebox_song} 也用同一张表，
+     * 两边取同一个 id，不存在两套命名。往目录里加曲子时四处一起改：这张表所依据的名字表、
+     * {@code sounds.json} 里的一条、目录里那个 {@code .ogg}，以及 {@code jukebox_song/requiem/} 下的条目
      *
      * <p>{@code sounds.json} 里每一条都写了 {@code stream: true} 与 {@code attenuation_distance: 32}：
      * 前者让客户端边读边放（单曲十几到二十几秒，整段进内存不值得），后一个把线性衰减的距离定在 32 格，
      * 与 095 的伤害半径同一个数
      */
-    public static final List<DeferredHolder<SoundEvent, SoundEvent>> REQUIEM_TRACKS = List.of(
-            register("requiem/bgmm3"),
-            register("requiem/flower"),
-            register("requiem/extendash"),
-            register("requiem/requiem"),
-            register("requiem/sirius"),
-            register("requiem/nanana"));
+    public static final List<DeferredHolder<SoundEvent, SoundEvent>> REQUIEM_TRACKS =
+            ModJukeboxSongs.TRACK_NAMES.stream()
+                    .map(name -> register(ModJukeboxSongs.PATH_PREFIX + name))
+                    .toList();
+
+    /**
+     * 每支曲子放一遍的时长，单位 tick，顺序与 {@link #REQUIEM_TRACKS} 相同
+     *
+     * <p>数由 {@code tools/audio/requiem_track_ticks.py} 从每个 ogg 的最后一个页所记的采样数换算而来
+     * （采样数 ÷ 采样率 × 20，向上取整）。换曲子、换素材之后必须重跑那个脚本并把这张表抄回去，
+     * 否则唱片机那边「放两遍就换」会落在循环中间。
+     * {@code Experiment095JukeboxTests} 会重新读一遍 ogg 对这张表
+     */
+    public static final List<Integer> REQUIEM_TRACK_TICKS = List.of(351, 498, 340, 378, 371, 347);
+
+    /**
+     * 一支曲子连着放几遍再换下一支
+     *
+     * <p>只用于唱片机那一路（{@code client/JukeboxRequiemSound}）：拿着 095 按住右键那一版是
+     * 一支曲子循环到松手，中途不换
+     */
+    public static final int REQUIEM_LOOPS_PER_TRACK = 2;
 
     /** 下标越界时返回 {@code null}，让客户端干脆不出声，不抛异常 */
     @Nullable
@@ -180,9 +198,37 @@ public final class ModSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> GHOFLOWER_CAVE_10 = register("ghoflower_cave_10");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXPERIMENT_056_TONE = register("experiment_056_tone");
+    public static final List<DeferredHolder<SoundEvent, SoundEvent>> EXPERIMENT_056_TONES = List.of(
+            register("experiment_056_tone_low"),
+            EXPERIMENT_056_TONE,
+            register("experiment_056_tone_high"),
+            register("experiment_056_tone_upper"));
+
     /** 一支曲子都没有时 {@code nextInt} 会抛异常，所以这边留个口子 */
     public static int requiemTrackCount() {
         return REQUIEM_TRACKS.size();
+    }
+
+    /** 某一支曲子放一遍要多少 tick；下标越界时给 0，调用方据此放弃换曲 */
+    public static int requiemTrackTicks(int index) {
+        return index < 0 || index >= REQUIEM_TRACK_TICKS.size() ? 0 : REQUIEM_TRACK_TICKS.get(index);
+    }
+
+    /**
+     * 换一支别的曲子：永远不等于 {@code current}，只有一支曲子时只能还是它
+     *
+     * <p>不重复上一支是有意的——「每放两遍换一支」听得出换没换，随机到同一支等于没换
+     */
+    public static int nextRequiemTrack(int current, RandomSource random) {
+        int count = requiemTrackCount();
+        if (count <= 1) {
+            return current;
+        }
+        if (current < 0 || current >= count) {
+            return random.nextInt(count);
+        }
+        return (current + 1 + random.nextInt(count - 1)) % count;
     }
 
     private ModSounds() {}

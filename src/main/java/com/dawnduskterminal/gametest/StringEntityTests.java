@@ -297,9 +297,9 @@ public final class StringEntityTests {
                 "the flyer must not sink with no input, moved " + (flyer.getY() - startY));
 
         float health = flyer.getHealth();
+        flyer.setSpeed(0.8F);
         for (int i = 0; i < 40 && !flyer.onGround(); i++) {
-            flyer.setDeltaMovement(0.0D, -0.8D, 0.0D);
-            flyer.travel(Vec3.ZERO);
+            flyer.travel(new Vec3(0.0D, -1.0D, 0.0D));
         }
         helper.assertTrue(flyer.onGround(), "the flyer must have landed on the stone floor");
         helper.assertTrue(
@@ -397,26 +397,22 @@ public final class StringEntityTests {
         helper.succeed();
     }
 
-    /** 到达以后就停住：不会在目标点附近来回抖 */
+    /** 到达巡航目标后，当刻继续推进。 */
     @GameTest(template = "ddt_empty")
-    public static void stopsAfterArrival(GameTestHelper helper) {
-        StringEntity string = hoveringString(helper, new BlockPos(8, 1, 8));
-        double startX = string.getX();
-        double startZ = string.getZ();
-        string.getMoveControl().setWantedPosition(startX + 0.2D, string.getY(), startZ, 1.15D);
-
-        for (int i = 0; i < 10; i++) {
-            glideOneTick(string);
+    public static void keepsMovingAfterArrival(GameTestHelper helper) {
+        BlockPos center = new BlockPos(8, 1, 8);
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, 0, -5), center.offset(5, 0, 5))) {
+            helper.setBlock(pos, ModBlocks.PORTAL_FLUID.get());
         }
-
-        double dx = string.getX() - startX;
-        double dz = string.getZ() - startZ;
-        double travelled = Math.sqrt(dx * dx + dz * dz);
-        helper.assertTrue(
-                !string.getMoveControl().hasWanted(), "the control must go back to WAIT once the string arrives");
-        helper.assertTrue(
-                travelled < 0.05D,
-                "a hover target closer than the arrival distance must not move the string, got " + travelled);
+        StringEntity string = hoveringString(helper, center);
+        string.getMoveControl().setWantedPosition(string.getX() + 0.2D, string.getY(), string.getZ(), 1.15D);
+        for (int i = 0; i < 20; i++) {
+            Vec3 previous = string.position();
+            glideOneTick(string);
+            helper.assertTrue(
+                    string.position().distanceToSqr(previous) > 1.0E-6D,
+                    "the glider must continue moving on tick " + i);
+        }
         helper.succeed();
     }
 
@@ -495,6 +491,45 @@ public final class StringEntityTests {
         double dx = string.getX() - startX;
         double dz = string.getZ() - startZ;
         return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void swimmerAndFlyerStartCruisingImmediately(GameTestHelper helper) {
+        BlockPos center = new BlockPos(8, 4, 8);
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -2, -5), center.offset(5, 0, 5))) {
+            helper.setBlock(pos, ModBlocks.PORTAL_FLUID.get());
+        }
+        for (StringEntity.Kind kind : List.of(StringEntity.Kind.SWIMMER, StringEntity.Kind.FLYER)) {
+            BlockPos start = kind == StringEntity.Kind.SWIMMER ? center.below() : center.above(3);
+            StringEntity string = hoveringString(helper, start);
+            string.setKind(kind);
+            for (int step = 0; step < 12; step++) {
+                Vec3 before = string.position();
+                glideOneTick(string);
+                helper.assertTrue(
+                        string.position().distanceToSqr(before) > 1.0E-6D,
+                        kind + " must continue moving on tick " + step);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void allVariantsIgnorePreviousVelocity(GameTestHelper helper) {
+        for (StringEntity.Kind kind : StringEntity.Kind.values()) {
+            StringEntity string = hoveringString(helper, new BlockPos(8, 5, 8));
+            string.setKind(kind);
+            string.setYRot(0.0F);
+            string.setSpeed(0.8F);
+            string.setDeltaMovement(1.5D, 1.5D, -1.5D);
+            Vec3 start = string.position();
+            string.travel(new Vec3(0.0D, 0.0D, 1.0D));
+            Vec3 displacement = string.position().subtract(start);
+            helper.assertTrue(
+                    Math.abs(displacement.x) < 1.0E-6D && Math.abs(displacement.y) < 1.0E-6D && displacement.z > 0.0D,
+                    kind + " must move only in its newly requested direction");
+        }
+        helper.succeed();
     }
 
     private static boolean close(float value, float expected) {
@@ -594,6 +629,19 @@ public final class StringEntityTests {
         restored.load(saved);
         helper.assertTrue(restored.isRainSpawned(), "雨天出生标记必须写进存档并读回来");
         helper.assertTrue(restored.getKind() == StringEntity.Kind.FLYER, "变种也必须跟着读回来");
+        helper.succeed();
+    }
+
+    /** 验证雨天生成与普通飞行型在各种降水条件下的归位判定。 */
+    @GameTest(template = "ddt_empty")
+    public static void weatherHoldsOnlyWhereRainFalls(GameTestHelper helper) {
+        helper.assertTrue(StringEntity.weatherHolds(true, true, true, false), "雨天刷出的那一批：下雨且这一列落雨就是撑着");
+        helper.assertFalse(StringEntity.weatherHolds(true, true, false, false), "雨天刷出的那一批：干群系不给依托");
+        helper.assertFalse(StringEntity.weatherHolds(true, true, false, true), "雨天刷出的那一批：寒带不给依托");
+        helper.assertFalse(StringEntity.weatherHolds(true, false, true, false), "雨天刷出的那一批：雨停了就不撑");
+        helper.assertTrue(StringEntity.weatherHolds(false, false, false, false), "其余飞行型：晴天里干群系照旧");
+        helper.assertTrue(StringEntity.weatherHolds(false, true, true, false), "其余飞行型：落雨不算异常");
+        helper.assertFalse(StringEntity.weatherHolds(false, true, false, true), "其余飞行型：落雪同样不许悬空");
         helper.succeed();
     }
 }

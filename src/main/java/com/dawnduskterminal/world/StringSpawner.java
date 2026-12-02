@@ -14,7 +14,6 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.AABB;
 
 /**
  * 「弦」的自然生成：在不稳定液体的液面上、头顶是空气的位置刷出
@@ -43,6 +42,7 @@ import net.minecraft.world.phys.AABB;
  *
  * <p>这一批带雨天出生标记（{@code StringEntity#setRainSpawned}），雨停之后自己收场：
  * 归位期间回到液面上空就转成普通飞行型，回不去就消散（见 {@code StringEntity#tickRainClear}）。
+ * 飞出落雨的列同样触发收场：干群系没有降水，寒带落的是雪，见 {@link ChronoRain#rainsAt}。
  * 收场由每只自己判，不在雨停那一刻统一扫——那样要为判定加载区块。
  */
 public final class StringSpawner {
@@ -54,8 +54,13 @@ public final class StringSpawner {
     private static final double MIN_DISTANCE = 12.0D;
 
     private static final double MAX_DISTANCE = 44.0D;
-    /** 玩家周围 48 格内的上限 */
-    private static final int MAX_NEARBY = 5;
+    /**
+     * 名额：每名玩家的原版刷怪区内最多 5 只
+     *
+     * <p>口径与虚像、液面异常、恶果、大恶魂同一处（{@link LocalSpawnLimit}）：按原版刷怪区数，
+     * 不按自己画的小盒子数
+     */
+    private static final int MAX_IN_SPAWN_AREA = 5;
 
     /** 雨天飞行型刷在地表之上多少格，含上下界 */
     private static final int FLYER_MIN_HEIGHT = 6;
@@ -88,10 +93,6 @@ public final class StringSpawner {
     }
 
     private static void trySpawnAround(ServerLevel level, ServerPlayer player) {
-        AABB area = player.getBoundingBox().inflate(48.0D);
-        if (level.getEntitiesOfClass(StringEntity.class, area).size() >= MAX_NEARBY) {
-            return;
-        }
         RandomSource random = level.getRandom();
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
@@ -117,6 +118,9 @@ public final class StringSpawner {
             }
             if (random.nextFloat() > 0.5F) {
                 continue;
+            }
+            if (!LocalSpawnLimit.hasRoom(level, spawnPos, StringEntity.class, MAX_IN_SPAWN_AREA, string -> true)) {
+                return;
             }
             StringEntity entity = ModEntities.STRING.get().create(level);
             if (entity == null) {
@@ -146,10 +150,6 @@ public final class StringSpawner {
      * <p>不要求脚边有传送门流体：飞行型在雨天本来就不受流体区域约束
      */
     private static void trySpawnFlyerAround(ServerLevel level, ServerPlayer player) {
-        AABB area = player.getBoundingBox().inflate(48.0D);
-        if (level.getEntitiesOfClass(StringEntity.class, area).size() >= MAX_NEARBY) {
-            return;
-        }
         RandomSource random = level.getRandom();
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
@@ -175,6 +175,9 @@ public final class StringSpawner {
             }
             if (random.nextFloat() > 0.5F) {
                 continue;
+            }
+            if (!LocalSpawnLimit.hasRoom(level, spawnPos, StringEntity.class, MAX_IN_SPAWN_AREA, string -> true)) {
+                return;
             }
             StringEntity entity = ModEntities.STRING.get().create(level);
             if (entity == null) {

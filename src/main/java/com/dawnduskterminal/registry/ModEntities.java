@@ -18,6 +18,7 @@ import com.dawnduskterminal.entity.GhastPaintingEntity;
 import com.dawnduskterminal.entity.GhoflowerProjectile;
 import com.dawnduskterminal.entity.LivingArmorEntity;
 import com.dawnduskterminal.entity.StringEntity;
+import com.dawnduskterminal.entity.SurfaceAnomaly;
 import com.dawnduskterminal.entity.TowerGhastEntity;
 import com.dawnduskterminal.entity.TransformationPowderEntity;
 import com.dawnduskterminal.entity.VirtualImageEntity;
@@ -188,6 +189,15 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .updateInterval(3)
                     .build("virtual_image"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SurfaceAnomaly>> SURFACE_ANOMALY =
+            ENTITIES.register("surface_anomaly", () -> EntityType.Builder.of(SurfaceAnomaly::new, MobCategory.MISC)
+                    .sized(0.1F, 0.1F)
+                    .noSave()
+                    .noSummon()
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .build("surface_anomaly"));
 
     /** 泪滴的碰撞箱为 0.8×0.8 格；远距离显示另由视觉消息负责。 */
     public static final DeferredHolder<EntityType<?>, EntityType<GhastEliteTear>> GHAST_ELITE_TEAR = ENTITIES.register(

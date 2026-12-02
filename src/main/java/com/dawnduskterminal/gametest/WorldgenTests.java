@@ -1,11 +1,18 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.registry.ModStructures;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.structure.HollowTreeShaftPiece;
+import com.dawnduskterminal.structure.HollowTreeShafts;
+import com.dawnduskterminal.world.ChronoFreezeFeature;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoTemperature;
+import com.dawnduskterminal.world.ChronoTerrain;
 import com.dawnduskterminal.world.ChronoVeinPalette;
 import com.dawnduskterminal.world.PaletteBiomeSource;
+import com.dawnduskterminal.world.PolarBandLayout;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
@@ -16,6 +23,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.QuartPos;
@@ -26,8 +34,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
@@ -35,6 +45,8 @@ import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
@@ -47,10 +59,16 @@ import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.MultifaceGrowthConfiguration;
 import net.minecraft.world.level.levelgen.material.MaterialRuleList;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
+import twilightforest.world.components.structures.hollowtree.HollowTreePiece;
+import twilightforest.world.components.structures.hollowtree.HollowTreeTrunk;
 
 /**
  * 晨昏线维度自己拥有地形与群系：噪声设置直接指向模组方块，群系是忠实副本且特征表也铺同样的方块。
@@ -125,7 +143,9 @@ public final class WorldgenTests {
 
     /** 维度必须有副本的主世界群系抽样 */
     /** 自建群系，没有同名原版副本，只查模组侧注册 */
-    private static final String[] OWN_BIOMES = {"floatrees", "white_land", "blue_desert", "polar_dawn", "polar_dusk"};
+    private static final String[] OWN_BIOMES = {
+        "floatrees", "white_land", "blue_desert", "polar_dawn_near_dry_low_valley", "polar_dusk_near_dry_low_valley"
+    };
 
     private static final String[] COPIED_BIOMES = {
         "plains",
@@ -460,6 +480,477 @@ public final class WorldgenTests {
         helper.succeed();
     }
 
+    /**
+     * 巨树底下那口井的几何：井腔、井壁与藤必须和树干里那一节严丝合缝，井口往上那一段树干内部也要清干净
+     *
+     * <p>期望按图钉住，不复算公式：半径 2 的树干，井口以下井腔是 3×3、井壁是那一圈 12 格原木、四角留着原地形；
+     * 井口往上那几层只清井腔、不砌壁（那一段的原木圈归树干自己）。藤从头到尾一条。几何一旦改错，
+     * 这里画出来的形状就不再是这张图
+     */
+    @GameTest(template = "ddt_empty")
+    public static void hollowTreeShaftCarvesAWalledWellBelowTheTrunk(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos chunkPos = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
+        BoundingBox area = writableArea(level, chunkPos);
+        // 井要整个落在一个区块里：postProcess 只写可写范围（当前区块），跨出去的那几格会被裁掉
+        int centerX = area.minX() + 8;
+        int centerZ = area.minZ() + 8;
+        int baseY = area.minY() + 24;
+        int radius = 2;
+        int depth = 8;
+        int trunkAbove = 4;
+        BoundingBox box = new BoundingBox(
+                centerX - radius,
+                baseY - depth,
+                centerZ - radius,
+                centerX + radius,
+                baseY + trunkAbove - 1,
+                centerZ + radius);
+        helper.assertTrue(
+                area.isInside(box.minX(), box.minY(), box.minZ()) && area.isInside(box.maxX(), box.maxY(), box.maxZ()),
+                "测试前提：井要整个落在当前区块的可写范围里");
+        fill(level, box.inflatedBy(1), Blocks.STONE.defaultBlockState());
+
+        HollowTreeShaftPiece shaft = new HollowTreeShaftPiece(box, 1, Direction.EAST, depth);
+        shaft.postProcess(
+                level,
+                level.structureManager(),
+                level.getChunkSource().getGenerator(),
+                level.random,
+                area,
+                chunkPos,
+                new BlockPos(centerX, baseY, centerZ));
+
+        // 井口以下与井口往上各一套期望。
+        // 行是南北向的 dz，列是东西向的 dx；W 井壁原木、A 井腔空气、V 藤、S 原地形不动
+        // 藤横着三格：距离式取整后同一面有三格满足 dist == hollow（正中一格加左右两格斜邻），树干也是这样
+        String[] underMouth = {"SWWWS", "WAAVW", "WAAVW", "WAAVW", "SWWWS"};
+        String[] aboveMouth = {"SSSSS", "SAAVS", "SAAVS", "SAAVS", "SSSSS"};
+        assertCrossSection(helper, level, box, underMouth, box.minY(), baseY - 1, "below the mouth");
+        assertCrossSection(helper, level, box, aboveMouth, baseY, box.maxY(), "inside the trunk above");
+        helper.succeed();
+    }
+
+    /** 按图逐格核对一段高度上的横截面 */
+    private static void assertCrossSection(
+            GameTestHelper helper,
+            ServerLevel level,
+            BoundingBox box,
+            String[] expected,
+            int fromY,
+            int toY,
+            String where) {
+        for (int row = 0; row < expected.length; row++) {
+            for (int column = 0; column < expected[row].length(); column++) {
+                char want = expected[row].charAt(column);
+                for (int y = fromY; y <= toY; y++) {
+                    BlockPos pos = new BlockPos(box.minX() + column, y, box.minZ() + row);
+                    String at = where + " at (" + column + "," + y + "," + row + ") the well";
+                    switch (want) {
+                        case 'S' -> assertBlock(helper, pos, Blocks.STONE, at + " must leave the rock alone");
+                        case 'A' -> helper.assertTrue(level.getBlockState(pos).isAir(), at + " must be air");
+                        case 'W' -> assertBlock(
+                                helper, pos, TFBlocks.TWILIGHT_OAK_LOG.get(), at + " must be lined with oak");
+                        case 'V' -> assertBlock(helper, pos, Blocks.VINE, at + " must carry the vine");
+                        default -> throw new AssertionError("bad expectation " + want + " " + at);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 井只替换非空气、非流体方块：洞穴与水各留各的，井壁不会凭空糊上去
+     *
+     * <p>井道穿过洞穴时，井腔那一格本来就是空气，再往下也算空着；水同理，既不抽干也不填平。
+     * 井壁那一圈遇到空气同样不补，否则井壁就成了一条浮在洞穴里的原木墙
+     */
+    @GameTest(template = "ddt_empty")
+    public static void hollowTreeShaftLeavesAirAndFluidAlone(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos chunkPos = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
+        BoundingBox area = writableArea(level, chunkPos);
+        // 与上一条用例同理：井要整个落在当前区块的可写范围里
+        int centerX = area.minX() + 8;
+        int centerZ = area.minZ() + 8;
+        int baseY = area.minY() + 24;
+        int radius = 2;
+        BoundingBox box = new BoundingBox(
+                centerX - radius, baseY - 8, centerZ - radius, centerX + radius, baseY - 1, centerZ + radius);
+        helper.assertTrue(
+                area.isInside(box.minX(), box.minY(), box.minZ()) && area.isInside(box.maxX(), box.maxY(), box.maxZ()),
+                "测试前提：井要整个落在当前区块的可写范围里");
+        fill(level, box.inflatedBy(1), Blocks.STONE.defaultBlockState());
+        // 井腔里凿一整柱水、一整柱空气，井壁上再留一格空气
+        int waterX = box.minX() + 2;
+        int waterZ = box.minZ() + 1;
+        int airX = box.minX() + 1;
+        int airZ = box.minZ() + 1;
+        int gapX = box.minX() + 3;
+        int gapZ = box.minZ();
+        for (int y = box.minY(); y <= box.maxY(); y++) {
+            level.setBlockAndUpdate(new BlockPos(waterX, y, waterZ), Blocks.WATER.defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(airX, y, airZ), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(gapX, y, gapZ), Blocks.AIR.defaultBlockState());
+        }
+
+        HollowTreeShaftPiece shaft = new HollowTreeShaftPiece(box, 1, Direction.EAST, 8);
+        shaft.postProcess(
+                level,
+                level.structureManager(),
+                level.getChunkSource().getGenerator(),
+                level.random,
+                area,
+                chunkPos,
+                new BlockPos(centerX, baseY, centerZ));
+
+        for (int y = box.minY(); y <= box.maxY(); y++) {
+            BlockPos water = new BlockPos(waterX, y, waterZ);
+            assertBlock(helper, water, Blocks.WATER, "the well must not pump the water out at " + water);
+            BlockPos air = new BlockPos(airX, y, airZ);
+            helper.assertTrue(
+                    level.getBlockState(air).isAir(), "the well must not fill the cave air at " + air + " back in");
+            BlockPos gap = new BlockPos(gapX, y, gapZ);
+            helper.assertTrue(
+                    level.getBlockState(gap).isAir(), "the well must not build its wall into open air at " + gap);
+        }
+        // 井壁本身照样要砌：局部 （2,0） 那一格本来是石头
+        assertBlock(
+                helper,
+                new BlockPos(box.minX() + 2, box.minY(), box.minZ()),
+                TFBlocks.TWILIGHT_OAK_LOG.get(),
+                "the wall must still be laid where the rock was solid");
+        helper.succeed();
+    }
+
+    /**
+     * 概率与井底高度：二分之一的树有井，井底在 {@code [4, 井口 y - 16]} 上均匀取
+     *
+     * <p>基岩层在 y 0 到 y 3，井底一旦低于 y=4 就会把基岩挖掉一块；井底一旦高过 {@code 井口 y - 16}，
+     * 井就浅得没有意义。这两头都在这条用例里扫种子钉住
+     */
+    @GameTest(template = "ddt_empty")
+    public static void hollowTreeShaftsStayAboveTheBedrockLayer(GameTestHelper helper) {
+        // 半径 4 的树干：包围盒跨度 11、井口在 y=100，于是井底取 [4, 84]
+        int mouthY = 100;
+        BoundingBox trunkBox = new BoundingBox(0, mouthY, 0, 10, 180, 10);
+        int shallowestBottom = mouthY - HollowTreeShafts.MIN_DROP;
+        int deepestBottom = HollowTreeShafts.BEDROCK_TOP_Y;
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
+        int built = 0;
+        for (long seed = 0; seed < 800; seed++) {
+            HollowTreeShaftPiece shaft = HollowTreeShafts.maybeBuild(trunkBox, seed);
+            if (shaft == null) {
+                continue;
+            }
+            built++;
+            int bottomY = shaft.getBoundingBox().minY();
+            low = Math.min(low, bottomY);
+            high = Math.max(high, bottomY);
+            String who = "trunk seed " + seed + " dug a well down to y=" + bottomY;
+            helper.assertTrue(bottomY >= deepestBottom, who + ", below the bedrock layer, which sits at y 0 to 3");
+            helper.assertTrue(
+                    bottomY <= shallowestBottom,
+                    who + ", shallower than " + HollowTreeShafts.MIN_DROP + " blocks under the mouth at y=" + mouthY);
+            helper.assertTrue(
+                    shaft.depth() == mouthY - bottomY,
+                    who + " but reports a depth of " + shaft.depth() + " while the mouth is at y=" + mouthY);
+            helper.assertTrue(
+                    shaft.mouthY() == mouthY - 1, who + " but its mouth is not the floor of the hollow trunk");
+            helper.assertTrue(
+                    shaft.getBoundingBox().maxY() == mouthY + HollowTreeShafts.mouthClearance(4) - 1,
+                    who + " but the piece stops at y=" + shaft.getBoundingBox().maxY()
+                            + " instead of just above the mouth, so the leftover ground on the uphill side would"
+                            + " either stay or cost a scan of the whole trunk");
+            helper.assertTrue(
+                    shaft.getBoundingBox().maxY() < trunkBox.maxY() - 40,
+                    who + " and the piece reaches y=" + shaft.getBoundingBox().maxY()
+                            + ", which means it walks the whole trunk to find a few blocks of leftover ground");
+            helper.assertTrue(
+                    shaft.radius() == 4 && shaft.hollow() == 2,
+                    who + " with radius " + shaft.radius() + " and hollow " + shaft.hollow()
+                            + ", the trunk has 4 and 2");
+        }
+        helper.assertTrue(built > 0, "no seed out of 800 dug a well, the tree never gets one any more");
+        helper.assertTrue(built > 800 / 3, built + " wells out of 800 trunks is far fewer than one in two");
+        helper.assertTrue(built < 800 * 2 / 3, built + " wells out of 800 trunks is far more than one in two");
+        // 两头都要真的取到：既要有直抵基岩层之上的深井，也要有刚好 16 格深的浅井
+        helper.assertTrue(
+                low == deepestBottom, "the deepest seed only reached y=" + low + ", nothing fills the bottom end");
+        helper.assertTrue(
+                high == shallowestBottom, "the shallowest seed only reached y=" + high + ", nothing fills the top end");
+        // 同一棵树每次都要算出同一口井，否则区块重新生成时井会变样
+        helper.assertTrue(sameWell(trunkBox, 7), "the same trunk must always come out the same way");
+        // 井口离基岩层不足 16 格时取不出合格的井底：宁可没有
+        BoundingBox shallow =
+                new BoundingBox(0, HollowTreeShafts.BEDROCK_TOP_Y + HollowTreeShafts.MIN_DROP - 1, 0, 10, 40, 10);
+        for (long seed = 0; seed < 64; seed++) {
+            helper.assertTrue(
+                    HollowTreeShafts.maybeBuild(shallow, seed) == null,
+                    "a trunk whose mouth leaves less than " + HollowTreeShafts.MIN_DROP
+                            + " blocks above the bedrock layer must not get a well");
+        }
+        // 刚好够的树照样能挖，井底只剩一个取值
+        BoundingBox tight =
+                new BoundingBox(0, HollowTreeShafts.BEDROCK_TOP_Y + HollowTreeShafts.MIN_DROP, 0, 10, 40, 10);
+        boolean anyTight = false;
+        for (long seed = 0; seed < 64; seed++) {
+            HollowTreeShaftPiece shaft = HollowTreeShafts.maybeBuild(tight, seed);
+            if (shaft == null) {
+                continue;
+            }
+            anyTight = true;
+            helper.assertTrue(
+                    shaft.getBoundingBox().minY() == HollowTreeShafts.BEDROCK_TOP_Y,
+                    "a trunk with exactly " + HollowTreeShafts.MIN_DROP + " blocks of room must bottom out on y="
+                            + HollowTreeShafts.BEDROCK_TOP_Y + ", got "
+                            + shaft.getBoundingBox().minY());
+        }
+        helper.assertTrue(anyTight, "a trunk with exactly the minimum room never got a well");
+        helper.succeed();
+    }
+
+    /**
+     * 补件的入口在真的树干件上也要成立：井跟在树干后面进列表，列表里没有树干时什么也不加
+     *
+     * <p>mixin 走的就是这一个入口。列表为空时连 {@code build} 都不能碰——空的构建器一算包围盒就抛异常，
+     * 这一条把那个分支也钉住
+     */
+    @GameTest(template = "ddt_empty")
+    public static void hollowTreeTrunksGetTheirShaftAttached(GameTestHelper helper) {
+        BoundingBox trunkBox = new BoundingBox(0, 100, 0, 6, 180, 6);
+        HollowTreeTrunk trunk = new HollowTreeTrunk(
+                80,
+                2,
+                trunkBox,
+                HollowTreePiece.DEFAULT_LOG,
+                HollowTreePiece.DEFAULT_WOOD,
+                HollowTreePiece.DEFAULT_ROOT,
+                HollowTreePiece.DEFAULT_LEAVES,
+                HollowTreePiece.DEFAULT_VINE,
+                HollowTreePiece.DEFAULT_BUG,
+                HollowTreePiece.DEFAULT_WOOD,
+                HollowTreePiece.DEFAULT_DUNGEON_AIR,
+                HollowTreePiece.DEFAULT_DUNGEON_LOOT_BLOCK,
+                HollowTreePiece.DEFAULT_DUNGEON_LOOT_TABLE,
+                HollowTreePiece.DEFAULT_DUNGEON_MONSTER);
+        int attached = 0;
+        HollowTreeShaftPiece first = null;
+        for (long seed = 0; seed < 64; seed++) {
+            StructurePiecesBuilder builder = new StructurePiecesBuilder();
+            builder.addPiece(trunk);
+            HollowTreeShaftPiece shaft = HollowTreeShafts.attach(builder, seed);
+            if (shaft == null) {
+                continue;
+            }
+            attached++;
+            if (first == null) {
+                first = shaft;
+            }
+        }
+        helper.assertTrue(attached > 0, "no trunk out of 64 got a well attached");
+        helper.assertTrue(attached < 64, "every trunk out of 64 got a well, the one in two roll is gone");
+        helper.assertTrue(
+                first.mouthY() == trunkBox.minY() - 1,
+                "the well must open right under the hollow trunk, got " + first.getBoundingBox());
+        helper.assertTrue(
+                first.getBoundingBox().maxY() == trunkBox.minY() + HollowTreeShafts.mouthClearance(2) - 1,
+                "the well must stop just above the mouth instead of walking the whole trunk, got "
+                        + first.getBoundingBox());
+        helper.assertTrue(
+                first.depth() >= HollowTreeShafts.MIN_DROP,
+                "the well must not be shallower than " + HollowTreeShafts.MIN_DROP + " blocks, got " + first.depth());
+        helper.assertTrue(
+                first.getBoundingBox().getXSpan() == trunkBox.getXSpan() - 2,
+                "the well must be one wall ring narrower than the trunk, got " + first.getBoundingBox());
+        helper.assertTrue(
+                HollowTreeShafts.attach(new StructurePiecesBuilder(), 0) == null,
+                "a piece list without the trunk must not grow a well");
+        helper.succeed();
+    }
+
+    /**
+     * 井里的藤必须接在树干那根上：两边一旦错开，玩家爬到井口就得换一面墙
+     *
+     * <p>这条用例让真的树干件在测试场地里摆一遍，再找出它把藤挂在了哪一面，与 {@link HollowTreeShafts} 按
+     * 同一条公式算出的朝向对照。暮色森林改动装饰随机数的取法时，这里会先红
+     */
+    @GameTest(template = "ddt_empty")
+    public static void hollowTreeShaftVineFollowsTheTrunkOne(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos chunkPos = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
+        BoundingBox area = writableArea(level, chunkPos);
+        int centerX = area.minX() + 8;
+        int centerZ = area.minZ() + 8;
+        int baseY = area.minY() + 40;
+        int radius = 2;
+        int hollow = radius / 2;
+        // 树干件每一边比树干轮廓宽一格，与暮色森林 findGenerationPoint 造包围盒的写法一致
+        BoundingBox trunkBox = new BoundingBox(
+                centerX - radius - 1,
+                baseY,
+                centerZ - radius - 1,
+                centerX + radius + 1,
+                baseY + 20,
+                centerZ + radius + 1);
+        helper.assertTrue(
+                area.isInside(trunkBox.minX(), trunkBox.minY(), trunkBox.minZ())
+                        && area.isInside(trunkBox.maxX(), trunkBox.maxY(), trunkBox.maxZ()),
+                "测试前提：树干要整个落在当前区块的可写范围里");
+        HollowTreeTrunk trunk = new HollowTreeTrunk(
+                20,
+                radius,
+                trunkBox,
+                HollowTreePiece.DEFAULT_LOG,
+                HollowTreePiece.DEFAULT_WOOD,
+                HollowTreePiece.DEFAULT_ROOT,
+                HollowTreePiece.DEFAULT_LEAVES,
+                HollowTreePiece.DEFAULT_VINE,
+                HollowTreePiece.DEFAULT_BUG,
+                HollowTreePiece.DEFAULT_WOOD,
+                HollowTreePiece.DEFAULT_DUNGEON_AIR,
+                HollowTreePiece.DEFAULT_DUNGEON_LOOT_BLOCK,
+                HollowTreePiece.DEFAULT_DUNGEON_LOOT_TABLE,
+                HollowTreePiece.DEFAULT_DUNGEON_MONSTER);
+        trunk.postProcess(
+                level,
+                level.structureManager(),
+                level.getChunkSource().getGenerator(),
+                level.random,
+                area,
+                chunkPos,
+                new BlockPos(centerX, baseY, centerZ));
+
+        Direction fromTrunk = null;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            boolean alongX = side.getAxis() == Direction.Axis.X;
+            int offset = radius + hollow * (alongX ? side.getStepX() : side.getStepZ());
+            BlockPos pos = alongX
+                    ? new BlockPos(trunkBox.minX() + offset + 1, baseY, trunkBox.minZ() + radius + 1)
+                    : new BlockPos(trunkBox.minX() + radius + 1, baseY, trunkBox.minZ() + offset + 1);
+            if (level.getBlockState(pos).is(Blocks.VINE)) {
+                helper.assertTrue(
+                        fromTrunk == null,
+                        "the trunk must hang its vine on exactly one side, not on " + fromTrunk + " and " + side);
+                fromTrunk = side;
+            }
+        }
+        helper.assertTrue(
+                fromTrunk != null, "the trunk must hang a vine down its hollow, otherwise the well cannot continue it");
+        Direction fromWell = HollowTreeShafts.vineDirection(trunkBox, level.getSeed());
+        helper.assertTrue(
+                fromWell == fromTrunk,
+                "the well must hang its vine where the trunk does, trunk " + fromTrunk + " versus well " + fromWell);
+
+        // 藤是横着三格的一条，不是一个点：距离式取整后同一面有三格满足 dist == hollow。
+        // 先把树干那三格钉住，再要求在井口底下那一层原样接上
+        int step = fromTrunk.getAxis() == Direction.Axis.X ? fromTrunk.getStepX() : fromTrunk.getStepZ();
+        BoundingBox below = new BoundingBox(
+                centerX - radius,
+                baseY - 1,
+                centerZ - radius,
+                centerX + radius,
+                baseY - 1 + HollowTreeShafts.mouthClearance(radius) - 1,
+                centerZ + radius);
+        new HollowTreeShaftPiece(below, hollow, fromTrunk, 1)
+                .postProcess(
+                        level,
+                        level.structureManager(),
+                        level.getChunkSource().getGenerator(),
+                        level.random,
+                        area,
+                        chunkPos,
+                        new BlockPos(centerX, baseY - 1, centerZ));
+        for (int across = -1; across <= 1; across++) {
+            BlockPos inTrunk = vineCell(centerX, centerZ, baseY, hollow, fromTrunk, step, across);
+            helper.assertTrue(
+                    level.getBlockState(inTrunk).is(Blocks.VINE),
+                    "the trunk must cover the whole three-wide strip of its vine side, missing " + inTrunk);
+            BlockPos inWell = vineCell(centerX, centerZ, baseY - 1, hollow, fromTrunk, step, across);
+            helper.assertTrue(
+                    level.getBlockState(inWell).is(Blocks.VINE),
+                    "the well must continue the whole three-wide strip, missing " + inWell);
+            helper.assertTrue(
+                    level.getBlockState(inWell).getValue(VineBlock.getPropertyForFace(fromTrunk)),
+                    "the well vine must keep the trunk's face " + fromTrunk + ", got " + level.getBlockState(inWell));
+        }
+        helper.succeed();
+    }
+
+    /** 藤的那一条上的某一格：朝向面上固定，沿垂直方向挪 {@code across} 格 */
+    private static BlockPos vineCell(
+            int centerX, int centerZ, int y, int hollow, Direction side, int step, int across) {
+        return side.getAxis() == Direction.Axis.X
+                ? new BlockPos(centerX + hollow * step, y, centerZ + across)
+                : new BlockPos(centerX + across, y, centerZ + hollow * step);
+    }
+
+    /** 件要能从自己的 NBT 认回来，否则存档读回以后井就不见了 */
+    @GameTest(template = "ddt_empty")
+    public static void hollowTreeShaftSurvivesTheRoundTrip(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(level);
+        ResourceLocation typeId = level.registryAccess()
+                .registryOrThrow(Registries.STRUCTURE_PIECE)
+                .getKey(ModStructures.HOLLOW_TREE_SHAFT.get());
+        helper.assertTrue(
+                typeId != null && MOD_ID.equals(typeId.getNamespace()),
+                "the shaft piece type must be registered under " + MOD_ID + ", got " + typeId);
+
+        BoundingBox box = new BoundingBox(3, 40, 3, 11, 72, 11);
+        HollowTreeShaftPiece piece = new HollowTreeShaftPiece(box, 2, Direction.NORTH, 28);
+        StructurePiece loaded = ModStructures.HOLLOW_TREE_SHAFT.get().load(context, piece.createTag(context));
+        helper.assertTrue(
+                loaded instanceof HollowTreeShaftPiece, "the shaft type must load a shaft piece, got " + loaded);
+        HollowTreeShaftPiece shaft = (HollowTreeShaftPiece) loaded;
+        helper.assertTrue(
+                box.equals(shaft.getBoundingBox()),
+                "the bounding box must survive the round trip, got " + shaft.getBoundingBox());
+        helper.assertTrue(shaft.hollow() == 2, "the hollow radius must survive the round trip, got " + shaft.hollow());
+        helper.assertTrue(shaft.depth() == 28, "the well depth must survive the round trip, got " + shaft.depth());
+        helper.assertTrue(
+                shaft.vineDirection() == Direction.NORTH,
+                "the vine side must survive the round trip, got " + shaft.vineDirection());
+        helper.succeed();
+    }
+
+    private static boolean sameWell(BoundingBox trunkBox, long seed) {
+        HollowTreeShaftPiece first = HollowTreeShafts.maybeBuild(trunkBox, seed);
+        HollowTreeShaftPiece second = HollowTreeShafts.maybeBuild(trunkBox, seed);
+        if (first == null || second == null) {
+            return first == second;
+        }
+        return first.getBoundingBox().equals(second.getBoundingBox())
+                && first.hollow() == second.hollow()
+                && first.depth() == second.depth()
+                && first.vineDirection() == second.vineDirection();
+    }
+
+    private static void fill(ServerLevel level, BoundingBox box, BlockState state) {
+        for (BlockPos pos :
+                BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            level.setBlockAndUpdate(pos, state);
+        }
+    }
+
+    private static void assertBlock(GameTestHelper helper, BlockPos pos, Block block, String message) {
+        helper.assertTrue(
+                helper.getLevel().getBlockState(pos).is(block),
+                message + ", got " + helper.getLevel().getBlockState(pos));
+    }
+
+    /** 与 {@code ChunkGenerator#getWritableArea} 一致：当前区块、整根柱高 */
+    private static BoundingBox writableArea(ServerLevel level, ChunkPos chunkPos) {
+        return new BoundingBox(
+                chunkPos.getMinBlockX(),
+                level.getMinBuildHeight() + 1,
+                chunkPos.getMinBlockZ(),
+                chunkPos.getMaxBlockX(),
+                level.getMaxBuildHeight() - 1,
+                chunkPos.getMaxBlockZ());
+    }
+
     @GameTest(template = "ddt_empty")
     public static void paletteBiomeSourceIsRegistered(GameTestHelper helper) {
         Registry<MapCodec<? extends BiomeSource>> registry =
@@ -507,7 +998,9 @@ public final class WorldgenTests {
         List<ResourceKey<Biome>> possible = chrono.possibleBiomes().stream()
                 .map(holder -> holder.unwrapKey().orElseThrow())
                 .toList();
-        for (String path : new String[] {"polar_dawn", "polar_dusk", "blue_desert", "white_land", "desert"}) {
+        for (String path : new String[] {
+            "polar_dawn_near_dry_low_valley", "polar_dusk_near_dry_low_valley", "blue_desert", "white_land", "desert"
+        }) {
             ResourceKey<Biome> key =
                     ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(MOD_ID, path));
             helper.assertTrue(
@@ -736,10 +1229,8 @@ public final class WorldgenTests {
             }
             Set<String> hotLand = samplePolarLand(source, 1.5D);
             Set<String> coldLand = samplePolarLand(source, -1.5D);
-            helper.assertTrue(
-                    hotLand.containsAll(Set.of("white_land", "polar_dawn")), "missing hot land biomes: " + hotLand);
-            helper.assertTrue(
-                    coldLand.containsAll(Set.of("polar_dusk", "blue_desert")), "missing cold land biomes: " + coldLand);
+            helper.assertTrue(hotLand.contains("white_land"), "missing hot land biomes: " + hotLand);
+            helper.assertTrue(coldLand.contains("blue_desert"), "missing cold land biomes: " + coldLand);
         } finally {
             if (previous != null) {
                 ChronoLineState.setServerLine(previous);
@@ -748,6 +1239,359 @@ public final class WorldgenTests {
             }
         }
         helper.succeed();
+    }
+
+    private record PolarBandMember(String id, String prototype, boolean hot) {}
+
+    private static final List<PolarBandMember> POLAR_BAND_MEMBERS = List.of(
+            new PolarBandMember("white_land", "", true),
+            new PolarBandMember("blue_desert", "", false),
+            new PolarBandMember("polar_dawn_coast_shore", "", true),
+            new PolarBandMember("polar_dusk_coast_beach", "", false),
+            new PolarBandMember("polar_dusk_coast_shore", "", false),
+            new PolarBandMember("polar_dawn_near_dry_low_valley", "", true),
+            new PolarBandMember("polar_dawn_near_dry_low_ridge", "", true),
+            new PolarBandMember("polar_dawn_near_dry_high_valley", "", true),
+            new PolarBandMember("polar_dawn_near_dry_high_ridge", "", true),
+            new PolarBandMember("polar_dawn_near_wet_low_valley", "", true),
+            new PolarBandMember("polar_dawn_near_wet_low_ridge", "", true),
+            new PolarBandMember("polar_dawn_near_wet_high_valley", "", true),
+            new PolarBandMember("polar_dawn_near_wet_high_ridge", "", true),
+            new PolarBandMember("polar_dawn_far_dry_low_valley", "", true),
+            new PolarBandMember("polar_dawn_far_dry_low_ridge", "", true),
+            new PolarBandMember("polar_dawn_far_dry_high_ridge", "", true),
+            new PolarBandMember("polar_dawn_far_wet_low_valley", "", true),
+            new PolarBandMember("polar_dawn_far_wet_low_ridge", "", true),
+            new PolarBandMember("polar_dawn_far_wet_high_valley", "", true),
+            new PolarBandMember("polar_dawn_far_wet_high_ridge", "", true),
+            new PolarBandMember("polar_dusk_near_dry_low_valley", "", false),
+            new PolarBandMember("polar_dusk_near_dry_low_ridge", "", false),
+            new PolarBandMember("polar_dusk_near_dry_high_valley", "", false),
+            new PolarBandMember("polar_dusk_near_dry_high_ridge", "", false),
+            new PolarBandMember("polar_dusk_near_wet_low_valley", "", false),
+            new PolarBandMember("polar_dusk_near_wet_low_ridge", "", false),
+            new PolarBandMember("polar_dusk_near_wet_high_valley", "", false),
+            new PolarBandMember("polar_dusk_near_wet_high_ridge", "", false),
+            new PolarBandMember("polar_dusk_far_dry_low_ridge", "", false),
+            new PolarBandMember("polar_dusk_far_dry_high_valley", "", false),
+            new PolarBandMember("polar_dusk_far_dry_high_ridge", "", false),
+            new PolarBandMember("polar_dusk_far_wet_low_valley", "", false),
+            new PolarBandMember("polar_dusk_far_wet_low_ridge", "", false),
+            new PolarBandMember("polar_dusk_far_wet_high_valley", "", false),
+            new PolarBandMember("polar_dusk_far_wet_high_ridge", "", false));
+
+    /**
+     * 极带 32 格的中心气候点必须选中各自的群系
+     *
+     * <p>格子在 {@link PolarBandLayout} 里按四条轴的中位数二分，每格是一片轴对齐的盒子。取该格在正怪异度
+     * 一侧那片的中心，加上极带温度取样，得到的必须是这一格的群系——这一条同时守住"格子互不重叠"：中心被
+     * 别的格子抢走就说明两片盒子压在一起了。
+     */
+    @GameTest(template = "ddt_empty")
+    public static void polarBandCellsSelectTheirBiomes(GameTestHelper helper) {
+        PaletteBiomeSource source = readChronoBiomeSource(helper);
+        ChronoLine previous = ChronoLineState.hasServerLine() ? ChronoLineState.serverLine() : null;
+        ChronoLineState.setServerLine(ChronoLine.fallback());
+        try {
+            for (int side = 0; side < 2; side++) {
+                Climate.Parameter band = side == PolarBandLayout.DAWN
+                        ? Climate.Parameter.span(1.0F, ChronoTemperature.CLIMATE_LIMIT)
+                        : Climate.Parameter.span(-ChronoTemperature.CLIMATE_LIMIT, -1.0F);
+                double temperature = side == PolarBandLayout.DAWN ? 1.5D : -1.5D;
+                for (int cell = 0; cell < 16; cell++) {
+                    Climate.ParameterPoint point = PolarBandLayout.representative(side, cell, band);
+                    var biome = source.getNoiseBiome(0, 16, 0, pointSampler(point, temperature));
+                    String expected = PolarBandLayout.biomePath(side, cell);
+                    helper.assertTrue(
+                            biome.is(ResourceLocation.fromNamespaceAndPath(MOD_ID, expected)),
+                            (side == PolarBandLayout.DAWN ? "极昼" : "极夜") + " 第 " + cell + " 格应选中 " + expected + "，实际 "
+                                    + biome.unwrapKey());
+                }
+            }
+        } finally {
+            restoreLine(previous);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * 极带 16 格各占自己那一侧陆地的约 1/16
+     *
+     * <p>切点取三颗种子实测中位数的均值，单存档会有浮动，所以判据是"每格都在 2% 至 12% 之间、32 格都在"，
+     * 而不是死磕 6.25%。取样用真实的气候采样器、深度取常量 0，与地表群的选取方式一致。
+     */
+    @GameTest(template = "ddt_empty", timeoutTicks = 2400)
+    public static void polarBandCellsAreEvenlySpread(GameTestHelper helper) {
+        PaletteBiomeSource source = readChronoBiomeSource(helper);
+        var access = helper.getLevel().getServer().registryAccess();
+        var settings = access.registryOrThrow(Registries.NOISE_SETTINGS)
+                .getHolderOrThrow(ResourceKey.create(Registries.NOISE_SETTINGS, CHRONO));
+        RandomState state = RandomState.create(settings.value(), access.lookupOrThrow(Registries.NOISE), 1592614637L);
+        ChronoLine previous = ChronoLineState.hasServerLine() ? ChronoLineState.serverLine() : null;
+        ChronoLineState.setServerLine(ChronoLine.fallback());
+        try {
+            var base = state.sampler();
+            var sampler = new Climate.Sampler(
+                    base.temperature(),
+                    base.humidity(),
+                    base.continentalness(),
+                    base.erosion(),
+                    DensityFunctions.constant(0.0D),
+                    base.weirdness(),
+                    base.spawnTarget());
+            int[] counts = new int[32];
+            for (int x = -8192; x <= 8192; x += 64) {
+                for (int z = -8192; z <= 8192; z += 64) {
+                    var biome = source.getNoiseBiome(QuartPos.fromBlock(x), 16, QuartPos.fromBlock(z), sampler);
+                    String path = biome.unwrapKey()
+                            .map(key -> key.location().getPath())
+                            .orElse("");
+                    if (path.isEmpty()) {
+                        continue;
+                    }
+                    for (int side = 0; side < 2; side++) {
+                        for (int cell = 0; cell < 16; cell++) {
+                            if (path.equals(PolarBandLayout.biomePath(side, cell))) {
+                                counts[side * 16 + cell]++;
+                            }
+                        }
+                    }
+                }
+            }
+            for (int side = 0; side < 2; side++) {
+                int total = 0;
+                for (int cell = 0; cell < 16; cell++) {
+                    total += counts[side * 16 + cell];
+                }
+                helper.assertTrue(total > 2000, "极带样本太少：" + total);
+                StringBuilder report = new StringBuilder();
+                for (int cell = 0; cell < 16; cell++) {
+                    double share = counts[side * 16 + cell] / (double) total;
+                    report.append(String.format("%.2f ", share * 100.0D));
+                    helper.assertTrue(
+                            share > 0.02D && share < 0.12D,
+                            (side == PolarBandLayout.DAWN ? "极昼" : "极夜") + " 第 " + cell + " 格占比 " + share
+                                    + " 偏离 1/16 太远；整侧：" + report);
+                }
+            }
+        } finally {
+            restoreLine(previous);
+        }
+        helper.succeed();
+    }
+
+    private static void restoreLine(ChronoLine previous) {
+        if (previous != null) {
+            ChronoLineState.setServerLine(previous);
+        } else {
+            ChronoLineState.resetServerLine();
+        }
+    }
+
+    /**
+     * 野生空置域的群系只铺在洞壁附近
+     *
+     * <p>洞腔中心必须是普通气候群系，壁内十几格仍是野生空置域，再往里四十多格又回到普通群系。壁的位置
+     * 用同一个密度函数找：沿 +x 走到 {@code voidDensity} 首次非负处即壁面。
+     */
+    @GameTest(template = "ddt_empty", timeoutTicks = 2400)
+    public static void wildVoidBiomeCoversOnlyTheWall(GameTestHelper helper) {
+        PaletteBiomeSource source = readChronoBiomeSource(helper);
+        var access = helper.getLevel().getServer().registryAccess();
+        var settings = access.registryOrThrow(Registries.NOISE_SETTINGS)
+                .getHolderOrThrow(ResourceKey.create(Registries.NOISE_SETTINGS, CHRONO));
+        RandomState state = RandomState.create(settings.value(), access.lookupOrThrow(Registries.NOISE), 1592614637L);
+        ChronoTerrain terrain = ((ChronoTerrain.RandomStateAccess) (Object) state).ddt$chronoTerrain();
+        source.bindWildVoid(terrain);
+        ChronoLine previous = ChronoLineState.hasServerLine() ? ChronoLineState.serverLine() : null;
+        ChronoLineState.setServerLine(ChronoLine.fallback());
+        try {
+            var sampler = state.sampler();
+            int[] centre = findDeepVoid(terrain);
+            if (centre == null) {
+                helper.fail("这颗种子在 ±3000 内找不到空置域");
+                return;
+            }
+            int wall = Integer.MIN_VALUE;
+            for (int x = centre[0]; x < centre[0] + 512; x += 2) {
+                if (terrain.voidDensity(new DensityFunction.SinglePointContext(x, 64, centre[1])) >= 0.0D) {
+                    wall = x;
+                    break;
+                }
+            }
+            helper.assertTrue(wall != Integer.MIN_VALUE, "找不到洞壁");
+            helper.assertFalse(
+                    isWildVoid(source, sampler, centre[0], centre[1]),
+                    "洞腔中心不应是野生空置域，实际 " + biomeAt(source, sampler, centre[0], centre[1]));
+            helper.assertTrue(isWildVoid(source, sampler, wall - 12, centre[1]), "壁内 12 格应当是野生空置域");
+            helper.assertFalse(
+                    isWildVoid(source, sampler, wall - 48, centre[1]),
+                    "壁内 48 格应当已经回到普通气候群系，实际 " + biomeAt(source, sampler, wall - 48, centre[1]));
+        } finally {
+            restoreLine(previous);
+        }
+        helper.succeed();
+    }
+
+    private static int[] findDeepVoid(ChronoTerrain terrain) {
+        for (int x = -3000; x <= 3000; x += 16) {
+            for (int z = -3000; z <= 3000; z += 16) {
+                if (terrain.voidDensity(new DensityFunction.SinglePointContext(x, 64, z)) < -1.0D) {
+                    return new int[] {x, z};
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Holder<Biome> biomeAt(PaletteBiomeSource source, Climate.Sampler sampler, int x, int z) {
+        return source.getNoiseBiome(QuartPos.fromBlock(x), 16, QuartPos.fromBlock(z), sampler);
+    }
+
+    private static boolean isWildVoid(PaletteBiomeSource source, Climate.Sampler sampler, int x, int z) {
+        return biomeAt(source, sampler, x, z).is(PaletteBiomeSource.WILD_VOID);
+    }
+
+    /**
+     * 地表标记方块只能铺在顶层与次表层
+     *
+     * <p>极带占位群系的地表用混凝土粉末作颜色标记，规则必须与正常地表方块一样由 {@code stone_depth}
+     * 定住深度：只盖在最上面，洞壁与洞口保持普通石块。少了这一层限定的兜底规则会把整段石柱都换成
+     * 标记色，洞穴因此被混凝土封死——这一条把那种写法钉死在测试里。
+     *
+     * <p>判据直接从资源管理器读 {@code noise_settings/chrono.json}：注册表里那一份已经被解码成
+     * {@code SurfaceRules.RuleSource}，看不出「哪条规则有没有限定」。
+     */
+    @GameTest(template = "ddt_empty")
+    public static void surfaceMarkersAreDepthLimited(GameTestHelper helper) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(MOD_ID, "worldgen/noise_settings/chrono.json");
+        JsonObject noise;
+        try (BufferedReader reader = helper.getLevel()
+                .getServer()
+                .getResourceManager()
+                .getResource(id)
+                .orElseThrow()
+                .openAsReader()) {
+            noise = JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException e) {
+            throw new AssertionError("cannot read " + id, e);
+        }
+        List<String> bare = new java.util.ArrayList<>();
+        int markers = countMarkerRules(noise.getAsJsonObject("surface_rule"), false, bare);
+        helper.assertTrue(markers > 0, "地表规则里必须还有地表标记（混凝土粉末）");
+        helper.assertTrue(
+                bare.isEmpty(),
+                "地表标记必须由 stone_depth 限定深度，不得铺到洞穴里；" + bare.size() + " 处没有限定，例如 "
+                        + bare.subList(0, Math.min(3, bare.size())));
+        helper.succeed();
+    }
+
+    /** 数地表标记规则，并记下没有 stone_depth 祖先的那些 */
+    private static int countMarkerRules(JsonElement node, boolean guarded, List<String> bare) {
+        if (node == null || node.isJsonNull()) {
+            return 0;
+        }
+        if (node.isJsonArray()) {
+            int count = 0;
+            for (JsonElement child : node.getAsJsonArray()) {
+                count += countMarkerRules(child, guarded, bare);
+            }
+            return count;
+        }
+        if (!node.isJsonObject()) {
+            return 0;
+        }
+        JsonObject object = node.getAsJsonObject();
+        String type = object.has("type") ? object.get("type").getAsString() : "";
+        if ("minecraft:condition".equals(type) && object.has("if_true")) {
+            JsonElement condition = object.get("if_true");
+            boolean guardedHere = guarded
+                    || ("minecraft:stone_depth"
+                            .equals(condition.getAsJsonObject().get("type").getAsString()));
+            return countMarkerRules(condition, guardedHere, bare)
+                    + countMarkerRules(object.get("then_run"), guardedHere, bare);
+        }
+        if ("minecraft:block".equals(type)) {
+            String name = object.getAsJsonObject("result_state").get("Name").getAsString();
+            if (!name.endsWith("concrete_powder")) {
+                return 0;
+            }
+            if (!guarded) {
+                bare.add(name);
+            }
+            return 1;
+        }
+        int count = 0;
+        for (var entry : object.entrySet()) {
+            count += countMarkerRules(entry.getValue(), guarded, bare);
+        }
+        return count;
+    }
+
+    /**
+     * 极带占位群系不铺生成期霜片：名单在标签里，群系特征表照常挂冻结特征
+     *
+     * <p>两条一起断言。标签正好是蓝色沙漠加极带占位群系——普通寒带群系仍要铺霜片，
+     * 名单不能顺手把它们一起吞掉；占位群系的地形特征表里仍然有 {@code dawnduskterminal:freeze_top_layer}，
+     * 摘掉霜片靠的是标签而不是改群系特征表，占位换成正式内容时只撤标签。
+     */
+    @GameTest(template = "ddt_empty")
+    public static void placeholdersSkipSurfaceFrostThroughTheTag(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var tagged = biomes.getTag(ChronoFreezeFeature.NO_SURFACE_FROST).orElseThrow();
+        Set<String> actual = new java.util.TreeSet<>();
+        for (Holder<Biome> holder : tagged) {
+            holder.unwrapKey().ifPresent(key -> actual.add(key.location().toString()));
+        }
+        Set<String> expected = new java.util.TreeSet<>();
+        expected.add(MOD_ID + ":blue_desert");
+        for (PolarBandMember member : POLAR_BAND_MEMBERS) {
+            // 白地不铺混凝土标记（地表就是设计好的粉砂岩），因而不在名单里
+            if (!member.id().startsWith("polar_")) {
+                continue;
+            }
+            expected.add(MOD_ID + ":" + member.id());
+        }
+        helper.assertTrue(actual.equals(expected), "不铺霜片的名单必须正好是蓝色沙漠加极带占位群系，实际 " + actual);
+
+        ResourceKey<Biome> snowyTaiga =
+                ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(MOD_ID, "snowy_taiga"));
+        helper.assertFalse(
+                biomes.getOrThrow(snowyTaiga).getGenerationSettings().features().isEmpty(), "普通寒带群系必须有特征表");
+        helper.assertFalse(actual.contains(snowyTaiga.location().toString()), "普通寒带群系不在名单里，仍要铺霜片");
+
+        ResourceKey<Biome> placeholder = ResourceKey.create(
+                Registries.BIOME, ResourceLocation.fromNamespaceAndPath(MOD_ID, "polar_dusk_near_wet_low_ridge"));
+        List<HolderSet<PlacedFeature>> steps =
+                biomes.getOrThrow(placeholder).getGenerationSettings().features();
+        int index = GenerationStep.Decoration.TOP_LAYER_MODIFICATION.ordinal();
+        helper.assertTrue(steps.size() > index, "占位群系的特征表必须按装饰阶段排满");
+        ResourceLocation freeze = ResourceLocation.fromNamespaceAndPath(MOD_ID, "freeze_top_layer");
+        boolean present = false;
+        for (Holder<PlacedFeature> feature : steps.get(index)) {
+            if (feature.unwrapKey().map(key -> key.location().equals(freeze)).orElse(false)) {
+                present = true;
+                break;
+            }
+        }
+        helper.assertTrue(present, "占位群系照常挂 " + freeze + "，不铺霜片由标签决定");
+        helper.succeed();
+    }
+
+    /** 用原型气候点造一个采样器，温度换成给定值 */
+    private static Climate.Sampler pointSampler(Climate.ParameterPoint point, double temperature) {
+        return new Climate.Sampler(
+                DensityFunctions.constant(temperature),
+                DensityFunctions.constant(midpoint(point.humidity())),
+                DensityFunctions.constant(midpoint(point.continentalness())),
+                DensityFunctions.constant(midpoint(point.erosion())),
+                DensityFunctions.constant(midpoint(point.depth())),
+                DensityFunctions.constant(midpoint(point.weirdness())),
+                List.of());
+    }
+
+    private static double midpoint(Climate.Parameter parameter) {
+        return Climate.unquantizeCoord((parameter.min() + parameter.max()) / 2L);
     }
 
     private static void assertBiome(
@@ -771,7 +1615,7 @@ public final class WorldgenTests {
         for (double humidity : new double[] {-0.7D, -0.2D, 0.0D, 0.2D, 0.6D}) {
             for (double continentalness : new double[] {-0.05D, 0.12D, 0.5D}) {
                 for (double erosion : new double[] {-0.9D, -0.6D, -0.3D, 0.0D, 0.3D, 0.5D, 0.7D}) {
-                    for (double weirdness : new double[] {-0.97D, -0.7D, -0.4D, 0.4D, 0.7D, 0.97D}) {
+                    for (double weirdness : new double[] {-0.97D, -0.7D, -0.4D, -0.15D, 0.15D, 0.4D, 0.7D, 0.97D}) {
                         var sampler = constantSampler(temperature, humidity, continentalness, erosion, weirdness);
                         source.getNoiseBiome(0, 16, 0, sampler)
                                 .unwrapKey()

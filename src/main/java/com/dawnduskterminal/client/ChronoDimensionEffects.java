@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
@@ -61,6 +62,19 @@ public final class ChronoDimensionEffects extends DimensionSpecialEffects.Overwo
         }
         // 无论有没有雨，原版那一套都不该再跑：水花只有这一处生成
         return true;
+    }
+
+    /** 使用晨昏线的降水贴图绘制雨雪。 */
+    @Override
+    public boolean renderSnowAndRain(
+            ClientLevel level,
+            int ticks,
+            float partialTick,
+            LightTexture lightTexture,
+            double camX,
+            double camY,
+            double camZ) {
+        return ChronoWeatherRenderer.render(level, ticks, partialTick, lightTexture, camX, camY, camZ);
     }
 
     private void tickSplashes(ClientLevel level, int ticks, Camera camera, float rain) {

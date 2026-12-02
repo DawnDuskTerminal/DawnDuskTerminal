@@ -1,6 +1,7 @@
 package com.dawnduskterminal.entity;
 
 import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.world.LocalSpawnLimit;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -353,14 +354,22 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
         return this.getTarget() != null;
     }
 
-    /** 自然生成的判定：仅在出生时占用一个名额，刷怪蛋与 {@code /summon} 不占用 */
+    /** 自然生成的容量：每名玩家的原版刷怪区内最多 1 只；口径见 {@link LocalSpawnLimit} */
+    public static final int NATURAL_CAP = 1;
+
+    /** 自然生成的判定：仅在出生时占名额，刷怪蛋与 {@code /summon} 不占；刷怪本身由原版驱动 */
     public static boolean checkGhastEliteSpawnRules(
             EntityType<GhastEliteEntity> type,
             ServerLevelAccessor level,
             MobSpawnType spawnType,
             BlockPos pos,
             RandomSource random) {
-        return spawnType != MobSpawnType.NATURAL || GhastElitePopulation.tryReserve(level.getLevel());
+        return spawnType != MobSpawnType.NATURAL || hasNaturalSpawnRoom(level.getLevel(), pos);
+    }
+
+    /** 落点附近还放不放得下；口径见 {@link LocalSpawnLimit} */
+    public static boolean hasNaturalSpawnRoom(ServerLevel level, BlockPos pos) {
+        return LocalSpawnLimit.hasRoom(level, pos, GhastEliteEntity.class, NATURAL_CAP, elite -> true);
     }
 
     /**

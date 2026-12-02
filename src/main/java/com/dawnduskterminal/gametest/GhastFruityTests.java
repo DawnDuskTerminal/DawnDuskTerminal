@@ -5,9 +5,7 @@ import com.dawnduskterminal.block.Experiment052Block;
 import com.dawnduskterminal.entity.AvoidHazardousFluidGoal;
 import com.dawnduskterminal.entity.GhastEliteEntity;
 import com.dawnduskterminal.entity.GhastEliteFireball;
-import com.dawnduskterminal.entity.GhastElitePopulation;
 import com.dawnduskterminal.entity.GhastFruityEntity;
-import com.dawnduskterminal.entity.GhastFruityPopulation;
 import com.dawnduskterminal.entity.GhastKin;
 import com.dawnduskterminal.entity.GhastVoice;
 import com.dawnduskterminal.item.FireJetProcess;
@@ -15,6 +13,7 @@ import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.world.LocalSpawnLimit;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,74 +65,62 @@ import twilightforest.init.TFEntities;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class GhastFruityTests {
+    /**
+     * 有名额的自然生成按原版刷怪区数：每名玩家的刷怪区内最多恶果 4 只、大恶魂 1 只
+     *
+     * <p>这条钉的是口径本身：数的是<b>每名玩家</b>刷怪区里的个体，不是整张地图、也不是整个维度。
+     * 同一片地面上的个体不该算在千里之外的玩家头上，所以最后再拿一名远处的玩家问一次。
+     *
+     * <p>{@code GameTest} 造不出挂在区块图上的玩家，因此走 {@code LocalSpawnLimit} 给用例留的重载，
+     * 把玩家名单直接传进去；实机那份名单来自 {@code ChunkMap#getPlayersCloseForSpawning}
+     */
     @GameTest(template = "ddt_large", batch = "ghast_population")
-    public static void populationReservationsDoNotCrossSessions(GameTestHelper helper) {
+    public static void naturalCapsCountTheSpawnAreaAroundEachPlayer(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        helper.assertTrue(
-                GhastElitePopulation.loaded(level) == 0 && GhastFruityPopulation.loaded(level) == 0,
-                "the isolated population batch must start without loaded ghasts");
-        long gameTime = level.getGameTime();
-        GhastEliteEntity elite = null;
-        GhastFruityEntity fruity = null;
-        try {
-            GhastElitePopulation.clear();
-            GhastFruityPopulation.clear();
-            reserveEmptyPopulation(helper);
-            // 同一维度、同一游戏时间模拟下一会话，旧预留名额不得继续占用。
-            GhastElitePopulation.clear();
-            GhastFruityPopulation.clear();
-            reserveEmptyPopulation(helper);
-            elite = (GhastEliteEntity) helper.spawnWithNoFreeWill(ModEntities.GHAST_ELITE.get(), 8, 5, 8);
-            fruity = (GhastFruityEntity) helper.spawnWithNoFreeWill(ModEntities.GHASTFRUITY.get(), 20, 5, 20);
-            GhastElitePopulation.clear();
-            GhastFruityPopulation.clear();
-            helper.assertFalse(GhastElitePopulation.tryReserve(level), "a loaded elite must consume its actual slot");
-            for (int i = 1; i < GhastFruityPopulation.CAP; i++) {
-                helper.assertTrue(GhastFruityPopulation.tryReserve(level), "remaining fruity slots must be available");
-            }
-            helper.assertFalse(GhastFruityPopulation.tryReserve(level), "loaded and reserved slots must share the cap");
-            helper.assertTrue(level.getGameTime() == gameTime, "session isolation must be checked within one tick");
-        } finally {
-            if (elite != null) {
-                elite.discard();
-            }
-            if (fruity != null) {
-                fruity.discard();
-            }
-            GhastElitePopulation.clear();
-            GhastFruityPopulation.clear();
-        }
-        try {
-            reserveEmptyPopulation(helper);
-            helper.runAfterDelay(1, () -> {
-                try {
-                    reserveEmptyPopulation(helper);
-                    helper.succeed();
-                } finally {
-                    GhastElitePopulation.clear();
-                    GhastFruityPopulation.clear();
-                }
-            });
-        } catch (RuntimeException | Error failure) {
-            GhastElitePopulation.clear();
-            GhastFruityPopulation.clear();
-            throw failure;
-        }
-    }
+        BlockPos feet = helper.absolutePos(new BlockPos(8, 5, 8));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D);
+        List<Player> nearby = List.of(player);
 
-    private static void reserveEmptyPopulation(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        helper.assertTrue(GhastElitePopulation.tryReserve(level), "the first elite reservation must succeed");
-        helper.assertFalse(GhastElitePopulation.tryReserve(level), "a second elite reservation must fail");
-        for (int i = 0; i < GhastFruityPopulation.CAP; i++) {
-            helper.assertTrue(GhastFruityPopulation.tryReserve(level), "an empty fruity slot must be reservable");
+        helper.assertTrue(
+                LocalSpawnLimit.hasRoom(
+                        level, nearby, feet, GhastFruityEntity.class, GhastFruityEntity.NATURAL_CAP, fruity -> true),
+                "an empty spawn area must offer all four fruity slots");
+        helper.assertTrue(
+                LocalSpawnLimit.hasRoom(
+                        level, nearby, feet, GhastEliteEntity.class, GhastEliteEntity.NATURAL_CAP, elite -> true),
+                "an empty spawn area must offer the single elite slot");
+
+        for (int i = 0; i < GhastFruityEntity.NATURAL_CAP; i++) {
+            helper.spawnWithNoFreeWill(ModEntities.GHASTFRUITY.get(), 6 + i, 5, 8);
         }
-        helper.assertFalse(GhastFruityPopulation.tryReserve(level), "a fifth fruity reservation must fail");
+        helper.spawnWithNoFreeWill(ModEntities.GHAST_ELITE.get(), 8, 5, 12);
+        helper.assertFalse(
+                LocalSpawnLimit.hasRoom(
+                        level, nearby, feet, GhastFruityEntity.class, GhastFruityEntity.NATURAL_CAP, fruity -> true),
+                "four ghastfruitries inside the spawn area must fill the fruity quota");
+        helper.assertFalse(
+                LocalSpawnLimit.hasRoom(
+                        level, nearby, feet, GhastEliteEntity.class, GhastEliteEntity.NATURAL_CAP, elite -> true),
+                "one elite inside the spawn area must fill the elite quota");
+
+        Player farAway = helper.makeMockPlayer(GameType.SURVIVAL);
+        farAway.setPos(feet.getX() + 4096.0D, feet.getY(), feet.getZ() + 4096.0D);
+        helper.assertTrue(
+                LocalSpawnLimit.hasRoom(
+                        level,
+                        List.of(farAway),
+                        feet,
+                        GhastFruityEntity.class,
+                        GhastFruityEntity.NATURAL_CAP,
+                        fruity -> true),
+                "the quota must be counted per player spawn area, not once for the whole dimension");
+        helper.succeed();
     }
 
     /**
      * 一整套配置钉在这里：生命值 30、索敌 24 格、碰撞箱照 {@code Root_spin_M} 的 1.5 格、
-     * 一次只生一只（加载范围内最多 4 只）、火球从脸前 1.3 格出膛，外加两条依附于它的约定
+     * 一次只生一只（每名玩家的原版刷怪区内最多 4 只）、火球从脸前 1.3 格出膛，外加两条依附于它的约定
      *
      * <p>尺寸是硬指标：模型给的几何不做任何缩放，碰撞箱就是那个 24 单位见方的立方体
      *
@@ -265,20 +252,9 @@ public final class GhastFruityTests {
                 "the invisibility must last 5 seconds, was " + invisibility.getDuration() + " ticks");
         ghast.setHeldBlock(GhastFruityEntity.HeldBlock.NONE);
 
-        // 容量：玩家加载范围内最多 4 只。一批 4 只不算数，累计数量才是被卡住的那个
+        // 容量：每名玩家的原版刷怪区内最多 4 只；口径与用例见 naturalCapsCountTheSpawnAreaAroundEachPlayer
         helper.assertTrue(
-                GhastFruityPopulation.CAP == 4,
-                "the natural population cap must be 4, was " + GhastFruityPopulation.CAP);
-        for (int i = 0; i < GhastFruityPopulation.CAP; i++) {
-            var loaded = helper.spawnWithNoFreeWill(ModEntities.GHASTFRUITY.get(), 6, 2, 4 + i);
-            loaded.setNoAi(true);
-        }
-        helper.assertTrue(
-                GhastFruityPopulation.loaded(helper.getLevel()) == GhastFruityPopulation.CAP,
-                "four loaded ghastfruitries must be counted, got " + GhastFruityPopulation.loaded(helper.getLevel()));
-        helper.assertFalse(
-                GhastFruityPopulation.tryReserve(helper.getLevel()),
-                "a full loaded population must refuse further natural spawns");
+                GhastFruityEntity.NATURAL_CAP == 4, "the natural cap must be 4, was " + GhastFruityEntity.NATURAL_CAP);
 
         // 俯角：目标在下面时必须低头。喷火与陷阱的走廊沿着 getViewVector 走，
         // 只转偏航的话走廊永远是水平的，站在地上的目标只能蹭到边缘
@@ -355,13 +331,8 @@ public final class GhastFruityTests {
                 invokeSound(elite, "getDeathSound", new Class<?>[0]) == ModSounds.GHAST_UNIVERSAL_DEATH.get(),
                 "the elite death sound must be ghast_universal_death");
         helper.assertTrue(
-                GhastElitePopulation.CAP == 1, "the elite natural cap must be 1, was " + GhastElitePopulation.CAP);
-        helper.assertTrue(
-                GhastElitePopulation.loaded(helper.getLevel()) == 1,
-                "one loaded elite must be counted, got " + GhastElitePopulation.loaded(helper.getLevel()));
-        helper.assertFalse(
-                GhastElitePopulation.tryReserve(helper.getLevel()),
-                "a loaded elite must refuse a second natural spawn");
+                GhastEliteEntity.NATURAL_CAP == 1,
+                "the elite natural cap must be 1, was " + GhastEliteEntity.NATURAL_CAP);
 
         // 飞行：设定目标点之后本体必须实际移动（移动控制器为原版 GhastMoveControl）
         Vec3 eliteStart = elite.position();

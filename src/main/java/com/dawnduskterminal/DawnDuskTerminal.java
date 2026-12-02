@@ -6,6 +6,7 @@ import com.dawnduskterminal.command.DdtCommands;
 import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.entity.GhastEliteEntity;
 import com.dawnduskterminal.entity.GhastFruityEntity;
+import com.dawnduskterminal.entity.SurfaceAnomaly;
 import com.dawnduskterminal.entity.VirtualImageRecording;
 import com.dawnduskterminal.network.ModNetwork;
 import com.dawnduskterminal.portal.NetherGateBlock;
@@ -16,6 +17,7 @@ import com.dawnduskterminal.registry.ModBlockEntities;
 import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModChronoOres;
 import com.dawnduskterminal.registry.ModCreativeTabs;
+import com.dawnduskterminal.registry.ModDataComponents;
 import com.dawnduskterminal.registry.ModDensityFunctions;
 import com.dawnduskterminal.registry.ModEffects;
 import com.dawnduskterminal.registry.ModEntities;
@@ -43,7 +45,9 @@ import com.dawnduskterminal.world.DarkForestSpawns;
 import com.dawnduskterminal.world.Experiment065Field;
 import com.dawnduskterminal.world.FluidReactions;
 import com.dawnduskterminal.world.HuiArmor;
+import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.MachinebowFireworks;
+import com.dawnduskterminal.world.VirtualImageSpawns;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -76,6 +80,7 @@ public final class DawnDuskTerminal {
         ModArmorMaterials.register(modBus);
         ModEquipment.register(modBus);
         ModExperimentItems.register(modBus);
+        ModDataComponents.register(modBus);
         ModParticles.register(modBus);
         ModIngredients.register(modBus);
         ModEffects.register(modBus);
@@ -112,6 +117,11 @@ public final class DawnDuskTerminal {
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onServerStopped);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onServerTick);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onEntityTick);
+        NeoForge.EVENT_BUS.addListener(SurfaceAnomaly::onProjectileTick);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, SurfaceAnomaly::onProjectileImpact);
+        NeoForge.EVENT_BUS.addListener(DdtServerEvents::onLivingBreathe);
+        NeoForge.EVENT_BUS.addListener(DdtServerEvents::onLivingDrown);
+        NeoForge.EVENT_BUS.addListener(DdtServerEvents::onLivingDamage);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onPlayerLogout);
@@ -123,6 +133,8 @@ public final class DawnDuskTerminal {
         NeoForge.EVENT_BUS.addListener(HuiArmor::onDamage);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, VirtualImageRecording::onDeath);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SurfaceAnomaly::suppressExperience);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SurfaceAnomaly::suppressDrops);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onRightClickItem);
         NeoForge.EVENT_BUS.addListener(NetherGateBlock::ignite);
         // 试验物品 065 的场：范围里打出的伤害一律无效，判定与场心登记都在 Experiment065Field
@@ -140,6 +152,9 @@ public final class DawnDuskTerminal {
         NeoForge.EVENT_BUS.addListener(DarkForestSpawns::onPositionCheck);
         // 雨天压制露天生长的生物：露天判定与淋雨伤害共用 ChronoRain 那一套，见 ChronoRainSpawns
         NeoForge.EVENT_BUS.addListener(ChronoRainSpawns::onPositionCheck);
+        // 虚像只在河海类群系里刷：落点群系的怪物表里没写它就否决，见 VirtualImageSpawns
+        NeoForge.EVENT_BUS.addListener(VirtualImageSpawns::onPositionCheck);
+        NeoForge.EVENT_BUS.addListener(LocalSpawnLimit::onEntityJoin);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             DdtClient.init(modBus);

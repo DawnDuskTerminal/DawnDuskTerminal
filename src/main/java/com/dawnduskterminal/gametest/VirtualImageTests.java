@@ -6,16 +6,19 @@ import com.dawnduskterminal.entity.VirtualImageRecording;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModEntities;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.world.VirtualImageSpawns;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -32,6 +35,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -45,6 +49,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  *       报 ERROR，而且一条也刷不出来
  *   <li>{@link #riverAndOceanBiomesSpawnIt}：河与海的全部温度档都要列出它
  *   <li>{@link #nonRiverBiomesStayClean}：不在河海之列的群系不该出现它
+ *   <li>{@link #positionCheckFollowsTheBiomeTable}：那一道路由否决跟着群系表走，且只拦自然生成
  *   <li>{@link #statsScaleWithRandomSize}：生命与攻击按随机体型偏移缩放，基准与小型「弦」同档
  * </ul>
  *
@@ -97,6 +102,46 @@ public final class VirtualImageTests {
                     isListed(helper, biome),
                     "dawnduskterminal:" + biome + " must not list virtual_image, got " + monsters(helper, biome));
         }
+        helper.succeed();
+    }
+
+    /**
+     * 群系判据与那一道路由否决：落点群系的怪物表里没写它，就不许自然生成
+     *
+     * <p>判据只有一份数据来源（各群系的 {@code monster} 表），所以两件事一起钉：
+     * 河海群系算「是」、别的群系算「否」；{@code VirtualImageSpawns} 的否决与判据一致，
+     * 只在判据为否时判 {@code FAIL}，并且只拦自然生成。测试世界不在河海群系里，因此这里断言的是
+     * 「否决结果跟着判据走」，不依赖测试世界恰好落在哪个群系
+     */
+    @GameTest(template = "ddt_empty")
+    public static void positionCheckFollowsTheBiomeTable(GameTestHelper helper) {
+        for (String biome : List.of("river", "ocean", "deep_cold_ocean")) {
+            helper.assertTrue(
+                    VirtualImageEntity.listsVirtualImage(biomeHolder(helper, biome)),
+                    "dawnduskterminal:" + biome + " must count as a virtual image biome");
+        }
+        for (String biome : NON_RIVER) {
+            helper.assertFalse(
+                    VirtualImageEntity.listsVirtualImage(biomeHolder(helper, biome)),
+                    "dawnduskterminal:" + biome + " must not count as a virtual image biome");
+        }
+        BlockPos pos = helper.absolutePos(new BlockPos(5, 2, 5));
+        VirtualImageEntity image = new VirtualImageEntity(ModEntities.VIRTUAL_IMAGE.get(), helper.getLevel());
+        image.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        boolean listed = VirtualImageEntity.isNaturalSpawnBiome(helper.getLevel(), pos);
+        MobSpawnEvent.PositionCheck natural =
+                new MobSpawnEvent.PositionCheck(image, helper.getLevel(), MobSpawnType.NATURAL, null);
+        VirtualImageSpawns.onPositionCheck(natural);
+        helper.assertTrue(
+                (natural.getResult() == MobSpawnEvent.PositionCheck.Result.DEFAULT) == listed,
+                "the biome veto must follow the biome table: listed=" + listed + ", result=" + natural.getResult());
+        MobSpawnEvent.PositionCheck egg =
+                new MobSpawnEvent.PositionCheck(image, helper.getLevel(), MobSpawnType.SPAWN_EGG, null);
+        VirtualImageSpawns.onPositionCheck(egg);
+        helper.assertTrue(
+                egg.getResult() == MobSpawnEvent.PositionCheck.Result.DEFAULT,
+                "spawn eggs and /summon must not be vetoed by the biome check");
+        image.discard();
         helper.succeed();
     }
 
@@ -319,6 +364,11 @@ public final class VirtualImageTests {
 
     private static boolean isListed(GameTestHelper helper, String biome) {
         return monsters(helper, biome).contains(DawnDuskTerminal.MOD_ID + ":virtual_image");
+    }
+
+    private static Holder<Biome> biomeHolder(GameTestHelper helper, String biome) {
+        Registry<Biome> biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        return biomes.getHolderOrThrow(ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id(biome)));
     }
 
     /** 这一份群系怪物表里的实体 id，只用于失败信息 */

@@ -1,6 +1,15 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
   "textures": {
-    "layer0": "dawnduskterminal:item/experiment_temp"
+    "particle": "dawnduskterminal:block/experiment_056"
+  },
+  "children": {
+    "body": {
+      "parent": "dawnduskterminal:block/experiment_056"
+    },
+    "motor": {
+      "parent": "dawnduskterminal:block/experiment_056_motor"
+    }
   }
 }

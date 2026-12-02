@@ -388,6 +388,8 @@ native 仅重试几何输出，不能重复实体事件、动画推进、牵引�
 | `tools/port_tf_spawns.py` | 清掉原版刷怪条目（蝙蝠除外）并按群系对应关系并入暮色森林的刷怪表 |
 | `tools/check_tf_biomes.py` | 检查 JSON、原版特征残留及暮色森林引用是否存在 |
 | `tools/check_worldgen_refs.py` | 报告已有模组副本却仍引用原版的特征及未使用副本 |
+| `tools/generate_polar_biomes.py` | 生成极带占位群系、维护地表标记规则与不铺霜片的群系标签 |
+| `tools/inspect_chunk_blocks.py` | 读存档区块打印群系与方块列，用于核对地表规则与洞穴的实际结果 |
 
 移植后仍须检查实际引用，JSON 合法不能证明方块调色板已生效。
 

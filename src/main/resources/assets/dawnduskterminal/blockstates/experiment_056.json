@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "dawnduskterminal:block/experiment_056"
+    },
+    "facing=east": {
+      "model": "dawnduskterminal:block/experiment_056",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "dawnduskterminal:block/experiment_056",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "dawnduskterminal:block/experiment_056",
+      "y": 270
+    }
+  }
+}

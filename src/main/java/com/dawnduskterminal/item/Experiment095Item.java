@@ -29,6 +29,10 @@ import net.minecraft.world.level.Level;
  * <p>用满 {@code USE_DURATION} 也不主动结束，与 032/033 两支长矛、原版弓的 72000 一样：
  * 一直按住就一直奏，直到耐久烧光。没有使用动作，所以物品模型照 {@code item/generated} 拿在手里即可，
  * 不需要配 {@code item/bow} 那套变换
+ *
+ * <p>这件物品同时可以放进唱片机：注册时挂了 {@code minecraft:jukebox_playable} 组件，指到
+ * {@code dawnduskterminal:requiem/*} 里的一条 {@code jukebox_song}，见 {@code ModJukeboxSongs}。
+ * 放进唱片机之后的行为由 {@link JukeboxRequiem} 接管，与这里按住右键那一段互不影响
  */
 public class Experiment095Item extends Item {
     /** 300 点耐久 = 按住 300 秒 */

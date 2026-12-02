@@ -68,13 +68,13 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             gameDirectory = project.file(providers.gradleProperty('gametest_directory').getOrElse('run/gametest'))
-            // 默认仅运行主批次与 057 命名空间。
+            // 默认运行主批次及 056、057 命名空间。
             // 博览轮舞那批（dawnduskterminalexpo）不进默认名单：它的第 1 档索敌不限距离，
             // 和别的用例同场跑时会被隔壁场地里的僵尸抢走目标，必须单独跑
             // native 故障注入会熔断内核，也必须使用独立进程。
             // 指定批次：./gradlew runGameTestServer -Pgametest_namespaces=dawnduskterminalexpo
             systemProperty 'neoforge.enabledGameTestNamespaces',
-                (project.findProperty('gametest_namespaces') ?: "${mod_id},dawnduskterminal057")
+                (project.findProperty('gametest_namespaces') ?: "${mod_id},dawnduskterminal056,dawnduskterminal057")
             programArguments.addAll '--nogui'
         }
     }

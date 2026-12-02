@@ -208,6 +208,7 @@ public final class ModCreativeTabs {
                         sequence.put(51, ModItems.EXPERIMENT_051.get());
                         sequence.put(52, ModItems.EXPERIMENT_052.get());
                         sequence.put(55, ModExperimentItems.EXPERIMENT_055.get());
+                        sequence.put(56, ModItems.EXPERIMENT_056.get());
                         sequence.put(57, ModExperimentItems.EXPERIMENT_057.get());
                         sequence.put(59, ModItems.EXPERIMENT_059.get());
                         sequence.put(60, ModExperimentItems.EXPERIMENT_060.get());
