@@ -32,9 +32,9 @@ public final class NightGlowBushTests {
     public static void bushGlowsAndNeverGrows(GameTestHelper helper) {
         Block bush = NightGlowBush.NIGHT_GLOW_BUSH.get();
         helper.assertTrue(
-                bush.defaultBlockState().getLightEmission() == NightGlowBushBlock.LIGHT,
+                bush.defaultBlockState().getLightEmission(helper.getLevel(), BlockPos.ZERO) == NightGlowBushBlock.LIGHT,
                 "the night glow bush must glow at light " + NightGlowBushBlock.LIGHT + ", got "
-                        + bush.defaultBlockState().getLightEmission());
+                        + bush.defaultBlockState().getLightEmission(helper.getLevel(), BlockPos.ZERO));
         helper.assertTrue(NightGlowBushBlock.LIGHT == 7, "the light level is part of the design: 7");
         helper.assertFalse(bush instanceof BonemealableBlock, "the night glow bush must not accept bone meal");
         helper.assertFalse(

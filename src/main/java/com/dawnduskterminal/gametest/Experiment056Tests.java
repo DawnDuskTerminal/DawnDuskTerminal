@@ -31,6 +31,7 @@ import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -421,8 +422,8 @@ public final class Experiment056Tests {
                     Math.abs(playedMidi - midi) < 1.0E-3 && pitch > 0.5F && pitch < 2.0F, "选择对应音区的原始样本后，实际音高应与谱面一致");
         }
 
-        var buffer =
-                new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        var buffer = RegistryFriendlyByteBuf.decorator(helper.getLevel().registryAccess(), ConnectionType.OTHER)
+                .apply(Unpooled.buffer());
         try {
             Experiment056NotePayload payload =
                     new Experiment056NotePayload(helper.absolutePos(FIRST), 16, clay.soundForNote(65), 0.9439F, 0.8F);

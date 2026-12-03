@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * 西瓜炮与南瓜炮的炮弹外观：一格大的方块，按实体同步过来的三个角度摆正
@@ -46,7 +47,8 @@ public final class FruitProjectileRenderer extends EntityRenderer<FruitProjectil
         poseStack.mulPose(Axis.YP.rotationDegrees(entity.spinY()));
         poseStack.mulPose(Axis.ZP.rotationDegrees(entity.spinZ(partialTick)));
         poseStack.translate(-0.5F, -0.5F, -0.5F);
-        this.blockRenderer.renderSingleBlock(state, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
+        this.blockRenderer.renderSingleBlock(
+                state, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
         poseStack.popPose();
     }
 

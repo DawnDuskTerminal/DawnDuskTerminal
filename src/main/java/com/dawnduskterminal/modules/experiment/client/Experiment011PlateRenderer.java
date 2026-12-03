@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 
 /**
@@ -225,7 +226,7 @@ public final class Experiment011PlateRenderer {
                 poseStack.scale(DISPLAY, DISPLAY, DISPLAY);
                 poseStack.translate(-0.5F, 0.0F, -0.5F);
                 this.blockRenderer.renderSingleBlock(
-                        state, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
+                        state, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
             } else {
                 poseStack.translate(0.0F, FACE_LIFT, 0.0F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));

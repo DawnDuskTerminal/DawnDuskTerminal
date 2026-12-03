@@ -54,9 +54,9 @@ public final class FairyDianthusTests {
     public static void plantsGlowAndNeverGrow(GameTestHelper helper) {
         for (Block block : List.of(FairyDianthus.FAIRY_DIANTHUS.get(), FairyDianthus.FAIRY_DIANTHUS_SMALL.get())) {
             helper.assertTrue(
-                    block.defaultBlockState().getLightEmission() == 10,
+                    block.defaultBlockState().getLightEmission(helper.getLevel(), BlockPos.ZERO) == 10,
                     block.getName().getString() + " must glow at light 10, got "
-                            + block.defaultBlockState().getLightEmission());
+                            + block.defaultBlockState().getLightEmission(helper.getLevel(), BlockPos.ZERO));
             helper.assertFalse(
                     block instanceof BonemealableBlock, block.getName().getString() + " must not accept bone meal");
             helper.assertFalse(

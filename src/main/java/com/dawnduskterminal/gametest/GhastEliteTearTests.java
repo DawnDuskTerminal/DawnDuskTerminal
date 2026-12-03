@@ -36,6 +36,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import twilightforest.init.TFDamageTypes;
 import twilightforest.init.TFEntities;
 
@@ -353,8 +354,9 @@ public final class GhastEliteTearTests {
     @GameTest(template = "ddt_empty", batch = "ghast_tears")
     public static void visualProtocolRoundTripsAndRejectsInvalidStates(GameTestHelper helper) {
         UUID id = UUID.randomUUID();
-        RegistryFriendlyByteBuf buffer =
-                new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        RegistryFriendlyByteBuf buffer = RegistryFriendlyByteBuf.decorator(
+                        helper.getLevel().registryAccess(), ConnectionType.OTHER)
+                .apply(Unpooled.buffer());
         try {
             for (int kind : List.of(
                     GhastEliteTearPayload.STATE,

@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -103,7 +104,14 @@ public final class GhastFruityRenderer {
             poseStack.translate(-0.5D, -0.5D, -0.5D);
             Minecraft.getInstance()
                     .getBlockRenderer()
-                    .renderSingleBlock(state, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
+                    .renderSingleBlock(
+                            state,
+                            poseStack,
+                            bufferSource,
+                            packedLight,
+                            OverlayTexture.NO_OVERLAY,
+                            ModelData.EMPTY,
+                            null);
             poseStack.popPose();
         }
 

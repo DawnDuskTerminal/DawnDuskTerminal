@@ -71,7 +71,7 @@ public final class SurfaceAnomalyEntity extends Entity {
         BlockPos pos =
                 BlockPos.containing(x, level.getChunkSource().getGenerator().getSeaLevel() - 1, z);
         if (!level.getWorldBorder().isWithinBounds(pos)
-                || !level.hasChunkAt(pos)
+                || !level.isLoaded(pos)
                 || !isSource(level, pos)
                 || !level.getBiome(pos).is(BIOMES)) {
             return false;
@@ -180,7 +180,7 @@ public final class SurfaceAnomalyEntity extends Entity {
     }
 
     private static boolean canOccupy(ServerLevel level, BlockPos origin, Set<BlockPos> ownedSurface) {
-        if (!level.hasChunkAt(origin) || !level.getBiome(origin).is(BIOMES)) {
+        if (!level.isLoaded(origin) || !level.getBiome(origin).is(BIOMES)) {
             return false;
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -190,7 +190,7 @@ public final class SurfaceAnomalyEntity extends Entity {
                     continue;
                 }
                 pos.setWithOffset(origin, dx, 0, dz);
-                if (!level.hasChunkAt(pos)
+                if (!level.isLoaded(pos)
                         || !level.isPositionEntityTicking(pos)
                         || (!isSource(level, pos)
                                 && !(ownedSurface.contains(pos)
@@ -249,7 +249,7 @@ public final class SurfaceAnomalyEntity extends Entity {
     }
 
     private static void restore(ServerLevel level, BlockPos pos) {
-        if (level.hasChunkAt(pos) && level.getBlockState(pos).is(AnomalySurface.BLOCK.get())) {
+        if (level.isLoaded(pos) && level.getBlockState(pos).is(AnomalySurface.BLOCK.get())) {
             level.setBlock(pos, PortalFluidBlock.BLOCK.get().defaultBlockState(), SURFACE_UPDATE_FLAGS);
         }
     }
