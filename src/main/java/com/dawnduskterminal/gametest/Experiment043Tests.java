@@ -20,7 +20,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -48,7 +47,7 @@ public final class Experiment043Tests {
         helper.assertFalse(
                 ModExperiments.placeholders().containsKey(Integer.valueOf(43)),
                 "number 43 must not be a placeholder anymore, it has a real item now");
-        ItemStack stack = new ItemStack((ItemLike) Experiment043.ITEM.get());
+        ItemStack stack = new ItemStack(Experiment043.ITEM.get());
         helper.assertTrue(
                 stack.getItem() instanceof Experiment043Item,
                 "dawnduskterminal:experiment_043 must be an " + Experiment043Item.class.getSimpleName() + ", got "
@@ -109,7 +108,7 @@ public final class Experiment043Tests {
     public static void singleClickCostsDurabilityAndCooldown(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Player player = aimPlayer(helper);
-        ItemStack stack = new ItemStack((ItemLike) Experiment043.ITEM.get());
+        ItemStack stack = new ItemStack(Experiment043.ITEM.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         InteractionResultHolder<ItemStack> result = stack.use(level, player, InteractionHand.MAIN_HAND);
         helper.assertTrue(
@@ -128,7 +127,7 @@ public final class Experiment043Tests {
     @GameTest(template = "ddt_empty")
     public static void jetBurnsWhatIsInFront(GameTestHelper helper) {
         Player player = aimPlayer(helper);
-        Pig pig = (Pig) helper.spawn(EntityType.PIG, 8, 1, 5);
+        Pig pig = helper.spawn(EntityType.PIG, 8, 1, 5);
         FireJetProcess process = FireJetProcess.detached(helper.getLevel(), player);
 
         for (int i = 0; i < 85; i++) {
@@ -157,7 +156,7 @@ public final class Experiment043Tests {
     @GameTest(template = "ddt_empty")
     public static void jetMissesWhatIsBehind(GameTestHelper helper) {
         Player player = aimPlayer(helper, 8.5, 8.5);
-        Pig pig = (Pig) helper.spawn(EntityType.PIG, 8, 1, 4);
+        Pig pig = helper.spawn(EntityType.PIG, 8, 1, 4);
         int fireBefore = pig.getRemainingFireTicks();
         runToTheEnd(FireJetProcess.detached(helper.getLevel(), player));
         helper.assertTrue(
@@ -173,8 +172,8 @@ public final class Experiment043Tests {
     public static void jetStopsAtFourteenBlocks(GameTestHelper helper) {
         Player player = aimPlayer(helper, 1.5, 1.5);
         aim(player, -45.0F, 0.0F);
-        Pig near = (Pig) helper.spawn(EntityType.PIG, 6, 1, 6);
-        Pig far = (Pig) helper.spawn(EntityType.PIG, 14, 1, 14);
+        Pig near = helper.spawn(EntityType.PIG, 6, 1, 6);
+        Pig far = helper.spawn(EntityType.PIG, 14, 1, 14);
         runToTheEnd(FireJetProcess.detached(helper.getLevel(), player));
         helper.assertTrue(
                 near.getHealth() < 10.0F, "the pig 6 blocks down the jet must be hit, got " + near.getHealth());
@@ -186,7 +185,7 @@ public final class Experiment043Tests {
     @GameTest(template = "ddt_empty")
     public static void jetBreaksInvulnerability(GameTestHelper helper) {
         Player player = aimPlayer(helper);
-        Pig pig = (Pig) helper.spawn(EntityType.PIG, 8, 1, 5);
+        Pig pig = helper.spawn(EntityType.PIG, 8, 1, 5);
         FireJetProcess process = FireJetProcess.detached(helper.getLevel(), player);
 
         for (int i = 0; i < 85; i++) {
@@ -216,9 +215,9 @@ public final class Experiment043Tests {
         }
 
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        player.setPos((double) origin.getX() + 4.5, (double) origin.getY(), (double) origin.getZ() + 8.5);
+        player.setPos(origin.getX() + 4.5, origin.getY(), origin.getZ() + 8.5);
         aim(player, 90.0F, 0.0F);
-        Pig pig = (Pig) helper.spawn(EntityType.PIG, 0, 1, 8);
+        Pig pig = helper.spawn(EntityType.PIG, 0, 1, 8);
 
         for (int i = 0; i < 75; i++) {
             process.tick();
@@ -237,7 +236,7 @@ public final class Experiment043Tests {
     @GameTest(template = "ddt_empty")
     public static void jetMissesWhatIsToTheSide(GameTestHelper helper) {
         Player player = aimPlayer(helper);
-        Pig pig = (Pig) helper.spawn(EntityType.PIG, 12, 1, 6);
+        Pig pig = helper.spawn(EntityType.PIG, 12, 1, 6);
         runToTheEnd(FireJetProcess.detached(helper.getLevel(), player));
         helper.assertTrue(pig.getHealth() == 10.0F, "the pig to the side must keep its health, got " + pig.getHealth());
         helper.succeed();
@@ -246,7 +245,7 @@ public final class Experiment043Tests {
     @GameTest(template = "ddt_empty")
     public static void jetSkipsFireImmuneTargets(GameTestHelper helper) {
         Player player = aimPlayer(helper);
-        Blaze blaze = (Blaze) helper.spawn(EntityType.BLAZE, 8, 1, 6);
+        Blaze blaze = helper.spawn(EntityType.BLAZE, 8, 1, 6);
         helper.assertTrue(blaze.fireImmune(), "sanity: a blaze must be fire immune");
         float healthBefore = blaze.getHealth();
         int fireBefore = blaze.getRemainingFireTicks();
@@ -264,7 +263,7 @@ public final class Experiment043Tests {
     public static void switchingItemsBurnsFromTheFeet(GameTestHelper helper) {
         Player player = aimPlayer(helper);
         helper.getLevel().addFreshEntity(player);
-        Pig pig = (Pig) helper.spawn(EntityType.PIG, 8, 1, 5);
+        Pig pig = helper.spawn(EntityType.PIG, 8, 1, 5);
         FireJetProcess process = FireJetProcess.detached(helper.getLevel(), player);
 
         for (int i = 0; i < 84; i++) {
@@ -299,8 +298,8 @@ public final class Experiment043Tests {
     private static Player aimPlayer(GameTestHelper helper, double x, double z) {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setPos((double) origin.getX() + x, (double) origin.getY(), (double) origin.getZ() + z);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack((ItemLike) Experiment043.ITEM.get()));
+        player.setPos(origin.getX() + x, origin.getY(), origin.getZ() + z);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment043.ITEM.get()));
         aim(player, 0.0F, 0.0F);
         return player;
     }

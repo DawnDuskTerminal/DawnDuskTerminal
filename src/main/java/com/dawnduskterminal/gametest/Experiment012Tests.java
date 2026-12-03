@@ -45,8 +45,7 @@ public final class Experiment012Tests {
     public static void itemPlacesTheCupBlock(GameTestHelper helper) {
         Block block = Experiment012.BLOCK.get();
         helper.assertTrue(Experiment012.ITEM.get() instanceof BlockItem, BLOCK_ID + " must be placed by a BlockItem");
-        helper.assertTrue(
-                ((BlockItem) Experiment012.ITEM.get()).getBlock() == block, "the block item must place " + BLOCK_ID);
+        helper.assertTrue((Experiment012.ITEM.get()).getBlock() == block, "the block item must place " + BLOCK_ID);
         helper.assertTrue(
                 Experiment012.ITEM.get().getDescriptionId().equals("block." + BLOCK_ID.replace(':', '.')),
                 "a block item must take its name from the block, got "

@@ -63,7 +63,7 @@ public class FairyDianthusSmallBlock extends AbstractFairyDianthusBlock {
         hash ^= hash >>> 33;
         hash *= 0xFF51AFD7ED558CCDL;
         hash ^= hash >>> 33;
-        return (int) Math.floorMod(hash, OFFSETS);
+        return Math.floorMod(hash, OFFSETS);
     }
 
     /** 矮的那一种没有碰撞，可以走过去 */

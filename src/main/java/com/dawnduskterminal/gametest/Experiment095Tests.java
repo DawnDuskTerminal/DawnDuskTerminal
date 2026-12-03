@@ -96,9 +96,9 @@ public final class Experiment095Tests {
         // 所以先把自己这一圈清空，再摆木桩
         clearAround(helper, caster);
         // 直接按落点生成，不用 setPos 搬：搬动不会同时改实体在区块段里的登记，查询可能把它数两遍
-        Mob golem = stillMob((Mob) helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, 0.0D, 8.5D)));
+        Mob golem = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, 0.0D, 8.5D)));
         RequiemProcess process = RequiemProcess.detached(helper.getLevel(), caster, 0);
-        float distance = (float) caster.distanceTo(golem);
+        float distance = caster.distanceTo(golem);
         helper.assertTrue(
                 Math.abs(distance - 4.0F) < 1.0E-4F, "the golem must stand exactly 4 blocks away, got " + distance);
         float pulse = RequiemProcess.damageAt(distance);
@@ -281,7 +281,7 @@ public final class Experiment095Tests {
     private static Player usingPlayer(GameTestHelper helper) {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setPos((double) origin.getX() + 8.5D, (double) origin.getY(), (double) origin.getZ() + 8.5D);
+        player.setPos(origin.getX() + 8.5D, origin.getY(), origin.getZ() + 8.5D);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment095.ITEM.get()));
         player.startUsingItem(InteractionHand.MAIN_HAND);
         return player;

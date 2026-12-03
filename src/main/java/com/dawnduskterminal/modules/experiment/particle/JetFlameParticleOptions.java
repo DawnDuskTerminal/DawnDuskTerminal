@@ -30,11 +30,10 @@ public record JetFlameParticleOptions(Vec3 velocity) implements ParticleOptions 
                     options -> (float) options.velocity().y,
                     ByteBufCodecs.FLOAT,
                     options -> (float) options.velocity().z,
-                    (x, y, z) -> new JetFlameParticleOptions(
-                            new Vec3((double) x.floatValue(), (double) y.floatValue(), (double) z.floatValue())));
+                    (x, y, z) -> new JetFlameParticleOptions(new Vec3(x.floatValue(), y.floatValue(), z.floatValue())));
 
     @Override
     public ParticleType<?> getType() {
-        return (ParticleType<?>) ModParticles.JET_FLAME.get();
+        return ModParticles.JET_FLAME.get();
     }
 }

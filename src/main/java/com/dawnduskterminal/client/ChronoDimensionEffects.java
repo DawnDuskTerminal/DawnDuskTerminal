@@ -123,7 +123,7 @@ public final class ChronoDimensionEffects extends DimensionSpecialEffects.Overwo
         BlockState state = level.getBlockState(ground);
         FluidState fluid = level.getFluidState(ground);
         VoxelShape shape = state.getCollisionShape(level, ground);
-        double height = Math.max(shape.max(Direction.Axis.Y, x, z), (double) fluid.getHeight(level, ground));
+        double height = Math.max(shape.max(Direction.Axis.Y, x, z), fluid.getHeight(level, ground));
         ParticleOptions particle =
                 !fluid.is(FluidTags.LAVA) && !state.is(Blocks.MAGMA_BLOCK) && !CampfireBlock.isLitCampfire(state)
                         ? ModParticles.PORTAL_RAIN.get()

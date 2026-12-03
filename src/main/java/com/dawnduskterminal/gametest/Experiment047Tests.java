@@ -50,10 +50,10 @@ public final class Experiment047Tests {
 
     private static Map<Type, Item> pieces() {
         Map<Type, Item> pieces = new LinkedHashMap<>();
-        pieces.put(Type.HELMET, (Item) Experiment047.ITEM.get());
-        pieces.put(Type.CHESTPLATE, (Item) Experiment048.ITEM.get());
-        pieces.put(Type.LEGGINGS, (Item) Experiment049.ITEM.get());
-        pieces.put(Type.BOOTS, (Item) Experiment050.ITEM.get());
+        pieces.put(Type.HELMET, Experiment047.ITEM.get());
+        pieces.put(Type.CHESTPLATE, Experiment048.ITEM.get());
+        pieces.put(Type.LEGGINGS, Experiment049.ITEM.get());
+        pieces.put(Type.BOOTS, Experiment050.ITEM.get());
         return pieces;
     }
 
@@ -84,7 +84,7 @@ public final class Experiment047Tests {
 
     @GameTest(template = "ddt_empty")
     public static void armorMatchesIronWithTwoToughness(GameTestHelper helper) {
-        ArmorMaterial material = (ArmorMaterial) ModArmorMaterials.EXPERIMENT_ARMOR.value();
+        ArmorMaterial material = ModArmorMaterials.EXPERIMENT_ARMOR.value();
         int total = 0;
 
         for (Entry<Type, Item> entry : pieces().entrySet()) {
@@ -120,9 +120,8 @@ public final class Experiment047Tests {
 
     @GameTest(template = "ddt_empty")
     public static void brokenArmorRepairsWithAnyOfTheThreeIngots(GameTestHelper helper) {
-        List<Item> ingots =
-                List.of((Item) Materials.CARMINITE_INGOT.get(), (Item) Materials.SCARLET_MOLYBDENUM_INGOT.get(), (Item)
-                        Materials.HUI_INGOT.get());
+        List<Item> ingots = List.of(
+                Materials.CARMINITE_INGOT.get(), Materials.SCARLET_MOLYBDENUM_INGOT.get(), Materials.HUI_INGOT.get());
 
         for (Entry<Type, Item> entry : pieces().entrySet()) {
             Item item = entry.getValue();
@@ -150,8 +149,7 @@ public final class Experiment047Tests {
 
         for (Entry<Type, Item> entry : pieces().entrySet()) {
             ArmorItem armor = (ArmorItem) entry.getValue();
-            Layer layer = (Layer)
-                    ((ArmorMaterial) armor.getMaterial().value()).layers().get(0);
+            Layer layer = (armor.getMaterial().value()).layers().get(0);
 
             for (boolean innerModel : new boolean[] {false, true}) {
                 ResourceLocation texture =

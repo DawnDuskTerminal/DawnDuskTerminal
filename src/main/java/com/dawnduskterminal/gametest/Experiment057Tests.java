@@ -7,7 +7,6 @@ import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -146,7 +145,7 @@ public final class Experiment057Tests {
         }
         helper.assertFalse(
                 EnchantmentHelper.getAvailableEnchantmentResults(
-                                30, blade, enchantments.holders().map(holder -> (Holder<Enchantment>) holder))
+                                30, blade, enchantments.holders().map(holder -> holder))
                         .isEmpty(),
                 "the enchanting table must offer something for experiment_057 at level 30");
         helper.succeed();

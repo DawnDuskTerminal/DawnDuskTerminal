@@ -63,9 +63,8 @@ public final class Experiment045ShieldRenderer extends BlockEntityWithoutLevelRe
             int light,
             int overlay) {
         ShieldModel shield = this.model();
-        BannerPatternLayers layers =
-                (BannerPatternLayers) stack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY);
-        DyeColor baseColor = (DyeColor) stack.get(DataComponents.BASE_COLOR);
+        BannerPatternLayers layers = stack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY);
+        DyeColor baseColor = stack.get(DataComponents.BASE_COLOR);
         boolean patterned = !layers.layers().isEmpty() || baseColor != null;
         pose.pushPose();
         pose.scale(1.0F, -1.0F, -1.0F);

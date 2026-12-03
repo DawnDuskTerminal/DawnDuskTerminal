@@ -63,7 +63,7 @@ public final class ChronoSkyLight {
     public static int skyDarken(float timeOfDay, float rainLevel, float thunderLevel) {
         double rain = 1.0D - (double) (rainLevel * 5.0F) / 16.0D;
         double thunder = 1.0D - (double) (thunderLevel * 5.0F) / 16.0D;
-        double curve = 0.5D + 2.0D * Mth.clamp((double) Mth.cos(timeOfDay * ((float) Math.PI * 2.0F)), -0.25D, 0.25D);
+        double curve = 0.5D + 2.0D * Mth.clamp(Mth.cos(timeOfDay * ((float) Math.PI * 2.0F)), -0.25D, 0.25D);
         return (int) ((1.0D - curve * rain * thunder) * 11.0D);
     }
 

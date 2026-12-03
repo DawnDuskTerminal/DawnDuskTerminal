@@ -260,7 +260,7 @@ public final class GhastEliteTearTests {
         for (int tick = 0; tick < 8; tick++) {
             velocity = velocity.add(0.0D, -0.04D * (double) 0.6F, 0.0D);
             position = position.add(velocity);
-            velocity = velocity.scale((double) 0.98F);
+            velocity = velocity.scale(0.98F);
             tear.tick();
             helper.assertTrue(tear.position().distanceToSqr(position) < 1.0E-20D, "gravity must precede movement");
             helper.assertTrue(tear.getDeltaMovement().distanceToSqr(velocity) < 1.0E-20D, "drag must follow movement");
@@ -307,8 +307,7 @@ public final class GhastEliteTearTests {
 
     @GameTest(template = "ddt_large", batch = "ghast_tears", timeoutTicks = 180)
     public static void normalWorldTicksKeepRainPopulationBounded(GameTestHelper helper) {
-        GhastEliteEntity owner =
-                (GhastEliteEntity) helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 16, 20, 16);
+        GhastEliteEntity owner = helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 16, 20, 16);
         owner.setNoGravity(true);
         helper.runAfterDelay(120, () -> {
             helper.assertTrue(owner.tickCount >= 100, "this check requires normal entity ticks");
@@ -334,7 +333,7 @@ public final class GhastEliteTearTests {
 
     @GameTest(template = "ddt_empty", batch = "ghast_tears")
     public static void bossTickDoesNotRetainPeriodicAreaDamage(GameTestHelper helper) {
-        GhastEliteEntity owner = (GhastEliteEntity) helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 8, 7, 8);
+        GhastEliteEntity owner = helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 8, 7, 8);
         owner.setNoGravity(true);
         Player player = player(helper, GameType.SURVIVAL, 8.0D, 2.0D, 8.0D);
         for (int tick = 0; tick < 20; tick++) {
@@ -470,7 +469,7 @@ public final class GhastEliteTearTests {
         for (int tick = 0; tick < 8; tick++) {
             velocity = velocity.add(0.0D, -0.04D * (double) 0.6F, 0.0D);
             expected = expected.add(velocity);
-            velocity = velocity.scale((double) 0.98F);
+            velocity = velocity.scale(0.98F);
             tear.tick();
             helper.assertTrue(
                     tear.position().distanceToSqr(expected) < 1.0E-20D,

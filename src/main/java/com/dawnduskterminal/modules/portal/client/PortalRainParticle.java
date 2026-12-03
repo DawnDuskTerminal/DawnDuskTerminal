@@ -54,7 +54,7 @@ public final class PortalRainParticle extends TextureSheetParticle {
             this.remove();
             return;
         }
-        this.yd -= (double) this.gravity;
+        this.yd -= this.gravity;
         this.move(this.xd, this.yd, this.zd);
         this.xd *= 0.98F;
         this.yd *= 0.98F;
@@ -72,7 +72,7 @@ public final class PortalRainParticle extends TextureSheetParticle {
                         .getBlockState(pos)
                         .getCollisionShape(this.level, pos)
                         .max(Direction.Axis.Y, this.x - (double) pos.getX(), this.z - (double) pos.getZ()),
-                (double) this.level.getFluidState(pos).getHeight(this.level, pos));
+                this.level.getFluidState(pos).getHeight(this.level, pos));
         if (surface > 0.0D && this.y < (double) pos.getY() + surface) {
             this.remove();
         }

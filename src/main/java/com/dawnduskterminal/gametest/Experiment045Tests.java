@@ -40,7 +40,7 @@ public final class Experiment045Tests {
         helper.assertFalse(
                 ModExperiments.placeholders().containsKey(Integer.valueOf(45)),
                 "number 45 must not be a placeholder anymore, it has a real item now");
-        Item item = (Item) Experiment045.ITEM.get();
+        Item item = Experiment045.ITEM.get();
         ItemStack stack = new ItemStack(item);
         helper.assertTrue(
                 item instanceof Experiment045Item,
@@ -61,7 +61,7 @@ public final class Experiment045Tests {
 
     @GameTest(template = "ddt_empty")
     public static void itemBlocksLikeAVanillaShield(GameTestHelper helper) {
-        Item item = (Item) Experiment045.ITEM.get();
+        Item item = Experiment045.ITEM.get();
         ItemStack stack = new ItemStack(item);
         helper.assertTrue(
                 stack.getUseAnimation() == UseAnim.BLOCK,
@@ -81,7 +81,7 @@ public final class Experiment045Tests {
 
     @GameTest(template = "ddt_empty")
     public static void brokenShieldRepairsWithPlanks(GameTestHelper helper) {
-        Item item = (Item) Experiment045.ITEM.get();
+        Item item = Experiment045.ITEM.get();
         ItemStack stack = new ItemStack(item);
         helper.assertTrue(
                 item.isValidRepairItem(stack, new ItemStack(Items.OAK_PLANKS)),

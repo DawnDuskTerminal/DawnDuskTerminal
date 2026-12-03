@@ -3,7 +3,6 @@ package com.dawnduskterminal.server;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.LocalSpawnLimit;
-import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 import java.lang.reflect.Field;
@@ -47,7 +46,7 @@ public final class ServerSessionTest {
             DdtServerEvents.finishServerSession(true);
         } else {
             // 无效服务器引用用于确定性注入探测失败，不需要构造或关闭真实世界。
-            DdtServerEvents.finishServerSession((MinecraftServer) null);
+            DdtServerEvents.finishServerSession(null);
         }
         check(ChronoLineState.serverLine().equals(A), "无法确认任务结束时必须保留快照");
         check(!quota.isEmpty(), "无法确认任务结束时必须保留名额计数缓存");

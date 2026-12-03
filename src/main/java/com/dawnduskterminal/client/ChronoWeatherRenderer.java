@@ -133,8 +133,7 @@ public final class ChronoWeatherRenderer {
                 if (lower == upper) {
                     continue;
                 }
-                RandomSource random =
-                        RandomSource.create((long) (x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761));
+                RandomSource random = RandomSource.create((x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761));
                 pos.set(x, lower, z);
                 Biome.Precipitation precipitation = biome.getPrecipitationAt(pos);
                 if (snow) {
@@ -149,8 +148,7 @@ public final class ChronoWeatherRenderer {
                         buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
                     }
                     float vScroll = -((float) (ticks & 511) + partialTick) / 512.0F;
-                    float uJitter =
-                            (float) (random.nextDouble() + (double) time * 0.01 * (double) random.nextGaussian());
+                    float uJitter = (float) (random.nextDouble() + time * 0.01 * random.nextGaussian());
                     float vJitter =
                             (float) (random.nextDouble() + (double) (time * (float) random.nextGaussian()) * 0.001);
                     double dx = (double) x + 0.5 - camX;

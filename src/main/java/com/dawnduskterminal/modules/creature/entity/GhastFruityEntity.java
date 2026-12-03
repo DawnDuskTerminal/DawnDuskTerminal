@@ -1051,8 +1051,8 @@ public class GhastFruityEntity extends Ghast {
 
         private void pick() {
             RandomSource random = this.ghast.getRandom();
-            double x = this.ghast.getX() + (double) ((random.nextFloat() * 2.0F - 1.0F) * WANDER_RADIUS);
-            double z = this.ghast.getZ() + (double) ((random.nextFloat() * 2.0F - 1.0F) * WANDER_RADIUS);
+            double x = this.ghast.getX() + ((random.nextFloat() * 2.0F - 1.0F) * WANDER_RADIUS);
+            double z = this.ghast.getZ() + ((random.nextFloat() * 2.0F - 1.0F) * WANDER_RADIUS);
             // 高度交给 LowFlightMoveControl 压到地表上方，这里给当前高度即可
             this.ghast.getMoveControl().setWantedPosition(x, this.ghast.getY(), z, 1.0D);
             this.ticksUntilPick = PICK_INTERVAL_MIN + random.nextInt(PICK_INTERVAL_MAX - PICK_INTERVAL_MIN + 1);

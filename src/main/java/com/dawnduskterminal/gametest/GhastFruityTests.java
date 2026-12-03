@@ -259,7 +259,7 @@ public final class GhastFruityTests {
 
         // 俯角：目标在下面时必须低头。喷火与陷阱的走廊沿着 getViewVector 走，
         // 只转偏航的话走廊永远是水平的，站在地上的目标只能蹭到边缘
-        GhastFruityEntity aimer = (GhastFruityEntity) helper.spawn(GhastFruity.GHASTFRUITY.get(), 4, 5, 4);
+        GhastFruityEntity aimer = helper.spawn(GhastFruity.GHASTFRUITY.get(), 4, 5, 4);
         Pig below = helper.spawn(EntityType.PIG, 12, 2, 4);
         aimer.setTarget(below);
 
@@ -295,7 +295,7 @@ public final class GhastFruityTests {
         helper.assertTrue(
                 GhastEliteEntity.FOLLOW_RANGE == 100.0D,
                 "the elite must target within 100 blocks, was " + GhastEliteEntity.FOLLOW_RANGE);
-        GhastEliteEntity elite = (GhastEliteEntity) helper.spawn(GhastElite.GHAST_ELITE.get(), 4, 5, 12);
+        GhastEliteEntity elite = helper.spawn(GhastElite.GHAST_ELITE.get(), 4, 5, 12);
         helper.assertTrue(
                 elite.getMaxHealth() == 250.0F,
                 "the elite attribute map must carry 250 max health, was " + elite.getMaxHealth());

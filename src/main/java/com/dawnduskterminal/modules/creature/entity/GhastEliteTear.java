@@ -129,7 +129,7 @@ public final class GhastEliteTear extends Projectile {
     }
 
     public static Vec3 dampedVelocity(Vec3 velocity) {
-        return velocity.scale((double) 0.98F);
+        return velocity.scale(0.98F);
     }
 
     @Override

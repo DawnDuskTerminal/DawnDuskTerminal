@@ -85,7 +85,7 @@ public final class SunflowerPlant {
         if (templates.isEmpty()) {
             return FALLBACK.get(Math.floorMod(mix(seed, segment, 0, 0), FALLBACK.size()));
         }
-        return templates.get((int) Math.floorMod(mix(seed, segment, 0, 0), templates.size()));
+        return templates.get(Math.floorMod(mix(seed, segment, 0, 0), templates.size()));
     }
 
     /**

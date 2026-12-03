@@ -94,9 +94,9 @@ public abstract class ScorchingTwilightFluid extends FlowingFluid {
             }
             if (random.nextInt(200) == 0) {
                 level.playLocalSound(
-                        (double) pos.getX(),
-                        (double) pos.getY(),
-                        (double) pos.getZ(),
+                        pos.getX(),
+                        pos.getY(),
+                        pos.getZ(),
                         SoundEvents.LAVA_AMBIENT,
                         SoundSource.BLOCKS,
                         0.2F + random.nextFloat() * 0.2F,

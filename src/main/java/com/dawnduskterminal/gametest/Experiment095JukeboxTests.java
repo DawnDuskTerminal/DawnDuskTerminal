@@ -300,8 +300,8 @@ public final class Experiment095JukeboxTests {
             jukebox.setTheItem(new ItemStack(Experiment095.ITEM.get()));
 
             // 木桩与「投入者」都关掉 AI 与重力：伤害按距离算，挪一格断言就推翻
-            Mob golem = stillMob((Mob) helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, 4.0D, 8.5D)));
-            Mob owner = stillMob((Mob) helper.spawn(EntityType.ZOMBIE, new Vec3(4.5D, 4.0D, 8.5D)));
+            Mob golem = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, 4.0D, 8.5D)));
+            Mob owner = stillMob(helper.spawn(EntityType.ZOMBIE, new Vec3(4.5D, 4.0D, 8.5D)));
             // 直接写物品上的组件：与玩家亲手投入是同一条读法
             jukebox.getTheItem().set(ModDataComponents.REQUIEM_OWNER, owner.getUUID());
 

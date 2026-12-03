@@ -718,7 +718,7 @@ public class GridStructure extends Structure {
         if (plan.chest != null) {
             order2.remove(plan.chest);
         }
-        int climbs = clamp(Math.round(cells.size() / (float) CLIMB_PER_CELLS), 1, cells.size());
+        int climbs = clamp(Math.round(cells.size() / CLIMB_PER_CELLS), 1, cells.size());
         boolean up = k + 1 < levels.size();
         // 先摆楼梯再摆绳梯：stairs 是唯一「往上走」的路，而且它必须落在和上一层对齐的那格 rect 上；
         // 那格要是先被绳梯占了，这一层就再也接不上了
@@ -730,7 +730,7 @@ public class GridStructure extends Structure {
             climb(context, levels, plans, noClimb, forceEmpty, k, order2, plan, List.of(Role.ROPE), random);
         }
         // 门：数量与该层格子数成正比，至少一个
-        int doors = clamp(Math.round(cells.size() / (float) DOOR_PER_CELLS), 1, cells.size());
+        int doors = clamp(Math.round(cells.size() / DOOR_PER_CELLS), 1, cells.size());
         List<WallRun> order = new ArrayList<>(plan.runs);
         shuffle(order, random);
         for (WallRun run : order) {

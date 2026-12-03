@@ -129,7 +129,7 @@ public final class Experiment055Tests {
                 caster.getHealth() < 20.0F, "a charged field must hurt its own caster, got " + caster.getHealth());
 
         clearAround(helper, caster);
-        Mob golem = stillMob((Mob) helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, LIFTED, 8.5D)));
+        Mob golem = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, LIFTED, 8.5D)));
         double distance = caster.distanceTo(golem);
         helper.assertTrue(
                 Math.abs(distance - 4.0D) < 1.0E-4D, "the golem must stand exactly 4 blocks away, got " + distance);

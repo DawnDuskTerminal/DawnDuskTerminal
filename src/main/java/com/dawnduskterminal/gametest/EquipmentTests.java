@@ -287,7 +287,7 @@ public final class EquipmentTests {
                 "staff must refuse infinity");
         helper.assertFalse(
                 EnchantmentHelper.getAvailableEnchantmentResults(
-                                30, staff, enchantments.holders().map(holder -> (Holder<Enchantment>) holder))
+                                30, staff, enchantments.holders().map(holder -> holder))
                         .stream()
                         .anyMatch(instance -> instance.enchantment.is(Enchantments.INFINITY)),
                 "the enchanting table must not offer infinity for the staff");
