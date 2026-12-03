@@ -23,7 +23,6 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
 
@@ -71,7 +70,6 @@ public final class StringSpawnEggItem extends DeferredSpawnEggItem {
         return super.use(level, player, hand);
     }
 
-    @Nullable
     @Override
     protected DispenseItemBehavior createDispenseBehavior() {
         return (source, stack) -> {

@@ -1558,7 +1558,6 @@ public class GridStructure extends Structure {
         int localD = kind == GridFrame.Kind.SMALL ? 5 : 7;
         if (kind == GridFrame.Kind.RECT) {
             localW = 5;
-            localD = 7;
         }
         int minX = Integer.MAX_VALUE;
         int minZ = Integer.MAX_VALUE;
