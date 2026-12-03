@@ -1,5 +1,6 @@
 package com.dawnduskterminal.client.model;
 
+import com.dawnduskterminal.modules.terrain.client.WroughtIronGlassModel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;

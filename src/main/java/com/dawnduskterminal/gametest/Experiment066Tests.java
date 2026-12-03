@@ -42,7 +42,7 @@ import java.util.List;
  * <p>钉住：66 号不再是占位、64 点耐久且翻一次扣 1 点、冷却正好 120 + 60 = 180 tick（第 179 tick 还锁着、
  * 第 180 tick 解开）、场每 tick 都试一次伤害而<b>节奏由无敌帧自己定成每 0.5 秒一下</b>（120 tick 里正好 12 下、
  * 铁傀儡 100 点挨成 16 点）、玩家一样中招（这本书以后要装到敌怪身上）、施放者自己不吃自己的场、
- * 走廊的边界（背后 / 侧面 / 16 格以外）由 {@link GhastTrapProcess#insideField} 的几何判定钉住、
+ * 走廊的边界（背后 / 侧面 / 16 格以外）由 {@link GhastTrapProcess#insideField(Vec3, Vec3, Entity)} 的几何判定钉住、
  * 模型与三条语言键、伤害类型在 no_knockback 里而<b>不在</b> bypasses_cooldown 里
  *
  * <p>节奏那条把实体自己那一拍也手动走一遍（{@code entity.tick()} 再 {@code process.tick()}，与服务器里

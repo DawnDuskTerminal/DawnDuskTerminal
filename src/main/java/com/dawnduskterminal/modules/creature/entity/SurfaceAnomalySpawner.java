@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.world.LocalSpawnLimit;
+import com.dawnduskterminal.world.StringSpawner;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

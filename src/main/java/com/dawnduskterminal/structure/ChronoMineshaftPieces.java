@@ -54,7 +54,7 @@ import java.util.List;
  *   <li>件的类型换成 {@link ModStructures} 里注册的那四个，存档读回来才认得自己的件</li>
  *   <li>箱车战利品表换成 {@link #LOOT}</li>
  *   <li>箱车的抽取挪到铺完地板之后，概率改走配置项（默认与原版的 1/100 一致），见
- *       {@link #placeChestMinecarts}：本维度矿井所在的 y 带以空腔为主，原版那条「脚下必须有方块」的判定
+ *       {@code placeChestMinecarts}：本维度矿井所在的 y 带以空腔为主，原版那条「脚下必须有方块」的判定
  *       会把箱车几乎全部吃掉</li>
  * </ul>
  *

@@ -13,7 +13,7 @@ import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
  *
  * <p>晨昏线维度下雨时，{@code 露天} 的格子一律不许自然刷怪：判定用
  * {@link ChronoRain#isExposedGeometry(net.minecraft.world.level.LevelReader, BlockPos)}
- * 与 {@link ChronoRain#isRainy(ServerLevel)}，与淋雨伤害、飞行型的刷出用的是同一套「算不算淋雨」，
+ * 与 {@link ChronoRain#isRainy}，与淋雨伤害、飞行型的刷出用的是同一套「算不算淋雨」，
  * 所以雨丝飘到哪里，压制就到哪里——洞穴、树冠下、屋里照常刷
  *
  * <h2>为什么挂在 {@code PositionCheck} 上</h2>

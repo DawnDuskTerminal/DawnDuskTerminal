@@ -25,7 +25,7 @@ import org.joml.Matrix4f;
 /**
  * 试验物品 011 那只盘子的客户端：一张 14x1 的薄片，加上盘子上摆的那一件
  *
- * <p><b>盘子本体</b>不走模型烘焙，六个面每帧现画（{@link #drawPlate}）：盘子只有 14x1 像素厚，
+ * <p><b>盘子本体</b>不走模型烘焙，六个面每帧现画（{@code drawPlate}）：盘子只有 14x1 像素厚，
  * 用一个方块模型去套得先建一个 14x1 的盒子再贴图，比直接照坐标画六个面麻烦得多。
  * 贴图是 {@code textures/block/experment_011.png}（文件名按源文件原样拼，比 experiment 少一个 i）：
  * 把那张 16x16 的图中间 14x14 截下来当盘面（{@link #TOP_U0}..{@link #TOP_U1}），

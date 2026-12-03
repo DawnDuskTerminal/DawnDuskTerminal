@@ -347,7 +347,7 @@ public final class LivingArmorTests {
      * <p>生物的移动速度属性（0.3）与玩家的（0.1）不是同一把尺子，不能直接比数字；
      * 能比的是<b>比例</b>：疾跑 +30%（`minecraft:sprinting`，与玩家同一条修饰符），
      * 举盾时输入按 {@link LivingArmorEntity#GUARD_SPEED_FACTOR} 缩。绝对值那一段由
-     * {@link #guardSpeedIsTwentyPercentOfWalk} 实测位移来钉
+     * {@link #guardSpeedIsAboutTwentyPercentOfWalk} 实测位移来钉
      */
     @GameTest(template = "ddt_empty")
     public static void speedMatchesThePlayer(GameTestHelper helper) {

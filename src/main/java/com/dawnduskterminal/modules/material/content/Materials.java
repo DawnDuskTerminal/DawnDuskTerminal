@@ -54,7 +54,7 @@ public final class Materials {
             ITEMS.registerSimpleItem("illustrious_powder", new Item.Properties());
 
     /**
-     * 易矿：{@link ModChronoOres#TRANSFORE_ORE} 挖下来的那一块，烧成暮色森林的转换粉
+     * 易矿：{@link com.dawnduskterminal.modules.terrain.ore.content.OwnOres#TRANSFORE_ORE} 挖下来的那一块，烧成暮色森林的转换粉
      *
      * <p>配方是 {@code recipe/transfore_smelting.json}（200 tick、0.7 经验）；
      * 再往上还有两条无序配方，见 {@link #POTENT_TRANSFORMATION_POWDER} 与

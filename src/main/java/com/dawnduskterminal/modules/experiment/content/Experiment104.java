@@ -26,7 +26,7 @@ public final class Experiment104 {
     /**
      * 试验物品 104 的半块：第二口，嚼完东西就没了
      *
-     * <p>必须写在 {@link #EXPERIMENT_104} 前面：104 的食物属性在注册回调里现取半块的物品栈
+     * <p>必须写在 {@link #ITEM} 前面：104 的食物属性在注册回调里现取半块的物品栈
      * （{@code usingConvertsTo}），那时半块得已经在注册表里，而 {@code DeferredRegister} 是照插入顺序注册的
      */
     public static final DeferredItem<Item> HALF = ITEMS.register(

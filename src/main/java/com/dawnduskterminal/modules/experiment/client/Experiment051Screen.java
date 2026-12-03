@@ -17,7 +17,8 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * <p>1.21.1 把熔炉的火与箭头从 {@code gui/container/furnace.png} 里拆成了两个独立 sprite
  * （{@code container/furnace/lit_progress} 与 {@code container/furnace/burn_progress}），
- * 用 {@link GuiGraphics#blitSprite} 裁一段贴上去，所以火苗随燃料上涨、箭头随进度变长的那段照抄原版
+ * 用 {@link GuiGraphics#blitSprite(ResourceLocation, int, int, int, int, int, int, int, int)}
+ * 裁一段贴上去，所以火苗随燃料上涨、箭头随进度变长的那段照抄原版
  * {@code AbstractFurnaceScreen#renderBg} 就够了，不需要自己再画一套
  *
  * <p>面板里的凹槽位置见 {@link Experiment051Menu} 的坐标常量，两处必须一致

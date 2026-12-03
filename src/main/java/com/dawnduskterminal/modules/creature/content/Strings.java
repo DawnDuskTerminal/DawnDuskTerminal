@@ -19,7 +19,7 @@ public final class Strings {
     public static final String ID = "string";
 
     /**
-     * 「弦」。碰撞箱的基准值是小型，真正的尺寸由 {@link StringEntity#getDefaultDimensions} 按变种
+     * 「弦」。碰撞箱的基准值是小型，真正的尺寸由 {@code StringEntity#getDefaultDimensions} 按变种
      * 与随机体型偏移算；这里只要给一个能通过构造期校验的占位值。
      *
      * <p>updateInterval 2：它水平移动很快，位置包慢一点就会看到明显的折线

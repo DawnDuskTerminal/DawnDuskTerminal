@@ -1,5 +1,6 @@
 package com.dawnduskterminal.client;
 
+import com.dawnduskterminal.modules.portal.client.PortalRainParticle;
 import com.dawnduskterminal.registry.ModParticles;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;

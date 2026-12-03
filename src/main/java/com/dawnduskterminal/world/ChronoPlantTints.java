@@ -42,7 +42,7 @@ public final class ChronoPlantTints {
      * 仙灵石竹蓝绿色相的噪声尺度，单位是格
      *
      * <p>比彩虹色那块 48 格密一档：彩虹是整片丛林一起变色，仙灵石竹一丛只有十几格宽，
-     * 一丛里能看出两三种蓝色才算是「按坐标偏移」。整根柱子上下共用一个值（见 {@link #fairyDianthus}）
+     * 一丛里能看出两三种蓝色才算是「按坐标偏移」。整根柱子上下共用一个值（见 {@link #fairyDianthusBand}）
      */
     private static final double DIANTHUS_SCALE = 20.0D;
 

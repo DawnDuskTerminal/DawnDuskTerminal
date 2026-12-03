@@ -523,7 +523,7 @@ public final class DdtClient {
     }
 
     /**
-     * 传送门流体的流动参数已经照抄了原版水（见 {@link ModFluids}），
+     * 传送门流体的流动参数已经照抄了原版水（见 {@link com.dawnduskterminal.modules.portal.content.PortalFluid}），
      * 这里是同一套照抄的渲染侧
      *
      * <p>原版把 {@code Fluids.WATER} 与 {@code Fluids.FLOWING_WATER} 以 {@link RenderType#translucent()}

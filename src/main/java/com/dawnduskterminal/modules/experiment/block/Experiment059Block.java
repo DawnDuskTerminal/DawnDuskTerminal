@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.TransparentBlock;
  * <ul>
  *   <li>渲染照原版玻璃：{@link TransparentBlock} 继承来的 {@code skipRendering} 把同种方块之间的
  *       内部面剔掉，属性那边的 {@code noOcclusion} 与「不挡视线」那几条在
- *       {@link com.dawnduskterminal.modules.experiment.registry.Experiment059#BLOCK} 里，模型那边是
+ *       {@link com.dawnduskterminal.modules.experiment.content.Experiment059#BLOCK} 里，模型那边是
  *       {@code render_type: minecraft:translucent}</li>
  *   <li>音效与挖掘照原版铁栅栏：{@code SoundType.METAL}、5.0 硬度、6.0 爆炸抗性、
  *       {@code requiresCorrectToolForDrops}，进 {@code #minecraft:mineable/pickaxe}，

@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 /**
  * 护甲材质
  *
- * <p>每个材质只声明数值与贴图层，具体物品由 {@link ModPotions} 注册。贴图层按
+ * <p>每个材质只声明数值与贴图层，具体物品由 {@link ModEquipment} 注册。贴图层按
  * {@code textures/models/armor/<路径>_layer_1.png}（外层，头 胸 脚）与
  * {@code _layer_2.png}（内层，腿）解析，两条路径都由 {@link ArmorMaterial.Layer} 拼出来
  *

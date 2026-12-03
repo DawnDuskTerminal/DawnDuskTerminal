@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.Block;
 /**
  * 可疑蛋糕（{@code sus_<口味>_cake}）：既能吃又能摆的方块物品，行为逐条照暮色森林的试验物品 115
  *
- * <p><b>一个物品就是一片</b>：吃这一个物品、或者在摆着的那块上吃一片，都是 {@link SusCakeBlock#NUTRITION} 点饥饿、
- * {@link SusCakeBlock#SATURATION_MODIFIER} 系数（6 点饥饿、4 点饱和度）；115 是一片 4 与 0.3（2.4 点），
+ * <p><b>一个物品就是一片</b>：吃这一个物品、或者在摆着的那块上吃一片，都是 {@link SusCakeBlock#DEFAULT_SERVING}
+ * 那份配比（6 点饥饿、4 点饱和度）；115 是一片 4 与 0.3（2.4 点），
  * 口径相同、数值不同。摆下来是只剩 1 片的方块（{@code omnomnom=7}，与 115 一样），一块满的蛋糕是 8 片，
  * 所以摆满一块要 8 个物品
  *
