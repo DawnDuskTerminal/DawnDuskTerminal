@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/flower_pot",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "dawnduskterminal:block/sunflower",
+    "day": "dawnduskterminal:block/sunflower",
+    "night": "dawnduskterminal:block/sunflower_night"
+  }
+}

@@ -13,6 +13,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -145,6 +147,58 @@ public final class PortalWaterfallTests {
                 level.getBlockState(anchor).isAir(), "the scorching anchor must be removed when its source is cut"));
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void vanillaWaterAndLavaFormTheirOwnWaterfalls(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(WaterfallFluid.of(Fluids.FLOWING_WATER) == WaterfallFluid.WATER, "water must map to water");
+        helper.assertTrue(WaterfallFluid.of(Fluids.WATER) == WaterfallFluid.WATER, "water source must map to water");
+        helper.assertTrue(WaterfallFluid.of(Fluids.FLOWING_LAVA) == WaterfallFluid.LAVA, "lava must map to lava");
+        helper.assertTrue(
+                WaterfallFluid.of(ModFluids.PORTAL_FLOWING.get()) == WaterfallFluid.PORTAL,
+                "the portal fluid must keep its own variant");
+        helper.assertTrue(WaterfallFluid.of(Fluids.EMPTY) == null, "unknown fluids must not form waterfalls");
+
+        BlockPos water = helper.absolutePos(new BlockPos(3, 90, 11));
+        BlockPos lava = helper.absolutePos(new BlockPos(11, 90, 11));
+        BlockPos cross = helper.absolutePos(new BlockPos(7, 90, 14));
+        prepareColumn(level, water);
+        prepareColumn(level, lava);
+        prepareColumn(level, cross);
+
+        fillUpstream(level, water, Blocks.WATER.defaultBlockState(), Fluids.FLOWING_WATER);
+        helper.assertTrue(
+                PortalWaterfallBlock.tryPlace(level, water, level.getBlockState(water), WaterfallFluid.WATER),
+                "a water source must support a water waterfall");
+        helper.assertTrue(
+                level.getBlockState(water).getValue(PortalWaterfallBlock.FLUID) == WaterfallFluid.WATER,
+                "the water anchor must keep its own variant");
+        helper.assertTrue(
+                !PortalWaterfallBlock.tryPlace(level, water, level.getBlockState(water), WaterfallFluid.LAVA),
+                "a lava waterfall must not reuse a water anchor");
+
+        fillUpstream(level, lava, Blocks.LAVA.defaultBlockState(), Fluids.FLOWING_LAVA);
+        helper.assertTrue(
+                PortalWaterfallBlock.tryPlace(level, lava, level.getBlockState(lava), WaterfallFluid.LAVA),
+                "a lava source must support a lava waterfall");
+        helper.assertTrue(
+                level.getBlockState(lava).getValue(PortalWaterfallBlock.FLUID) == WaterfallFluid.LAVA,
+                "the lava anchor must keep its own variant");
+
+        fillUpstream(level, cross, Blocks.WATER.defaultBlockState(), Fluids.FLOWING_WATER);
+        level.setBlock(
+                cross.above(PortalWaterfallBlock.FALLING_RUN + 1),
+                ModBlocks.PORTAL_FLUID.get().defaultBlockState(),
+                Block.UPDATE_ALL);
+        helper.assertTrue(
+                !PortalWaterfallBlock.tryPlace(level, cross, level.getBlockState(cross), WaterfallFluid.WATER),
+                "a portal source must not supply a water waterfall");
+
+        level.setBlock(
+                water.above(PortalWaterfallBlock.FALLING_RUN + 1), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.succeedWhen(() -> helper.assertTrue(
+                level.getBlockState(water).isAir(), "cutting the source must remove the water anchor"));
+    }
+
     private static boolean placeAnchor(ServerLevel level, BlockPos anchor) {
         return PortalWaterfallBlock.tryPlace(level, anchor, level.getBlockState(anchor), WaterfallFluid.PORTAL);
     }
@@ -192,11 +246,12 @@ public final class PortalWaterfallTests {
     }
 
     private static void fillUpstream(ServerLevel level, BlockPos anchor) {
-        var falling = ModFluids.PORTAL_FLOWING.get().getFlowing(8, true).createLegacyBlock();
-        level.setBlock(
-                anchor.above(PortalWaterfallBlock.FALLING_RUN + 1),
-                ModBlocks.PORTAL_FLUID.get().defaultBlockState(),
-                Block.UPDATE_ALL);
+        fillUpstream(level, anchor, ModBlocks.PORTAL_FLUID.get().defaultBlockState(), ModFluids.PORTAL_FLOWING.get());
+    }
+
+    private static void fillUpstream(ServerLevel level, BlockPos anchor, BlockState source, FlowingFluid flowing) {
+        var falling = flowing.getFlowing(8, true).createLegacyBlock();
+        level.setBlock(anchor.above(PortalWaterfallBlock.FALLING_RUN + 1), source, Block.UPDATE_ALL);
         for (int dy = PortalWaterfallBlock.FALLING_RUN; dy > 0; dy--) {
             level.setBlock(anchor.above(dy), falling, Block.UPDATE_ALL);
         }

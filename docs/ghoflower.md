@@ -38,6 +38,38 @@
 其余情况掉本侧的花；传染概率攻击期 40%，观察期 100%（范围内有候选花盘时）。
 挖掉它的非创造玩家会让传染出的新株立刻锁定该玩家。
 
+## 花盆
+
+向日葵与月葵都能种进原版花盆，各有一个方块：`potted_sunflower` 与 `potted_moonflower`。
+
+「能不能种进花盆」在原版只有一条路：`FlowerPotBlock` 构造时把自己连同被栽的方块一起登记进那张私有静态表，
+`useItemOn` 拿着手上的方块去查表。
+因此这两个方块是 `PottedFlowerBlock`（原版 `FlowerPotBlock` 的子类），栽的内容分别是 `sunflower` 与 `moonflower`。
+两类茎与鬼花没有花盆形态：茎没有物品，鬼花的物品是武器而不是方块物品，右键只会发射射弹。
+
+盆里那株画的是**一格高**的那一版：柱身 8 像素、花盘坐在 8 像素处，与地上恰好长成一格的植株逐顶点相同。
+几何由 `client/PottedFlowerRenderer` 调用 `SunflowerRenderer` 的同一套函数现算，花盆本身仍走方块模型
+`models/block/potted_sunflower.json`（父模型 `minecraft:block/flower_pot`）。
+原点抬到土面下方 2 像素处，整株仍在 16 像素之内；不套用地面植株的随机水平偏移，因为花盆外径只有 6 像素。
+
+盆里那一株固定取叶片最多的那一档模板（`SunflowerPlant#fullestTemplate`），现在是四片；
+模板表里片数相同的几组之间按株底坐标挑，所以盆与盆之间仍有差别，但片数不变。
+资源包若删掉四片那一组，退化为当时最多的片数，而不是让整株没有叶子。
+
+花盘**面朝放置者**：玩家把花栽进花盆那一下，取放置者视线方向的反向，连同视线里的仰角一起存成单位向量，
+写在方块实体上（`PottedFlowerBlockEntity#placementFacing`），由 `mixin/FlowerPotPlacementMixin` 补上——
+原版 `FlowerPotBlock#useItemOn` 只换方块，不给 `setPlacedBy`。
+玩家栽花时低头看花盆，反向之后花盘就朝人抬起；存整个视线向量而不只是一个偏航角，正是为了留住这个仰角。
+没有记录时（结构、指令或世界生成直接摆出来的花盆）退回按太阳或月亮摆，与地面上那几块一致。
+
+盆里那一株的花盘不参与背面剔除：单独走一条与 `cutout` 逐项相同、只把剔除换成 `NO_CULL` 的渲染层
+（`PottedFlowerRenderer#HEAD_LAYER`），正反两片都画，从任何一侧看都不会缺。
+柱身与叶片仍走普通 `cutout`，与地面上那几块一样。
+
+两个花盆没有物品形态，与原版七个 `potted_*` 一致；
+敲掉掉「空花盆 + 那朵花」，见 `data/dawnduskterminal/loot_table/blocks/potted_sunflower.json` 与
+`potted_moonflower.json`。破坏粒子取所在侧的图集：向日葵用 `block/sunflower`，月葵用 `block/sunflower_night`。
+
 ## 鬼花的行为
 
 行为只由顶段的方块实体执行，观察期与攻击期两个阶段写在 `SunflowerBlockEntity`。
@@ -86,5 +118,6 @@
 | `ghoflower_ghost` | `%1$s 见鬼了` |
 
 方块贴图、方块模型与方块状态、叶片模板由 `tools/build_sunflower_assets.py` 生成；
-`tools/check_sunflower_assets.py` 校验这些产物以及物品图、射弹贴图与四份战利品表资源。
+`tools/check_sunflower_assets.py` 校验这些产物以及物品图、射弹贴图、四份战利品表资源，
+并一并检查花盆形态的模型、方块状态与战利品表。
 鬼花物品的图标与模型在 resources 下单独维护。

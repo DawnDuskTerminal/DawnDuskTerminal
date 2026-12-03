@@ -55,6 +55,7 @@ public final class ModCreativeTabs {
                         accept(output, ModTerrainBlocks.CANOPY_STONE_ITEM.get());
                         accept(output, ModTerrainBlocks.OCHRE_ITEM.get());
                         accept(output, ModTerrainBlocks.GREENSCHIST_ITEM.get());
+                        accept(output, ModTerrainBlocks.CUT_GREENSCHIST_ITEM.get());
                         accept(output, ModTerrainBlocks.ECLOGITE_ITEM.get());
                         accept(output, ModTerrainBlocks.CHARNOCKITE_ITEM.get());
                         accept(output, ModTerrainBlocks.CHARNOCKITE_LICHEN_ITEM.get());

@@ -14,6 +14,7 @@ import com.dawnduskterminal.block.MimicBlock;
 import com.dawnduskterminal.block.MoonflowerBlock;
 import com.dawnduskterminal.block.MoonflowerStemBlock;
 import com.dawnduskterminal.block.NightGlowBushBlock;
+import com.dawnduskterminal.block.PottedFlowerBlock;
 import com.dawnduskterminal.block.SunflowerBlock;
 import com.dawnduskterminal.block.SunflowerStemBlock;
 import com.dawnduskterminal.block.VerticalHollowLogBlock;
@@ -76,6 +77,12 @@ public final class ModTerrainBlocks {
 
     public static final DeferredBlock<Block> GREENSCHIST =
             BLOCKS.registerSimpleBlock("greenschist", stone(MapColor.QUARTZ, 2.5F));
+
+    // 切制绿片岩：绿片岩在石切机上切出来的装饰方块。属性与绿片岩同档，贴图是切面那一张；
+    // 与绿片岩本体不同，它不做四条随机旋转——那四条是给自然石头铺出来的地形做变化的，
+    // 玩家摆下来的方块转起来只会看起来歪
+    public static final DeferredBlock<Block> CUT_GREENSCHIST =
+            BLOCKS.registerSimpleBlock("cut_greenschist", stone(MapColor.QUARTZ, 2.5F));
 
     public static final DeferredBlock<Block> ECLOGITE =
             BLOCKS.registerSimpleBlock("eclogite", stone(MapColor.STONE, 5.0F));
@@ -180,6 +187,7 @@ public final class ModTerrainBlocks {
     public static final DeferredItem<BlockItem> CANOPY_STONE_ITEM = ITEMS.registerSimpleBlockItem(CANOPY_STONE);
     public static final DeferredItem<BlockItem> OCHRE_ITEM = ITEMS.registerSimpleBlockItem(OCHRE);
     public static final DeferredItem<BlockItem> GREENSCHIST_ITEM = ITEMS.registerSimpleBlockItem(GREENSCHIST);
+    public static final DeferredItem<BlockItem> CUT_GREENSCHIST_ITEM = ITEMS.registerSimpleBlockItem(CUT_GREENSCHIST);
     public static final DeferredItem<BlockItem> ECLOGITE_ITEM = ITEMS.registerSimpleBlockItem(ECLOGITE);
     public static final DeferredItem<BlockItem> CHARNOCKITE_ITEM = ITEMS.registerSimpleBlockItem(CHARNOCKITE);
     public static final DeferredItem<BlockItem> CHARNOCKITE_LICHEN_ITEM =
@@ -432,6 +440,28 @@ public final class ModTerrainBlocks {
             BLOCKS.registerBlock("moonflower_stem", MoonflowerStemBlock::new, sunflower());
 
     /**
+     * 花盆里的向日葵：允许向日葵种进花盆的那一个方块
+     *
+     * <p>「能不能塞进花盆」在原版只有一条路：{@link net.minecraft.world.level.block.FlowerPotBlock}
+     * 构造时把自己连同被栽的方块一起登记进那张私有静态表 {@code POTTED_BY_CONTENT}，
+     * {@code useItemOn} 拿着手上的方块去查表，查不到就当空气。所以这里注册的内容方块是
+     * {@link #SUNFLOWER}，玩家对花盆右键手里的向日葵即可种下
+     *
+     * <p>方块属性照原版 {@code Blocks#flowerPot}：{@code instabreak}（空手一下就掉）、{@code noOcclusion}、
+     * {@code DESTROY} 推挤反应。方块模型只画花盆本身，盆里那株由
+     * {@code client/PottedFlowerRenderer} 按一格高的向日葵重画，见 {@link PottedFlowerBlock}
+     *
+     * <p>没有物品形态：原版七个 {@code potted_*} 也都没有，取回走 {@code useWithoutItem} 或敲掉，
+     * 敲掉掉「空花盆 + 向日葵」，见 {@code data/dawnduskterminal/loot_table/blocks/potted_sunflower.json}
+     */
+    public static final DeferredBlock<PottedFlowerBlock> POTTED_SUNFLOWER = BLOCKS.registerBlock(
+            "potted_sunflower", properties -> new PottedFlowerBlock(SUNFLOWER.get(), properties), pottedFlower());
+
+    /** 花盆里的月葵：与 {@link #POTTED_SUNFLOWER} 同构，栽的是 {@link #MOONFLOWER}，盆里的贴图换成夜版 */
+    public static final DeferredBlock<PottedFlowerBlock> POTTED_MOONFLOWER = BLOCKS.registerBlock(
+            "potted_moonflower", properties -> new PottedFlowerBlock(MOONFLOWER.get(), properties), pottedFlower());
+
+    /**
      * 鬼花：外观与所在侧的花相同，行为不同
      *
      * <p>与普通花分开注册，掉落、名字与行为都不必牵动普通花。
@@ -561,6 +591,11 @@ public final class ModTerrainBlocks {
                 .noCollission()
                 .noOcclusion()
                 .pushReaction(PushReaction.DESTROY);
+    }
+
+    /** 花盆属性：逐条照原版 {@code Blocks#flowerPot}，「空手一下就掉、不遮挡、活塞一推就毁」 */
+    private static BlockBehaviour.Properties pottedFlower() {
+        return BlockBehaviour.Properties.of().instabreak().noOcclusion().pushReaction(PushReaction.DESTROY);
     }
 
     // 原版 Blocks.DEAD_BUSH 的属性：可被替换、无碰撞、一碰即碎、草类音效、随机 XZ 偏移；

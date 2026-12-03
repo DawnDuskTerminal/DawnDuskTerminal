@@ -3,6 +3,7 @@ package com.dawnduskterminal.world;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -85,6 +86,28 @@ public final class SunflowerPlant {
             return FALLBACK.get(Math.floorMod(mix(seed, segment, 0, 0), FALLBACK.size()));
         }
         return templates.get((int) Math.floorMod(mix(seed, segment, 0, 0), templates.size()));
+    }
+
+    /**
+     * 叶片最多的那一档模板：花盆里那一株要求四片叶
+     *
+     * <p>模板表里各组片数并不相同（现在的 {@code leaves.json} 是 1~4 片），这里先取最大片数，
+     * 再在片数相同的那几组里按种子挑一组，于是同一盆与不同盆之间有变化，但片数恒定。
+     * 资源包若把四片那一组删掉，就退化成当时最多的片数，而不是让整株没有叶子
+     */
+    public static Template fullestTemplate(long seed, List<Template> templates) {
+        List<Template> source = templates.isEmpty() ? FALLBACK : templates;
+        int most = 0;
+        for (Template template : source) {
+            most = Math.max(most, template.leaves().size());
+        }
+        List<Template> candidates = new ArrayList<>();
+        for (Template template : source) {
+            if (template.leaves().size() == most) {
+                candidates.add(template);
+            }
+        }
+        return candidates.get((int) Math.floorMod(mix(seed, 0, 0, 0), candidates.size()));
     }
 
     /** 第 {@code leaf} 片叶在第 {@code channel} 个参数上的微扰，取值 {@code [-1, 1]} */

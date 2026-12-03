@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,15 +29,28 @@ import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.event.AddSectionGeometryEvent;
 import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
 
-/** 在客户端区块网格内将瀑布视作连续流体，世界中仍然只有装饰锚点。 */
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 在客户端区块网格内将瀑布视作连续流体，世界中仍然只有装饰锚点
+ *
+ * <p>每种流体一格几何由原版流体渲染器绘制，因此贴图、选面、光照与深度规则都随流体种类而变：
+ * 传送门流体另换竖直下落贴图，热情暮光、水与岩浆各自沿用自身的流动贴图
+ */
 public final class PortalWaterfallMesh implements AddSectionGeometryEvent.AdditionalSectionRenderer {
     private static final ThreadLocal<RenderView> ACTIVE_VIEW = new ThreadLocal<>();
     private static final int FADE_BITS = 6;
     private static final int FADE_MASK = (1 << FADE_BITS) - 1;
-    private static final long SCORCHING_FLAG = 1L << (2 * FADE_BITS);
+    private static final int FLUID_BITS = 2;
+    private static final int FLUID_SHIFT = 2 * FADE_BITS;
+    private static final int FLUID_MASK = (1 << FLUID_BITS) - 1;
     private static final long ABSENT = -1L;
     private static final net.minecraft.resources.ResourceLocation TEXTURE =
             DawnDuskTerminal.id("block/portal_fluid_fall");
+
+    /** 区块构建在多个工作线程上进行，数组建好之后整体发布，因此读侧只需一次 volatile 读 */
+    private static volatile BlockState[] fallingStates;
 
     private final BlockPos origin;
     private final Long2LongMap cells;
@@ -79,8 +93,7 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
                         continue;
                     }
                     int length = state.getValue(PortalWaterfallBlock.LENGTH);
-                    long fluidFlag =
-                            state.getValue(PortalWaterfallBlock.FLUID) == WaterfallFluid.SCORCHING ? SCORCHING_FLAG : 0;
+                    int variant = state.getValue(PortalWaterfallBlock.FLUID).ordinal();
                     int bottom = Math.max(minY, anchor.getY() - length + 1);
                     int top = Math.min(maxY, anchor.getY());
                     if (bottom > top) {
@@ -94,7 +107,7 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
                         int depth = anchor.getY() - y;
                         cells.put(
                                 BlockPos.asLong(anchor.getX(), y, anchor.getZ()),
-                                fluidFlag | (depth << FADE_BITS) | length);
+                                (long) variant << FLUID_SHIFT | (depth << FADE_BITS) | length);
                     }
                 }
             }
@@ -152,6 +165,20 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
         return sprites;
     }
 
+    /** 每种流体用来绘制装饰段的下落态方块：等级 8 且带 {@code falling}，与原版流体渲染的入口一致 */
+    private static BlockState[] fallingStates() {
+        BlockState[] states = fallingStates;
+        if (states == null) {
+            WaterfallFluid[] types = WaterfallFluid.values();
+            states = new BlockState[types.length];
+            for (WaterfallFluid type : types) {
+                states[type.ordinal()] = type.flowing().getFlowing(8, true).createLegacyBlock();
+            }
+            fallingStates = states;
+        }
+        return states;
+    }
+
     @Override
     public void render(AddSectionGeometryEvent.SectionRenderingContext context) {
         RenderView view = activeView();
@@ -159,7 +186,9 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
             view = view(context.getRegion());
         }
         var renderer = Minecraft.getInstance().getBlockRenderer();
-        VertexConsumer buffer = null;
+        // 同一区块内可能同时存在多种流体的锚点，而渲染层随流体种类而变（水为半透明，岩浆与热情暮光为实体层），
+        // 因此按渲染层分别取缓冲
+        Map<RenderType, VertexConsumer> buffers = new HashMap<>();
         for (var entry : Long2LongMaps.fastIterable(cells)) {
             BlockPos pos = BlockPos.of(entry.getLongKey());
             if (SectionPos.blockToSectionCoord(pos.getX()) != SectionPos.blockToSectionCoord(origin.getX())
@@ -169,11 +198,10 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
                 continue;
             }
             long cell = entry.getLongValue();
-            BlockState falling = view.falling(cell);
+            BlockState falling = RenderView.falling(cell);
             FluidState fluid = falling.getFluidState();
-            if (buffer == null) {
-                buffer = context.getOrCreateChunkBuffer(ItemBlockRenderTypes.getRenderLayer(fluid));
-            }
+            VertexConsumer buffer = buffers.computeIfAbsent(
+                    ItemBlockRenderTypes.getRenderLayer(fluid), context::getOrCreateChunkBuffer);
             var fading = new FadeVertices(
                     buffer, pos.getY() & 15, (int) (cell >> FADE_BITS & FADE_MASK), (int) (cell & FADE_MASK));
             renderer.renderLiquid(pos, view, fading, falling, fluid);
@@ -183,10 +211,6 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
     public static final class RenderView implements BlockAndTintGetter {
         private final BlockAndTintGetter region;
         private final Long2LongMap cells;
-        private final BlockState portal =
-                WaterfallFluid.PORTAL.flowing().getFlowing(8, true).createLegacyBlock();
-        private final BlockState scorching =
-                WaterfallFluid.SCORCHING.flowing().getFlowing(8, true).createLegacyBlock();
 
         private RenderView(BlockAndTintGetter region, Long2LongMap cells) {
             this.region = region;
@@ -195,11 +219,13 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
 
         public boolean usesPortalWaterfallSprite(BlockPos pos) {
             long cell = cells.get(pos.asLong());
-            return cell != ABSENT && (cell & SCORCHING_FLAG) == 0 && canRenderAt(pos);
+            return cell != ABSENT
+                    && (int) (cell >> FLUID_SHIFT & FLUID_MASK) == WaterfallFluid.PORTAL.ordinal()
+                    && canRenderAt(pos);
         }
 
-        private BlockState falling(long cell) {
-            return (cell & SCORCHING_FLAG) == 0 ? portal : scorching;
+        private static BlockState falling(long cell) {
+            return fallingStates()[(int) (cell >> FLUID_SHIFT & FLUID_MASK)];
         }
 
         private boolean canRenderAt(BlockPos pos) {

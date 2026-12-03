@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Map;
@@ -51,8 +52,7 @@ public final class PortalWaterfallColumns {
         }
 
         boolean airChanged = oldState.isAir() != newState.isAir();
-        boolean upstreamChanged =
-                ChronoDimensionProbe.isChronoFluid(oldState) || ChronoDimensionProbe.isChronoFluid(newState);
+        boolean upstreamChanged = isWaterfallFluid(oldState) || isWaterfallFluid(newState);
         int y = changed.getY();
         if (upstreamChanged) {
             schedule(level, changed, heights.headSet(y, false));
@@ -60,6 +60,11 @@ public final class PortalWaterfallColumns {
         if (airChanged) {
             schedule(level, changed, heights.subSet(y, false, y + PortalWaterfallBlock.MAX_LENGTH, false));
         }
+    }
+
+    /** 四种可形成装饰瀑布的流体；按方块判定，不必为此取流体状态。 */
+    private static boolean isWaterfallFluid(BlockState state) {
+        return state.is(Blocks.WATER) || state.is(Blocks.LAVA) || ChronoDimensionProbe.isChronoFluid(state);
     }
 
     private static void schedule(ServerLevel level, BlockPos changed, Iterable<Integer> heights) {

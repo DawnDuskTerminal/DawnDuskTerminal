@@ -453,3 +453,18 @@ NeoForge 自带 191 个原版配方覆盖，其中 13 条与本模组需要修�
 加入通用 `#c:glass_blocks` 标签，供其他模组识别。
 同类方块之间剔除内部面，外露顶面保留，竖直连接纹理依赖该行为。
 `gametest/WroughtIronGlassTests` 检查方块语义、标签、面剔除与最终生效配方。
+
+## 十六 切制绿片岩
+
+`cut_greenschist`（切制绿片岩）由石切机从 `greenschist` 切出，一条配方产出一个，
+见 `data/dawnduskterminal/recipe/cut_greenschist.json`。
+这是一条模组自己的配方，原料就是绿片岩本身，不需要标签，也不受 NeoForge 覆盖原版配方的影响（见第三节）。
+
+这一块只有一条方块状态，不做自然石头那四条随机旋转：随机旋转用于地形铺出来的石头，
+玩家摆下来的方块转起来只会显得歪。模型是普通的 `cube_all`，物品图标取方块模型。
+
+方块属性与绿片岩同档：2.5 硬度、9 爆炸抗性、石头音效，挖它要铁镐
+（进 `#minecraft:mineable/pickaxe` 与 `#minecraft:needs_iron_tool`），挖掉掉自身。
+
+`gametest/BlockStyleTests#cutGreenschistIsAPlainCubeCutFromGreenschist` 钉住方块状态、模型、
+物品模型、战利品表与这条石切机配方。

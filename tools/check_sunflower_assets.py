@@ -195,6 +195,10 @@ def check_leaves():
                 problem("template %d: scale out of range: %s" % (index, leaf))
             if not 0.0 <= leaf.get("y", -1.0) <= 16.0:
                 problem("template %d: y out of range: %s" % (index, leaf))
+    # 花盆里那一株固定取片数最多的模板，见 SunflowerPlant#fullestTemplate；
+    # 模板表里没有四片那一组时，盆里那株只能是三片
+    if 4 not in [len(template.get("leaves", [])) for template in templates]:
+        problem("%s must carry a four-leaf template: the potted variant always draws four leaves" % LEAVES)
 
 
 def check_renderer_constants():
@@ -337,6 +341,49 @@ def check_ghoflower():
                 problem("sounds.json %s must point at %s" % (key, wanted))
 
 
+def check_potted_flowers():
+    """花盆形态：模型只画花盆、方块状态只有一条、掉落是空花盆加那朵花"""
+    for flower, night in (("sunflower", False), ("moonflower", True)):
+        name = "potted_" + flower
+        model = load_json(os.path.join(ASSETS, "models", "block", name + ".json"))
+        if model is not None:
+            if model.get("parent") != "minecraft:block/flower_pot":
+                problem("models/block/%s.json must parent minecraft:block/flower_pot, got %s"
+                        % (name, model.get("parent")))
+            textures = model.get("textures", {})
+            for key in ("day", "night", "particle"):
+                if key not in textures:
+                    problem("models/block/%s.json must list the %s texture so it gets stitched into the atlas"
+                            % (name, key))
+            wanted = "dawnduskterminal:block/sunflower_night" if night else "dawnduskterminal:block/sunflower"
+            if textures.get("particle") != wanted:
+                problem("models/block/%s.json must use %s for break particles, got %s"
+                        % (name, wanted, textures.get("particle")))
+
+        states = load_json(os.path.join(ASSETS, "blockstates", name + ".json"))
+        if states is not None:
+            variants = states.get("variants", {})
+            if list(variants) != [""]:
+                problem("blockstates/%s.json must carry exactly one state under the empty key, got %s"
+                        % (name, sorted(variants)))
+            for key, variant in variants.items():
+                if variant.get("model") != "dawnduskterminal:block/" + name:
+                    problem("blockstates/%s.json variant %s must point at dawnduskterminal:block/%s"
+                            % (name, key, name))
+
+        # 没有物品形态，取回只能敲掉，因此掉落必须是「空花盆 + 那朵花」两件
+        loot = load_json(os.path.join(DATA, "dawnduskterminal", "loot_table", "blocks", name + ".json"))
+        if loot is not None:
+            dropped = []
+            for pool in loot.get("pools", []):
+                for entry in pool.get("entries", []):
+                    if entry.get("type") == "minecraft:item":
+                        dropped.append(entry.get("name"))
+            for wanted in ("minecraft:flower_pot", "dawnduskterminal:" + flower):
+                if wanted not in dropped:
+                    problem("loot_table/blocks/%s.json must drop %s, it drops %s" % (name, wanted, dropped))
+
+
 def main():
     check_atlases()
     check_icon()
@@ -347,6 +394,7 @@ def main():
     check_items()
     check_projected_texture_path()
     check_projectile_texture()
+    check_potted_flowers()
     if PROBLEMS:
         print("向日葵资源检查未通过：")
         for message in PROBLEMS:

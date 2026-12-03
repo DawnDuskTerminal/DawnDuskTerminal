@@ -164,6 +164,74 @@ public final class BlockStyleTests {
         helper.succeed();
     }
 
+    /**
+     * 切制绿片岩：整方块、单一状态、掉自身，由石切机从绿片岩切出
+     *
+     * <p>与绿片岩本体不同，这一块<b>不</b>做随机旋转：那四条是给自然地形铺出来的石头做变化的，
+     * 玩家摆下来的方块随机转向只会显得歪。因此它只有一条变体，模型是普通的 {@code cube_all}
+     */
+    @GameTest(template = "ddt_empty")
+    public static void cutGreenschistIsAPlainCubeCutFromGreenschist(GameTestHelper helper) {
+        String name = "cut_greenschist";
+        Block block = ModTerrainBlocks.CUT_GREENSCHIST.get();
+        assertSound(helper, block, SoundType.STONE);
+        helper.assertTrue(
+                block.defaultBlockState().requiresCorrectToolForDrops(),
+                name + " must keep the greenschist tool requirement");
+
+        JsonObject state = json(helper, "/assets/dawnduskterminal/blockstates/" + name + ".json");
+        helper.assertTrue(state != null, "blockstates/" + name + ".json is missing");
+        JsonElement variant = state.getAsJsonObject("variants").get("");
+        helper.assertTrue(
+                variant != null && variant.isJsonObject(),
+                name + " is crafted by the player, its single state must not rotate, got " + variant);
+        helper.assertTrue(
+                variant.getAsJsonObject().get("model").getAsString().equals("dawnduskterminal:block/" + name),
+                name + " must point at its own block model, got " + variant);
+
+        JsonObject model = json(helper, "/assets/dawnduskterminal/models/block/" + name + ".json");
+        helper.assertTrue(model != null, "models/block/" + name + ".json is missing");
+        helper.assertTrue(
+                model.get("parent").getAsString().equals("minecraft:block/cube_all"),
+                name + " must parent minecraft:block/cube_all, got " + model.get("parent"));
+        helper.assertTrue(
+                model.getAsJsonObject("textures").get("all").getAsString().equals("dawnduskterminal:block/" + name),
+                name + " must draw its own texture, got " + model.getAsJsonObject("textures"));
+
+        JsonObject item = json(helper, "/assets/dawnduskterminal/models/item/" + name + ".json");
+        helper.assertTrue(item != null, "models/item/" + name + ".json is missing");
+        helper.assertTrue(
+                item.get("parent").getAsString().equals("dawnduskterminal:block/" + name),
+                name + " must take its icon from the block model, got " + item.get("parent"));
+
+        JsonObject loot = json(helper, "/data/dawnduskterminal/loot_table/blocks/" + name + ".json");
+        helper.assertTrue(loot != null, "loot_table/blocks/" + name + ".json is missing");
+        helper.assertTrue(
+                loot.getAsJsonArray("pools")
+                        .get(0)
+                        .getAsJsonObject()
+                        .getAsJsonArray("entries")
+                        .get(0)
+                        .getAsJsonObject()
+                        .get("name")
+                        .getAsString()
+                        .equals("dawnduskterminal:" + name),
+                name + " must drop itself, otherwise breaking it eats the item");
+
+        JsonObject recipe = json(helper, "/data/dawnduskterminal/recipe/" + name + ".json");
+        helper.assertTrue(recipe != null, "recipe/" + name + ".json is missing");
+        helper.assertTrue(
+                recipe.get("type").getAsString().equals("minecraft:stonecutting"),
+                name + " must be made on the stonecutter, got " + recipe.get("type"));
+        helper.assertTrue(
+                recipe.getAsJsonObject("ingredient").get("item").getAsString().equals("dawnduskterminal:greenschist"),
+                name + " must be cut from greenschist, got " + recipe.get("ingredient"));
+        helper.assertTrue(
+                recipe.getAsJsonObject("result").get("id").getAsString().equals("dawnduskterminal:" + name),
+                name + " recipe must produce itself, got " + recipe.get("result"));
+        helper.succeed();
+    }
+
     /** 镜像模型必须复用同一张贴图，靠 {@code cube_mirrored_all} 翻 UV，不另出一张 png */
     private static void assertMirroredModel(GameTestHelper helper, String name) {
         JsonObject mirrored = json(helper, "/assets/dawnduskterminal/models/block/" + name + "_mirrored.json");

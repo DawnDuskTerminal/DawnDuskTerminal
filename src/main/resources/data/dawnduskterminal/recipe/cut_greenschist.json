@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "dawnduskterminal:greenschist"
+  },
+  "result": {
+    "id": "dawnduskterminal:cut_greenschist",
+    "count": 1
+  }
+}

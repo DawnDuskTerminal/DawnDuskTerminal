@@ -344,6 +344,7 @@ native 仅重试几何输出，不能重复实体事件、动画推进、牵引�
 | 传送门与反应 | `PortalShapeTests`、`PortalTeleporterTests`、`FluidReactionTests` | [传送门与流体](portal.md) |
 | 霜层与面剔除 | `CanopyFrostMeltTests`、`TranslucentFaceCullingTests`、`WroughtIronGlassTests` | [世界生成](worldgen.md)、[合成与标签](crafting.md) |
 | 方块外观与装饰 | `BlockStyleTests`、`PaintingTests`、`CampCarminiteFireTests` | [架构总览](architecture.md) |
+| 花盆 | `PottedFlowerTests` | [向日葵与月葵](ghoflower.md#花盆) |
 | 试验物品 | `Experiment*Tests`、`ExpowheelTests`、`E115RegeneratorTests` | [试验物品与衍生机器](experiments.md) |
 | 模板与屋群 | `StructureTemplateTests` | [模板与结构检查](#模板与结构检查) |
 | 大恶魂泪滴 | `GhastEliteTearTests` | [泪雨、召唤与小鬼](architecture.md#泪雨召唤与小鬼) |

@@ -55,6 +55,16 @@ import java.util.List;
  *
  * <p>柱身与叶片各是一片平面，按方块那一套有背面剔除，所以每片都发正反两个四边形。
  * 花盘本来就是正反两片，正面用花正面那一块、背面用花背面那一块。
+ *
+ * <h2>与花盆形态共用几何</h2>
+ *
+ * <p>{@code client/PottedFlowerRenderer} 画的是花盆里那一格的向日葵，
+ * 直接调用这里的 {@link #buildBody}、{@link #emitBody}、{@link #emitHead} 与 {@link #sprite}，
+ * 因此花盆里那株与地上的一格高植株逐顶点一致。
+ * 这几个成员因此是包内可见，改动签名时要一并改那一个渲染器。
+ *
+ * <p>两个渲染器的差别只在渲染层：地面这一边两片都走 {@link RenderType#cutout()}，
+ * 花盆那一边的花盘另走一条关掉背面剔除的层，见 {@code PottedFlowerRenderer}。
  */
 public final class SunflowerRenderer implements BlockEntityRenderer<SunflowerBlockEntity> {
     private static final ResourceLocation DAY_TEXTURE = DawnDuskTerminal.id("block/sunflower");
@@ -193,14 +203,15 @@ public final class SunflowerRenderer implements BlockEntityRenderer<SunflowerBlo
         return 96;
     }
 
-    private static TextureAtlasSprite sprite(ResourceLocation location) {
+    /** 取方块图集里的 sprite；{@code PottedFlowerRenderer} 与这里共用 */
+    static TextureAtlasSprite sprite(ResourceLocation location) {
         return Minecraft.getInstance()
                 .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                 .apply(location);
     }
 
     /** 把缓存的顶点写进当前批次；缓存里的 UV 是整张贴图的 0~1，这里映射到 sprite 在图集里的范围 */
-    private static void emitBody(
+    static void emitBody(
             VertexConsumer consumer,
             PoseStack.Pose pose,
             float[] body,
@@ -222,11 +233,21 @@ public final class SunflowerRenderer implements BlockEntityRenderer<SunflowerBlo
         }
     }
 
-    private static float[] buildBody(long seed, int segment, boolean head) {
+    /** 按叶片模板表抽一组叶子，见 {@link SunflowerPlant#template} */
+    static float[] buildBody(long seed, int segment, boolean head) {
+        return buildBody(seed, segment, head, SunflowerPlant.template(seed, segment, SunflowerLeaves.templates()));
+    }
+
+    /**
+     * 指定叶片模板的柱身与叶片
+     *
+     * <p>花盆里那一株固定要四片叶，模板由 {@link SunflowerPlant#fullestTemplate} 单独挑，
+     * 所以模板作为一个参数传进来，不再在这里抽
+     */
+    static float[] buildBody(long seed, int segment, boolean head, SunflowerPlant.Template template) {
         Builder out = new Builder();
         float stemHeight = head ? AbstractSunflowerBlock.HEAD_STEM_HEIGHT : STEM_HEIGHT;
         stem(out, stemHeight);
-        SunflowerPlant.Template template = SunflowerPlant.template(seed, segment, SunflowerLeaves.templates());
         List<SunflowerPlant.Leaf> leaves = template.leaves();
         for (int index = 0; index < leaves.size(); index++) {
             SunflowerPlant.Leaf leaf = leaves.get(index);
@@ -300,7 +321,7 @@ public final class SunflowerRenderer implements BlockEntityRenderer<SunflowerBlo
      *
      * <p>两侧各一片，正面用花正面那一块、背面用花背面那一块。
      */
-    private static void emitHead(
+    static void emitHead(
             VertexConsumer consumer,
             PoseStack.Pose pose,
             long seed,

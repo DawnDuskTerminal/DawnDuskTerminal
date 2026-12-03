@@ -55,6 +55,7 @@ public final class PortalWaterfallRenderer implements BlockEntityRenderer<Portal
             MultiBufferSource buffers,
             int packedLight,
             int packedOverlay) {
+        // 尘粒只属于传送门流体；热情的暮光、水与岩浆的装饰段沿用各自的流体外观，不生成尘粒
         if (!(anchor.getLevel() instanceof ClientLevel level)
                 || anchor.getBlockState().getValue(PortalWaterfallBlock.FLUID) != WaterfallFluid.PORTAL) {
             return;

@@ -40,6 +40,7 @@
     "BlockStateUpdateSuppressMixin",
     "LevelShapeUpdateSuppressMixin",
     "FluidStateUpdateSuppressMixin",
+    "FluidWaterfallSpreadMixin",
     "PortalWaterfallUpdateMixin",
     "GhastlingShouldAttackMixin",
     "HazardousFluidPathingMixin",
@@ -49,6 +50,7 @@
     "FluidReactionSuppressMixin",
     "ThrownPotionLingeringMixin",
     "BucketItemEmptySuccessMixin",
+    "FlowerPotPlacementMixin",
     "JukeboxBlockEntityMixin",
     "JukeboxPlayableMixin"
   ],

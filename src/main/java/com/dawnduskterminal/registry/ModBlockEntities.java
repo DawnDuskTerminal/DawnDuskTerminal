@@ -11,6 +11,7 @@ import com.dawnduskterminal.block.entity.Experiment065BlockEntity;
 import com.dawnduskterminal.block.entity.Experiment069BlockEntity;
 import com.dawnduskterminal.block.entity.Experiment076BlockEntity;
 import com.dawnduskterminal.block.entity.PortalWaterfallBlockEntity;
+import com.dawnduskterminal.block.entity.PottedFlowerBlockEntity;
 import com.dawnduskterminal.block.entity.SunflowerBlockEntity;
 import com.dawnduskterminal.block.entity.TowerdevBuilderType2BlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -22,7 +23,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * 方块实体类型。目前有试验物品 004 那台熔炉、051 那台机器、065 那台不让人打伤害的机器、069 那台让更新不处理的机器、
  * 076 那个没有数据、只为挂客户端渲染器的异常方块、115 再生机那一格产物格加一个进度、红篝火那四格食材，
- * 以及反建器二型那个只为登记场心的方块实体、砷铅铁建造器二型那个攒建造进度的方块实体
+ * 以及反建器二型那个只为登记场心的方块实体、砷铅铁建造器二型那个攒建造进度的方块实体、
+ * 花盆里的花那个只为挂客户端渲染器的方块实体
  */
 public final class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
@@ -141,6 +143,21 @@ public final class ModBlockEntities {
                                     ModTerrainBlocks.MOONFLOWER_STEM.get(),
                                     ModTerrainBlocks.GHOFLOWER.get(),
                                     ModTerrainBlocks.LUNAR_GHOFLOWER.get())
+                            .build(null));
+
+    /**
+     * 花盆里的向日葵与月葵的方块实体：没有数据，只为让客户端的 {@code PottedFlowerRenderer} 有个落点，
+     * 见 {@link PottedFlowerBlockEntity}
+     *
+     * <p>两个花盆共用一个类型：几何只由株底坐标决定，与栽的是哪朵花无关，贴图由方块的种类在渲染时选
+     */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PottedFlowerBlockEntity>> POTTED_FLOWER =
+            BLOCK_ENTITIES.register(
+                    "potted_flower",
+                    () -> BlockEntityType.Builder.of(
+                                    PottedFlowerBlockEntity::new,
+                                    ModTerrainBlocks.POTTED_SUNFLOWER.get(),
+                                    ModTerrainBlocks.POTTED_MOONFLOWER.get())
                             .build(null));
 
     private ModBlockEntities() {}

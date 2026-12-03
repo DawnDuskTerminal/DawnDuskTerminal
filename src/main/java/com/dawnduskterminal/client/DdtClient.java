@@ -533,6 +533,8 @@ public final class DdtClient {
         event.registerBlockEntityRenderer(ModBlockEntities.CAMP_CARMINITE_FIRE.get(), CampCarminiteFireRenderer::new);
         // 向日葵：柱身与叶片按株底坐标现算并缓存，花盘每帧朝向太阳或月亮
         event.registerBlockEntityRenderer(ModBlockEntities.SUNFLOWER.get(), SunflowerRenderer::new);
+        // 花盆里的向日葵与月葵：同一套几何，按一格高的那株画，花盆本身仍走方块模型
+        event.registerBlockEntityRenderer(ModBlockEntities.POTTED_FLOWER.get(), PottedFlowerRenderer::new);
         // 鬼花射弹：昼、夜两个实体类型，各自一份贴图，自绘一个面向镜头的四边形
         event.registerEntityRenderer(
                 ModEntities.GHOFLOWER_PROJECTILE.get(),
