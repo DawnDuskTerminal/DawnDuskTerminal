@@ -1,12 +1,8 @@
 #ifndef _JAVASOFT_JNI_MD_H_
 #define _JAVASOFT_JNI_MD_H_
 
-/*
- * Windows JNI platform header for cross-compiling with MinGW.
- * The Linux JDK only ships include/linux/jni_md.h, so the Windows target
- * needs this fallback on the cross-compile runner. On a Windows host the
- * JDK's own include/win32/jni_md.h is found first.
- */
+// MinGW 交叉编译用的 win32 JNI 平台头 Linux JDK 不带这一份
+// Windows 宿主机上直接用 JDK 自带的 include/win32/jni_md.h
 
 #define JNIEXPORT __declspec(dllexport)
 #define JNIIMPORT __declspec(dllimport)

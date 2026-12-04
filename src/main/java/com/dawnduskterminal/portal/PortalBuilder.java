@@ -3,7 +3,6 @@ package com.dawnduskterminal.portal;
 import com.dawnduskterminal.registry.ModAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -13,10 +12,6 @@ import java.util.Optional;
 
 public final class PortalBuilder {
     private PortalBuilder() {}
-
-    public static Optional<PortalShape> probe(Level level, BlockPos seed) {
-        return PortalShape.find(level, seed);
-    }
 
     public static boolean build(ServerLevel level, BlockPos seed) {
         return build(level, seed, PortalRoute.OVERWORLD);

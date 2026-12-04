@@ -41,7 +41,7 @@ import java.util.Optional;
  * </ul>
  */
 public abstract class ScorchingTwilightFluid extends FlowingFluid {
-    public static final float MIN_LEVEL_CUTOFF = 0.44444445F;
+    public static final float MIN_LEVEL_CUTOFF = 0.44444445F; // 与 LavaFluid 同名常量同值
 
     @Override
     public FluidType getFluidType() {
@@ -154,7 +154,7 @@ public abstract class ScorchingTwilightFluid extends FlowingFluid {
                 && !newState.getValue(FALLING)
                 && newState.getHeight(level, pos) > oldState.getHeight(level, pos)
                 && level.getRandom().nextInt(4) != 0) {
-            delay *= 4;
+            delay *= 4; // 原版 LavaFluid#getSpreadDelay 同值
         }
         return delay;
     }
@@ -170,7 +170,8 @@ public abstract class ScorchingTwilightFluid extends FlowingFluid {
 
     @Override
     protected boolean isRandomlyTicking() {
-        return true;
+        // 本流体没覆写 randomTick（基类空实现），开着只会每 tick 白排一次随机刻；流体反应走方块邻居更新
+        return false;
     }
 
     @Override

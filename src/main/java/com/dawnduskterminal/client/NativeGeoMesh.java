@@ -6,6 +6,7 @@ import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
 import org.joml.Vector3f;
 
 import java.lang.ref.Cleaner;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
@@ -285,17 +286,13 @@ public final class NativeGeoMesh {
 
         private void add(float value) {
             if (this.size == this.data.length) {
-                float[] grown = new float[this.data.length * 2];
-                System.arraycopy(this.data, 0, grown, 0, this.size);
-                this.data = grown;
+                this.data = Arrays.copyOf(this.data, this.data.length * 2);
             }
             this.data[this.size++] = value;
         }
 
         private float[] toArray() {
-            float[] result = new float[this.size];
-            System.arraycopy(this.data, 0, result, 0, this.size);
-            return result;
+            return Arrays.copyOf(this.data, this.size);
         }
     }
 
@@ -305,17 +302,13 @@ public final class NativeGeoMesh {
 
         private void add(int value) {
             if (this.size == this.data.length) {
-                int[] grown = new int[this.data.length * 2];
-                System.arraycopy(this.data, 0, grown, 0, this.size);
-                this.data = grown;
+                this.data = Arrays.copyOf(this.data, this.data.length * 2);
             }
             this.data[this.size++] = value;
         }
 
         private int[] toArray() {
-            int[] result = new int[this.size];
-            System.arraycopy(this.data, 0, result, 0, this.size);
-            return result;
+            return Arrays.copyOf(this.data, this.size);
         }
     }
 }

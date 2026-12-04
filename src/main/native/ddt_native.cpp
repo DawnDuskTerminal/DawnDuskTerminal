@@ -37,6 +37,7 @@ constexpr jint kAbiVersion = DDT_NATIVE_ABI_VERSION;
 constexpr jint kVertexFloats = 8;
 constexpr jint kMatrixFloats = 16;
 constexpr jint kNormalFloats = 9;
+// 线程池上限 估算 超过按 64 夹断 仓库内没有多核对照数据
 constexpr int kMaxThreads = 64;
 
 // 与 Java 侧 NativeMesh 的 ERROR_* 一一对应 返回值 >= 0 才是顶点数
@@ -59,12 +60,8 @@ struct Vertex {
     float v;
 };
 
-/**
- * 一个刚性变换单元 每个单元共用同一个矩阵与法线矩阵
- *
- * <p>flags 低三位表示法线在某个轴为负时是否取反 原先只服务立方体的
- * sizeX/sizeY/sizeZ 判定改由调用方算好 内核不再理解几何形状
- */
+// 一个刚性变换单元 共用同一组矩阵与法线矩阵 flags 低三位表示负轴法线取反
+// 几何形状判定由调用方算好 内核不再理解尺寸
 struct Piece {
     int offset;
     int count;
@@ -412,6 +409,7 @@ struct CpuFeatures {
 };
 
 static void readCpuid(unsigned leaf, unsigned subleaf, unsigned out[4]) {
+    // 仅 MSVC 生效 现行 Zig 加 clang 构建编不到这一支
 #if defined(_MSC_VER)
     int registers[4];
     __cpuidex(registers, static_cast<int>(leaf), static_cast<int>(subleaf));
@@ -427,6 +425,7 @@ static void readCpuid(unsigned leaf, unsigned subleaf, unsigned out[4]) {
 
 // 只在 OSXSAVE 已置位时调用 否则 xgetbv 本身就会 #UD
 static unsigned long long readXcr0() {
+    // 仅 MSVC 生效 与 readCpuid 同理
 #if defined(_MSC_VER)
     return _xgetbv(0);
 #else
@@ -590,10 +589,13 @@ void transformNeon(const Vertex* vertices, int count, const float* matrix,
 // 同一个下标永远得到同一个顶点 两个调用方看到的是同一组数据 不会各抄一份再漂移
 void fillKernelProbe(Vertex* vertices, int count, float* matrix, float* normal) {
     for (int i = 0; i < count; ++i) {
+        // 0x9E3779B9 与 2654435761 是常用散列乘子 只为让每个下标的初始状态不同
         std::uint32_t state = 0x9E3779B9u + static_cast<std::uint32_t>(i) * 2654435761u;
         float values[kVertexFloats];
         for (float& value : values) {
+            // 1664525 与 1013904223 是 Numerical Recipes 的 LCG 系数 只求固定输入不看分布
             state = state * 1664525u + 1013904223u;
+            // 取 14 位映射到 [-16,16] 覆盖平移量级 估算
             value = static_cast<float>((state >> 9) & 0x3FFFu) / 512.0f - 16.0f;
         }
         vertices[i] = Vertex{values[0], values[1], values[2], values[3],
@@ -627,6 +629,7 @@ bool withinKernelTolerance(float expected, float received) {
     if (absReceived > magnitude) {
         magnitude = absReceived;
     }
+    // 相对容差 1e-4 来源待核实 收紧后内核自检更容易掉回标量
     return difference <= 1.0e-4f * magnitude;
 }
 
@@ -697,12 +700,8 @@ static const KernelSelection& kernelSelection() {
     return selection;
 }
 
-/**
- * 句柄表
- *
- * <p>Java 拿到的是自增 id 而不是裸指针 失效 重复释放 或拿错类型的句柄只会返回
- * kInvalidHandle 不会解引用野指针 shared_ptr 保证正在执行的调用不会被并发的销毁拖走
- */
+// 句柄表 Java 拿到的是自增 id 不是裸指针 失效或拿错类型的句柄只返回 kInvalidHandle
+// shared_ptr 让并发销毁拖不走正在执行的调用
 template <typename T>
 class HandleTable {
 public:
@@ -888,9 +887,7 @@ HandleTable<Pool>& poolHandles() {
     return table;
 }
 
-/**
- * JNI 数组作用域 保证每一条提前返回的路径都会 Release
- */
+// JNI 数组作用域 析构里 Release 覆盖每条提前返回路径
 class FloatArrayScope {
 public:
     FloatArrayScope(JNIEnv* env, jfloatArray array) : env(env), array(array) {
@@ -949,15 +946,10 @@ private:
 
 extern "C" {
 
-/**
- * ABI 协议
- *
- * <p>Java 在加载后先读这几个常量 与自己的编译期常量逐项比对
- * 版本或布局任何一个对不上就禁用 native 而不是冒险调用
- * 只要 JNI 函数签名 参数含义 顶点布局 片元布局 或返回值语义变了 就要 +1 kAbiVersion
- *
- * <p>2 起 nativeTransform 的矩阵 法线 piece id 三个入参从 Java 数组改成直接缓冲区
- */
+// ABI 协议 Java 加载后先读这几个常量 与自己编译期常量逐项比对 对不上就禁用 native
+// 只要 JNI 函数签名 参数含义 顶点布局 片元布局 或返回值语义变了 就要 +1 kAbiVersion
+// 2 起 nativeTransform 的矩阵 法线 piece id 三个入参从 Java 数组改成直接缓冲区
+// 3 起多一个 nativeKernelName 导出 用来记录实际选中的 SIMD 内核
 JNIEXPORT jint JNICALL
 Java_com_dawnduskterminal_client_NativeMesh_nativeAbiVersion(JNIEnv*, jclass) {
     return ddt::kAbiVersion;
@@ -978,17 +970,14 @@ Java_com_dawnduskterminal_client_NativeMesh_nativeNormalFloats(JNIEnv*, jclass) 
     return ddt::kNormalFloats;
 }
 
-/**
- * 当前进程实际选中的变换内核名 avx2+fma sse2 neon scalar 之一
- *
- * <p>只用于日志与排查 加载期调用一次 顺带触发内核自检
- * 老库没有这个导出 但 ABI 版本对不上就先被拒了 不会走到这里
- */
+// 当前进程实际选中的变换内核名 avx2+fma sse2 neon scalar 之一
+// 只用于日志与排查 加载期调用一次 顺带触发内核自检 老库没有这个导出
 JNIEXPORT jstring JNICALL
 Java_com_dawnduskterminal_client_NativeMesh_nativeKernelName(JNIEnv* env, jclass) {
     try {
         return env->NewStringUTF(ddt::kernelSelection().name);
     } catch (...) {
+        // NewStringUTF 分配失败返回 null Java 侧按 unknown 记 内核自检抛异常也落这里
         return nullptr;
     }
 }
@@ -998,6 +987,7 @@ Java_com_dawnduskterminal_client_NativeMesh_nativeCreatePool(JNIEnv*, jclass, ji
     try {
         return ddt::poolHandles().add(std::make_shared<ddt::Pool>(threadCount));
     } catch (...) {
+        // make_shared 或 Pool 构造抛 bad_alloc system_error 时返回 0 Java 侧走回退
         return 0;
     }
 }
@@ -1060,6 +1050,7 @@ Java_com_dawnduskterminal_client_NativeMesh_nativeCreateMesh(
 
         return ddt::meshHandles().add(std::move(mesh));
     } catch (...) {
+        // 建模期 bad_alloc 时返回 0 Java 侧走回退
         return 0;
     }
 }

@@ -29,6 +29,11 @@ jobs:
           java-version: '21'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+      - name: Cache Zig toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/ddt-zig
+          key: ${{ runner.os }}-ddt-zig-${{ hashFiles('gradle.properties') }}
       - name: Check animations
         run: ./gradlew animationCheck animationCheckTest --no-daemon --stacktrace
       - name: Build and verify distribution

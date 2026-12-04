@@ -216,7 +216,6 @@ repositories {
         }
         filter { includeGroup 'maven.modrinth' }
     }
-    mavenLocal()
 }
 
 // 开发时给 runClient 单独挂的客户端模组：JEI 看配方，拼音搜索给它加中文检索，Xaero 两个是地图，
@@ -395,6 +394,8 @@ jar {
 // 所以无论在哪个平台执行 gradlew build，jar 里都带全部五个平台的 native
 // 任何一个目标编译失败或 Zig 下载失败都直接让构建失败，不产出残缺的 jar
 
+// 注意 java.home 是跑 Gradle 的那个 JVM 不一定是 toolchain 21 若 daemon 起在无 include 的 JRE 上
+// 下面 -I 会找不到 jni.h 想彻底解决要从 javaToolchains.launcherFor 取 改动面大 暂留注释
 def javaHome = System.getProperty('java.home')
 def nativeSource = layout.projectDirectory.file('src/main/native/ddt_native.cpp')
 def nativeOutput = layout.buildDirectory.dir('native')

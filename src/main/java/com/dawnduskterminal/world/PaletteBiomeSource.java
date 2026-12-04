@@ -322,6 +322,8 @@ public final class PaletteBiomeSource extends BiomeSource {
 
         double shifted(Climate.Sampler current, int quartX, int quartZ, DensityFunction.SinglePointContext context) {
             ChronoLine currentLine = ChronoLineState.serverLine();
+            // key = 采样器弱引用 + 当前 ChronoLine，任一变化整表作废；serverLine 尚未设置时每次返回新
+            // record，于是 serverStartedEvent 之前每次取样都会清空一次（见 ChronoLineState#serverLine）
             if (this.sampler == null || this.sampler.get() != current || this.line != currentLine) {
                 this.sampler = new WeakReference<>(current);
                 this.line = currentLine;

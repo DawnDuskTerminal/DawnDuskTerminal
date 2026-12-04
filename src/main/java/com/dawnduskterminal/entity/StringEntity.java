@@ -591,7 +591,7 @@ public class StringEntity extends PathfinderMob implements Enemy {
             this.setDeltaMovement(Vec3.ZERO);
             return;
         }
-        double bob = 0.02D * Math.sin(this.tickCount / 14.0D);
+        double bob = 0.02D * Math.sin(this.tickCount / 14.0D); // 振幅 0.02 格 周期 14 tick 估算值 待测
         double y = surface + bob;
         this.hasAnchor = true;
         this.anchorX = this.getX();
@@ -1524,6 +1524,10 @@ public class StringEntity extends PathfinderMob implements Enemy {
 
         @Override
         public void tick() {
+            // 冷却只在这里递减：置位后不归零的话 滑行型与游动型命中一次就永久停手
+            if (this.mob.attackCooldown > 0) {
+                this.mob.attackCooldown--;
+            }
             LivingEntity target = this.mob.getTarget();
             if (target == null) {
                 return;

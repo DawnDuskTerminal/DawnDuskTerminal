@@ -80,6 +80,8 @@ import java.util.List;
 
 public final class DdtServerEvents {
     private static final double ITEM_SCAN_RADIUS = 12.0D;
+    /** 燃料扫描间隔，10 tick 估算值 待测 */
+    private static final int FUEL_SCAN_INTERVAL_TICKS = 10;
     // 异常停服后不得让旧工作线程读取下一会话的快照；此标记在当前进程内不再解除。
     private static volatile boolean restartRequired;
 
@@ -309,7 +311,7 @@ public final class DdtServerEvents {
         HuiArmor.tick(player);
         // 所有玩家的 tickCount 同相位，直接取模会让全服在同一刻一起扫 12 格
         // 用实体 id 错开相位，平均开销不变，但不再形成每 10 tick 一次的尖峰
-        if ((player.tickCount + player.getId()) % 10 == 0) {
+        if ((player.tickCount + player.getId()) % FUEL_SCAN_INTERVAL_TICKS == 0) {
             scanFuelItems(player);
         }
         if (PortalTrigger.isChrono(player)) {

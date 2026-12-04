@@ -39,10 +39,10 @@ public final class PortalTeleporter {
      * 落点搜索跑在主线程 每个未加载的区块都是一次同步生成
      * 只限区块数挡不住单块很慢的情况 再加一层软时间预算 超时就铺兜底平台
      */
-    private static final long LANDING_SEARCH_BUDGET_NANOS = 8_000_000L;
+    private static final long LANDING_SEARCH_BUDGET_NANOS = 8_000_000L; // 8 ms 估算值 待测
 
-    private static final long ARRIVAL_SEARCH_BUDGET_NANOS = 4_000_000L;
-    public static final int LANDING_SEARCH_RADIUS = 320;
+    private static final long ARRIVAL_SEARCH_BUDGET_NANOS = 4_000_000L; // 4 ms 估算值 待测
+    public static final int LANDING_SEARCH_RADIUS = 320; // 20 区块半径 来源待核实
     public static final int LANDING_MIN_Y = 0;
     public static final int LANDING_MAX_Y = 128;
 

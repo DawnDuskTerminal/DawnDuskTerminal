@@ -1,3 +1,5 @@
+// 取自 OpenJDK include/linux/jni_md.h 原许可是 GPLv2 加 Classpath 例外 与仓库 MIT 不冲突
+// 保留 Oracle 原文 仅用于交叉编译 不要按 MIT 再分发
 /*
  * Copyright (c) 1996, 2020, Oracle and/or its affiliates. All rights reserved.
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
