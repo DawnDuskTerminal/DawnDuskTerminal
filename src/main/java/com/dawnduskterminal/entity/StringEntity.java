@@ -127,6 +127,10 @@ public class StringEntity extends PathfinderMob implements Enemy {
     private static final double SMALL_BASE_SPEED = 0.80D;
     /** 大型相对小型的移动速度倍率：体型越大越快 */
     private static final double LARGE_SPEED_FACTOR = 1.35D;
+    /** 基础血量与攻击力，createAttributes 与按体型重算共用这一组基数 */
+    private static final double BASE_HEALTH = 60.0D;
+
+    private static final double BASE_ATTACK = 10.0D;
 
     static final int[] SHORE_TURNS = {30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180};
 
@@ -252,8 +256,8 @@ public class StringEntity extends PathfinderMob implements Enemy {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 60.0D)
-                .add(Attributes.ATTACK_DAMAGE, 10.0D)
+                .add(Attributes.MAX_HEALTH, BASE_HEALTH)
+                .add(Attributes.ATTACK_DAMAGE, BASE_ATTACK)
                 .add(Attributes.MOVEMENT_SPEED, SMALL_BASE_SPEED)
                 .add(Attributes.FLYING_SPEED, SMALL_BASE_SPEED)
                 .add(Attributes.FOLLOW_RANGE, 24.0D)
@@ -430,8 +434,8 @@ public class StringEntity extends PathfinderMob implements Enemy {
      */
     private void applySizeAttributes() {
         float geometry = this.largeVariant ? 2.5F : 1.0F;
-        double health = 60.0D * geometry * this.sizeScale;
-        double attack = 10.0D * geometry * this.sizeScale;
+        double health = BASE_HEALTH * geometry * this.sizeScale;
+        double attack = BASE_ATTACK * geometry * this.sizeScale;
         double speed = naturalMovementSpeed(this.largeVariant, this.sizeScale);
         this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
         this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(attack);

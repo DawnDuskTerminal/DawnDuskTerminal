@@ -32,19 +32,13 @@ public final class PortalShape {
             TagKey.create(Registries.BLOCK, DawnDuskTerminal.id("portal/decoration"));
 
     private final List<BlockPos> waterBlocks;
-    private final List<BlockPos> plantBlocks;
 
-    private PortalShape(List<BlockPos> waterBlocks, List<BlockPos> plantBlocks) {
+    private PortalShape(List<BlockPos> waterBlocks) {
         this.waterBlocks = List.copyOf(waterBlocks);
-        this.plantBlocks = List.copyOf(plantBlocks);
     }
 
     public List<BlockPos> waterBlocks() {
         return this.waterBlocks;
-    }
-
-    public List<BlockPos> plantBlocks() {
-        return this.plantBlocks;
     }
 
     public static boolean isPortalFluid(BlockState state) {
@@ -152,7 +146,6 @@ public final class PortalShape {
             return Optional.empty();
         }
 
-        List<BlockPos> plants = new ArrayList<>();
         // 池边每一格上方都必须有植物：任一格缺失即判定失败，与暮色森林 TFPortalBlock 的逐格规则一致
         for (BlockPos side : ring) {
             BlockPos aboveSide = side.above();
@@ -160,8 +153,7 @@ public final class PortalShape {
             if (!isPlant(above) || above.isAir()) {
                 return Optional.empty();
             }
-            plants.add(aboveSide);
         }
-        return Optional.of(new PortalShape(water, plants));
+        return Optional.of(new PortalShape(water));
     }
 }

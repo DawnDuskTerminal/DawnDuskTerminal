@@ -9,10 +9,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class PortalTrigger {
     private PortalTrigger() {}
 
-    public static boolean isPortalBlock(BlockState state) {
-        return PortalRoute.from(state) != null;
-    }
-
     public static boolean isChrono(Entity entity) {
         return entity.level().dimension().equals(com.dawnduskterminal.registry.ModDimensions.CHRONO);
     }

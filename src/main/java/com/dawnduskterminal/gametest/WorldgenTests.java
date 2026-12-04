@@ -1181,11 +1181,13 @@ public final class WorldgenTests {
         ChronoLineState.setServerLine(ChronoLine.fallback());
         try {
             int compared = 0;
+            int temperatureChanged = 0;
             for (int quartX : new int[] {-875, -500, -200, 0, 200, 500, 875}) {
                 for (int quartZ : new int[] {-200, 0, 200}) {
                     for (double humidity : new double[] {-1.0D, 0.0D, 1.0D}) {
                         for (double weirdness : new double[] {-1.0D, 0.0D, 1.0D}) {
-                            // 两次调用各建一个 constant 函数对象，数值一样；缓存必须按数值重置而不是串值
+                            // 同数值的两次调用各建一个 constant 函数对象，结果必须一致；再把温度换成 0.6，
+                            // 缓存若按坐标串值而不按采样器重置，这一组对照就永远看不到变化
                             ResourceKey<Biome> first = source.getNoiseBiome(
                                             quartX, 16, quartZ, constantSampler(0.3D, humidity, 0.0D, 0.0D, weirdness))
                                     .unwrapKey()
@@ -1194,16 +1196,26 @@ public final class WorldgenTests {
                                             quartX, 16, quartZ, constantSampler(0.3D, humidity, 0.0D, 0.0D, weirdness))
                                     .unwrapKey()
                                     .orElse(null);
+                            ResourceKey<Biome> hot = source.getNoiseBiome(
+                                            quartX, 16, quartZ, constantSampler(0.6D, humidity, 0.0D, 0.0D, weirdness))
+                                    .unwrapKey()
+                                    .orElse(null);
                             helper.assertTrue(
                                     first != null && first.equals(second),
                                     "sampler identity leaked into the biome choice at quart (" + quartX + ", " + quartZ
                                             + "): " + first + " vs " + second);
+                            if (first != null && hot != null && !first.equals(hot)) {
+                                temperatureChanged++;
+                            }
                             compared++;
                         }
                     }
                 }
             }
             helper.assertTrue(compared > 0, "the sampler-independence grid must not be empty");
+            helper.assertTrue(
+                    temperatureChanged > 0,
+                    "temperature 0.3 and 0.6 chose the same biome everywhere, the shifted temperature cache is stale");
         } finally {
             if (previous != null) {
                 ChronoLineState.setServerLine(previous);

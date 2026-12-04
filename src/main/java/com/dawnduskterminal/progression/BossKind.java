@@ -15,16 +15,14 @@ import java.util.function.Supplier;
  * 暮色森林改 ID 或改注册顺序时这里跟着变，不用手工同步字符串
  */
 public enum BossKind {
-    HYDRA(TFEntities.HYDRA::get, "hydra_trophy"),
-    UR_GHAST(TFEntities.UR_GHAST::get, "ur_ghast_trophy"),
-    SNOW_QUEEN(TFEntities.SNOW_QUEEN::get, "snow_queen_trophy");
+    HYDRA(TFEntities.HYDRA::get),
+    UR_GHAST(TFEntities.UR_GHAST::get),
+    SNOW_QUEEN(TFEntities.SNOW_QUEEN::get);
 
     private final Supplier<EntityType<?>> entityType;
-    private final String trophyPath;
 
-    BossKind(Supplier<EntityType<?>> entityType, String trophyPath) {
+    BossKind(Supplier<EntityType<?>> entityType) {
         this.entityType = entityType;
-        this.trophyPath = trophyPath;
     }
 
     public EntityType<?> entityType() {
@@ -33,10 +31,6 @@ public enum BossKind {
 
     public ResourceLocation entityId() {
         return BuiltInRegistries.ENTITY_TYPE.getKey(this.entityType.get());
-    }
-
-    public String trophyPath() {
-        return this.trophyPath;
     }
 
     @Nullable
