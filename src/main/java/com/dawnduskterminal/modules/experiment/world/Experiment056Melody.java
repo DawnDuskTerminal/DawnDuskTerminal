@@ -505,14 +505,14 @@ public final class Experiment056Melody {
             int offset = motif[(step + phraseBar) % motif.length];
             int sweep = rising ? step * 2 - 3 : 4 - step;
             int degree = pedal + sweep + offset;
+            boolean landing = slot + duration == slots && phraseBar == plan.bars() - 1;
             // 升四级在中段成为悬浮音，句末则留在高音区。
             if (step == 1 && phraseBar == peak) {
                 degree = root + 3;
-            } else if (slot + duration == slots && phraseBar == plan.bars() - 1) {
+            } else if (landing) {
                 degree = root + 7 + orbit;
             }
             int midi = style.midi(degree);
-            boolean landing = slot + duration == slots && phraseBar == plan.bars() - 1;
             boolean breath =
                     !landing && step > 0 && !style.isBeatAtSixteenth(slot) && duration <= 3 && random.nextInt(4) == 0;
             notes.add(new int[] {

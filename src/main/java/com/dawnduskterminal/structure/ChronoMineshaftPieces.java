@@ -194,10 +194,10 @@ public class ChronoMineshaftPieces {
                 int j = i * 5;
 
                 BoundingBox $$11 = switch (p_227804_) {
-                    default -> new BoundingBox(0, 0, -(j - 1), 2, 2, 0);
                     case SOUTH -> new BoundingBox(0, 0, 0, 2, 2, j - 1);
                     case WEST -> new BoundingBox(-(j - 1), 0, 0, 0, 2, 2);
                     case EAST -> new BoundingBox(0, 0, 0, j - 1, 2, 2);
+                    default -> new BoundingBox(0, 0, -(j - 1), 2, 2, 0);
                 };
                 $$11.move(p_227801_, p_227802_, p_227803_);
                 if (p_227799_.findCollisionPiece($$11) == null) {
@@ -843,10 +843,10 @@ public class ChronoMineshaftPieces {
                 i = 2;
             }
             BoundingBox $$11 = switch (p_227860_) {
-                default -> new BoundingBox(-1, 0, -4, 3, i, 0);
                 case SOUTH -> new BoundingBox(-1, 0, 0, 3, i, 4);
                 case WEST -> new BoundingBox(-4, 0, -1, 0, i, 3);
                 case EAST -> new BoundingBox(0, 0, -1, 4, i, 3);
+                default -> new BoundingBox(-1, 0, -4, 3, i, 0);
             };
             $$11.move(p_227857_, p_227858_, p_227859_);
             return p_227855_.findCollisionPiece($$11) != null ? null : $$11;
@@ -1582,10 +1582,10 @@ public class ChronoMineshaftPieces {
                 int p_227955_,
                 Direction p_227956_) {
             BoundingBox $$9 = switch (p_227956_) {
-                default -> new BoundingBox(0, -5, -8, 2, 2, 0);
                 case SOUTH -> new BoundingBox(0, -5, 0, 2, 2, 8);
                 case WEST -> new BoundingBox(-8, -5, 0, 0, 2, 2);
                 case EAST -> new BoundingBox(0, -5, 0, 8, 2, 2);
+                default -> new BoundingBox(0, -5, -8, 2, 2, 0);
             };
             $$9.move(p_227953_, p_227954_, p_227955_);
             return p_227951_.findCollisionPiece($$9) != null ? null : $$9;

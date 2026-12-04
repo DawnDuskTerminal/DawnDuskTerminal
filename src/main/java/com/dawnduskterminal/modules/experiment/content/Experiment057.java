@@ -45,7 +45,7 @@ public final class Experiment057 {
      */
     public static final DeferredHolder<EntityType<?>, EntityType<Experiment057BladeEntity>> BLADE = register(
             ID + "_blade",
-            EntityType.Builder.<Experiment057BladeEntity>of(Experiment057BladeEntity::new, MobCategory.MISC)
+            EntityType.Builder.of(Experiment057BladeEntity::new, MobCategory.MISC)
                     .sized(0.8F, 0.8F)
                     .clientTrackingRange(4)
                     .updateInterval(1));

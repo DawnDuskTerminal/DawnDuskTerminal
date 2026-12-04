@@ -41,7 +41,7 @@ public final class ExpowheelFleshbook {
      */
     public static final DeferredHolder<EntityType<?>, EntityType<ExpowheelEntity>> EXPOWHEEL = register(
             ID,
-            EntityType.Builder.<ExpowheelEntity>of(ExpowheelEntity::new, MobCategory.MISC)
+            EntityType.Builder.of(ExpowheelEntity::new, MobCategory.MISC)
                     .sized(2.0F, 0.5F)
                     .clientTrackingRange(4)
                     .updateInterval(1));

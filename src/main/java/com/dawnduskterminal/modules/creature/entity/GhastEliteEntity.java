@@ -217,8 +217,7 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
         this.goalSelector.addGoal(4, new AvoidHazardousFluidGoal(this));
         this.goalSelector.addGoal(5, new RandomFloatAroundGoal(this));
         this.goalSelector.addGoal(7, new EliteLookGoal(this));
-        this.goalSelector.addGoal(
-                7, new GhastShootGoal<GhastEliteEntity>(this, GhastEliteEntity::mouthPosition, this::fireVolley));
+        this.goalSelector.addGoal(7, new GhastShootGoal<>(this, GhastEliteEntity::mouthPosition, this::fireVolley));
         // 常规实体索敌：范围取自 FOLLOW_RANGE（100 格），不叠加原版恶魂的 |Δy| <= 4 过滤
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }

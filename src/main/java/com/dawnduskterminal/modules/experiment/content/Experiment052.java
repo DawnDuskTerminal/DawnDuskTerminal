@@ -56,7 +56,7 @@ public final class Experiment052 {
     /** 命中后留在原地的反应场。不可见 不参与碰撞，客户端靠它每 tick 生成边缘粒子 */
     public static final DeferredHolder<EntityType<?>, EntityType<CarminiteFieldEntity>> CARMINITE_FIELD = register(
             "carminite_field",
-            EntityType.Builder.<CarminiteFieldEntity>of(CarminiteFieldEntity::new, MobCategory.MISC)
+            EntityType.Builder.of(CarminiteFieldEntity::new, MobCategory.MISC)
                     .sized(0.1F, 0.1F)
                     .fireImmune()
                     .clientTrackingRange(4)
@@ -69,7 +69,7 @@ public final class Experiment052 {
     public static final DeferredHolder<EntityType<?>, EntityType<CarminiteShrapnelEntity>> CARMINITE_SHRAPNEL =
             register(
                     "carminite_shrapnel",
-                    EntityType.Builder.<CarminiteShrapnelEntity>of(CarminiteShrapnelEntity::new, MobCategory.MISC)
+                    EntityType.Builder.of(CarminiteShrapnelEntity::new, MobCategory.MISC)
                             .sized(0.25F, 0.25F)
                             .clientTrackingRange(4)
                             .updateInterval(1));

@@ -339,7 +339,7 @@ public class GhastFruityEntity extends Ghast {
         // 普通恶果用共用骨架（一发）；持块变体走 VariantCombatGoal，所以由 ready 挡掉
         this.goalSelector.addGoal(
                 7,
-                new GhastShootGoal<GhastFruityEntity>(
+                new GhastShootGoal<>(
                         this, ghast -> !ghast.isBlockVariant(), GhastFruityEntity::mouthPosition, this::fireAtTarget));
         // 正常的实体索敌：24 格内找玩家，不再叠原版恶魂那条 |Δy| <= 4 的过滤
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));

@@ -339,7 +339,7 @@ public final class Experiment076Reaction {
         return level.registryAccess()
                 .registryOrThrow(Registries.DAMAGE_TYPE)
                 .getHolder(TFDamageTypes.REACTOR)
-                .<DamageSource>map(DamageSource::new)
+                .map(DamageSource::new)
                 .orElseGet(() -> level.damageSources().explosion(null, null));
     }
 

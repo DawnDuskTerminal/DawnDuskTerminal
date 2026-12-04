@@ -2049,11 +2049,13 @@ public class GridStructure extends Structure {
             Set<Long> posts) {
         // 柱顶接在地基最下面一格的下面
         int top = floor.getY() - 1;
+        int maxX = cell.x() + cell.w() - 1;
+        int maxZ = cell.z() + cell.d() - 1;
         int[][] corners = {
             {cell.x(), cell.z()},
-            {cell.x() + cell.w() - 1, cell.z()},
-            {cell.x(), cell.z() + cell.d() - 1},
-            {cell.x() + cell.w() - 1, cell.z() + cell.d() - 1},
+            {maxX, cell.z()},
+            {cell.x(), maxZ},
+            {maxX, maxZ},
         };
         // 凹角件是 L 形，凹口那一角在件里没有地基柱（三行都是空），
         // 跟着件的旋转映射到世界坐标后跳过，否则那一角会多出一根悬空的柱子

@@ -39,7 +39,7 @@ public final class Experiment011 {
      */
     public static final DeferredHolder<EntityType<?>, EntityType<Experiment011PlateEntity>> PLATE = register(
             ID + "_plate",
-            EntityType.Builder.<Experiment011PlateEntity>of(Experiment011PlateEntity::new, MobCategory.MISC)
+            EntityType.Builder.of(Experiment011PlateEntity::new, MobCategory.MISC)
                     .sized(14.0F / 16.0F, 1.0F / 16.0F)
                     .clientTrackingRange(10)
                     .updateInterval(20));

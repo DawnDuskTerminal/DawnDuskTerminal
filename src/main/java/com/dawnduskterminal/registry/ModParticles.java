@@ -107,7 +107,7 @@ public final class ModParticles {
      * {@link ColorParticleOption} 一起发；这个类型因此要自带 codec 与 stream codec
      */
     public static final DeferredHolder<ParticleType<?>, ParticleType<ColorParticleOption>> PRISM_TRACE =
-            PARTICLE_TYPES.register("particle_prism_trace", () -> new ParticleType<ColorParticleOption>(false) {
+            PARTICLE_TYPES.register("particle_prism_trace", () -> new ParticleType<>(false) {
                 @Override
                 public MapCodec<ColorParticleOption> codec() {
                     return ColorParticleOption.codec(this);

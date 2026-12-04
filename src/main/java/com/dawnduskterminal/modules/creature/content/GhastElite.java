@@ -25,7 +25,7 @@ public final class GhastElite {
     /** 泪滴的碰撞箱为 0.8×0.8 格；远距离显示另由视觉消息负责。 */
     public static final DeferredHolder<EntityType<?>, EntityType<GhastEliteTear>> GHAST_ELITE_TEAR = entity(
             ID + "_tear",
-            EntityType.Builder.<GhastEliteTear>of(GhastEliteTear::new, MobCategory.MISC)
+            EntityType.Builder.of(GhastEliteTear::new, MobCategory.MISC)
                     .sized(0.8F, 0.8F)
                     .fireImmune()
                     .clientTrackingRange(4)
