@@ -42,7 +42,8 @@ public class FeatureSorterMixin {
         for (T biome : biomes) {
             if (biome instanceof Holder<?> holder
                     && holder.unwrapKey()
-                            .map(key -> DawnDuskTerminal.MOD_ID.equals(key.location().getNamespace()))
+                            .map(key -> DawnDuskTerminal.MOD_ID.equals(
+                                    key.location().getNamespace()))
                             .orElse(false)) {
                 return true;
             }

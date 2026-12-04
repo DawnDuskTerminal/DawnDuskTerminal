@@ -68,6 +68,7 @@ public final class NativeMesh {
 
     /** 共享 native 线程池上限，4 条，来源待核实 */
     private static final int MAX_THREADS = 4;
+
     private static final String DISABLE_PROPERTY = "dawnduskterminal.disableNative";
     private static final String FORCE_PROPERTY = "dawnduskterminal.forceNative";
     private static final String DISABLE_ENV = "DAWNDUSKTERMINAL_DISABLE_NATIVE";
