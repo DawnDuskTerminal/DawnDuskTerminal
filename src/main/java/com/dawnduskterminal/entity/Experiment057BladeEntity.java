@@ -21,7 +21,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -156,10 +158,20 @@ public class Experiment057BladeEntity extends ThrowableProjectile {
      * 于是它一定落在视线前方，再由制导把航线收回到视线上
      *
      * <p>这里**不**记录发射者的攻击力：伤害在每次命中时现问（见 {@link #onHitEntity}），
-     * 锋利之类的近战附魔、力量效果因此当场生效，而不是发射那一刻的快照
+     * 飞刃保存发射时所用物品的附魔。
      */
     public static Experiment057BladeEntity launch(Level level, Player shooter) {
+        return launch(level, shooter, shooter.getMainHandItem());
+    }
+
+    public static Experiment057BladeEntity launch(Level level, Player shooter, ItemStack weapon) {
         Experiment057BladeEntity blade = new Experiment057BladeEntity(ModEntities.EXPERIMENT_057_BLADE.get(), level);
+        blade.power = Math.min(5, CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.POWER));
+        blade.sharpness = Math.min(5, CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.SHARPNESS));
+        blade.weapon = weapon.copyWithCount(1);
+        EnchantmentHelper.updateEnchantments(
+                blade.weapon, enchantments -> enchantments.removeIf(holder -> holder.is(Enchantments.SHARPNESS)));
+        blade.speed *= 1.0D + 0.02D * blade.power;
         Vec3 look = shooter.getViewVector(1.0F);
         Vec3 origin = shooter.getEyePosition().add(look.scale(SPAWN_OFFSET));
         blade.setPos(origin.x, origin.y, origin.z);
@@ -299,7 +311,10 @@ public class Experiment057BladeEntity extends ThrowableProjectile {
                 Vec3 lateral = offset.subtract(line.scale(offset.dot(line)));
                 Vec3 desired = line.scale(LEAD_DISTANCE).subtract(lateral);
                 if (desired.lengthSqr() > 1.0E-8D) {
-                    direction = turnTowards(direction, desired.normalize(), Math.toRadians(TURN_DEGREES_PER_TICK));
+                    direction = turnTowards(
+                            direction,
+                            desired.normalize(),
+                            Math.toRadians(TURN_DEGREES_PER_TICK * (1.0D + 0.08D * this.power)));
                 }
             }
         }
@@ -386,10 +401,9 @@ public class Experiment057BladeEntity extends ThrowableProjectile {
      * 撞到活物：发射者直接结算一次这件物品的暴击伤害，并配上暴击音效与暴击粒子；随后飞刃原路弹回，
      * 并扣掉 {@value #HIT_LIFETIME_COST_TICKS} tick（4 秒）的寿命
      *
-     * <p>伤害基数**每次命中现读**发射者此刻的 {@code ATTACK_DAMAGE} 属性；锋利、亡灵杀手、节肢杀手
-     * 这一档走 {@link EnchantmentHelper#modifyDamage}（与 {@code AbstractArrow}、{@code Mob#doHurtTarget}
-     * 同一个入口，按发射者主手的武器栈算），加在暴击之后再相加、不乘暴击——原版近战
-     * {@code Player#attack} 就是这个顺序（属性伤害乘暴击，附魔加成最后相加）
+     * <p>命中时读取发射者的攻击力并计算暴击。
+     * 锋利每级增加 1 点，其他伤害附魔由 {@link EnchantmentHelper#modifyDamage} 根据发射时的武器计算。
+     * 附魔伤害在暴击乘算后相加。
      *
      * <p>倍率走 {@link CommonHooks#fireCriticalHit}：默认 1.5，发射者正在下落时 2.25（叠一层），
      * 别的模组把 {@code isCriticalHit} 改成 false 就退化成不暴击的 1.0 倍。这件物品的每一击都是暴击，
@@ -410,8 +424,9 @@ public class Experiment057BladeEntity extends ThrowableProjectile {
             DamageSource source = this.damageSources().playerAttack(shooter);
             float enchantmentBonus = 0.0F;
             if (this.level() instanceof ServerLevel server) {
-                enchantmentBonus =
-                        EnchantmentHelper.modifyDamage(server, shooter.getWeaponItem(), target, source, base) - base;
+                enchantmentBonus = EnchantmentHelper.modifyDamage(server, this.weapon, target, source, base)
+                        - base
+                        + this.sharpness;
             }
             CriticalHitEvent critical = CommonHooks.fireCriticalHit(shooter, target, true, critMultiplier(falling));
             float multiplier = critical.isCriticalHit() ? critical.getDamageMultiplier() : 1.0F;
@@ -508,9 +523,16 @@ public class Experiment057BladeEntity extends ThrowableProjectile {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 
+    private int power;
+    private int sharpness;
+    private ItemStack weapon = ItemStack.EMPTY;
+
     @Override
     protected void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
+        this.power = compound.getInt("Power");
+        this.sharpness = compound.getInt("Sharpness");
+        this.weapon = ItemStack.parseOptional(this.registryAccess(), compound.getCompound("LaunchWeapon"));
         this.age = compound.getInt("Age");
         this.speed = compound.contains("BladeSpeed") ? compound.getDouble("BladeSpeed") : this.speed;
     }
@@ -518,6 +540,11 @@ public class Experiment057BladeEntity extends ThrowableProjectile {
     @Override
     protected void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
+        compound.putInt("Power", this.power);
+        compound.putInt("Sharpness", this.sharpness);
+        if (!this.weapon.isEmpty()) {
+            compound.put("LaunchWeapon", this.weapon.save(this.registryAccess()));
+        }
         compound.putInt("Age", this.age);
         compound.putDouble("BladeSpeed", this.speed);
     }

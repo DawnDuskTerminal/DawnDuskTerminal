@@ -131,6 +131,7 @@ public final class ModCreativeTabs {
                         accept(output, ModItems.CARMINITE_BALL.get());
                         accept(output, ModItems.PRISM_STAFF.get());
                         accept(output, ModItems.FIREWORK_MACHINEBOW.get());
+                        accept(output, ModItems.TEARS_OF_BLOOD.get());
                         accept(output, ModItems.MELONGUN.get());
                         accept(output, ModItems.PUMPKINGUN.get());
                         accept(output, ModItems.STRING.get());

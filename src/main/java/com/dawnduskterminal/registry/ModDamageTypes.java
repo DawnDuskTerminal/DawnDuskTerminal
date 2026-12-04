@@ -27,6 +27,9 @@ public final class ModDamageTypes {
      * {@code is_fire}、{@code no_knockback}、{@code ignites_armor_stands} 三条里，与暮色森林那台喷火器的
      * {@code twilightforest:fire_jet} 同一套
      */
+    public static final ResourceKey<DamageType> FIRE_REACT =
+            ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("fire_react"));
+
     public static final ResourceKey<DamageType> EXPERIMENT_043 =
             ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("experiment_043"));
 

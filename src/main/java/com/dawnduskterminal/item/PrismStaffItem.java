@@ -1,5 +1,6 @@
 package com.dawnduskterminal.item;
 
+import com.dawnduskterminal.entity.CarminiteBallEntity;
 import com.dawnduskterminal.network.PrismBeamPayload;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.registry.ModTerrainBlocks;
@@ -14,12 +15,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -65,7 +66,7 @@ import java.util.Optional;
  * 位置与颜色由各客户端自己算，见 {@link com.dawnduskterminal.client.PrismBeamParticles}；
  * 紫水晶那一声仍在服务端放，主射线那一下只在终点超出 {@value #SOUND_RADIUS} 格时另外给使用者补一发 notification
  */
-public class PrismStaffItem extends Item {
+public class PrismStaffItem extends EnchantableWeaponItem {
     /** 耐久 */
     public static final int DURABILITY = 128;
 
@@ -116,21 +117,23 @@ public class PrismStaffItem extends Item {
     private static final double SUB_RAY_START_OFFSET = 0.1D;
 
     public PrismStaffItem(Properties properties) {
-        super(properties);
+        super(properties, 18, Enchantments.POWER, Enchantments.QUICK_CHARGE);
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        int interval = cooldown(stack, COOLDOWN_TICKS);
+        int power = CarminiteBallEntity.enchantmentLevel(stack, Enchantments.POWER);
         if (level instanceof ServerLevel server) {
-            fire(server, player);
+            fire(server, player, power);
             if (!player.hasInfiniteMaterials()) {
-                stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
             }
             player.awardStat(Stats.ITEM_USED.get(this));
         }
         // 两端都上冷却：客户端那一份让快捷栏立刻变灰，服务端那一份才是真的挡住连点
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+        player.getCooldowns().addCooldown(this, interval);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
@@ -143,7 +146,7 @@ public class PrismStaffItem extends Item {
     }
 
     /** 打一发：主射线、终点效果、分叉、最后把粒子包的参数发出去 */
-    private static void fire(ServerLevel level, Player player) {
+    private static void fire(ServerLevel level, Player player, int power) {
         Vec3 from = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         Vec3 to = from.add(look.scale(MAX_RANGE));
@@ -164,12 +167,13 @@ public class PrismStaffItem extends Item {
         RayHit hit = trace(level, player, from, to, null);
         boolean connected = hit.entity() != null || hit.block() != null;
         if (hit.entity() != null) {
-            hit.entity().hurt(level.damageSources().indirectMagic(player, player), BEAM_DAMAGE);
+            hit.entity().hurt(level.damageSources().indirectMagic(player, player), BEAM_DAMAGE + power);
         }
         impactSound(level, hit.end(), player, 1.0F, from.distanceTo(hit.end()) > SOUND_RADIUS);
         PrismBeamPayload.Ray main = new PrismBeamPayload.Ray(hit.end(), particleStateId(hit.block()));
 
-        List<PrismBeamPayload.Ray> splits = connected ? split(level, player, hit.end(), hit.entity()) : List.of();
+        List<PrismBeamPayload.Ray> splits =
+                connected ? split(level, player, hit.end(), hit.entity(), power) : List.of();
         PacketDistributor.sendToPlayersNear(
                 level,
                 null,
@@ -189,7 +193,7 @@ public class PrismStaffItem extends Item {
      * <p>70% 要瞄、但池子已经空了时落到随机朝向：规则是「有得瞄就去瞄」，不是「没得瞄就少一条」
      */
     private static List<PrismBeamPayload.Ray> split(
-            ServerLevel level, Player player, Vec3 impact, @Nullable LivingEntity mainTarget) {
+            ServerLevel level, Player player, Vec3 impact, @Nullable LivingEntity mainTarget, int power) {
         RandomSource random = level.getRandom();
         int count = random.nextInt(MAX_SUB_RAYS + 1);
         if (count == 0) {
@@ -217,7 +221,7 @@ public class PrismStaffItem extends Item {
             Vec3 start = impact.add(direction.scale(SUB_RAY_START_OFFSET));
             RayHit hit = trace(level, player, start, start.add(direction.scale(length)), mainTarget);
             if (hit.entity() != null) {
-                hit.entity().hurt(level.damageSources().indirectMagic(player, player), SUB_RAY_DAMAGE);
+                hit.entity().hurt(level.damageSources().indirectMagic(player, player), SUB_RAY_DAMAGE + 0.4F * power);
             }
             // 分叉的终点也炸一团尘、也响一声，音量压一半：五条一起落地时不至于盖过主射线；
             // 那一声只发给附近的人，使用者那一侧不补 notification——五条一起响会叠成一团

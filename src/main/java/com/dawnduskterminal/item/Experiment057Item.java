@@ -16,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
@@ -41,7 +42,7 @@ import java.util.List;
  * <p>右键发射一片 {@link Experiment057BladeEntity}，一次扣 1 点耐久、冷却 {@value #COOLDOWN_TICKS} tick
  * （2 秒）。与喷火器、恶魂陷阱书一样不 {@code startUsingItem}：按一下就走完，不需要按住
  */
-public class Experiment057Item extends Item {
+public class Experiment057Item extends MeleeWeaponItem {
     public static final int DURABILITY = 64;
 
     /** 面板近战伤害 */
@@ -62,10 +63,10 @@ public class Experiment057Item extends Item {
     private static final int DURABILITY_COST = 1;
 
     /** 附魔值，照钻石剑那一档的 10 */
-    private static final int ENCHANTMENT_VALUE = 10;
+    private static final int ENCHANTMENT_VALUE = 15;
 
     public Experiment057Item(Properties properties) {
-        super(properties);
+        super(properties, ENCHANTMENT_VALUE, Enchantments.POWER, Enchantments.QUICK_CHARGE);
     }
 
     /**
@@ -106,8 +107,8 @@ public class Experiment057Item extends Item {
         }
 
         if (level instanceof ServerLevel server) {
-            Experiment057BladeEntity.launch(server, player);
-            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+            Experiment057BladeEntity.launch(server, player, stack);
+            player.getCooldowns().addCooldown(this, cooldown(stack, COOLDOWN_TICKS));
             stack.hurtAndBreak(DURABILITY_COST, player, LivingEntity.getSlotForHand(hand));
             player.awardStat(Stats.ITEM_USED.get(this));
         }

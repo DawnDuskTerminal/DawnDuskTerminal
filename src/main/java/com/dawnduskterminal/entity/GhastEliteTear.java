@@ -5,11 +5,15 @@ import com.dawnduskterminal.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,8 +32,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import twilightforest.entity.monster.CarminiteGhastling;
 import twilightforest.init.TFDamageTypes;
 import twilightforest.init.TFEntities;
+import twilightforest.init.TFSounds;
 
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 /** 大恶魂的服务端泪滴；客户端粒子只显示状态，不参与伤害或碰撞判定。 */
 public final class GhastEliteTear extends Projectile {
@@ -50,6 +58,42 @@ public final class GhastEliteTear extends Projectile {
     public static final double ENTITY_HIT_MARGIN = 0.6D;
 
     private static final double HITBOX_DROP = 0.8D;
+    private int power;
+    private int piercing;
+    private final Set<UUID> pierced = new HashSet<>();
+    private double rainTargetY = Double.NaN;
+
+    boolean isRain() {
+        return Double.isFinite(this.rainTargetY);
+    }
+
+    public static void spawnRain(ServerLevel level, Player owner, Vec3 target, boolean center) {
+        spawnRain(level, owner, target, center, 0, 0);
+    }
+
+    public static void spawnRain(
+            ServerLevel level, Player owner, Vec3 target, boolean center, int power, int piercing) {
+        RandomSource random = level.random;
+        double radius = center ? 0.0D : 5.0D * Math.sqrt(1.0D - random.nextDouble());
+        double azimuth = random.nextDouble() * Math.TAU;
+        Vec3 through = target.add(radius * Math.cos(azimuth), 0, radius * Math.sin(azimuth));
+        double heading = random.nextDouble() * Math.TAU;
+        double tilt = random.nextDouble() * Math.toRadians(20);
+        Vec3 velocity = new Vec3(
+                        Math.sin(tilt) * Math.cos(heading), -Math.cos(tilt), Math.sin(tilt) * Math.sin(heading))
+                .scale(2);
+        GhastEliteTear tear = new GhastEliteTear(ModEntities.GHAST_ELITE_TEAR.get(), level);
+        tear.rainTargetY = target.y;
+        tear.power = power;
+        tear.piercing = piercing;
+        tear.setOwner(owner);
+        tear.setPos(through.add(velocity.scale(50.0D / velocity.y)));
+        tear.setDeltaMovement(velocity);
+        if (level.addFreshEntity(tear)) {
+            tear.sendVisual(GhastEliteTearPayload.STATE);
+        }
+    }
+
     private int age;
     private int lifetime;
     private boolean ended;
@@ -106,7 +150,7 @@ public final class GhastEliteTear extends Projectile {
         if (this.age == 0 || this.tickCount % 20 == 0) {
             this.sendVisual(GhastEliteTearPayload.STATE);
         }
-        Vec3 velocity = fallingVelocity(this.getDeltaMovement());
+        Vec3 velocity = this.isRain() ? this.getDeltaMovement() : fallingVelocity(this.getDeltaMovement());
         AABB swept = this.getBoundingBox().expandTowards(velocity).inflate(1.0E-7D);
         AABB blocks = swept.inflate(1.0D);
         if (!this.level()
@@ -120,8 +164,22 @@ public final class GhastEliteTear extends Projectile {
         }
         ++this.age;
         HitResult hit = this.sweep(velocity, swept, blocks);
-        if (hit != null && !EventHooks.onProjectileImpact(this, hit)) {
-            this.setPos(hit.getLocation().add(0.0D, HITBOX_DROP - this.getBbHeight() * 0.5D, 0.0D));
+        while (hit != null && !EventHooks.onProjectileImpact(this, hit)) {
+            if (this.isRain()
+                    && hit instanceof EntityHitResult entityHit
+                    && hit.getLocation().y > this.rainTargetY
+                    && this.pierced.size() < this.piercing) {
+                this.onHitEntity(entityHit);
+                this.pierced.add(entityHit.getEntity().getUUID());
+                hit = this.sweep(velocity, swept, blocks);
+                continue;
+            }
+            if (this.isRain()) {
+                this.setPos(hit.getLocation());
+                this.rainImpact((ServerLevel) this.level(), hit);
+            } else {
+                this.setPos(hit.getLocation().add(0.0D, HITBOX_DROP - this.getBbHeight() * 0.5D, 0.0D));
+            }
             this.onHit(hit);
             this.sendVisual(GhastEliteTearPayload.BREAK);
             this.ended = true;
@@ -129,30 +187,39 @@ public final class GhastEliteTear extends Projectile {
             return;
         }
         this.setPos(this.position().add(velocity));
-        this.setDeltaMovement(dampedVelocity(velocity));
+        if (!this.isRain()) {
+            this.setDeltaMovement(dampedVelocity(velocity));
+        }
     }
 
     /** 以物理体积扩张障碍、并额外放宽受击目标判定，再用原版 AABB.clip 扫掠；按最先接触点选择方块或目标。 */
     private HitResult sweep(Vec3 velocity, AABB swept, AABB blocks) {
-        Vec3 start = this.position().add(0.0D, this.getBbHeight() * 0.5D - HITBOX_DROP, 0.0D);
+        Vec3 start = this.isRain()
+                ? this.position()
+                : this.position().add(0.0D, this.getBbHeight() * 0.5D - HITBOX_DROP, 0.0D);
         Vec3 end = start.add(velocity);
         HitResult nearest = null;
         double distance = Double.POSITIVE_INFINITY;
         CollisionContext context = CollisionContext.of(this);
-        for (BlockPos pos : BlockPos.betweenClosed(
-                BlockPos.containing(blocks.minX, blocks.minY, blocks.minZ),
-                BlockPos.containing(blocks.maxX, blocks.maxY, blocks.maxZ))) {
-            for (AABB box : this.level()
-                    .getBlockState(pos)
-                    .getCollisionShape(this.level(), pos, context)
-                    .toAabbs()) {
-                AABB expanded = this.expandBlockShape(box.move(pos));
-                Optional<Vec3> contact = contact(expanded, start, end);
-                if (contact.isPresent() && start.distanceToSqr(contact.get()) < distance) {
-                    Vec3 point = contact.get();
-                    distance = start.distanceToSqr(point);
-                    nearest = new BlockHitResult(
-                            point, contactFace(expanded, point), pos.immutable(), expanded.contains(start));
+        if (!this.isRain() || end.y <= this.rainTargetY) {
+            Vec3 blockStart = this.isRain() && start.y > this.rainTargetY
+                    ? start.lerp(end, (this.rainTargetY - start.y) / velocity.y)
+                    : start;
+            for (BlockPos pos : BlockPos.betweenClosed(
+                    BlockPos.containing(blocks.minX, blocks.minY, blocks.minZ),
+                    BlockPos.containing(blocks.maxX, blocks.maxY, blocks.maxZ))) {
+                for (AABB box : this.level()
+                        .getBlockState(pos)
+                        .getCollisionShape(this.level(), pos, context)
+                        .toAabbs()) {
+                    AABB expanded = this.expandBlockShape(box.move(pos));
+                    Optional<Vec3> contact = contact(expanded, blockStart, end);
+                    if (contact.isPresent() && start.distanceToSqr(contact.get()) < distance) {
+                        Vec3 point = contact.get();
+                        distance = start.distanceToSqr(point);
+                        nearest = new BlockHitResult(
+                                point, contactFace(expanded, point), pos.immutable(), expanded.contains(blockStart));
+                    }
                 }
             }
         }
@@ -207,7 +274,7 @@ public final class GhastEliteTear extends Projectile {
 
     @Override
     protected AABB makeBoundingBox() {
-        return super.makeBoundingBox().move(0.0D, -HITBOX_DROP, 0.0D);
+        return super.makeBoundingBox().move(0.0D, this.isRain() ? -this.getBbHeight() * 0.5D : -HITBOX_DROP, 0.0D);
     }
 
     @Override
@@ -230,12 +297,13 @@ public final class GhastEliteTear extends Projectile {
      */
     @Override
     protected boolean canHitEntity(Entity entity) {
-        if (!super.canHitEntity(entity)) {
+        if (this.pierced.contains(entity.getUUID()) || !super.canHitEntity(entity)) {
             return false;
         }
         if (entity == this.getOwner()
-                || entity instanceof CarminiteGhastling
-                || entity.getPersistentData().getBoolean(GhastEliteEntity.MINION_TAG)) {
+                || (!this.isRain()
+                        && (entity instanceof CarminiteGhastling
+                                || entity.getPersistentData().getBoolean(GhastEliteEntity.MINION_TAG)))) {
             return false;
         }
         if (entity instanceof Player player) {
@@ -247,15 +315,42 @@ public final class GhastEliteTear extends Projectile {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         if (!this.level().isClientSide && this.canHitEntity(result.getEntity())) {
-            result.getEntity()
-                    .hurt(
-                            TFDamageTypes.getIndirectEntityDamageSource(
-                                    this.level(),
-                                    TFDamageTypes.GHAST_TEAR,
-                                    this,
-                                    this.getOwner(),
-                                    TFEntities.UR_GHAST.get()),
-                            DAMAGE);
+            if (this.isRain() && result.getEntity() instanceof LivingEntity target) {
+                VolleyDamage.hurt(target, tearDamage(), DAMAGE + this.power);
+            } else {
+                result.getEntity().hurt(tearDamage(), DAMAGE + this.power);
+            }
+        }
+    }
+
+    private DamageSource tearDamage() {
+        // 暮色森林按击杀者类型选择死亡讯息，物品使用者应得到与暮色恶魂相同的基础译文。
+        return TFDamageTypes.getIndirectEntityDamageSource(
+                level(),
+                TFDamageTypes.GHAST_TEAR,
+                this,
+                getOwner(),
+                isRain() ? EntityType.PLAYER : TFEntities.UR_GHAST.get());
+    }
+
+    private void rainImpact(ServerLevel level, HitResult hit) {
+        Vec3 point = hit.getLocation();
+        Entity direct = hit instanceof EntityHitResult entityHit ? entityHit.getEntity() : null;
+        DamageSource source = tearDamage();
+        for (LivingEntity entity : level.getEntitiesOfClass(
+                LivingEntity.class,
+                new AABB(point, point).inflate(2),
+                target -> target != direct && canHitEntity(target))) {
+            if (entity.getBoundingBox().distanceToSqr(point) <= 4) {
+                VolleyDamage.hurt(entity, source, 3);
+            }
+        }
+        ServerPlayer shooter =
+                getOwner() instanceof ServerPlayer player && player.distanceToSqr(point) >= 16 * 16 ? player : null;
+        level.playSound(
+                shooter, point.x, point.y, point.z, TFSounds.TEAR_BREAK.get(), SoundSource.AMBIENT, 0.5F, 1.65F);
+        if (shooter != null) {
+            shooter.playNotifySound(TFSounds.TEAR_BREAK.get(), SoundSource.AMBIENT, 0.5F, 1.65F);
         }
     }
 
@@ -267,7 +362,11 @@ public final class GhastEliteTear extends Projectile {
                 level.dimension(),
                 this.getUUID(),
                 this.getId(),
-                kind,
+                this.isRain() && kind == GhastEliteTearPayload.STATE
+                        ? GhastEliteTearPayload.RAIN_STATE
+                        : this.isRain() && kind == GhastEliteTearPayload.BREAK
+                                ? GhastEliteTearPayload.RAIN_BREAK
+                                : kind,
                 this.position(),
                 this.getDeltaMovement(),
                 this.age,
@@ -295,6 +394,14 @@ public final class GhastEliteTear extends Projectile {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putInt("Power", this.power);
+        tag.putInt("Piercing", this.piercing);
+        if (!this.pierced.isEmpty()) {
+            ListTag hitEntities = new ListTag();
+            this.pierced.forEach(id -> hitEntities.add(NbtUtils.createUUID(id)));
+            tag.put("Pierced", hitEntities);
+        }
+        if (this.isRain()) tag.putDouble("RainTargetY", rainTargetY);
         tag.putInt("Age", this.age);
         tag.putInt("Lifetime", this.lifetime);
     }
@@ -302,6 +409,12 @@ public final class GhastEliteTear extends Projectile {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        this.power = tag.getInt("Power");
+        this.piercing = tag.getInt("Piercing");
+        this.pierced.clear();
+        tag.getList("Pierced", 11).forEach(id -> this.pierced.add(NbtUtils.loadUUID(id)));
+        this.rainTargetY = tag.contains("RainTargetY") ? tag.getDouble("RainTargetY") : Double.NaN;
+        this.setBoundingBox(makeBoundingBox());
         this.lifetime = Mth.clamp(tag.getInt("Lifetime"), MIN_LIFETIME, MAX_LIFETIME);
         this.age = Mth.clamp(tag.getInt("Age"), 0, this.lifetime);
     }

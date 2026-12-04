@@ -5,7 +5,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -22,14 +21,14 @@ import net.minecraft.world.level.Level;
  * 这一支要按充能进度切换三支音效（charge → full → geiger），而循环音只能由客户端自己的
  * {@code SoundInstance} 维持，所以每次切换与结束都得有服务端发话，写在下钩子里收不齐
  */
-public class Experiment055Item extends Item {
+public class Experiment055Item extends EnchantableWeaponItem {
     /** 300 点耐久 = 按住 300 秒 */
     public static final int DURABILITY = 300;
     /** 一直按着也不主动结束，和原版弓的 72000 一样 */
     public static final int USE_DURATION = 72000;
 
     public Experiment055Item(Properties properties) {
-        super(properties);
+        super(properties, 15);
     }
 
     @Override

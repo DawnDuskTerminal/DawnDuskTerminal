@@ -161,6 +161,7 @@ public final class DdtClient {
      * 取每件物品的穿戴模型，与物品渲染器是同一张扩展表
      */
     private static void registerItemExtensions(RegisterClientExtensionsEvent event) {
+        event.registerItem(new TearsOfBloodPose(), ModItems.TEARS_OF_BLOOD.get());
         event.registerItem(
                 new IClientItemExtensions() {
                     @Nullable

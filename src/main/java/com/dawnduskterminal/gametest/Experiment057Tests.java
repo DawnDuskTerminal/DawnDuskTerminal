@@ -405,11 +405,7 @@ public final class Experiment057Tests {
     }
 
     /**
-     * 锋利算进伤害里：附魔加成与原版近战同一条路（{@code EnchantmentHelper#modifyDamage}），
-     * 且与原版同序——属性伤害先乘暴击，附魔加成最后相加
-     *
-     * <p>发射者攻击力按 8 点摆，主手拿一把锋利 V 的 057（数据里是 1.0 + 0.5×4 = 3 点），
-     * 于是这一击应当是 8 × 1.5 + 3 = 15，而不是 12
+     * 锋利每级增加 1 点飞刃伤害，在暴击乘算后相加。
      */
     @GameTest(template = "ddt_empty")
     public static void bladeDamageIncludesSharpness(GameTestHelper helper) {
@@ -427,7 +423,7 @@ public final class Experiment057Tests {
         Zombie target = helper.spawn(EntityType.ZOMBIE, 1, 1, 4);
         float dealt = hitOnce(helper, player, target, 200.0F);
         helper.assertTrue(
-                Math.abs(dealt - 15.0F) < 1.0E-4F, "a Sharpness V blade must crit for 8 x 1.5 + 3 = 15, got " + dealt);
+                Math.abs(dealt - 17.0F) < 1.0E-4F, "a Sharpness V blade must crit for 8 x 1.5 + 5 = 17, got " + dealt);
         target.discard();
         helper.succeed();
     }

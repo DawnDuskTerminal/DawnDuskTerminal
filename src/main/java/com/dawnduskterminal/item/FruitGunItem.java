@@ -1,5 +1,6 @@
 package com.dawnduskterminal.item;
 
+import com.dawnduskterminal.entity.CarminiteBallEntity;
 import com.dawnduskterminal.entity.FruitKind;
 import com.dawnduskterminal.entity.FruitProjectileEntity;
 import com.dawnduskterminal.registry.ModEntities;
@@ -17,12 +18,13 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -37,7 +39,7 @@ import java.util.List;
  * {@link FruitProjectileEntity}，这里只负责扣弹药、放发射音、喷发射烟雾、推使用者、
  * 上冷却与扣耐久。
  */
-public class FruitGunItem extends Item {
+public class FruitGunItem extends EnchantableWeaponItem {
     /** 耐久上限 */
     public static final int DURABILITY = 256;
 
@@ -77,8 +79,13 @@ public class FruitGunItem extends Item {
 
     private final FruitKind kind;
 
+    private static final List<PendingShot> PENDING_SHOTS = new ArrayList<>();
+
+    private record PendingShot(
+            FruitGunItem gun, ServerLevel level, Player shooter, long tick, Vec3 direction, int power) {}
+
     public FruitGunItem(FruitKind kind, Properties properties) {
-        super(properties);
+        super(properties, 18, Enchantments.POWER, Enchantments.QUICK_CHARGE, Enchantments.MULTISHOT);
         this.kind = kind;
     }
 
@@ -91,19 +98,34 @@ public class FruitGunItem extends Item {
         if (!hasAmmo(player)) {
             return InteractionResultHolder.fail(stack);
         }
-        if (level.isClientSide) {
+        int interval = COOLDOWN_TICKS - 4 * quickCharge(stack);
+        if (!(level instanceof ServerLevel server)) {
             // 客户端先上冷却，服务端的冷却包晚一拍到也不影响手感
-            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(this, interval);
             return InteractionResultHolder.consume(stack);
         }
         if (!consumeAmmo(player)) {
             return InteractionResultHolder.fail(stack);
         }
-        FruitProjectileEntity.launch(level, player, this.kind, this.entityType());
-        applyRecoil(player);
-        if (level instanceof ServerLevel server) {
-            this.spawnLaunchSmoke(server, player);
+        Vec3 direction = player.getViewVector(1.0F);
+        int power = Math.min(5, CarminiteBallEntity.enchantmentLevel(stack, Enchantments.POWER));
+        this.fire(server, player, direction, power);
+        if (CarminiteBallEntity.enchantmentLevel(stack, Enchantments.MULTISHOT) > 0) {
+            for (int delay = 1; delay <= 2; delay++) {
+                PENDING_SHOTS.add(new PendingShot(
+                        this, server, player, server.getGameTime() + delay, spread(server, direction), power));
+            }
         }
+        player.getCooldowns().addCooldown(this, interval);
+        player.awardStat(Stats.ITEM_USED.get(this));
+        stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+        return InteractionResultHolder.consume(stack);
+    }
+
+    private void fire(ServerLevel level, Player player, Vec3 direction, int power) {
+        FruitProjectileEntity.launch(level, player, this.kind, this.entityType(), direction, power);
+        applyRecoil(player, direction);
+        this.spawnLaunchSmoke(level, player);
         level.playSound(
                 null,
                 player.getX(),
@@ -113,10 +135,35 @@ public class FruitGunItem extends Item {
                 SoundSource.PLAYERS,
                 1.0F,
                 Mth.nextFloat(level.random, MIN_PITCH, MAX_PITCH));
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
-        player.awardStat(Stats.ITEM_USED.get(this));
-        stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-        return InteractionResultHolder.consume(stack);
+    }
+
+    private static Vec3 spread(ServerLevel level, Vec3 direction) {
+        Vec3 reference = Math.abs(direction.y) > 0.99D ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 side = direction.cross(reference).normalize();
+        Vec3 up = direction.cross(side);
+        double phase = level.random.nextDouble() * 2.0D * Math.PI;
+        double cos = 1.0D - level.random.nextDouble() * (1.0D - Math.cos(Math.toRadians(8.0D)));
+        double sin = Math.sqrt(1.0D - cos * cos);
+        return direction.scale(cos).add(side.scale(sin * Math.cos(phase))).add(up.scale(sin * Math.sin(phase)));
+    }
+
+    public static void tickPendingShots() {
+        var iterator = PENDING_SHOTS.iterator();
+        while (iterator.hasNext()) {
+            PendingShot shot = iterator.next();
+            if (!shot.shooter().isAlive()
+                    || shot.shooter().isRemoved()
+                    || shot.shooter().level() != shot.level()) {
+                iterator.remove();
+            } else if (shot.level().getGameTime() >= shot.tick()) {
+                iterator.remove();
+                shot.gun().fire(shot.level(), shot.shooter(), shot.direction(), shot.power());
+            }
+        }
+    }
+
+    public static void clearPendingShots() {
+        PENDING_SHOTS.clear();
     }
 
     @Override
@@ -176,8 +223,7 @@ public class FruitGunItem extends Item {
      * 抬到几乎垂直时水平分量按 {@value #MIN_RECOIL_AIM} 判断为没有方向，只保留竖直那一点推力，
      * 因此朝天上打不会随机往某一侧滑
      */
-    private static void applyRecoil(Player player) {
-        Vec3 look = player.getViewVector(1.0F);
+    private static void applyRecoil(Player player, Vec3 look) {
         double horizontal = Math.sqrt(look.x * look.x + look.z * look.z);
         double x = 0.0D;
         double z = 0.0D;

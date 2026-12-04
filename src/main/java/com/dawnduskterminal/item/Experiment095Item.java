@@ -35,14 +35,14 @@ import java.util.List;
  * {@code dawnduskterminal:requiem/*} 里的一条 {@code jukebox_song}，见 {@code ModJukeboxSongs}。
  * 放进唱片机之后的行为由 {@link JukeboxRequiem} 接管，与这里按住右键那一段互不影响
  */
-public class Experiment095Item extends Item {
+public class Experiment095Item extends EnchantableWeaponItem {
     /** 300 点耐久 = 按住 300 秒 */
     public static final int DURABILITY = 300;
     /** 一直按着也不主动结束，和原版弓的 72000 一样 */
     public static final int USE_DURATION = 72000;
 
     public Experiment095Item(Properties properties) {
-        super(properties);
+        super(properties, 15);
     }
 
     @Override

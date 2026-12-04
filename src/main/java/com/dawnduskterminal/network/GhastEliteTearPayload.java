@@ -29,6 +29,8 @@ public record GhastEliteTearPayload(
     public static final int STATE = 0;
     public static final int BREAK = 1;
     public static final int END = 2;
+    public static final int RAIN_STATE = 4;
+    public static final int RAIN_BREAK = 5;
     public static final Type<GhastEliteTearPayload> TYPE = new Type<>(DawnDuskTerminal.id("ghast_elite_tear"));
     public static final StreamCodec<RegistryFriendlyByteBuf, GhastEliteTearPayload> STREAM_CODEC = StreamCodec.of(
             (buffer, payload) -> {
@@ -54,8 +56,7 @@ public record GhastEliteTearPayload(
                     buffer.readLong()));
 
     public boolean valid() {
-        return this.kind >= STATE
-                && this.kind <= END
+        return ((this.kind >= STATE && this.kind <= END) || this.kind == RAIN_STATE || this.kind == RAIN_BREAK)
                 && this.entityId >= 0
                 && finitePosition(this.position)
                 && finiteVelocity(this.velocity)

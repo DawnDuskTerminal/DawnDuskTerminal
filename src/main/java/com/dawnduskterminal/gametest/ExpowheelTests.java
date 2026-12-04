@@ -85,9 +85,7 @@ public final class ExpowheelTests {
     private static final double BLADE_RADIUS = 1.5D / Math.toRadians(BLADE_TURN_DEGREES);
 
     /**
-     * 物品不再有近战：没有属性修饰符、不进剑标签、附魔值为 0、耐久 64 点且不可堆叠
-     *
-     * <p>057 是「面板 8 伤害 1.6 攻速 + 挂进 {@code #minecraft:swords}」，这里四项全部反过来
+     * 博览轮舞可独立接受飞轮附魔，附魔值为 15，耐久为 64。
      */
     @GameTest(template = "ddt_empty")
     public static void itemDropsEveryMeleePart(GameTestHelper helper) {
@@ -104,8 +102,8 @@ public final class ExpowheelTests {
                 stack.is(ItemTags.SWORDS),
                 "experiment_057 sat in #minecraft:swords; the fleshbook must not, it has no melee part");
         helper.assertTrue(
-                stack.getEnchantmentValue() == 0,
-                "the fleshbook must report a zero enchantment value, got " + stack.getEnchantmentValue());
+                stack.getEnchantmentValue() == 15,
+                "the fleshbook must report an enchantment value of 15, got " + stack.getEnchantmentValue());
         helper.assertTrue(
                 stack.getMaxDamage() == ExpowheelFleshbookItem.DURABILITY,
                 "dawnduskterminal:expowheel_fleshbook must have " + ExpowheelFleshbookItem.DURABILITY + " uses, got "
@@ -296,6 +294,18 @@ public final class ExpowheelTests {
         helper.assertTrue(
                 dot > 0.5D,
                 "a hit must not send the wheel back along its own path, dot with the incoming heading is " + dot);
+        target.setHealth(ZOMBIE_HEALTH);
+        ExpowheelEntity second = ExpowheelEntity.launch(helper.getLevel(), player);
+        aimAt(second, target);
+        second.tick();
+        float afterSecond = target.getHealth();
+        helper.assertTrue(
+                afterSecond == ZOMBIE_HEALTH - ExpowheelEntity.CONTACT_DAMAGE,
+                "a second wheel must deal its full damage on the same tick");
+        aimAt(wheel, target);
+        wheel.tick();
+        helper.assertTrue(target.getHealth() == afterSecond, "one wheel must retain its own contact cooldown");
+        second.discard();
         target.discard();
         wheel.discard();
         helper.succeed();

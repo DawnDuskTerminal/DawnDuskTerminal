@@ -4,18 +4,25 @@ import com.dawnduskterminal.entity.GhastEliteTear;
 import com.dawnduskterminal.network.GhastEliteTearPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.BreakingItemParticle;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import twilightforest.client.particle.GhastTearParticle;
+import twilightforest.init.TFSounds;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** 近处与远处共用同一张 UUID 表，原暮色粒子仅提供渲染与受控触发的破碎效果。 */
+/** 近处与远处共用同一张 UUID 表，暮色森林粒子提供泪滴外观。 */
 public final class GhastEliteTearParticles {
     private static final Map<UUID, Tear> TEARS = new HashMap<>();
     private static final int MAX_VISUALS = 8192;
@@ -36,15 +43,32 @@ public final class GhastEliteTearParticles {
         if (tear != null && payload.gameTime() < tear.stateTime) {
             return;
         }
-        if (payload.kind() != GhastEliteTearPayload.STATE) {
+        if (payload.kind() != GhastEliteTearPayload.STATE && payload.kind() != GhastEliteTearPayload.RAIN_STATE) {
             TEARS.remove(payload.id());
-            if (payload.kind() == GhastEliteTearPayload.BREAK && elapsed <= 20) {
-                if (tear == null) {
-                    tear = new Tear(level, payload);
-                }
-                tear.shatter(payload.position());
-            } else if (tear != null) {
+            if (tear != null) {
                 tear.remove();
+            }
+            if (elapsed <= 20
+                    && (payload.kind() == GhastEliteTearPayload.BREAK
+                            || payload.kind() == GhastEliteTearPayload.RAIN_BREAK)) {
+                Tear visual = tear == null ? new Tear(level, payload) : tear;
+                visual.shatter(payload.position(), payload.kind() == GhastEliteTearPayload.BREAK);
+            }
+            if (elapsed <= 20 && payload.kind() == GhastEliteTearPayload.RAIN_BREAK) {
+                Vec3 point = payload.position();
+                var dust =
+                        new BlockParticleOption(ParticleTypes.DUST_PILLAR, Blocks.FIRE_CORAL_BLOCK.defaultBlockState());
+                for (int i = 0; i < 24; i++) {
+                    level.addParticle(
+                            dust,
+                            true,
+                            point.x,
+                            point.y,
+                            point.z,
+                            level.random.nextGaussian() * 0.18,
+                            level.random.nextDouble() * 0.4,
+                            level.random.nextGaussian() * 0.18);
+                }
             }
             return;
         }
@@ -100,12 +124,14 @@ public final class GhastEliteTearParticles {
     private static final class Tear extends GhastTearParticle {
         private final UUID id;
         private final int entityId;
+        private final boolean linear;
         private Vec3 velocity = Vec3.ZERO;
         private long stateTime;
         private long expiresAt;
 
         private Tear(ClientLevel level, GhastEliteTearPayload payload) {
             super(level, payload.position().x, payload.position().y, payload.position().z, Items.GHAST_TEAR);
+            this.linear = payload.kind() == GhastEliteTearPayload.RAIN_STATE;
             this.id = payload.id();
             this.entityId = payload.entityId();
             this.hasPhysics = false;
@@ -137,7 +163,8 @@ public final class GhastEliteTearParticles {
                 return;
             }
             Entity tracked = this.level.getEntity(this.entityId);
-            if (tracked instanceof GhastEliteTear
+            if (!this.linear
+                    && tracked instanceof GhastEliteTear
                     && tracked.getUUID().equals(this.id)
                     && !tracked.isRemoved()
                     && tracked.position().distanceToSqr(new Vec3(this.x, this.y, this.z)) > 4.0D) {
@@ -147,17 +174,63 @@ public final class GhastEliteTearParticles {
         }
 
         private void advance() {
+            if (this.linear) {
+                this.setPos(this.x + velocity.x, this.y + velocity.y, this.z + velocity.z);
+                return;
+            }
             Vec3 movement = GhastEliteTear.fallingVelocity(this.velocity);
             this.setPos(this.x + movement.x, this.y + movement.y, this.z + movement.z);
             this.velocity = GhastEliteTear.dampedVelocity(movement);
         }
 
-        private void shatter(Vec3 position) {
-            this.setPos(position.x, position.y, position.z);
-            this.onGround = true;
-            // 仅在服务端确认命中后调用父类，精确保留 50 颗碎片与随机破碎音效。
-            super.tick();
-            this.remove();
+        private void shatter(Vec3 position, boolean playSound) {
+            if (playSound && this.random.nextBoolean()) {
+                this.level.playLocalSound(
+                        position.x,
+                        position.y + 1,
+                        position.z,
+                        TFSounds.TEAR_BREAK.get(),
+                        SoundSource.AMBIENT,
+                        0.5F,
+                        1.65F,
+                        false);
+            }
+            // 普通物品模型的完整贴图宽一格，粒子的绘制尺寸表示半宽。
+            float spriteScale = 2.0F * this.getQuadSize(0);
+            var stack = new ItemStack(Items.GHAST_TEAR);
+            for (int index = 0; index < 50; index++) {
+                double velocityX = this.random.nextGaussian() * 0.1;
+                double velocityY = this.random.nextGaussian() * 0.2;
+                double velocityZ = this.random.nextGaussian() * 0.1;
+                Minecraft.getInstance()
+                        .particleEngine
+                        .add(new TearFragment(
+                                this.level,
+                                position.x + this.random.nextFloat() - this.random.nextFloat(),
+                                position.y + 0.5,
+                                position.z + this.random.nextFloat() - this.random.nextFloat(),
+                                velocityX,
+                                velocityY,
+                                velocityZ,
+                                stack,
+                                spriteScale));
+            }
+        }
+    }
+
+    private static final class TearFragment extends BreakingItemParticle {
+        private TearFragment(
+                ClientLevel level,
+                double x,
+                double y,
+                double z,
+                double vx,
+                double vy,
+                double vz,
+                ItemStack stack,
+                float spriteScale) {
+            super(level, x, y, z, vx, vy, vz, stack);
+            this.quadSize *= 0.5F * spriteScale;
         }
     }
 }

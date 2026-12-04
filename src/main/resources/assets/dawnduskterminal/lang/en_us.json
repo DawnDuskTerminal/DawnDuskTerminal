@@ -1,4 +1,6 @@
 {
+  "death.attack.ddt_fire_react": "%1$s was burned by the Fiery Aura of %2$s",
+  "item.dawnduskterminal.tears_of_blood": "Tears of Blood",
   "entity.dawnduskterminal.surface_anomaly": "Surface Anomaly",
   "commands.dawnduskterminal.anomaly.invalid_surface": "Cannot spawn a surface anomaly here. Choose an open, loaded river or ocean surface in Dawn-Dusk Terminal.",
   "commands.dawnduskterminal.anomaly.spawned": "Spawned an anomaly on the liquid surface at this position.",

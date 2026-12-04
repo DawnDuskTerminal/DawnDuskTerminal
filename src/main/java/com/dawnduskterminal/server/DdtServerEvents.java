@@ -5,6 +5,7 @@ import com.dawnduskterminal.entity.GhastEliteEntity;
 import com.dawnduskterminal.entity.VirtualImageRecording;
 import com.dawnduskterminal.item.BeetrootProcess;
 import com.dawnduskterminal.item.FireJetProcess;
+import com.dawnduskterminal.item.FruitGunItem;
 import com.dawnduskterminal.item.GhastTrapProcess;
 import com.dawnduskterminal.item.RequiemProcess;
 import com.dawnduskterminal.network.ChronoLinePayload;
@@ -147,6 +148,7 @@ public final class DdtServerEvents {
         VirtualImageRecording.finishDeaths();
         com.dawnduskterminal.debug.ThreadWatchdog.heartbeat();
         FireJetProcess.tickAll();
+        FruitGunItem.tickPendingShots();
         GhastTrapProcess.tickAll();
         RequiemProcess.tickAll();
         BeetrootProcess.tickAll();
@@ -240,6 +242,7 @@ public final class DdtServerEvents {
         com.dawnduskterminal.debug.ThreadWatchdog.stop();
         finishServerSession(event.getServer());
         FireJetProcess.clear();
+        FruitGunItem.clearPendingShots();
         GhastTrapProcess.clear();
         RequiemProcess.clear();
         BeetrootProcess.clear();

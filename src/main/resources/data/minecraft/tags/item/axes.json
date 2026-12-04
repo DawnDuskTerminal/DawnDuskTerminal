@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
-    "dawnduskterminal:experiment_041"
+    "dawnduskterminal:experiment_041",
+    "dawnduskterminal:skygate_pine_axe",
+    "dawnduskterminal:canopy_axe",
+    "dawnduskterminal:carminite_axe",
+    "dawnduskterminal:scarlet_molybd_axe",
+    "dawnduskterminal:dirac_axe",
+    "dawnduskterminal:hui_axe"
   ]
 }

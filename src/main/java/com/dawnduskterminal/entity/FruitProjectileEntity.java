@@ -185,8 +185,19 @@ public class FruitProjectileEntity extends ThrowableProjectile {
      */
     public static FruitProjectileEntity launch(
             Level level, Player shooter, FruitKind kind, EntityType<? extends FruitProjectileEntity> type) {
+        return launch(level, shooter, kind, type, shooter.getViewVector(1.0F), 0);
+    }
+
+    public static FruitProjectileEntity launch(
+            Level level,
+            Player shooter,
+            FruitKind kind,
+            EntityType<? extends FruitProjectileEntity> type,
+            Vec3 direction,
+            int power) {
         FruitProjectileEntity projectile = new FruitProjectileEntity(type, level, kind);
-        Vec3 look = shooter.getViewVector(1.0F);
+        projectile.power = power;
+        Vec3 look = direction;
         Vec3 origin = shooter.getEyePosition().add(look.scale(SPAWN_OFFSET));
         projectile.setPos(origin.x, origin.y - SIZE * 0.5D, origin.z);
         projectile.setOwner(shooter);
@@ -194,7 +205,10 @@ public class FruitProjectileEntity extends ThrowableProjectile {
                 projectile.random.nextFloat() * 360.0F,
                 projectile.random.nextFloat() * 360.0F,
                 projectile.random.nextFloat() * 360.0F);
-        projectile.shootFromRotation(shooter, shooter.getXRot(), shooter.getYRot(), 0.0F, SPEED, INACCURACY);
+        projectile.shoot(direction.x, direction.y, direction.z, SPEED, 0.0F);
+        Vec3 motion = shooter.getKnownMovement();
+        projectile.setDeltaMovement(
+                projectile.getDeltaMovement().add(motion.x, shooter.onGround() ? 0.0D : motion.y, motion.z));
         projectile.hasImpulse = true;
         level.addFreshEntity(projectile);
         return projectile;
@@ -338,7 +352,7 @@ public class FruitProjectileEntity extends ThrowableProjectile {
         }
         target.hurt(
                 this.damageSources().thrown(this, this.getOwner()),
-                this.kind.stats().directDamage());
+                this.kind.stats().directDamage() + (this.kind == FruitKind.PUMPKIN ? 2 * this.power : 0));
         if (this.random.nextDouble() < knockbackChance(this.kind, target.getBbHeight())) {
             this.punch(target);
             this.playCriticalHit(target);
@@ -600,7 +614,9 @@ public class FruitProjectileEntity extends ThrowableProjectile {
                         && candidate.isAlive()
                         && !candidate.isSpectator()
                         && candidate.getBoundingBox().getCenter().distanceToSqr(center) <= rangeSqr)) {
-            candidate.hurt(this.damageSources().thrown(this, this.getOwner()), stats.areaDamage());
+            candidate.hurt(
+                    this.damageSources().thrown(this, this.getOwner()),
+                    stats.areaDamage() + (this.kind == FruitKind.MELON ? this.power : 0));
         }
     }
 
@@ -672,9 +688,12 @@ public class FruitProjectileEntity extends ThrowableProjectile {
                 .define(DATA_SPIN_SPEED, 0.0F);
     }
 
+    private int power;
+
     @Override
     protected void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
+        this.power = compound.getInt("Power");
         this.setSpin(compound.getFloat("SpinX"), compound.getFloat("SpinY"), compound.getFloat("SpinZ"));
         this.setSpinSpeed(compound.getFloat("SpinSpeed"));
         this.burstLinger = compound.getInt("BurstLinger");
@@ -683,6 +702,7 @@ public class FruitProjectileEntity extends ThrowableProjectile {
     @Override
     protected void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
+        compound.putInt("Power", this.power);
         compound.putFloat("SpinX", this.spinX());
         compound.putFloat("SpinY", this.spinY());
         compound.putFloat("SpinZ", this.spinZ());

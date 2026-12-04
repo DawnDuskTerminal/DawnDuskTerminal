@@ -1,4 +1,6 @@
 {
+  "death.attack.ddt_fire_react": "%1$s 被 %2$s 的炽焰反制烧死了",
+  "item.dawnduskterminal.tears_of_blood": "血泪",
   "entity.dawnduskterminal.surface_anomaly": "液面异常",
   "commands.dawnduskterminal.anomaly.invalid_surface": "此处无法生成液面异常。请选择晨昏线维度中已加载的开阔河海液面。",
   "commands.dawnduskterminal.anomaly.spawned": "已在当前位置对应的液面生成异常。",

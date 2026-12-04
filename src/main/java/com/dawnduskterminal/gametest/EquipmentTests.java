@@ -318,6 +318,33 @@ public final class EquipmentTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void bloodTearsCanCombinePiercingAndMultishot(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var enchantments = helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var piercing = enchantments.getHolderOrThrow(Enchantments.PIERCING);
+        var multishot = enchantments.getHolderOrThrow(Enchantments.MULTISHOT);
+        for (Item item : List.of(ModItems.TEARS_OF_BLOOD.get(), Items.CROSSBOW)) {
+            AnvilMenu menu = new AnvilMenu(0, player.getInventory(), ContainerLevelAccess.NULL);
+            ItemStack weapon = new ItemStack(item);
+            weapon.enchant(piercing, 4);
+            ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+            book.enchant(multishot, 1);
+            menu.setItem(0, 0, weapon);
+            menu.setItem(1, 0, book);
+            ItemStack result = menu.getSlot(2).getItem();
+            if (item == ModItems.TEARS_OF_BLOOD.get()) {
+                helper.assertTrue(
+                        result.getEnchantments().getLevel(piercing) == 4
+                                && result.getEnchantments().getLevel(multishot) == 1,
+                        "blood tears should preserve both enchantments");
+            } else {
+                helper.assertTrue(result.isEmpty(), "vanilla crossbows must retain their incompatibility");
+            }
+        }
+        helper.succeed();
+    }
+
     private static AnvilMenu anvilWith(
             GameTestHelper helper, Player player, int containerId, ResourceKey<Enchantment> enchantment) {
         AnvilMenu menu = new AnvilMenu(containerId, player.getInventory(), ContainerLevelAccess.NULL);

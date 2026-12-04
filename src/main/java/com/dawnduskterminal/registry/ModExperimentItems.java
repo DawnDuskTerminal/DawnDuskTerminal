@@ -14,6 +14,7 @@ import com.dawnduskterminal.item.Experiment095Item;
 import com.dawnduskterminal.item.ExperimentArmorItem;
 import com.dawnduskterminal.item.ExpowheelFleshbookItem;
 import com.dawnduskterminal.item.JukeboxRequiem;
+import com.dawnduskterminal.item.MeleeWeaponItem;
 import com.dawnduskterminal.item.ThrustSpearItem;
 import com.dawnduskterminal.item.UnknownMeatItem;
 import net.minecraft.ChatFormatting;
@@ -91,11 +92,11 @@ public final class ModExperimentItems {
      * 面板才会像 036、057 那样直接报「4 攻击伤害 / 5 攻击速度」；换个自定义 ID 就退化成「+3 / +1」，
      * 见 {@code ItemStack#addModifierTooltip}（{@code ItemStack.java:809}）
      *
-     * <p>不挂 tool tier，所以它没有耐久、挖不动方块、也不在五个原版工具标签里；要的就是一件只拿来比
-     * 伤害与攻速尺子的裸武器，规格由 {@code ExperimentItemTests#experiment007IsAFourFiveWeapon} 钉住
+     * <p>耐久为 250，附魔值为 15，近战附魔遵循剑的规则。
      */
-    public static final DeferredItem<Item> EXPERIMENT_007 =
-            ITEMS.register("experiment_007", () -> new Item(new Item.Properties().attributes(meleeAttributes())));
+    public static final DeferredItem<Item> EXPERIMENT_007 = ITEMS.register(
+            "experiment_007",
+            () -> new MeleeWeaponItem(new Item.Properties().durability(250).attributes(meleeAttributes()), 15));
 
     /**
      * 试验物品 017：近战伤害 4、攻速 5，与 {@link #EXPERIMENT_007} 同一副规格
@@ -103,8 +104,9 @@ public final class ModExperimentItems {
      * <p>两件物品共用 {@link #meleeAttributes}：各自拿着自己的属性表组件，所以同一个原版修饰符 ID
      * 在两件物品上互不影响（玩家同一只手只可能拿着一件）
      */
-    public static final DeferredItem<Item> EXPERIMENT_017 =
-            ITEMS.register("experiment_017", () -> new Item(new Item.Properties().attributes(meleeAttributes())));
+    public static final DeferredItem<Item> EXPERIMENT_017 = ITEMS.register(
+            "experiment_017",
+            () -> new MeleeWeaponItem(new Item.Properties().durability(250).attributes(meleeAttributes()), 15));
 
     /**
      * 试验物品 008 的食物属性：5 点饥饿、5 点饱和度
@@ -365,10 +367,10 @@ public final class ModExperimentItems {
 
     /** 试验物品 032、033：按住右键架起来突刺的长矛，行为在 {@link ThrustSpearItem} */
     public static final DeferredItem<ThrustSpearItem> EXPERIMENT_032 =
-            ITEMS.register("experiment_032", () -> new ThrustSpearItem(new Item.Properties()));
+            ITEMS.register("experiment_032", () -> new ThrustSpearItem(new Item.Properties().durability(250)));
 
     public static final DeferredItem<ThrustSpearItem> EXPERIMENT_033 =
-            ITEMS.register("experiment_033", () -> new ThrustSpearItem(new Item.Properties()));
+            ITEMS.register("experiment_033", () -> new ThrustSpearItem(new Item.Properties().durability(250)));
 
     /**
      * 试验物品 095：镇魂曲，按住右键奏一支循环曲、每 0.5 秒甩出一圈音符，32 格内除自己以外的活物

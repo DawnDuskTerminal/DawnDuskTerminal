@@ -1,5 +1,6 @@
 package com.dawnduskterminal.item;
 
+import com.dawnduskterminal.entity.CarminiteBallEntity;
 import com.dawnduskterminal.entity.GhastKin;
 import com.dawnduskterminal.particle.JetFlameParticleOptions;
 import com.dawnduskterminal.registry.ModDamageTypes;
@@ -10,7 +11,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -63,6 +67,8 @@ public final class FireJetProcess {
     private Vec3 direction;
     private Vec3 right;
     private Vec3 up;
+    private final int flameBonus;
+    private final int fireReact;
     private boolean aimed;
     private int age;
     private int pops;
@@ -77,6 +83,12 @@ public final class FireJetProcess {
         this.owner = owner;
         this.hand = hand;
         this.itemDriven = itemDriven;
+        ItemStack weapon = itemDriven ? owner.getItemInHand(hand) : ItemStack.EMPTY;
+        this.flameBonus = Math.min(
+                3,
+                CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.FLAME)
+                        + CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.FIRE_ASPECT));
+        this.fireReact = Math.min(3, CarminiteBallEntity.enchantmentLevel(weapon, EnchantableWeaponItem.FIRE_REACT));
         this.aimed = !itemDriven || this.holdsTheItem();
         this.updateAim();
     }
@@ -152,6 +164,7 @@ public final class FireJetProcess {
                 if (this.age <= 80) {
                     if (this.age < 80 && this.age % 20 == 0) {
                         this.pop();
+                        this.reactDuringWarmup();
                     }
                 } else {
                     int flame = this.age - 80;
@@ -263,6 +276,47 @@ public final class FireJetProcess {
                 new JetFlameParticleOptions(velocity), point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0);
     }
 
+    private void reactDuringWarmup() {
+        if (this.fireReact == 0 || !(this.owner instanceof Player player)) {
+            return;
+        }
+        this.spawnFireReactRing(player);
+        double reach = player.entityInteractionRange();
+        DamageSource source = this.level.damageSources().source(ModDamageTypes.FIRE_REACT, player);
+        for (LivingEntity target : this.level.getEntitiesOfClass(
+                LivingEntity.class,
+                player.getBoundingBox().inflate(reach),
+                candidate -> candidate instanceof Enemy
+                        && candidate.isAlive()
+                        && !GhastKin.isKin(player, candidate)
+                        && !player.isAlliedTo(candidate)
+                        && player.canInteractWithEntity(candidate, 0.0D))) {
+            target.hurt(source, 2.0F * this.fireReact);
+        }
+    }
+
+    private void spawnFireReactRing(Player player) {
+        int particleCount = 24;
+        double radius = 0.75D;
+        double height = player.getY(0.5D);
+        for (int index = 0; index < particleCount; index++) {
+            double angle = 2.0D * Math.PI * index / particleCount;
+            double x = Math.cos(angle);
+            double z = Math.sin(angle);
+            // 定向粒子在数量为 0 时按给定速度发射一颗。
+            this.level.sendParticles(
+                    ParticleTypes.FLAME,
+                    player.getX() + radius * x,
+                    height,
+                    player.getZ() + radius * z,
+                    0,
+                    0.16D * x,
+                    0.04D,
+                    0.16D * z,
+                    1.0D);
+        }
+    }
+
     private void damage() {
         this.damagePulses++;
         DamageSource source = this.level.damageSources().source(ModDamageTypes.EXPERIMENT_043, this.owner);
@@ -277,11 +331,11 @@ public final class FireJetProcess {
         this.targetsHit = this.targetsHit + targets.size();
 
         for (LivingEntity target : targets) {
-            if (target.hurt(source, 4.0F)) {
+            if (target.hurt(source, 4.0F + this.flameBonus)) {
                 this.hurtLanded++;
             }
 
-            target.setRemainingFireTicks(300);
+            target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), FIRE_TICKS + 20 * this.flameBonus));
         }
     }
 

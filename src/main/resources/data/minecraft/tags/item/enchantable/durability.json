@@ -1,6 +1,21 @@
 {
   "replace": false,
   "values": [
-    "dawnduskterminal:firework_machinebow"
+    "dawnduskterminal:firework_machinebow",
+    "dawnduskterminal:experiment_007",
+    "dawnduskterminal:experiment_017",
+    "dawnduskterminal:experiment_032",
+    "dawnduskterminal:experiment_033",
+    "dawnduskterminal:experiment_043",
+    "dawnduskterminal:experiment_055",
+    "dawnduskterminal:experiment_057",
+    "dawnduskterminal:experiment_066",
+    "dawnduskterminal:experiment_095",
+    "dawnduskterminal:expowheel_fleshbook",
+    "dawnduskterminal:prism_staff",
+    "dawnduskterminal:melongun",
+    "dawnduskterminal:pumpkingun",
+    "dawnduskterminal:tears_of_blood",
+    "dawnduskterminal:carminite_molybdenum_reactor_staff"
   ]
 }

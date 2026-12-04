@@ -20,6 +20,7 @@ import com.dawnduskterminal.item.PrismStaffItem;
 import com.dawnduskterminal.item.ScarletMolybdArmorItem;
 import com.dawnduskterminal.item.StringSpawnEggItem;
 import com.dawnduskterminal.item.SusCakeItem;
+import com.dawnduskterminal.item.TearsOfBloodItem;
 import com.dawnduskterminal.item.TransformationPowderItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -374,6 +375,9 @@ public final class ModItems {
      */
     public static final DeferredItem<PrismStaffItem> PRISM_STAFF = ITEMS.register(
             "prism_staff", () -> new PrismStaffItem(new Item.Properties().durability(PrismStaffItem.DURABILITY)));
+
+    public static final DeferredItem<TearsOfBloodItem> TEARS_OF_BLOOD =
+            ITEMS.register("tears_of_blood", () -> new TearsOfBloodItem(new Item.Properties().durability(200)));
 
     /**
      * 火箭机弩：按住右键每 0.5 秒消耗一枚烟花火箭、打出一发随机烟花火箭，见 {@link FireworkMachineBowItem}

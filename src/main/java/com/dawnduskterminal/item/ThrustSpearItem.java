@@ -6,7 +6,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
@@ -31,7 +30,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>「选中」= 触及范围内、视野内、离视线最近的活生物，见 {@link #findTarget(Player)}
  */
-public class ThrustSpearItem extends Item {
+public class ThrustSpearItem extends MeleeWeaponItem {
     /** 突刺间隔，10 tick 正好 0.5 秒 */
     private static final int THRUST_INTERVAL = 10;
     /** 一次 1 点，也就是半颗心 */
@@ -42,7 +41,7 @@ public class ThrustSpearItem extends Item {
     private static final double VIEW_CONE_DEGREES = 30.0;
 
     public ThrustSpearItem(Properties properties) {
-        super(properties);
+        super(properties, 15);
     }
 
     /** 拉弓的姿势：按住期间物品一直被拉满 */
@@ -80,6 +79,7 @@ public class ThrustSpearItem extends Item {
         }
         // 无敌帧交给原版自己算，这里只负责掉血
         if (target.hurt(level.damageSources().sweetBerryBush(), THRUST_DAMAGE)) {
+            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
             // 浆果丛刺伤的那声，原版玩家撞进甜浆果丛时放的就是它
             level.playSound(
                     null,

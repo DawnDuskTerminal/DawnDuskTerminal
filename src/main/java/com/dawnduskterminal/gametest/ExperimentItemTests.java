@@ -139,6 +139,28 @@ public final class ExperimentItemTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void legacyStackedWeaponsSplitWithoutLosingItems(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        for (Item item : List.of(
+                ModExperimentItems.EXPERIMENT_007.get(),
+                ModExperimentItems.EXPERIMENT_017.get(),
+                ModExperimentItems.EXPERIMENT_032.get(),
+                ModExperimentItems.EXPERIMENT_033.get())) {
+            player.getInventory().clearContent();
+            ItemStack legacy = new ItemStack(item, 3);
+            player.getInventory().setItem(0, legacy);
+            legacy.inventoryTick(helper.getLevel(), player, 0, true);
+            for (int slot = 0; slot < 3; slot++) {
+                ItemStack split = player.getInventory().getItem(slot);
+                helper.assertTrue(
+                        split.is(item) && split.getCount() == 1 && split.getMaxDamage() == 250,
+                        "each legacy weapon must migrate to one damageable item");
+            }
+        }
+        helper.succeed();
+    }
+
     /**
      * 裸近战武器的面板规格：攻击伤害 {@code damage}、攻速 {@code speed}
      *

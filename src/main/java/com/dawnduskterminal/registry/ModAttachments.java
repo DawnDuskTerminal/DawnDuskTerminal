@@ -44,6 +44,9 @@ public final class ModAttachments {
                     })
                     .build());
 
+    public static final Supplier<AttachmentType<Integer>> TEARS_OF_BLOOD_CENTER_SHOT = ATTACHMENTS.register(
+            "tears_of_blood_center_shot", () -> AttachmentType.builder(() -> 0).build());
+
     public record ClientAnimation(Object renderer, Object animation) {}
 
     private ModAttachments() {}

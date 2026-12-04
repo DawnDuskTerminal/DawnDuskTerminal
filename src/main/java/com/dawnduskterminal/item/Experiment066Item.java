@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
@@ -26,13 +27,13 @@ import java.util.List;
  * {@link GhastTrapProcess#TOTAL_TICKS} tick 再多 3 秒；翻一次扣 1 点耐久，64 点。与喷火器一样不用
  * {@code startUsingItem}：按一下就走完，不需要按住
  */
-public class Experiment066Item extends Item {
+public class Experiment066Item extends EnchantableWeaponItem {
     public static final int DURABILITY = 64;
     /** 冷却：整段 120 tick 再加 3 秒 */
     public static final int COOLDOWN_TICKS = GhastTrapProcess.TOTAL_TICKS + 60;
 
     public Experiment066Item(Properties properties) {
-        super(properties);
+        super(properties, 15, Enchantments.QUICK_CHARGE);
     }
 
     @Override
@@ -44,7 +45,7 @@ public class Experiment066Item extends Item {
 
         if (level instanceof ServerLevel server) {
             GhastTrapProcess.start(server, player);
-            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS - 10 * quickCharge(stack));
             stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
         }
 

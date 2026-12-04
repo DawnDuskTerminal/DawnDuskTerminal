@@ -20,6 +20,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
@@ -33,7 +35,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * 血肉之书（试验物品 057 的加强版）打出去的那片飞轮
@@ -179,6 +184,8 @@ public class ExpowheelEntity extends ThrowableProjectile {
     private double speed;
 
     /** 只用来数寿命，与存档一起存 */
+    private final Map<UUID, Long> lastContactDamage = new HashMap<>();
+
     private int age;
 
     /**
@@ -201,7 +208,14 @@ public class ExpowheelEntity extends ThrowableProjectile {
      * <p>这里**不**记录发射者的任何数值：接触伤害是固定的 {@value #CONTACT_DAMAGE}
      */
     public static ExpowheelEntity launch(Level level, Player shooter) {
+        return launch(level, shooter, shooter.getMainHandItem());
+    }
+
+    public static ExpowheelEntity launch(Level level, Player shooter, ItemStack weapon) {
         ExpowheelEntity wheel = new ExpowheelEntity(ModEntities.EXPOWHEEL.get(), level);
+        wheel.power = Math.min(5, CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.POWER));
+        wheel.sharpness = Math.min(5, CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.SHARPNESS));
+        wheel.speed *= 1.0D + 0.02D * wheel.power;
         Vec3 look = shooter.getViewVector(1.0F);
         Vec3 origin = shooter.getEyePosition().add(look.scale(SPAWN_OFFSET));
         wheel.setPos(origin.x, origin.y, origin.z);
@@ -337,7 +351,10 @@ public class ExpowheelEntity extends ThrowableProjectile {
         if (target != null) {
             Vec3 aim = target.getBoundingBox().getCenter().subtract(this.position());
             if (aim.lengthSqr() > 1.0E-8D) {
-                direction = turnTowards(direction, aim.normalize(), Math.toRadians(TURN_DEGREES_PER_TICK));
+                direction = turnTowards(
+                        direction,
+                        aim.normalize(),
+                        Math.toRadians(TURN_DEGREES_PER_TICK * (1.0D + 0.08D * this.power)));
             }
         } else {
             direction = this.sightLineDirection(direction);
@@ -368,7 +385,8 @@ public class ExpowheelEntity extends ThrowableProjectile {
         if (desired.lengthSqr() <= 1.0E-8D) {
             return fallback;
         }
-        return turnTowards(fallback, desired.normalize(), Math.toRadians(TURN_DEGREES_PER_TICK));
+        return turnTowards(
+                fallback, desired.normalize(), Math.toRadians(TURN_DEGREES_PER_TICK * (1.0D + 0.08D * this.power)));
     }
 
     /**
@@ -603,7 +621,15 @@ public class ExpowheelEntity extends ThrowableProjectile {
             return;
         }
         if (hit instanceof LivingEntity target) {
-            target.hurt(this.damageSources().thrown(this, this.getOwner()), CONTACT_DAMAGE);
+            long now = this.level().getGameTime();
+            Long previous = lastContactDamage.get(target.getUUID());
+            if (previous != null && now - previous < 10 && target.invulnerableTime > 10) {
+                return;
+            }
+            if (VolleyDamage.hurt(
+                    target, this.damageSources().thrown(this, this.getOwner()), CONTACT_DAMAGE + this.sharpness)) {
+                lastContactDamage.put(target.getUUID(), now);
+            }
         }
     }
 
@@ -615,9 +641,14 @@ public class ExpowheelEntity extends ThrowableProjectile {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 
+    private int power;
+    private int sharpness;
+
     @Override
     protected void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
+        this.power = compound.getInt("Power");
+        this.sharpness = compound.getInt("Sharpness");
         this.age = compound.getInt("Age");
         this.speed = compound.contains("WheelSpeed") ? compound.getDouble("WheelSpeed") : this.speed;
     }
@@ -625,6 +656,8 @@ public class ExpowheelEntity extends ThrowableProjectile {
     @Override
     protected void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
+        compound.putInt("Power", this.power);
+        compound.putInt("Sharpness", this.sharpness);
         compound.putInt("Age", this.age);
         compound.putDouble("WheelSpeed", this.speed);
     }

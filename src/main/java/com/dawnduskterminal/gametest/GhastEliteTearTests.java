@@ -2,8 +2,10 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.entity.GhastEliteEntity;
 import com.dawnduskterminal.entity.GhastEliteTear;
+import com.dawnduskterminal.item.TearsOfBloodItem;
 import com.dawnduskterminal.network.GhastEliteTearPayload;
 import com.dawnduskterminal.registry.ModEntities;
+import com.dawnduskterminal.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -19,13 +21,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
@@ -352,8 +357,12 @@ public final class GhastEliteTearTests {
         RegistryFriendlyByteBuf buffer =
                 new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
         try {
-            for (int kind :
-                    List.of(GhastEliteTearPayload.STATE, GhastEliteTearPayload.BREAK, GhastEliteTearPayload.END)) {
+            for (int kind : List.of(
+                    GhastEliteTearPayload.STATE,
+                    GhastEliteTearPayload.BREAK,
+                    GhastEliteTearPayload.END,
+                    GhastEliteTearPayload.RAIN_STATE,
+                    GhastEliteTearPayload.RAIN_BREAK)) {
                 GhastEliteTearPayload payload = new GhastEliteTearPayload(
                         Level.OVERWORLD,
                         id,
@@ -366,8 +375,7 @@ public final class GhastEliteTearTests {
                         123L);
                 GhastEliteTearPayload.STREAM_CODEC.encode(buffer, payload);
                 GhastEliteTearPayload decoded = GhastEliteTearPayload.STREAM_CODEC.decode(buffer);
-                helper.assertTrue(
-                        payload.equals(decoded) && decoded.valid(), "all three visual states must round-trip");
+                helper.assertTrue(payload.equals(decoded) && decoded.valid(), "all visual states must round-trip");
                 buffer.clear();
             }
         } finally {
@@ -469,6 +477,131 @@ public final class GhastEliteTearTests {
                     "water must not add fluid pushing or throwable-projectile drag");
         }
         tear.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "blood_rain")
+    public static void bloodRainPrepaysEachWindow(GameTestHelper helper) {
+        Player caster = player(helper, GameType.SURVIVAL, 8.5, 5, 8.5);
+        ItemStack stack = ModItems.TEARS_OF_BLOOD.toStack();
+        caster.setItemInHand(InteractionHand.OFF_HAND, stack);
+        stack.use(helper.getLevel(), caster, InteractionHand.OFF_HAND);
+        helper.assertTrue(stack.getDamageValue() == 1, "starting use must immediately spend durability");
+        caster.releaseUsingItem();
+        helper.assertTrue(stack.getDamageValue() == 1, "early release must not refund the cost");
+        stack.setDamageValue(198);
+        caster.setXRot(90);
+        Vec3 target = TearsOfBloodItem.aim(helper.getLevel(), caster);
+        stack.use(helper.getLevel(), caster, InteractionHand.OFF_HAND);
+        AABB rainArea = new AABB(target, target.add(0, 50, 0)).inflate(25);
+        for (int elapsed = 0; elapsed < 40; elapsed++) {
+            stack.onUseTick(helper.getLevel(), caster, stack.getUseDuration(caster) - elapsed);
+            if (elapsed == 19 || elapsed == 20) {
+                helper.assertTrue(stack.getDamageValue() == (elapsed == 19 ? 199 : 200), "renew before tick 21");
+                helper.assertTrue(caster.isUsingItem(), "the final point must buy a full window");
+            }
+            if (elapsed % 20 == 19) {
+                List<GhastEliteTear> shots = helper.getLevel()
+                        .getEntitiesOfClass(GhastEliteTear.class, rainArea, t -> t.getOwner() == caster);
+                assertRainWindow(helper, target, shots);
+            }
+        }
+        helper.assertTrue(stack.isEmpty() && !caster.isUsingItem(), "break after the last paid tick");
+        caster.discard();
+        helper.succeed();
+    }
+
+    private static void assertRainWindow(GameTestHelper helper, Vec3 target, List<GhastEliteTear> shots) {
+        helper.assertTrue(shots.size() == 10, "each paid window must produce ten shots");
+        int centerShots = 0;
+        for (GhastEliteTear shot : shots) {
+            Vec3 v = shot.getDeltaMovement();
+            helper.assertTrue(
+                    Math.abs(v.length() - 2) < 1E-6 && -v.y / 2 >= Math.cos(Math.toRadians(20)),
+                    "rain direction and speed");
+            helper.assertTrue(Math.abs(shot.getY() - target.y - 50) < 1E-6, "rain altitude");
+            double missDistance = shot.position().add(v.scale(-50 / v.y)).distanceTo(target);
+            helper.assertTrue(missDistance <= 5.000001, "cross the target disk");
+            if (missDistance < 1E-6) {
+                centerShots++;
+            }
+            shot.discard();
+        }
+        helper.assertTrue(centerShots == 1, "one shot in each window must cross the center");
+    }
+
+    @GameTest(template = "ddt_empty", batch = "blood_rain")
+    public static void bloodRainHitsThroughRoofAndStopsAtPlane(GameTestHelper helper) {
+        Vec3 origin = helper.absoluteVec(new Vec3(8.5, 3, 8.5));
+        Player direct = player(helper, GameType.SURVIVAL, 8.5, 5, 8.5);
+        Player nearby = player(helper, GameType.SURVIVAL, 10.1, 5, 8.5);
+        Player caster = player(helper, GameType.SURVIVAL, 8.5, 5, 10.1);
+        helper.setBlock(8, 8, 8, Blocks.STONE);
+        helper.setBlock(8, 3, 8, Blocks.STONE);
+        for (int pass = 0; pass < 3; pass++) {
+            GhastEliteTear shot = tear(helper, new Vec3(8.5, 9.25, 8.5), new Vec3(0, -2, 0));
+            CompoundTag tag = new CompoundTag();
+            shot.saveWithoutId(tag);
+            tag.putDouble("RainTargetY", origin.y + 0.5);
+            shot.load(tag);
+            shot.setOwner(caster);
+            for (int tick = 0; tick < 4 && !shot.isRemoved(); tick++) shot.tick();
+            helper.assertTrue(shot.isRemoved(), "the projectile must hit");
+            if (pass < 2) {
+                helper.assertTrue(
+                        direct.getHealth() == 20 - 3 * (pass + 1)
+                                && nearby.getHealth() == 20 - 3 * (pass + 1)
+                                && caster.getHealth() == 20,
+                        "direct, splash and owner damage");
+                helper.assertTrue(
+                        direct.getLastDamageSource().is(TFDamageTypes.GHAST_TEAR),
+                        "Twilight Forest tear death message");
+                helper.assertTrue(
+                        direct.getLastDamageSource().getEntity() == caster
+                                && direct.getLastDamageSource()
+                                        .getLocalizedDeathMessage(direct)
+                                        .equals(net.minecraft.network.chat.Component.translatable(
+                                                "death.attack.twilightforest.ghastTear", direct.getDisplayName())),
+                        "keep shooter credit and use the Ur-Ghast death message");
+                if (pass == 1) {
+                    direct.discard();
+                    nearby.discard();
+                }
+            } else {
+                helper.assertTrue(
+                        Math.abs(shot.getY() - origin.y - 0.5) < 1E-6, "impact where the plane intersects solid stone");
+            }
+        }
+        caster.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "blood_rain")
+    public static void bloodRainSelectsFirstVisibleHit(GameTestHelper helper) {
+        Player caster = player(helper, GameType.SURVIVAL, 8.5, 4, 4.5);
+        Vec3 standing = caster.position();
+        caster.setPos(standing.x, helper.getLevel().getMaxBuildHeight(), standing.z);
+        caster.setXRot(-90);
+        helper.assertTrue(
+                Math.abs(TearsOfBloodItem.aim(helper.getLevel(), caster).distanceTo(caster.getEyePosition()) - 100)
+                        < 1E-4,
+                "empty sky must target 100 blocks");
+        caster.setPos(standing);
+        caster.setXRot(0);
+        caster.setYRot(0);
+        helper.setBlock(8, 5, 9, Blocks.STONE);
+        Player target = player(helper, GameType.SURVIVAL, 8.5, 4, 10.5);
+        helper.assertTrue(
+                Math.abs(TearsOfBloodItem.aim(helper.getLevel(), caster).z
+                                - helper.absolutePos(new BlockPos(8, 5, 9)).getZ())
+                        < 1E-5,
+                "wall must occlude entity");
+        target.setPos(helper.absoluteVec(new Vec3(8.5, 4, 7.5)));
+        helper.assertTrue(
+                Math.abs(TearsOfBloodItem.aim(helper.getLevel(), caster).z - target.getBoundingBox().minZ) < 1E-5,
+                "first visible entity surface");
+        target.discard();
+        caster.discard();
         helper.succeed();
     }
 
