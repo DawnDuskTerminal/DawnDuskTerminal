@@ -800,16 +800,13 @@ public class GridStructure extends Structure {
     }
 
     /**
-     * 把这一格定成上下楼的格子（能定就定）
+     * 在这一层里挑第一个空位放指定角色的跨层房间（把这一格定成上下楼的格子，能定就定）
      *
      * <p>绳、跳下的洞口：下层同位置必须是空地。绳随便穿；洞口就是直接掉下去。
      * 梯子：还要下层同体型同朝向——梯子靠墙，不是同一间房就贴不住。
      * 穿越两层的房间彼此要空开：上面、下面、同一层挨着的格子都不能再有。
      * 楼梯：件自己的最后一行是带洞的天花板，所以上一层必须有一格位置、体型、朝向都对得上；
      * 那一格强制成空地房，洞口正对着它。
-     */
-    /**
-     * 在这一层里挑第一个空位放指定角色的跨层房间
      *
      * @return 有没有放成
      */
@@ -1015,13 +1012,6 @@ public class GridStructure extends Structure {
         return false;
     }
 
-    /**
-     * 这一格里的件该转多少
-     *
-     * <p>件里外墙固定在同一侧——`rect` 在 east，`small` 在 east 与 north——家具都靠着那一边，
-     * 所以要把“件朝外的那一边”转到格子实际朝外的那一边，家具才会一直贴墙。
-     * `large` 没有外墙，保持规划给的朝向（规划时才加随机四分之一转）。凹角件自带两面墙，也照规划。
-     */
     /**
      * 这一格里的件该转多少
      *
@@ -1530,15 +1520,6 @@ public class GridStructure extends Structure {
     }
 
     /**
-     * 地基件：按体型共用
-     *
-     * <p>外墙的踢脚（脚）画在 base 件里，所以这里的地基比格子大一圈：
-     * {@code base/rect} 是 6×3×7（本地东侧多一列）、{@code base/small} 是 6×3×6（本地南 + 东各多一列），
-     * {@code base/inner_corner} 与 {@code base/large} 没有露出边，仍是原尺寸。
-     * 露出边的条数是确定的（rect 1 条、small 2 条相邻、large 与内角件 0 条），
-     * 所以一件件转过去就能对上——base 用的是 {@code plan.rotations}，和房间、家具同一个朝向。
-     */
-    /**
      * 带脚的地基件比格子大一圈，落笔点要把「格子那一块落在世界里哪」反推出来
      *
      * <p>{@code place()} 是把「旋转后的包围盒最小角」对齐到给定坐标的，而旋转本身是按<b>件的尺寸</b>做的
@@ -1576,6 +1557,15 @@ public class GridStructure extends Structure {
         return cellMin.offset(-minX, FLOOR_Y - piece.getY(), -minZ);
     }
 
+    /**
+     * 地基件：按体型共用
+     *
+     * <p>外墙的踢脚（脚）画在 base 件里，所以这里的地基比格子大一圈：
+     * {@code base/rect} 是 6×3×7（本地东侧多一列）、{@code base/small} 是 6×3×6（本地南 + 东各多一列），
+     * {@code base/inner_corner} 与 {@code base/large} 没有露出边，仍是原尺寸。
+     * 露出边的条数是确定的（rect 1 条、small 2 条相邻、large 与内角件 0 条），
+     * 所以一件件转过去就能对上——base 用的是 {@code plan.rotations}，和房间、家具同一个朝向。
+     */
     private ResourceLocation baseOf(GridFrame.Cell cell) {
         return switch (cell.kind()) {
             case RECT -> piece("base/rect");
@@ -2243,8 +2233,7 @@ public class GridStructure extends Structure {
      * 一条边：长度、探测起点与方向（看外面那一格有没有邻居）、落笔角、朝向
      *
      * <p>落笔角与探测格不是一个位置：东、南两侧的落笔角比探测格靠内一格，因为墙面件的框架列要压在框架线上。
-     */
-    /**
+     *
      * @param forward 本地 x 轴是否与世界坐标同向（东、南两侧同向）；件缩列后只有这两侧要挪落笔角
      */
     private record Side(

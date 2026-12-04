@@ -23,8 +23,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-@GameTestHolder("dawnduskterminal")
-@PrefixGameTestTemplate(false)
 /**
  * 试验物品 045 的规格
  *
@@ -32,6 +30,8 @@ import java.util.List;
  * 物品模型挂 {@code minecraft:builtin/entity} 且带 {@code front} 光照与 {@code blocking} 谓词
  * （举盾姿势靠它切第一/第三人称变换）、物品渲染器是 {@code Experiment045ShieldRenderer}
  */
+@GameTestHolder("dawnduskterminal")
+@PrefixGameTestTemplate(false)
 public final class Experiment045Tests {
     private static final String SUBJECT = "dawnduskterminal:experiment_045";
 

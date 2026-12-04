@@ -30,10 +30,12 @@ import net.minecraft.world.level.block.state.BlockState;
  * 场是给玩家看的，没人在附近就一颗都不发。服务端那颗 ticker 根本不会挂，见两个方块的 {@code getTicker}
  */
 public final class CubeFieldMarker {
-    /** 一组框线里那两段线的采样密度：每格几颗红石粉 */
+    /**
+     * 一组框线里那两段线的采样密度：每格几颗红石粉
+     *
+     * <p>那边的 drawParticleLine 是一段固定 16 颗、棱长 5 格，约合每格 3.2 颗；这里按格数换算出同样的密度
+     */
     private static final int PARTICLES_PER_BLOCK = 3;
-
-    /** 那边的 drawParticleLine 是一段固定 16 颗、棱长 5 格，约合每格 3.2 颗；这里按格数换算出同样的密度 */
 
     /** 每 tick 有多少分之一的概率画一组框线（那边是 10） */
     private static final int OUTLINE_CHANCE = 10;

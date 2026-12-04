@@ -32,8 +32,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 
-@GameTestHolder("dawnduskterminal")
-@PrefixGameTestTemplate(false)
 /**
  * 试验物品 047~050 的规格
  *
@@ -41,6 +39,8 @@ import java.util.Map.Entry;
  * {@link com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials#EXPERIMENT_ARMOR}（护甲值与铁同级、每件 2 点韧性、
  * 三样材料都能修、耐久倍率照铁）、穿戴贴图指向 {@code textures/entities/experiment_armor.png}
  */
+@GameTestHolder("dawnduskterminal")
+@PrefixGameTestTemplate(false)
 public final class Experiment047Tests {
     private static final int IRON_DEFENSE = 15;
     private static final float TOUGHNESS_PER_PIECE = 2.0F;

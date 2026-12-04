@@ -270,10 +270,6 @@ public final class GhastTrapProcess {
         return found;
     }
 
-    /**
-     * 走廊判定：把活物包围盒中心投到「视线轴 × 右 × 上」这三条轴上，沿轴在 0~{@value #LENGTH} 之间、
-     * 两条横轴都在 {@value #RADIUS} 加包围盒半径以内就算在场里
-     */
     /** 场里那一批掉落物：走廊里、还在地上的东西，一样往里吸，但打不了它们 */
     private List<ItemEntity> items() {
         return this.level.getEntitiesOfClass(ItemEntity.class, this.broadBox(), this::insideField);
@@ -284,7 +280,12 @@ public final class GhastTrapProcess {
         return insideField(this.eye, this.direction, entity);
     }
 
-    /** 同一条判定，纯几何版本：只吃「眼睛 + 视线 + 目标」，不依赖场在不在跑 */
+    /**
+     * 走廊判定：把活物包围盒中心投到「视线轴 × 右 × 上」这三条轴上，沿轴在 0~{@value #LENGTH} 之间、
+     * 两条横轴都在 {@value #RADIUS} 加包围盒半径以内就算在场里
+     *
+     * <p>纯几何版本：只吃「眼睛 + 视线 + 目标」，不依赖场在不在跑
+     */
     public static boolean insideField(Vec3 eye, Vec3 look, Entity entity) {
         Vec3 direction = look.normalize();
         Vec3 right = perpendicularRight(direction);

@@ -91,7 +91,6 @@ public record StyleProfile(
         return scale[fold(index)];
     }
 
-    /** 该八分位置是否落在拍点上。 */
     /**
      * 节拍层级：0 小节头，1 次强拍，2 拍点，3 弱位。
      * 力度与音高选择都按层级加权，音乐才有"重—轻"的层次，而不是两档。

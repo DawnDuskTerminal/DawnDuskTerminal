@@ -144,12 +144,12 @@ public final class WorldgenTests {
         "aquifer_lava",
     };
 
-    /** 维度必须有副本的主世界群系抽样 */
     /** 自建群系，没有同名原版副本，只查模组侧注册 */
     private static final String[] OWN_BIOMES = {
         "floatrees", "white_land", "blue_desert", "polar_dawn_near_dry_low_valley", "polar_dusk_near_dry_low_valley"
     };
 
+    /** 维度必须有副本的主世界群系抽样 */
     private static final String[] COPIED_BIOMES = {
         "plains",
         "desert",

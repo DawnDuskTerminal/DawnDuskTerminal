@@ -23,8 +23,6 @@ import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("dawnduskterminal")
-@PrefixGameTestTemplate(false)
 /**
  * 试验物品 043 的规格
  *
@@ -36,6 +34,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * <p>时间线直接数 {@link com.dawnduskterminal.modules.experiment.item.FireJetProcess} 的计数器，不靠 GameTest 等 141 tick
  * 自然刻；目标用猪（无护甲，掉血正好等于面板伤害）
  */
+@GameTestHolder("dawnduskterminal")
+@PrefixGameTestTemplate(false)
 public final class Experiment043Tests {
     private static final String SUBJECT = "dawnduskterminal:experiment_043";
     private static final float PIG_HEALTH = 10.0F;
