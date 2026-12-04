@@ -320,6 +320,10 @@ public final class ModItems {
      * 暮紫与骨白，弦取的是它脚下传送门流体的紫（{@code 0x7F159E}，见 {@code PortalFluidExtensions}）
      * 与流体上那层浅色高光
      */
+    public static final DeferredItem<DeferredSpawnEggItem> FOREST_RANGER_SPAWN_EGG = ITEMS.register(
+            "forest_ranger_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.FOREST_RANGER, 0x36462E, 0xB7A483, new Item.Properties()));
+
     public static final DeferredItem<DeferredSpawnEggItem> TOWER_GHAST_SPAWN_EGG = ITEMS.register(
             "tower_ghast_spawn_egg",
             () -> new DeferredSpawnEggItem(ModEntities.TOWER_GHAST, 0x4A3B5C, 0xD8C6A0, new Item.Properties()));

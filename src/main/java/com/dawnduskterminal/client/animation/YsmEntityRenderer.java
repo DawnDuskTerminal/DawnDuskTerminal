@@ -15,14 +15,12 @@ import com.dawnduskterminal.geckolib3.util.RenderUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -96,7 +94,6 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
             int packedLight) {
         try {
             super.render(entity, animatable, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-            this.renderHeldItems(entity, animatable, poseStack, bufferSource, packedLight);
         } finally {
             // 父类仅在本次渲染期间需要该引用，结束后不得继续持有实体及其世界。
             this.currentAnimatable = null;
@@ -108,26 +105,19 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
      *
      * <p>YSM 的模型包自带 {@code RightHandLocator} / {@code LeftHandLocator} 骨骼，就是给这件事用的
      * （高塔恶魂的包里还有 {@code BladeLocator}、{@code RifleLocator} 等，供拔刀与枪械模组使用）。
-     * 做法与 TouhouLittleMaid 的 {@code GeckoLayerMaidHeld} 相同：逐级下行到手部骨骼，
-     * 再按「向上 1/16 格、绕 X 转 -90 度」摆正物品，最后交给原版 {@link ItemInHandRenderer}。
+     * 沿用 TouhouLittleMaid 的手部定位方式，在模型的朝向和缩放矩阵内逐级应用手部骨骼变换。
+     * 按挂点校正物品位置和角度后，交给原版 {@link ItemInHandRenderer} 绘制。
      *
      * <p>骨骼缩放到 0（模型包用它隐藏部件）时不画，否则物品会留在原地。
      */
     private void renderHeldItems(
-            T entity, A animatable, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+            T entity, AnimatedGeoModel model, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         ItemStack mainHand = entity.getMainHandItem();
         ItemStack offHand = entity.getOffhandItem();
         if (mainHand.isEmpty() && offHand.isEmpty()) {
             return;
         }
-        AnimatedGeoModel model = animatable.getCurrentModel();
-        if (model == null) {
-            return;
-        }
-        Player player = Minecraft.getInstance().player;
-        if (player != null && entity.isInvisibleTo(player)) {
-            return;
-        }
+
         if (!mainHand.isEmpty()) {
             this.renderInHand(
                     entity,
@@ -162,6 +152,10 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
             MultiBufferSource bufferSource,
             int packedLight) {
         if (hand.isEmpty()) {
+            return;
+        }
+        ILocationBone locator = hand.getLast();
+        if (locator.getScaleX() == 0.0F && locator.getScaleY() == 0.0F && locator.getScaleZ() == 0.0F) {
             return;
         }
         poseStack.pushPose();
@@ -214,23 +208,26 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
                     green,
                     blue,
                     alpha);
-            if (!this.nativeBatch.isActive()) {
-                return;
-            }
-            this.nativeBatch.end();
-            VertexConsumer target = bufferSource == null ? buffer : bufferSource.getBuffer(type);
-            try {
-                this.nativeBatch.flush(target);
-            } catch (NativeMesh.NativeMeshException failure) {
-                this.dropNativeMesh();
-                // 提交尚未写出顶点；按相同骨骼姿态重试几何，不重新派发事件或推进动画。
-                for (AnimatedGeoBone root : model.topLevelBones()) {
-                    this.renderRecursively(
-                            root, poseStack, target, packedLight, packedOverlay, red, green, blue, alpha);
+            if (this.nativeBatch.isActive()) {
+                this.nativeBatch.end();
+                VertexConsumer target = bufferSource == null ? buffer : bufferSource.getBuffer(type);
+                try {
+                    this.nativeBatch.flush(target);
+                } catch (NativeMesh.NativeMeshException failure) {
+                    this.dropNativeMesh();
+                    // 提交尚未写出顶点；按相同骨骼姿态重试几何，不重新派发事件或推进动画。
+                    for (AnimatedGeoBone root : model.topLevelBones()) {
+                        this.renderRecursively(
+                                root, poseStack, target, packedLight, packedOverlay, red, green, blue, alpha);
+                    }
                 }
             }
         } finally {
             this.nativeBatch.discard();
+        }
+        // 模型渲染已施加缩放，此处仍位于同一实体姿势矩阵内。
+        if (bufferSource != null && !entity.isSpectator()) {
+            this.renderHeldItems(entity, model, poseStack, bufferSource, packedLight);
         }
     }
 

@@ -163,11 +163,15 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     @Nullable
     protected abstract String mainClip(AnimationEvent<YsmAnimatable<M>> event);
 
+    /** 手部控制器按副手持物、主手持物、挥手、使用物品的顺序在主层与并行层之间注册。 */
+    protected void registerHandControllers() {}
+
     private void registerControllers() {
         for (int index = 0; index < 8; index++) {
             this.loopIfPresent("pre_parallel_" + index, "pre_parallel" + index);
         }
         this.addAnimationController(new AnimationController<>(this, "main", 2, this::mainState));
+        this.registerHandControllers();
         for (int index = 0; index < 8; index++) {
             this.loopIfPresent("parallel_" + index, "parallel" + index);
         }
@@ -255,12 +259,16 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
         return PlayState.CONTINUE;
     }
 
+    protected ILoopType mainLoop(String clip) {
+        return ILoopType.EDefaultLoopTypes.LOOP;
+    }
+
     private PlayState mainState(AnimationEvent<YsmAnimatable<M>> event) {
         String clip = this.mainClip(event);
         if (clip == null) {
             return PlayState.STOP;
         }
-        event.getController().setAnimation(new AnimationBuilder().addAnimation(clip, ILoopType.EDefaultLoopTypes.LOOP));
+        event.getController().setAnimation(new AnimationBuilder().addAnimation(clip, this.mainLoop(clip)));
         return PlayState.CONTINUE;
     }
 

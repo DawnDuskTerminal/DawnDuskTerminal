@@ -97,9 +97,6 @@ public final class YsmPacks {
                 }
             }
         }
-        if (animations.containsKey("main") && !"main".equals(nameOf(animations.get("main")))) {
-            DawnDuskTerminal.LOGGER.error("YSM 模型包 {} 的主动画文件解析异常：{}", id, animations.get("main"));
-        }
         YsmPack pack = new YsmPack(
                 id,
                 models,
@@ -224,11 +221,6 @@ public final class YsmPacks {
         GeckoLibCache.getInstance().getAnimations().put(main, merged);
     }
 
-    private static String nameOf(ResourceLocation file) {
-        String path = file.getPath();
-        return path.substring(path.lastIndexOf('/') + 1);
-    }
-
     private static void merge(AnimationFile target, AnimationFile source) {
         source.animations().forEach((name, animation) -> {
             if (target.getAnimation(name) == null) {
@@ -322,6 +314,18 @@ public final class YsmPacks {
         }
         GeckoLibCache.getInstance().getAnimations().put(file, result);
         return result;
+    }
+
+    public static void mergeAnimationFiles(ResourceLocation combined, ResourceLocation... files) {
+        var cache = GeckoLibCache.getInstance().getAnimations();
+        if (cache.containsKey(combined)) {
+            return;
+        }
+        AnimationFile result = new AnimationFile();
+        for (ResourceLocation file : files) {
+            merge(result, animations(file));
+        }
+        cache.put(combined, result);
     }
 
     private static JsonObject readJson(ResourceLocation file) {

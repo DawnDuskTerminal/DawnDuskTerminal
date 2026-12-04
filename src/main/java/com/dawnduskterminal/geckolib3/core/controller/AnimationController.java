@@ -336,7 +336,10 @@ public class AnimationController<T extends AnimatableEntity<?>> {
         if (tick >= this.currentAnimation.animationLength) {
             context.setAnimTime(this.currentAnimation.animationLength / 20.0f);
             // 如果动画为循环播放，继续重头播放
-            if (!this.currentAnimationLoop.isRepeatingAfterEnd()) {
+            if (this.currentAnimationLoop == ILoopType.EDefaultLoopTypes.HOLD_ON_LAST_FRAME && this.animationQueue.isEmpty()) {
+                // 末帧仍须逐帧写入骨骼，否则下层的移动姿势会重新覆盖双臂。
+                tick = this.currentAnimation.animationLength;
+            } else if (!this.currentAnimationLoop.isRepeatingAfterEnd()) {
                 // 从队列中提取下一个动画
                 Pair<ILoopType, Animation> peek = this.animationQueue.peek();
                 if (peek == null) {

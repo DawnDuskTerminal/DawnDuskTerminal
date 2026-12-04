@@ -103,6 +103,7 @@ public final class DdtClient {
         modBus.addListener(DdtClient::registerItemColors);
         modBus.addListener(DdtClient::onModifyBakingResult);
         modBus.addListener(Experiment056Renderer::registerModel);
+        modBus.addListener(ForestRangerRenderer::onRegisterRenderers);
         modBus.addListener(TowerGhastRenderer::onRegisterRenderers);
         modBus.addListener(StringRenderer::onRegisterRenderers);
         modBus.addListener(VirtualImageRenderer::onRegisterRenderers);

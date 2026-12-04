@@ -8,6 +8,7 @@ import com.dawnduskterminal.entity.CarminiteShrapnelEntity;
 import com.dawnduskterminal.entity.Experiment011PlateEntity;
 import com.dawnduskterminal.entity.Experiment057BladeEntity;
 import com.dawnduskterminal.entity.ExpowheelEntity;
+import com.dawnduskterminal.entity.ForestRangerEntity;
 import com.dawnduskterminal.entity.FruitKind;
 import com.dawnduskterminal.entity.FruitProjectileEntity;
 import com.dawnduskterminal.entity.GhastEliteEntity;
@@ -38,6 +39,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, DawnDuskTerminal.MOD_ID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ForestRangerEntity>> FOREST_RANGER = register(
+            "forest_ranger",
+            EntityType.Builder.of(ForestRangerEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .clientTrackingRange(8));
 
     // 碰撞箱与玩家同尺寸（0.6 x 1.8，眼高 1.62）：模型本体比这大得多（头发 袖子伸出去，
     // 量出来约 3.6 x 3.8），拿模型外廓做碰撞箱会让它庞大得不好打，所以按感觉对齐玩家
@@ -333,6 +341,7 @@ public final class ModEntities {
     }
 
     private static void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
+        event.put(FOREST_RANGER.get(), ForestRangerEntity.createAttributes().build());
         event.put(TOWER_GHAST.get(), TowerGhastEntity.createAttributes().build());
         event.put(STRING.get(), StringEntity.createAttributes().build());
         event.put(VIRTUAL_IMAGE.get(), VirtualImageEntity.createAttributes().build());

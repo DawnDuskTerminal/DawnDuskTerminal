@@ -39,6 +39,9 @@ public final class SpawnEggTests {
         helper.assertTrue(
                 spawns(ModItems.LIVING_ARMOR_SPAWN_EGG.get(), ModEntities.LIVING_ARMOR.get()),
                 "living_armor_spawn_egg must spawn dawnduskterminal:living_armor and be reachable through SpawnEggItem#byId");
+        helper.assertTrue(
+                spawns(ModItems.FOREST_RANGER_SPAWN_EGG.get(), ModEntities.FOREST_RANGER.get()),
+                "forest_ranger_spawn_egg must point at the Forest Ranger");
         helper.succeed();
     }
 

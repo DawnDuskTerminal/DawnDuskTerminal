@@ -146,6 +146,7 @@ public final class ModCreativeTabs {
                         accept(output, ModItems.TOWERDEV_BUILDER_TYPE2.get());
                         accept(output, ModItems.TOWERDEV_BUILT_TYPE2.get());
                         accept(output, ModItems.E_115_REGENERATOR.get());
+                        accept(output, ModItems.FOREST_RANGER_SPAWN_EGG.get());
                         accept(output, ModItems.TOWER_GHAST_SPAWN_EGG.get());
                         accept(output, ModItems.STRING_SPAWN_EGG.get());
                         accept(output, ModItems.GHASTFRUITY_SPAWN_EGG.get());

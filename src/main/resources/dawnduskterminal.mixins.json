@@ -43,6 +43,7 @@
     "FluidStateUpdateSuppressMixin",
     "FluidWaterfallSpreadMixin",
     "PortalWaterfallUpdateMixin",
+    "SeekerArrowMixin",
     "GhastlingShouldAttackMixin",
     "HazardousFluidPathingMixin",
     "CanopyBoatRiderMixin",
