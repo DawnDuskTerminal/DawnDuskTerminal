@@ -539,7 +539,7 @@ public class GridStructure extends Structure {
 
     /** 按权重挑层数：下限 1，上限是配置里的 {@code storeys} */
     private int pickStoreys(RandomSource random) {
-        int cap = Math.min(Math.max(1, this.storeys), STOREY_WEIGHTS.length - 1);
+        int cap = Math.clamp(this.storeys, 1, STOREY_WEIGHTS.length - 1);
         int total = 0;
         for (int k = 1; k <= cap; k++) {
             total += STOREY_WEIGHTS[k];
@@ -718,7 +718,7 @@ public class GridStructure extends Structure {
         if (plan.chest != null) {
             order2.remove(plan.chest);
         }
-        int climbs = clamp(Math.round(cells.size() / CLIMB_PER_CELLS), 1, cells.size());
+        int climbs = Math.clamp(Math.round(cells.size() / CLIMB_PER_CELLS), 1, cells.size());
         boolean up = k + 1 < levels.size();
         // 先摆楼梯再摆绳梯：stairs 是唯一「往上走」的路，而且它必须落在和上一层对齐的那格 rect 上；
         // 那格要是先被绳梯占了，这一层就再也接不上了
@@ -730,7 +730,7 @@ public class GridStructure extends Structure {
             climb(context, levels, plans, noClimb, forceEmpty, k, order2, plan, List.of(Role.ROPE), random);
         }
         // 门：数量与该层格子数成正比，至少一个
-        int doors = clamp(Math.round(cells.size() / DOOR_PER_CELLS), 1, cells.size());
+        int doors = Math.clamp(Math.round(cells.size() / DOOR_PER_CELLS), 1, cells.size());
         List<WallRun> order = new ArrayList<>(plan.runs);
         shuffle(order, random);
         for (WallRun run : order) {
@@ -1439,7 +1439,7 @@ public class GridStructure extends Structure {
 
     /** 列数/行数收进 [3, 上限] */
     private static int clampSpan(int value, int max) {
-        return Math.max(3, Math.min(max, value));
+        return Math.clamp(value, 3, max);
     }
 
     /**
@@ -1955,10 +1955,6 @@ public class GridStructure extends Structure {
             list.set(i, list.get(j));
             list.set(j, tmp);
         }
-    }
-
-    private static int clamp(long value, int min, int max) {
-        return (int) Math.max(min, Math.min(max, value));
     }
 
     /** 房间件在装配里的角色；{@link #tag()} 是件名里那一段 */

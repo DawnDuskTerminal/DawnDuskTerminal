@@ -121,7 +121,7 @@ public final class TransforeTests {
                         helper.getLevel());
         helper.assertTrue(smelting.isPresent(), "dawnduskterminal:transfore must be smeltable in a furnace");
         ItemStack result =
-                smelting.get().value().getResultItem(helper.getLevel().registryAccess());
+                smelting.orElseThrow().value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(
                 result.is(TFItems.TRANSFORMATION_POWDER.get()),
                 "transfore must smelt into twilightforest:transformation_powder, got " + result);

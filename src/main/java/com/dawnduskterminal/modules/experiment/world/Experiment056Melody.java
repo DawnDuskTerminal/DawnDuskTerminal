@@ -318,7 +318,7 @@ public final class Experiment056Melody {
         for (int i = style.lowIndex() + 1; i <= style.highIndex(); i++) {
             span = Math.max(span, Math.abs(style.scale()[i] - style.scale()[i - 1]));
         }
-        return Math.max(1, Math.min(3, span));
+        return Math.clamp(span, 1, 3);
     }
 
     /**
@@ -333,7 +333,7 @@ public final class Experiment056Melody {
             int step = midi - emittedLast;
             if (Math.abs(leap) >= 3 && Integer.signum(step) == Integer.signum(leap) && Math.abs(step) > 2) {
                 int index = style.nearestIndex(midi) - Integer.signum(leap);
-                int clamped = Math.max(style.lowIndex(), Math.min(style.highIndex(), index));
+                int clamped = Math.clamp(index, style.lowIndex(), style.highIndex());
                 midi = style.scale()[clamped];
             }
         }

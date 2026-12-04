@@ -63,7 +63,7 @@ public final class Experiment056NoteSound extends AbstractTickableSoundInstance 
             stop();
             return;
         }
-        int fadeTicks = Math.max(1, Math.min(3, duration / 4));
+        int fadeTicks = Math.clamp(duration / 4, 1, 3);
         volume = baseVolume * Math.min(1.0F, (duration - age) / (float) fadeTicks);
     }
 }

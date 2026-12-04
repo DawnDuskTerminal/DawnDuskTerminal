@@ -399,7 +399,8 @@ public final class ExperimentItemTests {
                 recipe.isPresent(),
                 "experiment_016 must craft experiment_013, but no crafting recipe matches those four items"
                         + " (a malformed ingredient drops the whole recipe at load time)");
-        ItemStack result = recipe.get().value().getResultItem(helper.getLevel().registryAccess());
+        ItemStack result =
+                recipe.orElseThrow().value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(result.is(expected.getItem()), "the recipe must yield experiment_013, got " + result);
         helper.assertTrue(result.getCount() == 3, "the recipe must yield 3 experiment_013, got " + result.getCount());
         helper.succeed();
@@ -729,7 +730,7 @@ public final class ExperimentItemTests {
                 .getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), helper.getLevel());
         helper.assertTrue(smelting.isPresent(), "dawnduskterminal:experiment_003 must be smeltable in a furnace");
         ItemStack result =
-                smelting.get().value().getResultItem(helper.getLevel().registryAccess());
+                smelting.orElseThrow().value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(
                 result.is(Items.COPPER_INGOT),
                 "dawnduskterminal:experiment_003 must smelt into minecraft:copper_ingot, got " + result);

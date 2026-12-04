@@ -49,8 +49,9 @@ public final class TagSmeltingTests {
         helper.assertTrue(
                 result.isPresent(), "experiment_060 must always have a smelting recipe, nothing matched for " + input);
         helper.assertTrue(
-                result.get().is(Items.GOLD_INGOT) && result.get().getCount() == 1,
-                "experiment_060 must smelt into one gold ingot, got " + result.get());
+                result.orElseThrow().is(Items.GOLD_INGOT)
+                        && result.orElseThrow().getCount() == 1,
+                "experiment_060 must smelt into one gold ingot, got " + result.orElseThrow());
         helper.succeed();
     }
 

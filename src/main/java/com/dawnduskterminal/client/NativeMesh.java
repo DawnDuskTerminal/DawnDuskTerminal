@@ -503,8 +503,7 @@ public final class NativeMesh {
         }
         if (sharedPool == 0L) {
             try {
-                sharedPool = createPool(
-                        Math.min(MAX_THREADS, Math.max(1, Runtime.getRuntime().availableProcessors())));
+                sharedPool = createPool(Math.clamp(Runtime.getRuntime().availableProcessors(), 1, MAX_THREADS));
             } catch (NativeMeshException exception) {
                 // createPool 内部已经 fail 过一次 这里再显式标记 保证后续帧不会每帧重试建池
                 fail(Stage.RUNTIME, "共享 native 线程池创建失败", exception);

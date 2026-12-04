@@ -80,8 +80,8 @@ public final class Experiment060Tests {
                 found.isPresent(),
                 SUBJECT + " must find the iron ore under stone, deepslate, dirt and sand, got nothing");
         helper.assertTrue(
-                found.get().equals(helper.absolutePos(new BlockPos(2, 0, 2))),
-                SUBJECT + " must report the iron ore at (2,0,2), got " + found.get());
+                found.orElseThrow().equals(helper.absolutePos(new BlockPos(2, 0, 2))),
+                SUBJECT + " must report the iron ore at (2,0,2), got " + found.orElseThrow());
         helper.succeed();
     }
 
@@ -95,8 +95,8 @@ public final class Experiment060Tests {
         Optional<BlockPos> found = Experiment060Item.probe(helper.getLevel(), helper.absolutePos(origin));
         helper.assertTrue(found.isPresent(), SUBJECT + " must report the air under the stone, got nothing");
         helper.assertTrue(
-                found.get().equals(helper.absolutePos(new BlockPos(5, 4, 5))),
-                SUBJECT + " must report the air at (5,4,5), got " + found.get());
+                found.orElseThrow().equals(helper.absolutePos(new BlockPos(5, 4, 5))),
+                SUBJECT + " must report the air at (5,4,5), got " + found.orElseThrow());
         helper.assertTrue(
                 helper.getLevel().getBlockState(found.get()).isAir(),
                 SUBJECT + " must report air as a result, got "
@@ -159,8 +159,8 @@ public final class Experiment060Tests {
         helper.assertTrue(
                 found.isPresent(), SUBJECT + " must look past the bedrock and report the ore below it, got nothing");
         helper.assertTrue(
-                found.get().equals(helper.absolutePos(new BlockPos(11, 2, 11))),
-                SUBJECT + " must report the iron ore under the bedrock at (11,2,11), got " + found.get());
+                found.orElseThrow().equals(helper.absolutePos(new BlockPos(11, 2, 11))),
+                SUBJECT + " must report the iron ore under the bedrock at (11,2,11), got " + found.orElseThrow());
         helper.succeed();
     }
 
@@ -193,7 +193,8 @@ public final class Experiment060Tests {
         BlockPos expected = helper.absolutePos(new BlockPos(13, 1, 13));
         helper.assertTrue(found.isPresent(), SUBJECT + " must find the mod ore under the mod terrain, got nothing");
         helper.assertTrue(
-                found.get().equals(expected), SUBJECT + " must report the mod ore at (13,1,13), got " + found.get());
+                found.orElseThrow().equals(expected),
+                SUBJECT + " must report the mod ore at (13,1,13), got " + found.orElseThrow());
         helper.assertTrue(
                 helper.getLevel().getBlockState(found.get()).is(ScarletMolybdenumOre.SCARLET_MOLYBDENUM_ORE.get()),
                 SUBJECT + " must report the scarlet molybdenum ore itself, got "

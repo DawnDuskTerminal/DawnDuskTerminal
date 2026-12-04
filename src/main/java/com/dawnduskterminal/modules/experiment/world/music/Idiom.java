@@ -130,7 +130,7 @@ public enum Idiom {
             int direction = Integer.signum(previous - current);
             int steps = direction >= 0 ? 1 : -1;
             int index = style.nearestIndex(current);
-            int repaired = Math.max(style.lowIndex(), Math.min(style.highIndex(), index + steps));
+            int repaired = Math.clamp(index + steps, style.lowIndex(), style.highIndex());
             notes.get(i)[2] = style.scale()[repaired];
             return;
         }

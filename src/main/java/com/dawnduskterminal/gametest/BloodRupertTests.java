@@ -114,7 +114,7 @@ public final class BloodRupertTests {
                 .getRecipeManager()
                 .getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), helper.getLevel());
         helper.assertTrue(smelting.isPresent(), "dawnduskterminal:experiment_030 must be smeltable in a furnace");
-        ItemStack result = resultOf(helper, smelting.get());
+        ItemStack result = resultOf(helper, smelting.orElseThrow());
         helper.assertTrue(
                 result.is(Materials.SCARLET_MOLYBDENUM_INGOT.get()),
                 "dawnduskterminal:experiment_030 must smelt into dawnduskterminal:scarlet_molybdenum_ingot, got "

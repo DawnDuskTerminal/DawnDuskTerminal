@@ -306,12 +306,12 @@ public final class PhraseGrammar {
         HarmonyWalk.Cadence cadence =
                 HarmonyWalk.Cadence.values()[Math.floorMod(tag.getInt("Cadence"), HarmonyWalk.Cadence.values().length)];
         plan = new Plan(bars, cadence, roots, motif, tag.getLong("Signature"));
-        bar = Math.max(0, Math.min(tag.getInt("Bar"), bars));
+        bar = Math.clamp(tag.getInt("Bar"), 0, bars);
         previousSignature = tag.getLong("Previous");
         long[] stored = tag.getLongArray("History");
         System.arraycopy(stored, 0, history, 0, Math.min(stored.length, HISTORY));
         historyCursor = Math.floorMod(tag.getInt("HistoryCursor"), HISTORY);
-        historyCount = Math.max(0, Math.min(tag.getInt("HistoryCount"), Math.min(stored.length, HISTORY)));
+        historyCount = Math.clamp(tag.getInt("HistoryCount"), 0, Math.min(stored.length, HISTORY));
         for (int i = 0; i < historyCount; i++) {
             seen.merge(history[i], 1, Integer::sum);
         }
