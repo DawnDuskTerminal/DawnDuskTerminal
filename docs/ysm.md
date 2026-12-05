@@ -59,8 +59,8 @@
 | 贴图 | `assets/dawnduskterminal/textures/entity/<名字>.png` | `textures/entity/ghast_elite.png` |
 
 按这个布局接线的实体：大恶魂、恶果（普通与持块两套几何）、弦（小型与大型两套几何加两条动画）、
-博览轮、试验 057 飞刃、虚像。另外 `geo/ghasbigail.geo.json` 与 `geo/ghayelliupiter.geo.json`
-是尚无敌事实体的备用模型，同样按原名原样放着。
+森林游侠（基础与第二种两套外观）、博览轮、试验 057 飞刃、虚像。另外 `geo/ghasbigail.geo.json`
+与 `geo/ghayelliupiter.geo.json` 是尚无敌事实体的备用模型，同样按原名原样放着。
 
 虚像是唯一不按上表放贴图的实体：它直接用流体方块的 `textures/block/portal_fluid_flow.png`。
 那是一张 32×1024 的 32 帧动画竖条，几何的 `texture_width/height` 写单帧 32×32，
@@ -72,6 +72,14 @@
 一个实体可以按状态换几何与动画：重写 `YsmAnimatable#getModelLocation` 与
 `#getAnimationFileLocation`，`updateModel()` 装载的就是这两个 getter 返回的文件。
 早先按构造参数装载，变体用的第二份几何永远进不了缓存，症状是「只有影子、什么都画不出来」。
+
+外观也可以按实例随机，森林游侠就是如此：出生时在基础外观与第二种外观之间随机定格一次，
+选择的序号写进同步数据与存档，读取口是 `ForestRangerEntity#getAppearance`。
+客户端收到新的外观序号后，会按该外观重新创建动画实例和控制器。
+第二种外观的几何多一条尾巴，动画文件则只包含作者改动过的那几段
+（`use_mainhand`、`ladder_stillness` 与并行层 `parallel0`）。
+`YsmPacks.mergeAnimationFiles` 先出现者优先，因此变体文件排在 `forest_ranger` 之前合并：
+同名片段取变体的那一份，未被变体包含的片段默认读取 `forest_ranger`，并行的 `parallel0` 由变体整体替换。
 
 唯一的目录式布局是 `ysm/tower_ghast/`：那是一个完整的 YSM 角色包，
 对应测试实体「测试恶魂 591」，后续会整体删除，因此保留 `ysm.json` + `models/main.json` 的结构。
@@ -105,7 +113,7 @@ controller/*.json                并行动画控制器，仅作分层关系的�
 | 主文件必须叫 `main`：`models/main.json`、`animations/main.animation.json` | 找不到会退回「排序第一」 |
 
 退回「排序第一」时通常选到别的东西，于是主状态机与并行层全落空。
-| 只有 `main` 与 `extra` 两个动画文件会被合并 | 放在别的名字里（`tlm` / `tac` / `arm`）的片段，控制器找不到 |
+| 模型包合并 `main`、`arm` 与 `extra` 动画文件 | `tlm` 与 `tac` 兼容层需要对应的宿主控制器 |
 | 几何的 `format_version` 必须是 `1.12.0` | 加载时报 `几何文件版本 X 不被支持`，实体只剩影子 |
 
 现存唯一的包是 `ysm/tower_ghast`（测试恶魂 591）。
@@ -113,8 +121,10 @@ controller/*.json                并行动画控制器，仅作分层关系的�
 加载点是 `client/animation/YsmPacks`：`ResourceManager` → `Converter` / `RawGeometryTree` / `GeoBuilder`
 得到几何，`JsonAnimationUtils` 得到动画，两者都按文件缓存在 `GeckoLibCache` 里。
 F3+T 或切换资源包时，`client/animation/YsmEntityReload` 使缓存整体失效，后续加载重新合并动画文件。
-实体渲染器按模型对象身份检查 native 网格，发现模型变更时先显式关闭旧网格，再按新模型重建。
-渲染提交发生 native 异常时也会显式关闭网格，并回退至 Java 渲染路径。
+已显示的实体在下一帧重新创建控制器，以识别新增或移除的片段。
+实体渲染器按几何对象身份缓存 native 网格：同一只渲染器服务的多份几何（游侠的两种外观、
+弦的大小两型）各自建表一次，外观交替出现时不重建。
+渲染提交发生 native 异常时关闭该份网格并移出缓存，回退至 Java 渲染路径。
 `NativeGeoMesh` 的 Cleaner 为未显式关闭且已不可达的网格句柄提供兜底回收。
 
 ## 导入一个新模型
@@ -164,12 +174,14 @@ F3+T 或切换资源包时，`client/animation/YsmEntityReload` 使缓存整体�
 - 对照测试恶魂 591，先核对模型原件、YSM 元数据、显示比例、碰撞箱和眼高。
   素材缺少元数据时，应在实施计划中明确这些参数。
 - 核对模型的头部骨骼和手部挂点，确认哪些片段控制头部朝向、手指姿势及物品显隐。
-  森林游侠通过独立的并行层驱动 `MHead`，作者原件中的动作继续驱动其子骨骼。
-- 森林游侠沿用车万女仆的控制器顺序。
+  生物模型在动画求值后将俯仰角与相对身体的偏航角叠加到标准 `Head` 骨骼。
+  下一次求值前先恢复动画姿势，同一游戏刻内重复渲染时，视线偏移只计入一次。
+- 生物模型的通用手部控制器沿用车万女仆的控制器顺序。
   主动作之后依次处理副手持物、主手持物、挥手和使用物品，再执行并行层。
   普通层只覆盖片段写入的骨骼通道。
-  拉弓时应同时检查主层的移动或受击、使用层的双臂姿势、并行层的耳部动作和头部转向。
-  放箭或中断使用后，双臂应恢复主层姿势，下一次蓄力从起始姿势开始。
+  手部条件片段依次按物品 ID、物品标签、物品类别和使用动作匹配。
+  拉弓时应同时检查主层的移动或受击、使用层的双臂姿势和并行层的耳部动作。
+  放箭或中断使用后，持弓手应恢复对应的持弓姿势，下一次蓄力从起始姿势开始。
 - 在客户端从正面和侧面检查实体转身、向侧面及高低处注视、静止持物和动作中的握持位置。
   持物测试应覆盖主手、副手和挂点隐藏。
   远程实体还应核对蓄力、放箭、取消蓄力和飞行粒子。
@@ -238,8 +250,7 @@ Windows 使用 `.\gradlew.bat animationCheck`。
 
 模型包把这些动作放在单独的 `animations/extra.animation.json` 里，由 `ysm.json` 的
 `properties.extra_animation` 声明按钮键。
-`YsmPacks` 把 `main` 与 `extra` 合并成一份挂在主文件的位置上，
-因此控制器按片段名就能找到它们。
+`YsmPacks` 将 `main`、`arm` 与 `extra` 合并，并以主文件路径缓存结果，供控制器按片段名查找。
 
 触发方式：`/ddt action <目标> <键>`，键取模型包声明的按钮名（高塔恶魂是 `id1`–`id7`、`bad1`–`bad5`、
 `statue`）。

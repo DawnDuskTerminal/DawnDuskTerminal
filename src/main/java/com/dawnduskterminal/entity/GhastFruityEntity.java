@@ -343,6 +343,8 @@ public class GhastFruityEntity extends Ghast {
                         this, ghast -> !ghast.isBlockVariant(), GhastFruityEntity::mouthPosition, this::fireAtTarget));
         // 正常的实体索敌：24 格内找玩家，不再叠原版恶魂那条 |Δy| <= 4 的过滤
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        // 友善阵营排在玩家之后：铁傀儡一类的傀儡原本单方面攻击敌怪，见 FriendlyFaction
+        FriendlyFaction.addTargetGoal(this, 2);
     }
 
     /**

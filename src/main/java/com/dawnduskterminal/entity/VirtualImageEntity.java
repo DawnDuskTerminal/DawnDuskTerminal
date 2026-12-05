@@ -306,6 +306,8 @@ public class VirtualImageEntity extends Monster {
                 return VirtualImageEntity.this.replay == null && super.canUse();
             }
         });
+        // 回放虚像不复现索敌：它只在受击时还击，见 VirtualImageRecording
+        FriendlyFaction.addTargetGoal(this, 3, candidate -> this.replay == null);
     }
 
     @Override

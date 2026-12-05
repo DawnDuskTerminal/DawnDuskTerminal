@@ -62,6 +62,7 @@ public abstract class AnimatableEntity<E extends Entity> {
 
         if (this.manager.startTick == -1) {
             this.manager.startTick = currentTick;
+            this.lastGameTickTime = currentTick;
         }
 
         if (!mc.isPaused() || this.manager.shouldPlayWhilePaused) {
@@ -78,7 +79,7 @@ public abstract class AnimatableEntity<E extends Entity> {
         if (this.animationProcessor.isModelRendererEmpty()) {
             return false;
         }
-        if (!forceUpdate(animationEvent) && !this.rateLimiter.request((float) this.seekTime * 20)) {
+        if (!forceUpdate(animationEvent) && !this.rateLimiter.request((float) (this.seekTime / 20))) {
             return false;
         }
 

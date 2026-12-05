@@ -1,5 +1,6 @@
 package com.dawnduskterminal.mixin;
 
+import com.dawnduskterminal.entity.ForestRangerEntity;
 import com.dawnduskterminal.entity.SeekerArrowAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ColorParticleOption;
@@ -127,5 +128,20 @@ public abstract class SeekerArrowMixin extends TFArrow implements SeekerArrowAcc
                 }
             });
         }
+    }
+
+    /**
+     * 游侠射出的箭穿过同类
+     *
+     * <p>追踪箭只该结算在自己锁定的目标身上：射线上站着另一名森林游侠时不得在它身上结算伤害，
+     * 否则同族之间会互相误伤。原版的碰撞判定只排除所有者与所有者驯服的动物，同类不在排除之列，
+     * 所以这里显式挡掉；判定取箭的所有者，与存档里的射击目标无关，目标已消失的箭同样适用。
+     */
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        if (this.getOwner() instanceof ForestRangerEntity && target instanceof ForestRangerEntity) {
+            return false;
+        }
+        return super.canHitEntity(target);
     }
 }

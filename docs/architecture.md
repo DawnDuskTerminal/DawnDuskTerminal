@@ -37,6 +37,52 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 该类还负责公共初始化时的发射器行为与客户端两层颜色登记。
 模型使用 `minecraft:item/template_spawn_egg`；`gametest/SpawnEggTests` 检查 `SpawnEggItem#byId` 反向映射。
 
+### 敌对关系
+
+本模组的敌怪与友善阵营互为敌对。
+`entity/FriendlyFaction` 给出阵营名单：铁傀儡与雪傀儡，即原版里会主动攻击 `Enemy` 的两类生物。
+它们的目标选择只认 `Enemy`，而各敌怪原本只索敌玩家，敌对关系因此曾是单方面的。
+现在每种敌怪都在目标选择表里补一条阵营索敌，优先级排在玩家之后，见 `FriendlyFaction#addTargetGoal`。
+村民与流浪商人不在名单内：它们不攻击敌怪，敌怪也不主动袭击村庄。
+弦把阵营判定并进 `isValidPrey`，液体条件仍然生效。
+
+森林游侠的追踪箭不伤及同类。
+箭矢由 `mixin/SeekerArrowMixin` 固定为射击时的目标，不重新索敌。
+`SeekerArrowMixin#canHitEntity` 对森林游侠一律返回假，箭矢因此穿过同类，只在自己的目标身上结算伤害。
+判定取箭的所有者，与存档里的射击目标无关，目标已消失的箭同样适用。
+回归用例在 `gametest/ForestRangerTests`。
+
+### 森林游侠
+
+`entity/ForestRangerEntity` 手持暮色森林的追踪弓，跟随距离 100 格，生命 30。
+生成时按 5 至 25 级的等级表随机附魔，一件都没附上时补一级力量。
+拉满 20 tick 后射出毒箭，目标由 `mixin/SeekerArrowMixin` 固定，同类不受伤的规则见[敌对关系](#敌对关系)。
+
+索敌由 `entity/CylinderTargetGoal` 负责，按圆柱判定：水平距离与竖直距离分别不超过跟随范围。
+原版 `NearestAttackableTargetGoal` 的射程是一颗 3D 球体，非玩家目标的搜索盒还把竖直方向只放宽 4 格，
+跟随范围取 100 时，水平贴边而稍高一点的目标就会丢；索敌要求不限定高度差，因此改成圆柱。
+玩家与友善阵营走同一套判定，后者用 `FriendlyFaction#addCylinderTargetGoal`。
+潜行与隐身仍按可见度收缩发现距离，已经锁定的目标只按距离复核。
+
+箭命中飞行中的玩家并且确实造成伤害时，每一次命中打断一次飞行：鞘翅的滑翔结束，
+创造飞行（含在生存模式下开放飞行的模组）关掉飞行开关，见 `entity/RangerFlightBreaker`。
+判定取伤害结算之后的 `LivingDamageEvent.Post`，创造模式的免疫、被完全挡下与零伤害都不会误打断；
+毒箭的药水伤害虽然同样来自这支箭，伤害类型却不是投掷物，因此中毒期间不会逐跳打断。
+被打断的只是这一次命中：飞行权限不改，玩家可以立刻重新起飞。
+
+攀爬梯子、藤蔓等可攀爬方块由两处配合：`entity/ClimbNavigation` 与 `entity/ClimbNodeEvaluator`。
+原版把可攀爬方块按 `PathType.OPEN` 处理，横向走进这种格子只得到「掉到下面那一层」的节点，
+寻路器因此规划不出一条向上的路线。
+`ClimbNodeEvaluator` 给竖向相邻的两个攀爬格直接连线，并在实体吊在攀爬方块上时把起点取在脚下那一格。
+攀爬段带 0.5 的附加代价，平地上绕得开就不爬。
+`ClimbNavigation` 另补两处地面假设：挂在攀爬方块上时照旧推进寻路，攀爬格的目标高度取这一格本身。
+攀爬判定与 `LivingEntity#onClimbable` 同源，即方块标签或模组注册的自定义梯子。
+
+竖直速度分两段：`customServerAiStep` 在路径的下一格位于上方时给 0.2 格每刻的抬升，
+下滑与横向交给原版，下落速度由它夹在 0.15 格每刻。
+动画按位移方向选段：上爬取 `ladder_up`，下滑取 `ladder_down`，站住不动取 `ladder_stillness`。
+回归用例在 `gametest/ForestRangerTests`，另有一条「没有梯子的墙不给出可达路线」的对照。
+
 ### 弦
 
 `entity/StringEntity` 共用模型、贴图与属性，`Kind` 序号写入同步字段 `DATA_KIND` 与存档键 `Kind`。
@@ -44,9 +90,9 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 
 | 形态 | 移动与活动范围 | 攻击对象 |
 |---|---|---|
-| 滑行型 | `StringMoveControl` 水平推进，脚部固定在不稳定流体液面 | 脚边一格存在流体的玩家 |
-| 低空飞行型 | `FlyingMoveControl(this,20,true)`、`FlyingPathNavigation` 与 `MeleeAttackGoal` | 无流体限制的玩家 |
-| 游动型 | `FluidMoveControl` 控制水下方向 | 浸在传送门流体中的玩家 |
+| 滑行型 | `StringMoveControl` 水平推进，脚部固定在不稳定流体液面 | 脚边一格存在流体的玩家与友善阵营 |
+| 低空飞行型 | `FlyingMoveControl(this,20,true)`、`FlyingPathNavigation` 与 `MeleeAttackGoal` | 无流体限制的玩家与友善阵营 |
+| 游动型 | `FluidMoveControl` 控制水下方向 | 浸在传送门流体中的玩家与友善阵营 |
 
 滑行型定期选取液面目标，抵达时立即续接目标。
 三种弦均依据当前控制指令直接位移，每刻重新计算方向与步长。
@@ -62,7 +108,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 `travel` 使用 `moveRelative(0.01)`，移动后整体速度乘 0.9，无目标时缓慢下沉。
 原版水判定替换为传送门流体判定，脚部范围限制为池底上方 0.2 至液面下方 0.9 格。
 
-三种形态只主动索敌玩家。
+三种形态只主动索敌玩家与友善阵营，后者见[敌对关系](#敌对关系)。
 `world/StringSpawner` 每 5 秒扫描列，自然生成仅产生滑行型。
 名额按原版刷怪区数：每名玩家刷怪区内最多 5 只（`world/LocalSpawnLimit`，与虚像、液面异常、恶果、大恶魂同一处口径）。
 弦不计入 `MobCategory.CREATURE` 的刷怪容量：`StringEntity#getClassification(true)` 返回 `MISC`，

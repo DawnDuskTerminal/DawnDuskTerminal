@@ -1794,6 +1794,22 @@
 				"1.5417": ["v.qh=0;", "v.qh2=0;"]
 			}
 		},
+		"hold_mainhand:bow": {
+			"loop": "hold_on_last_frame",
+			"bones": {
+				"RightHandLocator": {
+					"scale": 1.5
+				}
+			}
+		},
+		"hold_offhand:bow": {
+			"loop": "hold_on_last_frame",
+			"bones": {
+				"LeftHandLocator": {
+					"scale": 1.5
+				}
+			}
+		},
 		"use_mainhand:bow": {
 			"loop": "hold_on_last_frame",
 			"animation_length": 1,
@@ -1901,7 +1917,7 @@
 							"lerp_mode": "catmullrom"
 						},
 						"0.5": {
-							"post": [0, 0, 47.5],
+							"post": [20.48328, -14.29835, 48.95433],
 							"lerp_mode": "catmullrom"
 						},
 						"1.0": {
@@ -1911,15 +1927,15 @@
 					},
 					"scale": {
 						"0.0": {
-							"post": [1, 1, 1],
+							"post": [1.5, 1, 1.5],
 							"lerp_mode": "catmullrom"
 						},
 						"0.5": {
-							"post": [1, 1, 1],
+							"post": [1.5, 1.5, 1.5],
 							"lerp_mode": "catmullrom"
 						},
 						"1.0": {
-							"post": [2, 2, 2],
+							"post": [1.5, 2, 1.5],
 							"lerp_mode": "catmullrom"
 						}
 					}
@@ -2096,7 +2112,7 @@
 							"lerp_mode": "catmullrom"
 						},
 						"0.5": {
-							"post": [0, 0, -47.5],
+							"post": [20.48328, 14.29835, -48.95433],
 							"lerp_mode": "catmullrom"
 						},
 						"1.0": {
@@ -2106,15 +2122,15 @@
 					},
 					"scale": {
 						"0.0": {
-							"post": [1, 1, 1],
+							"post": [1.5, 1, 1.5],
 							"lerp_mode": "catmullrom"
 						},
 						"0.5": {
-							"post": [1, 1, 1],
+							"post": [1.5, 1.5, 1.5],
 							"lerp_mode": "catmullrom"
 						},
 						"1.0": {
-							"post": [2, 2, 2],
+							"post": [1.5, 2, 1.5],
 							"lerp_mode": "catmullrom"
 						}
 					}

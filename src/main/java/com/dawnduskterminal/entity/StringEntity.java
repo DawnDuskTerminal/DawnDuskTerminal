@@ -326,7 +326,7 @@ public class StringEntity extends PathfinderMob implements Enemy {
     }
 
     /**
-     * 行为表，只主动索敌玩家
+     * 行为表，只主动索敌玩家与友善阵营
      *
      * <p>飞行型用原版 {@link MeleeAttackGoal} 追人——它自己会走寻路，飞行型的
      * {@link FlyingPathNavigation} 能把三维路径算到空中与岸上；目标没了以后由 {@link ReturnToFluidGoal}
@@ -336,7 +336,7 @@ public class StringEntity extends PathfinderMob implements Enemy {
         this.goalSelector.removeAllGoals(goal -> true);
         this.targetSelector.removeAllGoals(goal -> true);
         this.targetSelector.addGoal(
-                1, new NearestAttackableTargetGoal<>(this, Player.class, 10, false, false, this::isValidPrey));
+                1, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, false, false, this::isValidPrey));
         switch (this.kind) {
             case SURFACE -> {
                 this.goalSelector.addGoal(2, new StalkGoal(this));
@@ -770,21 +770,28 @@ public class StringEntity extends PathfinderMob implements Enemy {
     /**
      * 索敌判定，按变种分档
      *
-     * <p>三种变种都只主动索敌玩家，差别在液体条件：滑行型只能打到脚边一格有流体的玩家；
-     * 低空飞行型不看流体，空中与岸上一律算；游动型出不了水，只打泡在流体里的玩家
+     * <p>三种变种都只主动索敌玩家与友善阵营，差别在液体条件：滑行型只能打到脚边一格有流体的目标；
+     * 低空飞行型不看流体，空中与岸上一律算；游动型出不了水，只打泡在流体里的目标
      */
     public boolean isValidPrey(LivingEntity target) {
-        if (!(target instanceof Player player) || !player.isAlive()) {
+        if (!target.isAlive() || !isPreyType(target)) {
             return false;
         }
-        if (player.isCreative() || player.isSpectator()) {
-            return false;
-        }
+        Level level = target.level();
+        BlockPos feet = target.blockPosition();
         return switch (this.kind) {
-            case SURFACE -> hasPortalFluidWithinReach(player.level(), player.blockPosition());
+            case SURFACE -> hasPortalFluidWithinReach(level, feet);
             case FLYER -> true;
-            case SWIMMER -> isPortalFluid(player.level(), player.blockPosition());
+            case SWIMMER -> isPortalFluid(level, feet);
         };
+    }
+
+    /** 可猎的类别：非创造与旁观的玩家，以及会攻击敌怪的友善阵营 */
+    private static boolean isPreyType(LivingEntity target) {
+        if (target instanceof Player player) {
+            return !player.isCreative() && !player.isSpectator();
+        }
+        return FriendlyFaction.isMember(target);
     }
 
     /**

@@ -7,6 +7,7 @@ import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.debug.ChunkLoadProgress;
 import com.dawnduskterminal.entity.GhastEliteEntity;
 import com.dawnduskterminal.entity.GhastFruityEntity;
+import com.dawnduskterminal.entity.RangerFlightBreaker;
 import com.dawnduskterminal.entity.SurfaceAnomaly;
 import com.dawnduskterminal.entity.VirtualImageRecording;
 import com.dawnduskterminal.network.ModNetwork;
@@ -135,6 +136,8 @@ public final class DawnDuskTerminal {
         NeoForge.EVENT_BUS.addListener(HuiArmor::onLogout);
         NeoForge.EVENT_BUS.addListener(HuiArmor::onDamage);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onLivingDeath);
+        // 森林游侠的箭命中飞行中的玩家：伤害落地后打断一次飞行，见 RangerFlightBreaker
+        NeoForge.EVENT_BUS.addListener(RangerFlightBreaker::onLivingDamage);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, VirtualImageRecording::onDeath);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SurfaceAnomaly::suppressExperience);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SurfaceAnomaly::suppressDrops);

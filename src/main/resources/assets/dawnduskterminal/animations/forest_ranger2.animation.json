@@ -1,0 +1,41 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"parallel0": {
+			"loop": true,
+			"bones": {
+				"ear6": {
+					"rotation": [0, 0, 22.5],
+					"position": [0, -0.025, 0],
+					"scale": [0.7, 1.5, 1]
+				},
+				"ear3": {
+					"rotation": [0, 0, -22.5],
+					"position": [0, 0, 0],
+					"scale": [0.7, 1.5, 1]
+				},
+				"MTail": {
+					"rotation": [
+						"ysm.second_order('抬头头发防穿模', ysm.head_pitch>-40?ysm.head_pitch:-40, 2, 0.6, 0)+1.5*ysm.second_order('头发垂直', math.clamp(-3*q.vertical_speed+v.hv,-10,120), 2, 0.6, 0)+ysm.second_order('头发水平2', math.clamp(3*q.ground_speed+v.hg,0,90), 2, 0.6, 0)",
+						0,
+						"ysm.second_order('头发角速度', math.clamp(-0.1*q.yaw_speed,-60,60), 2, 0.6, 0)"
+					]
+				},
+				"Tail3": {
+					"rotation": [
+						"ysm.second_order('L3x',ysm.bone_rot('Tail2').x,2,0.4,0)-ysm.bone_rot('Tail2').x",
+						0,
+						"ysm.second_order('L3z',ysm.bone_rot('Tail2').z,2,0.4,0)-ysm.bone_rot('Tail2').z"
+					]
+				},
+				"Tail2": {
+					"rotation": [
+						"ysm.second_order('L2x',ysm.bone_rot('MTail').x,2,0.4,0)-ysm.bone_rot('MTail').x",
+						0,
+						"ysm.second_order('L2z',ysm.bone_rot('MTail').z,2,0.4,0)-ysm.bone_rot('MTail').z"
+					]
+				}
+			}
+		}
+	}
+}

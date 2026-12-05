@@ -150,9 +150,10 @@ TouhouLittleMaid（MIT），说明与「和上游的差异」见 `docs/ysm.md`�
 | 贴图 | `assets/dawnduskterminal/textures/entity/<名字>.png` |
 
 这些文件是模型作者的原件，逐字节都不改写。
-一个实体可以按状态换几何与动画（弦的小型与大型、恶果的普通与持块），
+一个实体可以按状态换几何与动画（弦的小型与大型、恶果的普通与持块、森林游侠的两种外观），
 此时重写 `YsmAnimatable#getModelLocation` 与 `#getAnimationFileLocation` 即可，
 `updateModel()` 装载的就是这两个 getter 返回的文件。
+外观变体的动画文件只写它自己有改动的片段，其余片段在合并时回落到基础外观，见 `docs/ysm.md`。
 
 唯一的例外是 `ysm/tower_ghast/`：那是一个 YSM 角色包（`ysm.json` + `models/main.json` + 动画 + 贴图），
 属于测试实体「测试恶魂 591」，后续会整体删除，因此保留目录式布局。

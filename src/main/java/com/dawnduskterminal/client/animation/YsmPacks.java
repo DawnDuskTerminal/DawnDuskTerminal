@@ -55,6 +55,11 @@ public final class YsmPacks {
     private static final String ANIMATION_SUFFIX = ".animation";
 
     private static final Map<ResourceLocation, YsmPack> PACKS = new HashMap<>();
+    private static long generation;
+
+    static long generation() {
+        return generation;
+    }
 
     private YsmPacks() {}
 
@@ -66,6 +71,7 @@ public final class YsmPacks {
     public static void invalidate() {
         PACKS.clear();
         GeckoLibCache.getInstance().invalidate();
+        generation++;
     }
 
     private static YsmPack load(ResourceLocation id) {
@@ -203,9 +209,8 @@ public final class YsmPacks {
      *
      * <p>YSM 的动画分散在多个文件里：{@code main} 是主状态机，{@code extra} 是手动动作
      * （舞蹈、待机语音动作），{@code tlm}/{@code tac} 是兼容层。宿主的控制器只认一个动画文件，
-     * 因此这里把 {@code main} 与 {@code extra} 合并后写回主文件的位置，控制器就能按片段名找到它们。
+     * 因此这里合并主动作、手部动作与手动动作，供控制器按片段名查找。
      *
-     * <p>只合并这两个：其余文件是给别的模组用的兼容层，加起来超过 2 MB，而本模组一条都不用。
      */
     private static void mergeAnimationFiles(YsmPack pack) {
         ResourceLocation main = pack.animation();
@@ -214,6 +219,10 @@ public final class YsmPacks {
         }
         AnimationFile merged = new AnimationFile();
         merge(merged, animations(main));
+        ResourceLocation arm = pack.animations().get("arm");
+        if (arm != null) {
+            merge(merged, animations(arm));
+        }
         ResourceLocation extra = pack.animations().get("extra");
         if (extra != null) {
             merge(merged, animations(extra));

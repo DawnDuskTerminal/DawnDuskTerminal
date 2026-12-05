@@ -19,6 +19,7 @@ import com.dawnduskterminal.registry.ModAttachments;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
@@ -44,7 +45,10 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     public static <E extends Entity, A extends YsmAnimatable<E>> A cached(
             E entity, Object renderer, Function<E, A> factory, Predicate<A> current) {
         ModAttachments.ClientAnimation state = entity.getExistingDataOrNull(ModAttachments.CLIENT_ANIMATION.get());
-        if (state != null && state.renderer() == renderer) {
+        if (state != null
+                && state.renderer() == renderer
+                && state.animation() instanceof YsmAnimatable<?> previous
+                && previous.generation == YsmPacks.generation()) {
             A animation = (A) state.animation();
             if (current.test(animation)) {
                 return animation;
@@ -56,6 +60,7 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     }
 
     private final ResourceLocation model;
+    private final long generation = YsmPacks.generation();
 
     @Nullable
     private final ResourceLocation animationFile;
@@ -65,6 +70,8 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
 
     @Nullable
     private final YsmPack pack;
+
+    private final YsmHeadTracking headTracking = new YsmHeadTracking();
 
     /** 已经处理过的外观开关序号 */
     private int seenRoaming;
@@ -119,7 +126,13 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     @Override
     public boolean setCustomAnimations(AnimationContext<?> context, AnimationEvent<?> event) {
         this.syncEntityState();
-        return super.setCustomAnimations(context, event);
+        this.headTracking.restore();
+        boolean updated = super.setCustomAnimations(context, event);
+        var model = this.getCurrentModel();
+        if (this.entity instanceof LivingEntity && model != null && model.head() != null) {
+            this.headTracking.apply(model.head(), context.data());
+        }
+        return updated;
     }
 
     private void syncEntityState() {
@@ -163,15 +176,19 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     @Nullable
     protected abstract String mainClip(AnimationEvent<YsmAnimatable<M>> event);
 
-    /** 手部控制器按副手持物、主手持物、挥手、使用物品的顺序在主层与并行层之间注册。 */
-    protected void registerHandControllers() {}
-
     private void registerControllers() {
         for (int index = 0; index < 8; index++) {
             this.loopIfPresent("pre_parallel_" + index, "pre_parallel" + index);
         }
         this.addAnimationController(new AnimationController<>(this, "main", 2, this::mainState));
-        this.registerHandControllers();
+        ResourceLocation file = this.getAnimationFileLocation();
+        if (this.entity instanceof LivingEntity living
+                && file != null
+                && YsmPacks.animations(file).animations().keySet().stream()
+                        .anyMatch(name ->
+                                name.startsWith("hold_") || name.startsWith("use_") || name.startsWith("swing"))) {
+            new YsmHandAnimations(this, living).register();
+        }
         for (int index = 0; index < 8; index++) {
             this.loopIfPresent("parallel_" + index, "parallel" + index);
         }

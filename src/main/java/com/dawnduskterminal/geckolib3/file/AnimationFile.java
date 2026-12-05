@@ -1,14 +1,14 @@
 package com.dawnduskterminal.geckolib3.file;
 
 import com.dawnduskterminal.geckolib3.core.builder.Animation;
-import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ReferenceLinkedOpenHashMap;
 
 import java.util.Collection;
 import java.util.Map;
 
 public record AnimationFile(Map<String, Animation> animations) {
     public AnimationFile() {
-        this(new Object2ReferenceOpenHashMap<>());
+        this(new Object2ReferenceLinkedOpenHashMap<>());
     }
 
     public Animation getAnimation(String name) {

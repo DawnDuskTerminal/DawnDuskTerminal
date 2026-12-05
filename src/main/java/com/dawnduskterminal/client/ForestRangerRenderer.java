@@ -5,38 +5,38 @@ import com.dawnduskterminal.client.animation.YsmAnimatable;
 import com.dawnduskterminal.client.animation.YsmEntityRenderer;
 import com.dawnduskterminal.client.animation.YsmPacks;
 import com.dawnduskterminal.entity.ForestRangerEntity;
-import com.dawnduskterminal.geckolib3.core.PlayState;
-import com.dawnduskterminal.geckolib3.core.builder.AnimationBuilder;
 import com.dawnduskterminal.geckolib3.core.builder.ILoopType.EDefaultLoopTypes;
-import com.dawnduskterminal.geckolib3.core.controller.AnimationController;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.registry.ModEntities;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.vehicle.Boat;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.world.item.FishingRodItem;
-import net.minecraft.world.item.HoeItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PickaxeItem;
-import net.minecraft.world.item.ShieldItem;
-import net.minecraft.world.item.ShovelItem;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.ThrowablePotionItem;
-import net.minecraft.world.item.TridentItem;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import org.jetbrains.annotations.Nullable;
-
-import java.util.Locale;
 
 public final class ForestRangerRenderer {
-    private static final ResourceLocation MAIN = DawnDuskTerminal.id("animations/forest_ranger.animation.json");
+    /** 基础外观：几何、贴图与主动画 */
+    private static final ResourceLocation MODEL = DawnDuskTerminal.id("geo/forest_ranger.geo.json");
+
+    private static final ResourceLocation TEXTURE = DawnDuskTerminal.id("textures/entity/forest_ranger.png");
+    private static final ResourceLocation ANIMATIONS = DawnDuskTerminal.id("animations/forest_ranger.animation.json");
+    /** 手部动作那一层，与主动画合并成一个文件后交给手部控制器查找片段 */
     private static final ResourceLocation ARM = DawnDuskTerminal.id("animations/forest_ranger_arm.animation.json");
-    private static final ResourceLocation LOOK = DawnDuskTerminal.id("animations/forest_ranger_look.animation.json");
+
     private static final ResourceLocation COMBINED = DawnDuskTerminal.id("animations/forest_ranger.combined");
+
+    /**
+     * 第二种外观：多一条尾巴，因此几何与贴图各成一套
+     *
+     * <p>它的动画文件只有作者改动过的那几段：手部动作、攀爬静止与并行层 {@code parallel0}。
+     * 合并时排在基础外观之前，同名片段由它覆盖，未被它包含的片段回落到 {@code forest_ranger}。
+     */
+    private static final ResourceLocation MODEL_2 = DawnDuskTerminal.id("geo/forest_ranger2.geo.json");
+
+    private static final ResourceLocation TEXTURE_2 = DawnDuskTerminal.id("textures/entity/forest_ranger2.png");
+    private static final ResourceLocation ANIMATIONS_2 =
+            DawnDuskTerminal.id("animations/forest_ranger2.animation.json");
+    private static final ResourceLocation COMBINED_2 = DawnDuskTerminal.id("animations/forest_ranger2.combined");
 
     private ForestRangerRenderer() {}
 
@@ -50,156 +50,103 @@ public final class ForestRangerRenderer {
         }
 
         @Override
+        protected boolean isCurrent(Animatable animatable, ForestRangerEntity entity) {
+            return animatable.appearance == entity.getAppearance();
+        }
+
+        @Override
         protected float scaleOf(ForestRangerEntity entity) {
             return 0.7F;
         }
     }
 
     private static final class Animatable extends YsmAnimatable<ForestRangerEntity> {
+        private final ForestRangerEntity.Appearance appearance;
+
         private Animatable(ForestRangerEntity entity) {
-            super(
-                    entity,
-                    DawnDuskTerminal.id("geo/forest_ranger.geo.json"),
-                    COMBINED,
-                    DawnDuskTerminal.id("textures/entity/forest_ranger.png"));
+            this(entity, entity.getAppearance());
         }
 
-        @Override
-        public ResourceLocation getAnimationFileLocation() {
-            YsmPacks.mergeAnimationFiles(COMBINED, MAIN, ARM, LOOK);
+        private Animatable(ForestRangerEntity entity, ForestRangerEntity.Appearance appearance) {
+            super(
+                    entity,
+                    appearance == ForestRangerEntity.Appearance.FOREST_RANGER_2 ? MODEL_2 : MODEL,
+                    animationsFor(appearance),
+                    appearance == ForestRangerEntity.Appearance.FOREST_RANGER_2 ? TEXTURE_2 : TEXTURE);
+            this.appearance = appearance;
+        }
+
+        /**
+         * 变体只补足它自己的片段，未被变体包含的片段默认读取基础外观
+         *
+         * <p>{@code YsmPacks.mergeAnimationFiles} 先出现者优先，因此变体文件排在基础外观之前：
+         * 同名片段取变体的那一份，变体没有的片段（行走、跳跃、受击、死亡等）由基础外观补齐，
+         * 手部动作最后合并，只补两者都没有的片段名。
+         */
+        private static ResourceLocation animationsFor(ForestRangerEntity.Appearance appearance) {
+            if (appearance == ForestRangerEntity.Appearance.FOREST_RANGER_2) {
+                YsmPacks.mergeAnimationFiles(COMBINED_2, ANIMATIONS_2, ANIMATIONS, ARM);
+                return COMBINED_2;
+            }
+            YsmPacks.mergeAnimationFiles(COMBINED, ANIMATIONS, ARM);
             return COMBINED;
         }
 
         @Override
         protected String mainClip(AnimationEvent<YsmAnimatable<ForestRangerEntity>> event) {
-            float speed = this.entity.walkAnimation.speed(event.getPartialTick());
-            if (this.entity.hurtTime > 0) {
-                return "attacked";
+            boolean moving = event.getLimbSwingAmount() > 0.05F;
+            if (this.entity.isDeadOrDying() && hasClip("death")) {
+                return "death";
             }
-            if (this.entity.isPassenger()) {
-                return this.entity.getVehicle() instanceof Boat ? "boat" : "ride";
+            if (this.entity.isAutoSpinAttack() && hasClip("riptide")) {
+                return "riptide";
+            }
+            if (this.entity.isSleeping() && hasClip("sleep")) {
+                return "sleep";
+            }
+            if (this.entity.isSwimming()) {
+                return "swim";
+            }
+            if (this.entity.getPose() == Pose.SWIMMING) {
+                return moving ? "climb" : "climbing";
             }
             if (this.entity.onClimbable()) {
                 double dy = this.entity.getY() - this.entity.yOld;
-                if (Math.abs(dy) < 0.001) {
+                if (dy == 0.0) {
                     return "ladder_stillness";
                 }
                 return dy > 0 ? "ladder_up" : "ladder_down";
             }
-            if (this.entity.isInWater()) {
-                return speed > 0.05F ? "swim" : "swim_stand";
+            if (this.entity.isPassenger()) {
+                return this.entity.getVehicle() instanceof Boat ? "boat" : "ride";
             }
-            if (!this.entity.onGround()) {
+            if (this.entity.isFallFlying() && hasClip("elytra_fly")) {
+                return "elytra_fly";
+            }
+            if (this.entity.isInWater() && !this.entity.onGround()) {
+                return "swim_stand";
+            }
+            if (this.entity.hurtTime > 0) {
+                return "attacked";
+            }
+            if (!this.entity.onGround() && !this.entity.isInWater()) {
                 return "jump";
             }
             if (this.entity.isCrouching()) {
-                return speed > 0.05F ? "sneak" : "sneaking";
+                return moving ? "sneak" : "sneaking";
             }
-            if (speed <= 0.05F) {
-                return "idle";
+            if (this.entity.isSprinting()) {
+                return "run";
             }
-            return speed >= 0.72F ? "run" : "walk";
+            return moving ? "walk" : "idle";
         }
 
         @Override
         protected EDefaultLoopTypes mainLoop(String clip) {
             return switch (clip) {
-                case "jump" -> EDefaultLoopTypes.HOLD_ON_LAST_FRAME;
-                case "attacked" -> EDefaultLoopTypes.PLAY_ONCE;
+                case "attacked", "death" -> EDefaultLoopTypes.PLAY_ONCE;
                 default -> EDefaultLoopTypes.LOOP;
             };
-        }
-
-        @Override
-        protected void registerHandControllers() {
-            this.addAnimationController(
-                    new AnimationController<>(this, "hold_offhand", 0, event -> hold(event, InteractionHand.OFF_HAND)));
-            this.addAnimationController(new AnimationController<>(
-                    this, "hold_mainhand", 0, event -> hold(event, InteractionHand.MAIN_HAND)));
-            this.addAnimationController(new AnimationController<>(this, "swing", 2, this::swing));
-            this.addAnimationController(new AnimationController<>(this, "use", 2, this::use));
-        }
-
-        private PlayState hold(
-                AnimationEvent<? extends YsmAnimatable<ForestRangerEntity>> event, InteractionHand hand) {
-            if ((entity.swinging && entity.swingingArm == hand)
-                    || (entity.isUsingItem() && entity.getUsedItemHand() == hand)) {
-                return play(event, null, null);
-            }
-            ItemStack stack = entity.getItemInHand(hand);
-            String prefix = hand == InteractionHand.MAIN_HAND ? "hold_mainhand" : "hold_offhand";
-            String kind = CrossbowItem.isCharged(stack) && stack.getItem() instanceof CrossbowItem
-                    ? "charged_crossbow"
-                    : itemKind(stack);
-            return play(event, specific(prefix, stack, kind), EDefaultLoopTypes.LOOP);
-        }
-
-        private PlayState swing(AnimationEvent<YsmAnimatable<ForestRangerEntity>> event) {
-            if (!entity.swinging || entity.isSleeping()) {
-                return PlayState.CONTINUE;
-            }
-            InteractionHand hand = entity.swingingArm;
-            ItemStack stack = entity.getItemInHand(hand);
-            boolean main = hand == InteractionHand.MAIN_HAND;
-            String clip = specific(main ? "swing" : "swing_offhand", stack, itemKind(stack));
-            if (entity.swingTime == 0) {
-                event.getController().markNeedsReload();
-            }
-            return play(
-                    event, clip != null ? clip : main ? "swing_hand" : "swing_offhand", EDefaultLoopTypes.PLAY_ONCE);
-        }
-
-        private PlayState use(AnimationEvent<YsmAnimatable<ForestRangerEntity>> event) {
-            if (!entity.isUsingItem() || entity.isSleeping()) {
-                return play(event, null, null);
-            }
-            ItemStack stack = entity.getUseItem();
-            String prefix = entity.getUsedItemHand() == InteractionHand.MAIN_HAND ? "use_mainhand" : "use_offhand";
-            String kind = stack.getUseAnimation().name().toLowerCase(Locale.ROOT);
-            String clip = specific(prefix, stack, kind.equals("block") ? "shield" : kind);
-            // 弓片段由作者指定在末帧保持，直至实体放箭或取消使用。
-            return play(event, clip != null ? clip : prefix, kind.equals("bow") ? null : EDefaultLoopTypes.LOOP);
-        }
-
-        @Nullable
-        private String specific(String prefix, ItemStack stack, String kind) {
-            String exact = prefix + "$" + BuiltInRegistries.ITEM.getKey(stack.getItem());
-            if (hasClip(exact)) {
-                return exact;
-            }
-            String category = prefix + ":" + kind;
-            return hasClip(category) ? category : null;
-        }
-
-        private static String itemKind(ItemStack stack) {
-            if (stack.isEmpty()) {
-                return "empty";
-            }
-            return switch (stack.getItem()) {
-                case SwordItem ignored -> "sword";
-                case AxeItem ignored -> "axe";
-                case PickaxeItem ignored -> "pickaxe";
-                case ShovelItem ignored -> "shovel";
-                case HoeItem ignored -> "hoe";
-                case FishingRodItem ignored -> "fishing_rod";
-                case ThrowablePotionItem ignored -> "throwable_potion";
-                case TridentItem ignored -> "spear";
-                case ShieldItem ignored -> "shield";
-                case CrossbowItem ignored -> "crossbow";
-                default -> "";
-            };
-        }
-
-        private PlayState play(
-                AnimationEvent<? extends YsmAnimatable<ForestRangerEntity>> event,
-                @Nullable String clip,
-                @Nullable EDefaultLoopTypes loop) {
-            if (clip == null) {
-                event.getController().markNeedsReload();
-                return PlayState.STOP;
-            }
-            event.getController().setAnimation(new AnimationBuilder().addAnimation(clip, loop));
-            return PlayState.CONTINUE;
         }
     }
 }

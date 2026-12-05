@@ -163,7 +163,16 @@ tasks.register('animatedStripTextureCheck', JavaExec) {
     }
 }
 
+tasks.register('ysmHeadTrackingCheck', JavaExec) {
+    group = 'verification'
+    description = '检查头部动画姿势与实体视线的叠加'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.client.animation.YsmHeadTrackingTest'
+}
+
 tasks.named('check') {
+    dependsOn tasks.named('ysmHeadTrackingCheck')
     dependsOn tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
         tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck')
 }

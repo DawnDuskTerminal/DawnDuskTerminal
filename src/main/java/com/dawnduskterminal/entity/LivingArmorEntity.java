@@ -272,6 +272,8 @@ public class LivingArmorEntity extends Monster {
         // 半血以下不主动找玩家：那时候由 WoundedGoal 决定是逃还是跟着靠山打
         this.targetSelector.addGoal(
                 2, new NearestAttackableTargetGoal<>(this, Player.class, true, candidate -> !this.isWounded()));
+        // 友善阵营同样只在健康时主动索敌；半血以下该做的是逃，见 WoundedGoal
+        FriendlyFaction.addTargetGoal(this, 3, candidate -> !this.isWounded());
     }
 
     /** 主手是不是链锤 */

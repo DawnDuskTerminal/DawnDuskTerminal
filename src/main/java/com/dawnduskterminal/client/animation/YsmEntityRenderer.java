@@ -25,7 +25,11 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -46,9 +50,20 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
     private final ItemInHandRenderer itemInHandRenderer;
 
     private final NativeMeshBatch nativeBatch = new NativeMeshBatch();
-    private NativeGeoMesh nativeMesh;
+
+    /**
+     * 几何 → native 网格：建表按几何分别缓存
+     *
+     * <p>一个渲染器要服务多份几何：游侠的两种外观、弦的大小两型、恶果的持块变体。
+     * 只留一份的话，两种外观在视野里交替出现时每一帧都要重建网格，
+     * 而一次 build 就是整份模型的顶点数组分配加一次 JNI 上传。
+     */
+    private final Map<GeoModel, NativeGeoMesh> nativeMeshes = new IdentityHashMap<>();
+
+    private long meshGeneration = YsmPacks.generation();
+
     /** 已经确认没有可渲染立方体的模型：不要再每帧重试 build */
-    private GeoModel emptyNativeModel;
+    private final Set<GeoModel> emptyNativeModels = Collections.newSetFromMap(new IdentityHashMap<>());
 
     protected YsmEntityRenderer(EntityRendererProvider.Context context, Function<T, A> factory) {
         super(context);
@@ -189,7 +204,8 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
             try {
                 this.nativeBatch.begin(mesh);
             } catch (NativeMesh.NativeMeshException failure) {
-                this.dropNativeMesh();
+                this.forgetNativeMesh(mesh);
+                mesh = null;
             }
         }
         try {
@@ -214,7 +230,9 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
                 try {
                     this.nativeBatch.flush(target);
                 } catch (NativeMesh.NativeMeshException failure) {
-                    this.dropNativeMesh();
+                    if (mesh != null) {
+                        this.forgetNativeMesh(mesh);
+                    }
                     // 提交尚未写出顶点；按相同骨骼姿态重试几何，不重新派发事件或推进动画。
                     for (AnimatedGeoBone root : model.topLevelBones()) {
                         this.renderRecursively(
@@ -260,34 +278,42 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
      * @return 可用的 native 网格；加载或建表失败时返回 null，调用方改走 Java 路径
      */
     private NativeGeoMesh ensureNativeMesh(GeoModel model) {
-        if (this.nativeMesh != null && this.nativeMesh.model() == model) {
-            return this.nativeMesh;
+        if (this.meshGeneration != YsmPacks.generation()) {
+            this.nativeMeshes.values().forEach(NativeGeoMesh::close);
+            this.nativeMeshes.clear();
+            this.emptyNativeModels.clear();
+            this.meshGeneration = YsmPacks.generation();
         }
-        if (this.emptyNativeModel == model) {
+        NativeGeoMesh cached = this.nativeMeshes.get(model);
+        if (cached != null) {
+            return cached;
+        }
+        if (this.emptyNativeModels.contains(model)) {
             return null;
         }
-        this.dropNativeMesh();
         if (!NativeMesh.isAvailable()) {
             return null;
         }
         try {
-            this.nativeMesh = NativeGeoMesh.build(model);
+            NativeGeoMesh mesh = NativeGeoMesh.build(model);
+            this.nativeMeshes.put(model, mesh);
+            return mesh;
         } catch (NativeMesh.NativeMeshException failure) {
-            this.nativeMesh = null;
+            // 熔断与计数由 NativeMesh 内部处理，这里只是这一份几何没有网格可用
+            return null;
         } catch (IllegalStateException emptyModel) {
             // 空模型是模型资源本身的问题，native 没坏：不能让它熔断，也不能每帧重试
-            this.emptyNativeModel = model;
+            this.emptyNativeModels.add(model);
             DawnDuskTerminal.LOGGER.warn(
                     "{} 的模型没有可渲染的立方体，回退 Java 路径", this.getClass().getSimpleName());
+            return null;
         }
-        return this.nativeMesh;
     }
 
-    private void dropNativeMesh() {
-        if (this.nativeMesh != null) {
-            this.nativeMesh.close();
-            this.nativeMesh = null;
-        }
+    /** 提交失败或句柄失效的网格不得复用：关闭并移出缓存 */
+    private void forgetNativeMesh(NativeGeoMesh mesh) {
+        this.nativeMeshes.values().removeIf(candidate -> candidate == mesh);
+        mesh.close();
     }
 
     @Override

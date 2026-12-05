@@ -220,6 +220,8 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
                 7, new GhastShootGoal<GhastEliteEntity>(this, GhastEliteEntity::mouthPosition, this::fireVolley));
         // 常规实体索敌：范围取自 FOLLOW_RANGE（100 格），不叠加原版恶魂的 |Δy| <= 4 过滤
         this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        // 友善阵营排在玩家之后：铁傀儡一类的傀儡原本单方面攻击敌怪，见 FriendlyFaction
+        FriendlyFaction.addTargetGoal(this, 2);
     }
 
     @Override
