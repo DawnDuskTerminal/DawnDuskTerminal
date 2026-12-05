@@ -1,5 +1,6 @@
 package com.dawnduskterminal.world;
 
+import com.dawnduskterminal.common.ModColors;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 
@@ -11,6 +12,6 @@ import net.minecraft.world.effect.MobEffectCategory;
  */
 public class StabilityEffect extends MobEffect {
     public StabilityEffect() {
-        super(MobEffectCategory.NEUTRAL, 0x7F159E);
+        super(MobEffectCategory.NEUTRAL, ModColors.PORTAL_PURPLE);
     }
 }

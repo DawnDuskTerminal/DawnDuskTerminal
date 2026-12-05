@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -81,7 +81,7 @@ public final class RecipeTagTests {
 
     @GameTest(template = "ddt_empty")
     public static void canopyStoneSitsInStoneTags(GameTestHelper helper) {
-        Item canopyStone = ModTerrainBlocks.CANOPY_STONE.get().asItem();
+        Item canopyStone = TerrainStones.CANOPY_STONE.get().asItem();
         assertTagged(helper, canopyStone, "minecraft", "stone");
         assertTagged(helper, canopyStone, "minecraft", "cobblestone");
         assertTagged(helper, canopyStone, "minecraft", "stone_crafting_materials");
@@ -106,7 +106,7 @@ public final class RecipeTagTests {
     /** 石切机：不看是哪条配方，只要求「有办法拿苍穹石做出来」 */
     @GameTest(template = "ddt_empty")
     public static void canopyStoneCraftsAStonecutter(GameTestHelper helper) {
-        ItemStack canopyStone = new ItemStack(ModTerrainBlocks.CANOPY_STONE.get());
+        ItemStack canopyStone = new ItemStack(TerrainStones.CANOPY_STONE.get());
         boolean any = helper.getLevel().getRecipeManager().getRecipes().stream()
                 .anyMatch(holder -> holder.value()
                                 .getResultItem(helper.getLevel().registryAccess())
@@ -130,7 +130,7 @@ public final class RecipeTagTests {
      */
     private static void assertIngredientsAccept(GameTestHelper helper, List<String> recipePaths, String group) {
         RecipeManager manager = helper.getLevel().getRecipeManager();
-        ItemStack canopyStone = new ItemStack(ModTerrainBlocks.CANOPY_STONE.get());
+        ItemStack canopyStone = new ItemStack(TerrainStones.CANOPY_STONE.get());
         for (String path : recipePaths) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath("minecraft", path);
             RecipeHolder<?> holder = manager.getRecipes().stream()

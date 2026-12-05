@@ -6,7 +6,7 @@
 
 开发的详细说明位于 `docs/`。
 
-模组（mod）的世界设定位于 `docs/设定.md`，开发过程中可将其作为参考。
+模组的世界观与内容设定见 `docs/设定/README.md`。
 
 ## 项目
 
@@ -38,6 +38,45 @@ Java 版本为 Java 21。
 
 `docs/` 存放开发文档。
 
+### 包结构
+
+内容类放在 `com/dawnduskterminal/modules/<模块>/` 下，便于按模块检索。
+
+`modules/` 与 `mixin/`、`gametest/`、`world/`、`client/` 等机制目录同级。
+
+机制目录不搬进 `modules/`：`mixin/` 按被改的目标类归属，`gametest/` 按被测对象命名，`world/` 存放世界生成机制。
+
+模块按创造模式物品栏的分组划分，目录名为 experiment、food、machine、equipment、terrain、
+material、trophy、creature、portal。
+
+九个模块的目录职责如下。
+
+| 模块 | 目录内容 |
+|---|---|
+| `experiment/` | `content/`、`block/`、`item/`、`entity/`、`inventory/`、`network/`、`particle/`、`world/`、`client/` |
+| `food/` | 可疑蛋糕：`block/`、`item/`、`content/` |
+| `machine/` | 塔木机器：`block/`、`block/entity/`、`content/`、`inventory/`、`world/`、`client/` |
+| `equipment/` | 装备：`item/`、`entity/`、`client/`、`network/` 与三层材料注册表 |
+| `terrain/` | 地形与植被：`content/`、`block/`、`block/entity/`、`item/`、`entity/`、`ore/`、`world/`、`client/` |
+| `material/` | 材料与苍穹船：`content/`、`item/`、`entity/`、`client/`、`world/` |
+| `trophy/` | 奖杯与画：`content/`、`item/`、`entity/`、`registry/` |
+| `creature/` | 生物与刷怪蛋：`content/`、`entity/`、`item/`、`client/`、`network/` |
+| `portal/` | 传送门：`block/`、`logic/`、`content/`、`client/` |
+
+仍留在机制目录的内容：六瓶药水与它们的物品表在 `registry/ModPotions`；方块标签在 `registry/ModBlockTags`；
+跨模块的世界生成机制留在 `world/`，动画运行时、native 网格内核与维度级视觉效果留在 `client/`。
+跨模块复用的颜色字面量放在 `common/ModColors`。
+
+归属按三条规则判定。
+
+1. 编号优先。`Experiment0xx` 一律进 `modules/experiment/`，即使它是一台机器、一件武器或一丛植物。
+2. 无编号的内容按用途归入模块。
+3. 跨模块共享的基础设施留在 `client/`、`registry/` 与 `world/` 等机制目录，并保持 public。
+
+模块内类数不超过 12 时扁平放置；超过 12 时再按 `block/`、`item/`、`entity/`、`registry/`、`client/` 分层。
+
+搬迁包名时 `dawnduskterminal.mixins.json` 不必改动，因为它的 `package` 固定为 `com.dawnduskterminal.mixin`。
+
 ## 构建与运行
 
 构建命令为 `./gradlew build`，产物输出到 `build/libs/`。
@@ -51,7 +90,7 @@ Java 版本为 Java 21。
 `./gradlew runGameTestServer` 用于运行游戏测试服务端。
 
 格式化命令为 `./gradlew spotlessApply`，检查命令为 `./gradlew spotlessCheck`。
-命令细节与钩子安装写在 `docs/development.md` 的「格式化」一节。
+格式化命令与钩子安装详见 `docs/development/build.md` 的「格式化」一节。
 
 `gradlew` 必须保持可执行位，因为 CI 在 Linux 上运行，权限位一旦丢失，构建将直接失败。
 
@@ -92,7 +131,7 @@ Java 版本为 Java 21。
 运行期若加载失败或 ABI 不匹配，则禁用 native 并回退到 Java 渲染路径；
 若出现运行时错误，则熔断禁用；
 若发生硬崩溃，则由崩溃标记在下次启动时作为回退保障。
-相关内容见 `NativeMesh` 与 `docs/development.md`。
+相关内容见 `NativeMesh` 与 `docs/development/native.md`。
 
 `jni_md.h` 由仓库自带：`src/main/native/win32` 供 Windows 使用，`src/main/native/posix` 供 Linux 与 macOS 使用。
 
@@ -137,7 +176,7 @@ c2me 本体采用 MIT 许可证，嵌套 jar 中保留 `LICENSE-MIT.txt`。
 本模组不再依赖 GeckoLib。
 动画运行时是仓库自带的一份 Molang 版 GeckoLib 分支，位于
 `src/main/java/com/dawnduskterminal/geckolib3/` 与 `com/dawnduskterminal/molang/`，来源是
-TouhouLittleMaid（MIT），说明与「和上游的差异」见 `docs/ysm.md`。
+TouhouLittleMaid（MIT），说明及与上游的差异见 `docs/development/ysm/runtime.md`。
 它是一个普通库：不需要玩家安装任何前置，
 也不在 `neoforge.mods.toml` 里声明依赖。
 
@@ -153,7 +192,8 @@ TouhouLittleMaid（MIT），说明与「和上游的差异」见 `docs/ysm.md`�
 一个实体可以按状态换几何与动画（弦的小型与大型、恶果的普通与持块、森林游侠的两种外观），
 此时重写 `YsmAnimatable#getModelLocation` 与 `#getAnimationFileLocation` 即可，
 `updateModel()` 装载的就是这两个 getter 返回的文件。
-外观变体的动画文件只写它自己有改动的片段，其余片段在合并时回落到基础外观，见 `docs/ysm.md`。
+外观变体的动画文件只写它自己有改动的片段，其余片段在合并时回落到基础外观。
+片段合并规则见 `docs/development/ysm/model-packs.md`。
 
 唯一的例外是 `ysm/tower_ghast/`：那是一个 YSM 角色包（`ysm.json` + `models/main.json` + 动画 + 贴图），
 属于测试实体「测试恶魂 591」，后续会整体删除，因此保留目录式布局。
@@ -164,23 +204,32 @@ TouhouLittleMaid（MIT），说明与「和上游的差异」见 `docs/ysm.md`�
 
 给实体接模型只需要两样东西：一个 `client/animation/YsmAnimatable` 子类（决定几何、贴图、主动画选哪个片段），
 以及一个 `client/animation/YsmEntityRenderer` 子类（决定缩放与渲染类型）。
-参考 `client/GhastEliteRenderer` 或 `client/StringRenderer`。
+参考 `modules/creature/client/GhastEliteRenderer` 或 `modules/creature/client/StringRenderer`。
 
 `YsmBinding` 与 `FnBinding` 是 `ysm.*` / `fn.*` 两张表。
 模型用到表里没有的名字时，解析会把那一整条表达式当成 0（表现为某个通道不动），
-因此新增模型时应先跑一遍 `docs/ysm.md` 里记的离线校验。
+因此新增模型时应先运行 `docs/development/ysm/model-packs.md` 所述的离线校验。
 
 已知差距：`ysm.play_sound` / `ysm.particle` 是空实现，不产生音效与粒子。
 
 ## 代码约定
 
-每个注册类别对应一个 `registry/ModXxx` 类，并使用 `DeferredRegister`。
+每个注册类别对应一个 `ModXxx` 类，并使用 `DeferredRegister`。
+模块内的注册类放在 `modules/<模块>/registry/`，跨模块共享的留在 `registry/`。
 
 对应的注册必须在 `DawnDuskTerminal` 构造函数中调用 `register(modBus)` 完成。
 
 资源 ID 一律使用 `DawnDuskTerminal.id(path)` 生成。
 
 包名固定为 `com.dawnduskterminal`。
+
+每个 `modules/<模块>/content/<X>` 内容类都要声明 `public static final String ID`，其值为内容的注册名。
+注册名一律由它拼出来：`ID`、`ID + "_plate"`、`ID + "_spawn_egg"`、`"potted_" + ID`，
+注册调用不得分散使用字面量。`ID` 必须公开，以供数据包、游戏测试或其他模块引用。
+两处共用一个注册名的（如 `ModScorchingTwilight.ID`）由内容类直接引用，不复制字面量。
+
+一文件注册多件互不相关的内容时没有统一 ID，这类集合类列在 `src/test/java/com/dawnduskterminal/common/ContentIdTest.java`
+的例外表里，新增例外须在该处写明理由。检查由 `./gradlew contentIdCheck` 执行，已挂在 `check` 上。
 
 ## 世界生成约定
 
@@ -204,7 +253,7 @@ TouhouLittleMaid（MIT），说明与「和上游的差异」见 `docs/ysm.md`�
 本模组新增的特征使用 `dawnduskterminal:` 命名空间。
 所有特征引用必须真实存在。
 
-数据包无法覆盖的硬编码部分由 `mixin/` 中的补丁接管，详见 `docs/worldgen.md`。
+数据包无法覆盖的硬编码部分由 `mixin/` 中的补丁接管，详见 `docs/reference/worldgen/implementation.md`。
 
 ## 硬约束与常见问题
 
@@ -222,7 +271,7 @@ GameTest 空模板的 `size` 必须是整数列表，不得使用整数数组。
 区块生成停滞超过 15 秒时，`mixin/GameTestChunkWaitMixin` 明确判定失败并推进后续批次；
 期限按停滞计，服务端每进图一个区块即重置。
 不得跳过实体刻准备条件，也不得以强行放行为测试通过依据。
-详见 `docs/development.md` 的「已知的失败与卡死」一节。
+详见 `docs/development/testing.md` 的「已知的失败与卡死」一节。
 
 天光被烘焙进区块，因此修改天光后老存档需要重新计算。
 
@@ -234,7 +283,7 @@ GameTest 空模板的 `size` 必须是整数列表，不得使用整数数组。
 
 测试覆盖世界生成、传送门形状、流体反应、霜层与半透明面剔除。
 
-详见 `docs/development.md`。
+详见 `docs/development/testing.md`。
 
 ## 提交
 
@@ -261,27 +310,19 @@ GameTest 空模板的 `size` 必须是整数列表，不得使用整数数组。
 
 `docs/architecture.md` 为架构总览。
 
-`docs/worldgen.md` 为世界生成。
+`docs/modules/README.md` 为模块索引，各模块的 `README.md` 链接其注册与实现说明。
 
-`docs/biomes.md` 为群系对照。
+`docs/reference/README.md` 索引世界生成、传送门、雨天与合成等跨模块专题。
 
-`docs/portal.md` 为传送门与流体。
+`docs/development/README.md` 索引构建、测试、配置与 Bedrock / YSM 动画运行时。
 
-`docs/weather.md` 为雨天：淋雨判定、伤害、躲雨、刷怪压制与雨的颜色。
-
-`docs/crafting.md` 为合成配方与标签。
-
-`docs/development.md` 为开发与构建。
-
-`docs/ysm.md` 为 Bedrock / YSM 动画运行时。
-
-`docs/configuration.md` 为配置项。
-
-`docs/设定.md` 为世界观与内容设定。
+`docs/设定/README.md` 索引主要设定与恶魂支线。
 
 文档正文一句一行：句子写完即换行，不得把整段写成一行。
 每行不超过 120 列（中文计 2 列，与 palantir 的 `ColumnLimit` 一致）。
 超宽时改写为短句或列表，不要在逗号处硬断。
+`docs/` 下每份 Markdown 文档不得超过 300 行，标题、空行、表格和代码块均计入。
+超限时按主题拆入子目录，由目录内的 `README.md` 提供专题链接。
 详见 `docs/README.md` 的「书写规范」。
 
 项目内全部中文内容（文档、代码注释、提交说明、玩家说明）一律使用书面语。

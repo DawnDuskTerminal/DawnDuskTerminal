@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.entity.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

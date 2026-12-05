@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.portal.content.Canocan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -142,9 +142,9 @@ public final class CanocanPickupTests {
     }
 
     private static InteractionResult click(Level level, Player player, BlockPos pos) {
-        ItemStack can = new ItemStack(ModItems.CANOCAN.get());
+        ItemStack can = new ItemStack(Canocan.ITEM.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, can);
-        return ModItems.CANOCAN
+        return Canocan.ITEM
                 .get()
                 .useOn(new UseOnContext(
                         level,

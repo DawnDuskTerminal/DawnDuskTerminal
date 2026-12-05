@@ -1,12 +1,10 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.CampCarminiteFireBlock;
-import com.dawnduskterminal.block.entity.CampCarminiteFireBlockEntity;
-import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModBlocks;
+import com.dawnduskterminal.modules.machine.block.CampCarminiteFireBlock;
+import com.dawnduskterminal.modules.machine.block.entity.CampCarminiteFireBlockEntity;
+import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
+import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
 import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.world.CampCarminiteFireAura;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -73,11 +71,10 @@ public final class CampCarminiteFireTests {
     @GameTest(template = "ddt_empty")
     public static void blockLooksAndLightsLikeACampfire(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        helper.setBlock(CENTRE, ModBlocks.CAMP_CARMINITE_FIRE.get());
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
 
         BlockState state = level.getBlockState(helper.absolutePos(CENTRE));
-        helper.assertTrue(
-                state.is(ModBlocks.CAMP_CARMINITE_FIRE.get()), "the campfire must be placeable, got " + state);
+        helper.assertTrue(state.is(CampCarminiteFire.BLOCK.get()), "the campfire must be placeable, got " + state);
         helper.assertTrue(state.getValue(CampCarminiteFireBlock.LIT), "a fresh campfire must be lit");
         helper.assertFalse(state.getValue(CampCarminiteFireBlock.WATERLOGGED), "a fresh campfire must be dry");
         helper.assertTrue(
@@ -113,8 +110,7 @@ public final class CampCarminiteFireTests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
         helper.setBlock(
-                CENTRE,
-                ModBlocks.CAMP_CARMINITE_FIRE.get().defaultBlockState().setValue(CampCarminiteFireBlock.LIT, false));
+                CENTRE, CampCarminiteFire.BLOCK.get().defaultBlockState().setValue(CampCarminiteFireBlock.LIT, false));
 
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         BlockState unlit = level.getBlockState(pos);
@@ -137,11 +133,11 @@ public final class CampCarminiteFireTests {
     public static void waterExtinguishesIt(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
-        helper.setBlock(CENTRE, ModBlocks.CAMP_CARMINITE_FIRE.get());
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
 
         BlockState before = level.getBlockState(pos);
         helper.assertTrue(
-                ModBlocks.CAMP_CARMINITE_FIRE.get().placeLiquid(level, pos, before, Fluids.WATER.getSource(false)),
+                CampCarminiteFire.BLOCK.get().placeLiquid(level, pos, before, Fluids.WATER.getSource(false)),
                 "water must be placeable in the campfire");
         BlockState after = level.getBlockState(pos);
         helper.assertFalse(after.getValue(CampCarminiteFireBlock.LIT), "water must put the campfire out");
@@ -158,7 +154,7 @@ public final class CampCarminiteFireTests {
     public static void contactHurtsExactlyLikeCarminiteFire(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
-        helper.setBlock(CENTRE, ModBlocks.CAMP_CARMINITE_FIRE.get());
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
 
         Pig pig = helper.spawn(EntityType.PIG, 5, 2, 4);
         int fireTicksBefore = pig.getRemainingFireTicks();
@@ -189,12 +185,12 @@ public final class CampCarminiteFireTests {
     public static void miningItDropsItself(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
-        helper.setBlock(CENTRE, ModBlocks.CAMP_CARMINITE_FIRE.get());
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
 
         List<ItemStack> drops = Block.getDrops(level.getBlockState(pos), level, pos, null);
         helper.assertTrue(drops.size() == 1, "the campfire must drop exactly one stack, got " + drops.size());
         helper.assertTrue(
-                drops.get(0).is(ModItems.CAMP_CARMINITE_FIRE.get()),
+                drops.get(0).is(CampCarminiteFire.ITEM.get()),
                 "the campfire must drop itself, it dropped " + drops.get(0));
         helper.assertFalse(drops.get(0).isEmpty(), "the campfire must not drop an empty stack: " + drops.get(0));
         helper.succeed();
@@ -213,7 +209,7 @@ public final class CampCarminiteFireTests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
         CampCarminiteFireAura.clear();
-        helper.setBlock(CENTRE, ModBlocks.CAMP_CARMINITE_FIRE.get());
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
         Vec3 centre = Vec3.atCenterOf(pos);
 
         Player near = playerAt(helper, centre.add(2.0D, 0.0D, 0.0D));
@@ -256,7 +252,7 @@ public final class CampCarminiteFireTests {
     @GameTest(template = "ddt_empty")
     public static void largeIncrementsConsumeExactlyLikeVanilla(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        helper.setBlock(CENTRE, ModBlocks.CAMP_CARMINITE_FIRE.get());
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
         Player player =
                 playerAt(helper, Vec3.atCenterOf(helper.absolutePos(CENTRE)).add(2.0D, 0.0D, 0.0D));
         FoodData food = player.getFoodData();
@@ -287,7 +283,7 @@ public final class CampCarminiteFireTests {
     @GameTest(template = "ddt_empty")
     public static void healthStillRegeneratesNextToTheFire(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        helper.setBlock(CENTRE, ModBlocks.CAMP_CARMINITE_FIRE.get());
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
         Player player =
                 playerAt(helper, Vec3.atCenterOf(helper.absolutePos(CENTRE)).add(2.0D, 0.0D, 0.0D));
         FoodData food = player.getFoodData();
@@ -316,7 +312,7 @@ public final class CampCarminiteFireTests {
     @GameTest(template = "ddt_empty")
     public static void drainedExhaustionGrantsOneHungerPointThenRefillsToFour(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        helper.setBlock(CENTRE, ModBlocks.CAMP_CARMINITE_FIRE.get());
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
         Player player =
                 playerAt(helper, Vec3.atCenterOf(helper.absolutePos(CENTRE)).add(2.0D, 0.0D, 0.0D));
         FoodData food = player.getFoodData();
@@ -388,7 +384,7 @@ public final class CampCarminiteFireTests {
     public static void itCooksLikeAVanillaCampfire(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
-        helper.setBlock(CENTRE, ModBlocks.CAMP_CARMINITE_FIRE.get());
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
 
         BlockEntity blockEntity = level.getBlockEntity(pos);
         helper.assertTrue(
@@ -410,8 +406,7 @@ public final class CampCarminiteFireTests {
 
         BlockState lit = level.getBlockState(pos);
         helper.assertTrue(
-                ModBlocks.CAMP_CARMINITE_FIRE.get().getTicker(level, lit, ModBlockEntities.CAMP_CARMINITE_FIRE.get())
-                        != null,
+                CampCarminiteFire.BLOCK.get().getTicker(level, lit, CampCarminiteFire.BLOCK_ENTITY.get()) != null,
                 "a lit campfire must run the campfire cooking ticker");
         helper.succeed();
     }
@@ -422,8 +417,7 @@ public final class CampCarminiteFireTests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
         helper.setBlock(
-                CENTRE,
-                ModBlocks.CAMP_CARMINITE_FIRE.get().defaultBlockState().setValue(CampCarminiteFireBlock.LIT, false));
+                CENTRE, CampCarminiteFire.BLOCK.get().defaultBlockState().setValue(CampCarminiteFireBlock.LIT, false));
 
         Player player = playerAt(helper, Vec3.atCenterOf(pos).add(2.0D, 0.0D, 0.0D));
         player.getFoodData().setExhaustion(2.0F);

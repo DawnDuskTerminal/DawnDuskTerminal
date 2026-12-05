@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.modules.portal.content.Canocan;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModItems;
 import com.dawnduskterminal.registry.ModPotions;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.CompoundErosionEffect;
@@ -41,28 +41,29 @@ public final class CompoundErosionTests {
 
     @GameTest(template = "ddt_empty")
     public static void potionIsFortyFiveSecondsOfErosion(GameTestHelper helper) {
-        assertDefaultContents(helper, ModItems.COMPOUND_EROSION_POTION.get());
+        assertDefaultContents(helper, ModPotions.COMPOUND_EROSION_POTION.get());
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void splashPotionDefaultsToFortyFiveSecondsOfErosion(GameTestHelper helper) {
-        assertDefaultContents(helper, ModItems.COMPOUND_EROSION_SPLASH_POTION.get());
+        assertDefaultContents(helper, ModPotions.COMPOUND_EROSION_SPLASH_POTION.get());
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void lingeringPotionDefaultsToFortyFiveSecondsOfErosion(GameTestHelper helper) {
-        assertDefaultContents(helper, ModItems.COMPOUND_EROSION_LINGERING_POTION.get());
+        assertDefaultContents(helper, ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
         helper.succeed();
     }
 
     /** 两瓶药水的颜色必须一模一样：只看瓶子分不出哪瓶是「稳定」、哪瓶是「复方侵蚀」 */
     @GameTest(template = "ddt_empty")
     public static void colourMatchesTheStabilityPotion(GameTestHelper helper) {
-        int stability = contents(new ItemStack(ModItems.STABILITY_POTION.get())).getColor();
-        int erosion =
-                contents(new ItemStack(ModItems.COMPOUND_EROSION_POTION.get())).getColor();
+        int stability =
+                contents(new ItemStack(ModPotions.STABILITY_POTION.get())).getColor();
+        int erosion = contents(new ItemStack(ModPotions.COMPOUND_EROSION_POTION.get()))
+                .getColor();
         helper.assertTrue(
                 stability == erosion,
                 "both potions must render in the same colour, got 0x" + Integer.toHexString(stability) + " and 0x"
@@ -75,7 +76,7 @@ public final class CompoundErosionTests {
     public static void redstoneExtendsToNinetySeconds(GameTestHelper helper) {
         PotionBrewing brewing = helper.getLevel().potionBrewing();
         ItemStack redstone = new ItemStack(Items.REDSTONE);
-        ItemStack base = new ItemStack(ModItems.COMPOUND_EROSION_POTION.get());
+        ItemStack base = new ItemStack(ModPotions.COMPOUND_EROSION_POTION.get());
         helper.assertTrue(brewing.hasMix(base, redstone), "redstone must be accepted on the erosion potion");
 
         ItemStack extended = brewing.mix(redstone, base);
@@ -93,13 +94,13 @@ public final class CompoundErosionTests {
     @GameTest(template = "ddt_empty")
     public static void gunpowderAndDragonBreathSwapTheBottle(GameTestHelper helper) {
         PotionBrewing brewing = helper.getLevel().potionBrewing();
-        ItemStack plain = new ItemStack(ModItems.COMPOUND_EROSION_POTION.get());
+        ItemStack plain = new ItemStack(ModPotions.COMPOUND_EROSION_POTION.get());
 
         ItemStack gunpowder = new ItemStack(Items.GUNPOWDER);
         helper.assertTrue(brewing.hasMix(plain, gunpowder), "gunpowder must be accepted on the erosion potion");
         ItemStack splash = brewing.mix(gunpowder, plain);
         helper.assertTrue(
-                splash.is(ModItems.COMPOUND_EROSION_SPLASH_POTION.get()),
+                splash.is(ModPotions.COMPOUND_EROSION_SPLASH_POTION.get()),
                 "gunpowder must brew dawnduskterminal:compound_erosion_splash_potion, got " + splash);
         helper.assertTrue(contents(splash).is(ModPotions.COMPOUND_EROSION), "gunpowder must keep the potion contents");
 
@@ -107,15 +108,15 @@ public final class CompoundErosionTests {
         helper.assertTrue(brewing.hasMix(splash, dragonBreath), "dragon breath must be accepted on the splash potion");
         ItemStack lingering = brewing.mix(dragonBreath, splash);
         helper.assertTrue(
-                lingering.is(ModItems.COMPOUND_EROSION_LINGERING_POTION.get()),
+                lingering.is(ModPotions.COMPOUND_EROSION_LINGERING_POTION.get()),
                 "dragon breath must brew dawnduskterminal:compound_erosion_lingering_potion, got " + lingering);
         helper.assertTrue(
                 contents(lingering).is(ModPotions.COMPOUND_EROSION), "dragon breath must keep the potion contents");
 
         for (Item bottle : List.of(
-                ModItems.COMPOUND_EROSION_POTION.get(),
-                ModItems.COMPOUND_EROSION_SPLASH_POTION.get(),
-                ModItems.COMPOUND_EROSION_LINGERING_POTION.get())) {
+                ModPotions.COMPOUND_EROSION_POTION.get(),
+                ModPotions.COMPOUND_EROSION_SPLASH_POTION.get(),
+                ModPotions.COMPOUND_EROSION_LINGERING_POTION.get())) {
             helper.assertTrue(
                     brewing.isInput(new ItemStack(bottle)),
                     bottle.getDescriptionId() + " must be accepted as a brewing input");
@@ -138,14 +139,14 @@ public final class CompoundErosionTests {
     @GameTest(template = "ddt_empty")
     public static void portalBucketBrewsTheErosionPotion(GameTestHelper helper) {
         PotionBrewing brewing = helper.getLevel().potionBrewing();
-        ItemStack bucket = new ItemStack(ModItems.PORTAL_BUCKET.get());
+        ItemStack bucket = new ItemStack(Canocan.BUCKET.get());
         helper.assertTrue(brewing.isIngredient(bucket), "the portal bucket must count as a brewing ingredient");
         helper.assertTrue(
-                bucket.getCraftingRemainingItem().is(ModItems.CANOCAN.get()),
+                bucket.getCraftingRemainingItem().is(Canocan.ITEM.get()),
                 "the portal bucket must hand the canopy can back, got " + bucket.getCraftingRemainingItem());
 
         for (boolean extended : new boolean[] {false, true}) {
-            ItemStack bottle = new ItemStack(ModItems.STABILITY_POTION.get());
+            ItemStack bottle = new ItemStack(ModPotions.STABILITY_POTION.get());
             if (extended) {
                 bottle.set(DataComponents.POTION_CONTENTS, new PotionContents(ModPotions.LONG_STABILITY));
             }
@@ -154,7 +155,7 @@ public final class CompoundErosionTests {
 
             ItemStack brewed = brewing.mix(bucket, bottle);
             helper.assertTrue(
-                    brewed.is(ModItems.COMPOUND_EROSION_POTION.get()),
+                    brewed.is(ModPotions.COMPOUND_EROSION_POTION.get()),
                     tier + " must brew dawnduskterminal:compound_erosion_potion, got " + brewed);
             PotionContents contents = contents(brewed);
             helper.assertTrue(

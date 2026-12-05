@@ -1,5 +1,6 @@
 package com.dawnduskterminal.world;
 
+import com.dawnduskterminal.common.ModColors;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.world.effect.MobEffect;
@@ -26,7 +27,7 @@ public class CompoundErosionEffect extends MobEffect {
     public static final int INTERVAL_TICKS = 40;
 
     public CompoundErosionEffect() {
-        super(MobEffectCategory.HARMFUL, 0x7F159E);
+        super(MobEffectCategory.HARMFUL, ModColors.PORTAL_PURPLE);
     }
 
     @Override

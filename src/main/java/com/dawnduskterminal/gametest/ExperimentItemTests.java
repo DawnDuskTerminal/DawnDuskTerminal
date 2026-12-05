@@ -1,9 +1,25 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.item.Experiment020Item;
-import com.dawnduskterminal.item.UnknownMeatItem;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment007;
+import com.dawnduskterminal.modules.experiment.content.Experiment008;
+import com.dawnduskterminal.modules.experiment.content.Experiment017;
+import com.dawnduskterminal.modules.experiment.content.Experiment020;
+import com.dawnduskterminal.modules.experiment.content.Experiment032;
+import com.dawnduskterminal.modules.experiment.content.Experiment033;
+import com.dawnduskterminal.modules.experiment.content.Experiment036;
+import com.dawnduskterminal.modules.experiment.content.Experiment037;
+import com.dawnduskterminal.modules.experiment.content.Experiment038;
+import com.dawnduskterminal.modules.experiment.content.Experiment040;
+import com.dawnduskterminal.modules.experiment.content.Experiment041;
+import com.dawnduskterminal.modules.experiment.content.Experiment042;
+import com.dawnduskterminal.modules.experiment.content.Experiment061;
+import com.dawnduskterminal.modules.experiment.content.Experiment070;
+import com.dawnduskterminal.modules.experiment.content.Experiment074;
+import com.dawnduskterminal.modules.experiment.content.Experiment104;
+import com.dawnduskterminal.modules.experiment.item.Experiment020Item;
+import com.dawnduskterminal.modules.experiment.item.UnknownMeatItem;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.material.content.Materials;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.Holder;
@@ -74,17 +90,15 @@ import java.util.SortedMap;
 @PrefixGameTestTemplate(false)
 public final class ExperimentItemTests {
     private static final List<Item> TOOLS = List.of(
-            ModExperimentItems.EXPERIMENT_036.get(),
-            ModExperimentItems.EXPERIMENT_037.get(),
-            ModExperimentItems.EXPERIMENT_038.get(),
-            ModExperimentItems.EXPERIMENT_040.get(),
-            ModExperimentItems.EXPERIMENT_041.get());
+            Experiment036.ITEM.get(),
+            Experiment037.ITEM.get(),
+            Experiment038.ITEM.get(),
+            Experiment040.ITEM.get(),
+            Experiment041.ITEM.get());
 
     /** 三块不明肉块：061、070、074，同一份规格，只差贴图 */
-    private static final List<Item> MEAT_CHUNKS = List.of(
-            ModExperimentItems.EXPERIMENT_061.get(),
-            ModExperimentItems.EXPERIMENT_070.get(),
-            ModExperimentItems.EXPERIMENT_074.get());
+    private static final List<Item> MEAT_CHUNKS =
+            List.of(Experiment061.ITEM.get(), Experiment070.ITEM.get(), Experiment074.ITEM.get());
 
     @GameTest(template = "ddt_empty")
     public static void toolsUseDiamondTier(GameTestHelper helper) {
@@ -112,11 +126,11 @@ public final class ExperimentItemTests {
     @GameTest(template = "ddt_empty")
     public static void toolsSitInVanillaToolTags(GameTestHelper helper) {
         // 原版附魔标签是从这五个物品标签派生的，缺一个这工具在附魔台上就没有附魔可给
-        assertTagged(helper, ModExperimentItems.EXPERIMENT_036.get(), ItemTags.SWORDS, "swords");
-        assertTagged(helper, ModExperimentItems.EXPERIMENT_037.get(), ItemTags.PICKAXES, "pickaxes");
-        assertTagged(helper, ModExperimentItems.EXPERIMENT_038.get(), ItemTags.HOES, "hoes");
-        assertTagged(helper, ModExperimentItems.EXPERIMENT_040.get(), ItemTags.SHOVELS, "shovels");
-        assertTagged(helper, ModExperimentItems.EXPERIMENT_041.get(), ItemTags.AXES, "axes");
+        assertTagged(helper, Experiment036.ITEM.get(), ItemTags.SWORDS, "swords");
+        assertTagged(helper, Experiment037.ITEM.get(), ItemTags.PICKAXES, "pickaxes");
+        assertTagged(helper, Experiment038.ITEM.get(), ItemTags.HOES, "hoes");
+        assertTagged(helper, Experiment040.ITEM.get(), ItemTags.SHOVELS, "shovels");
+        assertTagged(helper, Experiment041.ITEM.get(), ItemTags.AXES, "axes");
         helper.succeed();
     }
 
@@ -128,14 +142,14 @@ public final class ExperimentItemTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experiment007IsAFourFiveWeapon(GameTestHelper helper) {
-        assertMeleeSpec(helper, ModExperimentItems.EXPERIMENT_007.get(), 4.0D, 5.0D);
+        assertMeleeSpec(helper, Experiment007.ITEM.get(), 4.0D, 5.0D);
         helper.succeed();
     }
 
     /** 试验物品 017 与 007 同规格：近战伤害 4、攻速 5 */
     @GameTest(template = "ddt_empty")
     public static void experiment017IsAFourFiveWeapon(GameTestHelper helper) {
-        assertMeleeSpec(helper, ModExperimentItems.EXPERIMENT_017.get(), 4.0D, 5.0D);
+        assertMeleeSpec(helper, Experiment017.ITEM.get(), 4.0D, 5.0D);
         helper.succeed();
     }
 
@@ -143,10 +157,10 @@ public final class ExperimentItemTests {
     public static void legacyStackedWeaponsSplitWithoutLosingItems(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         for (Item item : List.of(
-                ModExperimentItems.EXPERIMENT_007.get(),
-                ModExperimentItems.EXPERIMENT_017.get(),
-                ModExperimentItems.EXPERIMENT_032.get(),
-                ModExperimentItems.EXPERIMENT_033.get())) {
+                Experiment007.ITEM.get(),
+                Experiment017.ITEM.get(),
+                Experiment032.ITEM.get(),
+                Experiment033.ITEM.get())) {
             player.getInventory().clearContent();
             ItemStack legacy = new ItemStack(item, 3);
             player.getInventory().setItem(0, legacy);
@@ -203,7 +217,7 @@ public final class ExperimentItemTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experiment008IsAFiveFiveFood(GameTestHelper helper) {
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_008.get());
+        ItemStack stack = new ItemStack(Experiment008.ITEM.get());
         FoodProperties food = stack.get(DataComponents.FOOD);
         helper.assertTrue(food != null, "experiment_008 must be edible, but it carries no food component");
         helper.assertTrue(food.nutrition() == 5, "experiment_008 must be 5 hunger, got " + food.nutrition());
@@ -340,7 +354,7 @@ public final class ExperimentItemTests {
         for (int i = 0; i < bites; i++) {
             player.removeAllEffects();
             player.getFoodData().setFoodLevel(0);
-            ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_061.get());
+            ItemStack stack = new ItemStack(Experiment061.ITEM.get());
             ItemStack leftover = stack.getItem().finishUsingItem(stack, helper.getLevel(), player);
             helper.assertTrue(leftover.isEmpty(), "one bite must consume the whole chunk, got " + leftover);
             if (player.hasEffect(MobEffects.HUNGER)) {
@@ -370,15 +384,13 @@ public final class ExperimentItemTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experiment016CraftsExperiment013(GameTestHelper helper) {
-        ItemStack from016 =
-                new ItemStack(ModExperimentItems.simpleItems().get(16).get());
-        ItemStack expected =
-                new ItemStack(ModExperimentItems.simpleItems().get(13).get());
+        ItemStack from016 = new ItemStack(ModExperiments.simpleItems().get(16).get());
+        ItemStack expected = new ItemStack(ModExperiments.simpleItems().get(13).get());
         CraftingInput input = CraftingInput.of(
                 2,
                 2,
                 List.of(
-                        new ItemStack(ModItems.RAW_SCARLET_MOLYBDENUM.get()),
+                        new ItemStack(Materials.RAW_SCARLET_MOLYBDENUM.get()),
                         from016,
                         new ItemStack(TFItems.CARMINITE.get()),
                         new ItemStack(Items.CAULDRON)));
@@ -387,7 +399,8 @@ public final class ExperimentItemTests {
                 recipe.isPresent(),
                 "experiment_016 must craft experiment_013, but no crafting recipe matches those four items"
                         + " (a malformed ingredient drops the whole recipe at load time)");
-        ItemStack result = recipe.get().value().getResultItem(helper.getLevel().registryAccess());
+        ItemStack result =
+                recipe.orElseThrow().value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(result.is(expected.getItem()), "the recipe must yield experiment_013, got " + result);
         helper.assertTrue(result.getCount() == 3, "the recipe must yield 3 experiment_013, got " + result.getCount());
         helper.succeed();
@@ -439,7 +452,7 @@ public final class ExperimentItemTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experiment020IsATwentyTwentyFood(GameTestHelper helper) {
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_020.get());
+        ItemStack stack = new ItemStack(Experiment020.ITEM.get());
         FoodProperties food = stack.get(DataComponents.FOOD);
         helper.assertTrue(food != null, "experiment_020 must be edible, but it carries no food component");
         helper.assertTrue(food.nutrition() == 20, "experiment_020 must be 20 hunger, got " + food.nutrition());
@@ -500,7 +513,7 @@ public final class ExperimentItemTests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.getFoodData().setFoodLevel(0);
         player.getFoodData().setSaturation(0.0F);
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_020.get());
+        ItemStack stack = new ItemStack(Experiment020.ITEM.get());
         ItemStack leftover = stack.getItem().finishUsingItem(stack, helper.getLevel(), player);
 
         helper.assertTrue(
@@ -545,7 +558,7 @@ public final class ExperimentItemTests {
 
     @GameTest(template = "ddt_empty")
     public static void experiment042IsAPlainItem(GameTestHelper helper) {
-        Item item = ModExperimentItems.EXPERIMENT_042.get();
+        Item item = Experiment042.ITEM.get();
         helper.assertFalse(item instanceof TieredItem, "experiment_042 must stay a plain item, not a tool");
         helper.assertTrue(
                 new ItemStack(item).getMaxStackSize() == 64,
@@ -555,8 +568,8 @@ public final class ExperimentItemTests {
 
     @GameTest(template = "ddt_empty")
     public static void experiment104IsEatenInTwoBites(GameTestHelper helper) {
-        ItemStack whole = new ItemStack(ModItems.EXPERIMENT_104.get());
-        ItemStack half = new ItemStack(ModItems.EXPERIMENT_104_HALF.get());
+        ItemStack whole = new ItemStack(Experiment104.ITEM.get());
+        ItemStack half = new ItemStack(Experiment104.HALF.get());
         FoodProperties firstBite = whole.get(DataComponents.FOOD);
         FoodProperties secondBite = half.get(DataComponents.FOOD);
         helper.assertTrue(firstBite != null && secondBite != null, "both experiment_104 and its half must be edible");
@@ -566,7 +579,7 @@ public final class ExperimentItemTests {
         // 「一个能吃两口」全靠这一条：第一口把整块换成半块，第二口才把东西吃掉
         Item remainder = firstBite.usingConvertsTo().orElse(ItemStack.EMPTY).getItem();
         helper.assertTrue(
-                remainder == ModItems.EXPERIMENT_104_HALF.get(),
+                remainder == Experiment104.HALF.get(),
                 "the first bite must leave the half behind, got " + remainder.getDescriptionId());
         helper.assertTrue(
                 secondBite.usingConvertsTo().isEmpty(),
@@ -596,8 +609,8 @@ public final class ExperimentItemTests {
      */
     @GameTest(template = "ddt_empty")
     public static void placeholdersOnlyCoverTheBlankIcons(GameTestHelper helper) {
-        SortedMap<Integer, DeferredItem<Item>> placeholders = ModExperimentItems.placeholders();
-        SortedMap<Integer, DeferredItem<Item>> textured = ModExperimentItems.textured();
+        SortedMap<Integer, DeferredItem<Item>> placeholders = ModExperiments.placeholders();
+        SortedMap<Integer, DeferredItem<Item>> textured = ModExperiments.textured();
         // 图标还是 experiment_temp 的那 39 个号
         helper.assertTrue(
                 placeholders.size() == 39,
@@ -607,9 +620,9 @@ public final class ExperimentItemTests {
         helper.assertTrue(
                 textured.size() == 32, "32 numbers already own their icon, expected 32, got " + textured.size());
         helper.assertTrue(
-                ModExperimentItems.simpleItems().size() == placeholders.size() + textured.size(),
+                ModExperiments.simpleItems().size() == placeholders.size() + textured.size(),
                 "simpleItems() must be exactly the two tables put together, got "
-                        + ModExperimentItems.simpleItems().size());
+                        + ModExperiments.simpleItems().size());
 
         for (int number : new int[] {2, 34, 39, 44, 53, 96, 112}) {
             helper.assertTrue(placeholders.containsKey(number), "number " + number + " must have a placeholder item");
@@ -634,7 +647,7 @@ public final class ExperimentItemTests {
         }
         // 注册名必须就是补零三位的序号，不然补出来的是个对不上号的空壳
         for (SortedMap<Integer, DeferredItem<Item>> table :
-                List.of(placeholders, textured, ModExperimentItems.simpleItems())) {
+                List.of(placeholders, textured, ModExperiments.simpleItems())) {
             table.forEach((number, holder) -> helper.assertTrue(
                     holder.getId().getPath().equals("experiment_%03d".formatted(number)),
                     "number " + number + " registered as " + holder.getId()));
@@ -662,15 +675,15 @@ public final class ExperimentItemTests {
                 continue;
             }
             JsonObject model = readJson(helper, "/assets/dawnduskterminal/models/item/" + id + ".json");
-            // 方块物品（001、004、012、019、051、052、059、065、069、076、114）的模型里没有 textures，
+            // 方块物品（001、004、012、019、051、052、056、059、065、069、076、114）的模型里没有 layer0，
             // 直接 parent 到方块模型，那种当然也不算「借模板」
             JsonObject textures = model.getAsJsonObject("textures");
             String layer0 = textures != null && textures.has("layer0")
                     ? textures.get("layer0").getAsString()
                     : "";
             boolean borrowsTemplate = layer0.equals("dawnduskterminal:item/experiment_temp");
-            boolean isPlaceholder = ModExperimentItems.placeholders().containsKey(number);
-            boolean isTextured = ModExperimentItems.textured().containsKey(number);
+            boolean isPlaceholder = ModExperiments.placeholders().containsKey(number);
+            boolean isTextured = ModExperiments.textured().containsKey(number);
             helper.assertFalse(
                     isPlaceholder && isTextured, "number " + number + " cannot be both placeholder and textured");
             if (borrowsTemplate) {
@@ -705,19 +718,19 @@ public final class ExperimentItemTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experiment003SmeltsIntoCopperIngot(GameTestHelper helper) {
-        ItemStack input = new ItemStack(ModExperimentItems.textured().get(3).get());
+        ItemStack input = new ItemStack(ModExperiments.textured().get(3).get());
         helper.assertTrue(
-                input.is(ModExperimentItems.textured().get(3).get()),
+                input.is(ModExperiments.textured().get(3).get()),
                 "number 3 must resolve to the textured experiment_003");
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(3),
+                ModExperiments.placeholders().containsKey(3),
                 "number 3 owns its icon, it must not be a placeholder any more");
         var smelting = helper.getLevel()
                 .getRecipeManager()
                 .getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), helper.getLevel());
         helper.assertTrue(smelting.isPresent(), "dawnduskterminal:experiment_003 must be smeltable in a furnace");
         ItemStack result =
-                smelting.get().value().getResultItem(helper.getLevel().registryAccess());
+                smelting.orElseThrow().value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(
                 result.is(Items.COPPER_INGOT),
                 "dawnduskterminal:experiment_003 must smelt into minecraft:copper_ingot, got " + result);
@@ -726,7 +739,7 @@ public final class ExperimentItemTests {
 
     @GameTest(template = "ddt_empty")
     public static void spearItemsUseBowAnimation(GameTestHelper helper) {
-        for (Item spear : List.of(ModExperimentItems.EXPERIMENT_032.get(), ModExperimentItems.EXPERIMENT_033.get())) {
+        for (Item spear : List.of(Experiment032.ITEM.get(), Experiment033.ITEM.get())) {
             ItemStack stack = new ItemStack(spear);
             // 拉弓动画走原版 UseAnim.BOW：第一人称的拉满过程与第三人称的双臂姿势都由此而来，
             // 前提是模型带上 item/bow 那套 thirdperson 变换，见两个 model json

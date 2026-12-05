@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
+import com.dawnduskterminal.modules.portal.content.Canocan;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
@@ -27,8 +27,8 @@ public abstract class BucketItemEmptySuccessMixin {
             ItemStack stack, Player player, CallbackInfoReturnable<ItemStack> cir) {
         if (player != null
                 && !player.hasInfiniteMaterials()
-                && (stack.is(ModItems.PORTAL_BUCKET.get()) || stack.is(ModScorchingTwilight.BUCKET.get()))) {
-            cir.setReturnValue(new ItemStack(ModItems.CANOCAN.get()));
+                && (stack.is(Canocan.BUCKET.get()) || stack.is(ScorchingTwilight.ITEM.get()))) {
+            cir.setReturnValue(new ItemStack(Canocan.ITEM.get()));
         }
     }
 }

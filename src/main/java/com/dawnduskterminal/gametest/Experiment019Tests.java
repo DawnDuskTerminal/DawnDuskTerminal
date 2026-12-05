@@ -1,7 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment019;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -45,8 +44,8 @@ public final class Experiment019Tests {
 
     @GameTest(template = "ddt_empty")
     public static void itemPlacesThePlantBlock(GameTestHelper helper) {
-        Block block = ModBlocks.EXPERIMENT_019.get();
-        Item item = ModItems.EXPERIMENT_019.get();
+        Block block = Experiment019.BLOCK.get();
+        Item item = Experiment019.ITEM.get();
         helper.assertTrue(
                 item instanceof BlockItem,
                 BLOCK_ID + " must be placed by a BlockItem, got "
@@ -63,7 +62,7 @@ public final class Experiment019Tests {
     @GameTest(template = "ddt_empty")
     @SuppressWarnings("deprecation") // 无参 getSoundType 是读方块音效的原版入口，NeoForge 标了废弃，原版也还在用
     public static void isAPlantLikeVanillaFlowers(GameTestHelper helper) {
-        Block block = ModBlocks.EXPERIMENT_019.get();
+        Block block = Experiment019.BLOCK.get();
         helper.assertTrue(
                 block instanceof BushBlock,
                 BLOCK_ID + " must extend BushBlock so it grows on soil and vanishes with it, got "
@@ -95,7 +94,7 @@ public final class Experiment019Tests {
     public static void survivesOnSoilAndDiesOnStone(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));
-        BlockState plant = ModBlocks.EXPERIMENT_019.get().defaultBlockState();
+        BlockState plant = Experiment019.BLOCK.get().defaultBlockState();
 
         level.setBlockAndUpdate(pos.below(), Blocks.GRASS_BLOCK.defaultBlockState());
         helper.assertTrue(
@@ -115,12 +114,12 @@ public final class Experiment019Tests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(3, 2, 3));
         level.setBlockAndUpdate(pos.below(), Blocks.GRASS_BLOCK.defaultBlockState());
-        level.setBlockAndUpdate(pos, ModBlocks.EXPERIMENT_019.get().defaultBlockState());
+        level.setBlockAndUpdate(pos, Experiment019.BLOCK.get().defaultBlockState());
 
         List<ItemStack> drops = Block.getDrops(level.getBlockState(pos), level, pos, null);
         helper.assertTrue(drops.size() == 1, BLOCK_ID + " must drop exactly one stack, got " + drops);
         helper.assertTrue(
-                drops.get(0).is(ModItems.EXPERIMENT_019.get()), BLOCK_ID + " must drop itself, got " + drops.get(0));
+                drops.get(0).is(Experiment019.ITEM.get()), BLOCK_ID + " must drop itself, got " + drops.get(0));
         helper.succeed();
     }
 
@@ -155,13 +154,13 @@ public final class Experiment019Tests {
      */
     @GameTest(template = "ddt_empty")
     public static void goesIntoAFlowerPot(GameTestHelper helper) {
-        Block potted = ModBlocks.POTTED_EXPERIMENT_019.get();
+        Block potted = Experiment019.POTTED.get();
         helper.assertTrue(
                 potted instanceof FlowerPotBlock,
                 "the potted variant must be a FlowerPotBlock, otherwise the flower pot cannot plant it, got "
                         + potted.getClass().getSimpleName());
         helper.assertTrue(
-                ((FlowerPotBlock) potted).getPotted() == ModBlocks.EXPERIMENT_019.get(),
+                ((FlowerPotBlock) potted).getPotted() == Experiment019.BLOCK.get(),
                 "potted_experiment_019 must hold " + BLOCK_ID + ", it holds " + ((FlowerPotBlock) potted).getPotted());
         helper.assertTrue(
                 potted.asItem() == Items.AIR,
@@ -176,7 +175,7 @@ public final class Experiment019Tests {
         boolean plant = false;
         for (ItemStack drop : drops) {
             pot |= drop.is(Items.FLOWER_POT);
-            plant |= drop.is(ModItems.EXPERIMENT_019.get());
+            plant |= drop.is(Experiment019.ITEM.get());
         }
         helper.assertTrue(pot, "the potted plant must give the empty flower pot back, got " + drops);
         helper.assertTrue(plant, "the potted plant must give " + BLOCK_ID + " back, got " + drops);

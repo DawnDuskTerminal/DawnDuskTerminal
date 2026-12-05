@@ -1,10 +1,14 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.item.ExperimentArmorItem;
-import com.dawnduskterminal.registry.ModArmorMaterials;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
+import com.dawnduskterminal.modules.experiment.content.Experiment047;
+import com.dawnduskterminal.modules.experiment.content.Experiment048;
+import com.dawnduskterminal.modules.experiment.content.Experiment049;
+import com.dawnduskterminal.modules.experiment.content.Experiment050;
+import com.dawnduskterminal.modules.experiment.item.ExperimentArmorItem;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.material.content.Materials;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.gametest.framework.GameTest;
@@ -28,15 +32,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 
-@GameTestHolder("dawnduskterminal")
-@PrefixGameTestTemplate(false)
 /**
  * 试验物品 047~050 的规格
  *
  * <p>钉住：四个占位号已经让出、四件都是 {@code ExperimentArmorItem}、材质是
- * {@link com.dawnduskterminal.registry.ModArmorMaterials#EXPERIMENT_ARMOR}（护甲值与铁同级、每件 2 点韧性、
+ * {@link com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials#EXPERIMENT_ARMOR}（护甲值与铁同级、每件 2 点韧性、
  * 三样材料都能修、耐久倍率照铁）、穿戴贴图指向 {@code textures/entities/experiment_armor.png}
  */
+@GameTestHolder("dawnduskterminal")
+@PrefixGameTestTemplate(false)
 public final class Experiment047Tests {
     private static final int IRON_DEFENSE = 15;
     private static final float TOUGHNESS_PER_PIECE = 2.0F;
@@ -46,10 +50,10 @@ public final class Experiment047Tests {
 
     private static Map<Type, Item> pieces() {
         Map<Type, Item> pieces = new LinkedHashMap<>();
-        pieces.put(Type.HELMET, (Item) ModExperimentItems.EXPERIMENT_047.get());
-        pieces.put(Type.CHESTPLATE, (Item) ModExperimentItems.EXPERIMENT_048.get());
-        pieces.put(Type.LEGGINGS, (Item) ModExperimentItems.EXPERIMENT_049.get());
-        pieces.put(Type.BOOTS, (Item) ModExperimentItems.EXPERIMENT_050.get());
+        pieces.put(Type.HELMET, Experiment047.ITEM.get());
+        pieces.put(Type.CHESTPLATE, Experiment048.ITEM.get());
+        pieces.put(Type.LEGGINGS, Experiment049.ITEM.get());
+        pieces.put(Type.BOOTS, Experiment050.ITEM.get());
         return pieces;
     }
 
@@ -57,7 +61,7 @@ public final class Experiment047Tests {
     public static void armorReplacesThePlaceholders(GameTestHelper helper) {
         for (int number : new int[] {47, 48, 49, 50}) {
             helper.assertFalse(
-                    ModExperimentItems.placeholders().containsKey(Integer.valueOf(number)),
+                    ModExperiments.placeholders().containsKey(Integer.valueOf(number)),
                     "number " + number + " must not be a placeholder anymore, it has a real item now");
         }
 
@@ -80,7 +84,7 @@ public final class Experiment047Tests {
 
     @GameTest(template = "ddt_empty")
     public static void armorMatchesIronWithTwoToughness(GameTestHelper helper) {
-        ArmorMaterial material = (ArmorMaterial) ModArmorMaterials.EXPERIMENT_ARMOR.value();
+        ArmorMaterial material = ModArmorMaterials.EXPERIMENT_ARMOR.value();
         int total = 0;
 
         for (Entry<Type, Item> entry : pieces().entrySet()) {
@@ -116,9 +120,8 @@ public final class Experiment047Tests {
 
     @GameTest(template = "ddt_empty")
     public static void brokenArmorRepairsWithAnyOfTheThreeIngots(GameTestHelper helper) {
-        List<Item> ingots =
-                List.of((Item) ModItems.CARMINITE_INGOT.get(), (Item) ModItems.SCARLET_MOLYBDENUM_INGOT.get(), (Item)
-                        ModItems.HUI_INGOT.get());
+        List<Item> ingots = List.of(
+                Materials.CARMINITE_INGOT.get(), Materials.SCARLET_MOLYBDENUM_INGOT.get(), Materials.HUI_INGOT.get());
 
         for (Entry<Type, Item> entry : pieces().entrySet()) {
             Item item = entry.getValue();
@@ -146,8 +149,7 @@ public final class Experiment047Tests {
 
         for (Entry<Type, Item> entry : pieces().entrySet()) {
             ArmorItem armor = (ArmorItem) entry.getValue();
-            Layer layer = (Layer)
-                    ((ArmorMaterial) armor.getMaterial().value()).layers().get(0);
+            Layer layer = (armor.getMaterial().value()).layers().get(0);
 
             for (boolean innerModel : new boolean[] {false, true}) {
                 ResourceLocation texture =

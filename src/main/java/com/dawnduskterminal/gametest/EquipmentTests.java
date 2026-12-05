@@ -1,15 +1,18 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.entity.CarminiteBallEntity;
-import com.dawnduskterminal.entity.CarminiteFieldEntity;
-import com.dawnduskterminal.item.CarminiteStaffItem;
-import com.dawnduskterminal.item.ScarletMolybdArmorItem;
-import com.dawnduskterminal.registry.ModArmorMaterials;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModEquipment;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModTiers;
+import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
+import com.dawnduskterminal.modules.equipment.content.Weapons;
+import com.dawnduskterminal.modules.equipment.item.CarminiteStaffItem;
+import com.dawnduskterminal.modules.equipment.item.ScarletMolybdArmorItem;
+import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
+import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
+import com.dawnduskterminal.modules.equipment.registry.ModTiers;
+import com.dawnduskterminal.modules.experiment.content.Experiment046;
+import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
+import com.dawnduskterminal.modules.experiment.entity.CarminiteFieldEntity;
+import com.dawnduskterminal.modules.material.content.Materials;
 import com.mojang.serialization.DynamicOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -105,14 +108,14 @@ public final class EquipmentTests {
                 material.enchantmentValue() == 15,
                 "T2 armor enchantment value must be 15, got " + material.enchantmentValue());
 
-        ArmorItem helmet = ModItems.SCARLET_MOLYBD_HELMET.get();
+        ArmorItem helmet = ScarletMolybdArmor.SCARLET_MOLYBD_HELMET.get();
         int expected = ArmorItem.Type.HELMET.getDurability(T2_DURABILITY_FACTOR);
         int actual = new ItemStack(helmet).getMaxDamage();
         helper.assertTrue(actual == expected, "helmet durability must be " + expected + ", got " + actual);
 
         // 四个部件必须是同一个材质，否则穿齐时属性会缺一块
         helper.assertTrue(
-                ModItems.SCARLET_MOLYBD_CHESTPLATE.get().getMaterial().value() == material,
+                ScarletMolybdArmor.SCARLET_MOLYBD_CHESTPLATE.get().getMaterial().value() == material,
                 "chestplate must use the scarlet molybdenum material");
         helper.succeed();
     }
@@ -120,17 +123,17 @@ public final class EquipmentTests {
     @GameTest(template = "ddt_empty")
     public static void carminiteEquipmentIsRegistered(GameTestHelper helper) {
         helper.assertTrue(
-                ModEntities.CARMINITE_BALL.get().getCategory() == MobCategory.MISC,
+                Experiment052.CARMINITE_BALL.get().getCategory() == MobCategory.MISC,
                 "the carminite ball must be a MISC entity");
         helper.assertTrue(
-                edible(ModItems.COOKED_CARMIN_GHAST_MEAT.get()), "cooked carminite ghast meat must be edible");
-        helper.assertTrue(edible(ModItems.CARMINITE_GHAST_MEAT.get()), "raw carminite ghast meat must be edible");
+                edible(Materials.COOKED_CARMIN_GHAST_MEAT.get()), "cooked carminite ghast meat must be edible");
+        helper.assertTrue(edible(Materials.CARMINITE_GHAST_MEAT.get()), "raw carminite ghast meat must be edible");
         helper.assertTrue(
-                ModItems.CARMINITE_MOLYBDENUM_REACTOR_STAFF.get() instanceof CarminiteStaffItem,
+                Experiment046.ITEM.get() instanceof CarminiteStaffItem,
                 "the reactor staff must be registered as a staff");
 
         // 三项都是源 mod 的硬数值：128 耐久、恒定光效、攻速 -3.5
-        ItemStack staff = new ItemStack(ModItems.CARMINITE_MOLYBDENUM_REACTOR_STAFF.get());
+        ItemStack staff = new ItemStack(Experiment046.ITEM.get());
         helper.assertTrue(staff.getMaxDamage() == 128, "staff durability must be 128, got " + staff.getMaxDamage());
         helper.assertTrue(staff.hasFoil(), "staff must always have the enchantment glint");
         helper.assertTrue(
@@ -220,7 +223,7 @@ public final class EquipmentTests {
     public static void ballSurvivesSaveToNbt(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Sheep shooter = helper.spawnWithNoFreeWill(EntityType.SHEEP, new BlockPos(1, 1, 1));
-        ItemStack staff = new ItemStack(ModItems.CARMINITE_MOLYBDENUM_REACTOR_STAFF.get());
+        ItemStack staff = new ItemStack(Experiment046.ITEM.get());
         CarminiteBallEntity ball = new CarminiteBallEntity(level, shooter, staff);
 
         CompoundTag tag = new CompoundTag();
@@ -238,7 +241,7 @@ public final class EquipmentTests {
     public static void enchantedBallDoesNotLockUp(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var enchantments = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        ItemStack staff = new ItemStack(ModItems.CARMINITE_MOLYBDENUM_REACTOR_STAFF.get());
+        ItemStack staff = new ItemStack(Experiment046.ITEM.get());
         // 255 级是命令能给的上限，正好拿来验证等级截断
         staff.enchant(enchantments.getHolderOrThrow(Enchantments.PIERCING), 255);
         staff.enchant(enchantments.getHolderOrThrow(Enchantments.MULTISHOT), 255);
@@ -270,7 +273,7 @@ public final class EquipmentTests {
     /** 权杖的附魔加成靠两个原版标签才能附上，等级读取走武器栈 */
     @GameTest(template = "ddt_empty")
     public static void staffAcceptsProjectileEnchantments(GameTestHelper helper) {
-        ItemStack staff = new ItemStack(ModItems.CARMINITE_MOLYBDENUM_REACTOR_STAFF.get());
+        ItemStack staff = new ItemStack(Experiment046.ITEM.get());
         helper.assertTrue(staff.is(ItemTags.BOW_ENCHANTABLE), "staff must accept bow enchantments");
         helper.assertTrue(staff.is(ItemTags.CROSSBOW_ENCHANTABLE), "staff must accept crossbow enchantments");
         helper.assertTrue(staff.getEnchantmentValue() > 0, "staff must be enchantable");
@@ -284,7 +287,7 @@ public final class EquipmentTests {
                 "staff must refuse infinity");
         helper.assertFalse(
                 EnchantmentHelper.getAvailableEnchantmentResults(
-                                30, staff, enchantments.holders().map(holder -> (Holder<Enchantment>) holder))
+                                30, staff, enchantments.holders().map(holder -> holder))
                         .stream()
                         .anyMatch(instance -> instance.enchantment.is(Enchantments.INFINITY)),
                 "the enchanting table must not offer infinity for the staff");
@@ -324,7 +327,7 @@ public final class EquipmentTests {
         var enchantments = helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
         var piercing = enchantments.getHolderOrThrow(Enchantments.PIERCING);
         var multishot = enchantments.getHolderOrThrow(Enchantments.MULTISHOT);
-        for (Item item : List.of(ModItems.TEARS_OF_BLOOD.get(), Items.CROSSBOW)) {
+        for (Item item : List.of(Weapons.TEARS_OF_BLOOD.get(), Items.CROSSBOW)) {
             AnvilMenu menu = new AnvilMenu(0, player.getInventory(), ContainerLevelAccess.NULL);
             ItemStack weapon = new ItemStack(item);
             weapon.enchant(piercing, 4);
@@ -333,7 +336,7 @@ public final class EquipmentTests {
             menu.setItem(0, 0, weapon);
             menu.setItem(1, 0, book);
             ItemStack result = menu.getSlot(2).getItem();
-            if (item == ModItems.TEARS_OF_BLOOD.get()) {
+            if (item == Weapons.TEARS_OF_BLOOD.get()) {
                 helper.assertTrue(
                         result.getEnchantments().getLevel(piercing) == 4
                                 && result.getEnchantments().getLevel(multishot) == 1,
@@ -348,7 +351,7 @@ public final class EquipmentTests {
     private static AnvilMenu anvilWith(
             GameTestHelper helper, Player player, int containerId, ResourceKey<Enchantment> enchantment) {
         AnvilMenu menu = new AnvilMenu(containerId, player.getInventory(), ContainerLevelAccess.NULL);
-        menu.setItem(0, 0, new ItemStack(ModItems.CARMINITE_MOLYBDENUM_REACTOR_STAFF.get()));
+        menu.setItem(0, 0, new ItemStack(Experiment046.ITEM.get()));
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
         book.enchant(
                 helper.getLevel()
@@ -415,10 +418,10 @@ public final class EquipmentTests {
     public static void scarletMolybdArmorUsesTheDedicatedTexture(GameTestHelper helper) {
         ResourceLocation expected = DawnDuskTerminal.id("textures/entities/carmarmort1.png");
         for (ScarletMolybdArmorItem armor : List.of(
-                ModItems.SCARLET_MOLYBD_HELMET.get(),
-                ModItems.SCARLET_MOLYBD_CHESTPLATE.get(),
-                ModItems.SCARLET_MOLYBD_LEGGINGS.get(),
-                ModItems.SCARLET_MOLYBD_BOOTS.get())) {
+                ScarletMolybdArmor.SCARLET_MOLYBD_HELMET.get(),
+                ScarletMolybdArmor.SCARLET_MOLYBD_CHESTPLATE.get(),
+                ScarletMolybdArmor.SCARLET_MOLYBD_LEGGINGS.get(),
+                ScarletMolybdArmor.SCARLET_MOLYBD_BOOTS.get())) {
             Layer layer = armor.getMaterial().value().layers().get(0);
             for (boolean innerModel : new boolean[] {false, true}) {
                 ResourceLocation texture =
@@ -460,10 +463,10 @@ public final class EquipmentTests {
                 RegistryOps.create(NbtOps.INSTANCE, helper.getLevel().registryAccess());
 
         for (ScarletMolybdArmorItem armor : List.of(
-                ModItems.SCARLET_MOLYBD_HELMET.get(),
-                ModItems.SCARLET_MOLYBD_CHESTPLATE.get(),
-                ModItems.SCARLET_MOLYBD_LEGGINGS.get(),
-                ModItems.SCARLET_MOLYBD_BOOTS.get())) {
+                ScarletMolybdArmor.SCARLET_MOLYBD_HELMET.get(),
+                ScarletMolybdArmor.SCARLET_MOLYBD_CHESTPLATE.get(),
+                ScarletMolybdArmor.SCARLET_MOLYBD_LEGGINGS.get(),
+                ScarletMolybdArmor.SCARLET_MOLYBD_BOOTS.get())) {
             helper.assertFalse(
                     new ItemStack(armor).is(ItemTags.TRIMMABLE_ARMOR),
                     armor.getDescriptionId() + " must stay out of #minecraft:trimmable_armor");

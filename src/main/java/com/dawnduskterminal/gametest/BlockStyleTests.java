@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModChronoOres;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.material.content.LeatherBlocks;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
+import com.dawnduskterminal.modules.terrain.ore.content.OwnOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -121,10 +121,10 @@ public final class BlockStyleTests {
      */
     @GameTest(template = "ddt_empty")
     public static void charnockiteFamilySoundsLikeDeepslate(GameTestHelper helper) {
-        assertSound(helper, ModTerrainBlocks.CHARNOCKITE.get(), SoundType.DEEPSLATE);
-        assertSound(helper, ModChronoOres.DEEP_SCARLET.get(), SoundType.DEEPSLATE);
-        assertSound(helper, ModChronoOres.DIRAC_ORE.get(), SoundType.DEEPSLATE);
-        assertSound(helper, ModTerrainBlocks.CANOPY_STONE.get(), SoundType.STONE);
+        assertSound(helper, TerrainStones.CHARNOCKITE.get(), SoundType.DEEPSLATE);
+        assertSound(helper, OwnOres.DEEP_SCARLET.get(), SoundType.DEEPSLATE);
+        assertSound(helper, OwnOres.DIRAC_ORE.get(), SoundType.DEEPSLATE);
+        assertSound(helper, TerrainStones.CANOPY_STONE.get(), SoundType.STONE);
         for (var holder : ModChronoOres.overworldOres()) {
             Block ore = holder.get();
             String path = BuiltInRegistries.BLOCK.getKey(ore).getPath();
@@ -173,7 +173,7 @@ public final class BlockStyleTests {
     @GameTest(template = "ddt_empty")
     public static void cutGreenschistIsAPlainCubeCutFromGreenschist(GameTestHelper helper) {
         String name = "cut_greenschist";
-        Block block = ModTerrainBlocks.CUT_GREENSCHIST.get();
+        Block block = TerrainStones.CUT_GREENSCHIST.get();
         assertSound(helper, block, SoundType.STONE);
         helper.assertTrue(
                 block.defaultBlockState().requiresCorrectToolForDrops(),
@@ -252,8 +252,8 @@ public final class BlockStyleTests {
      */
     @GameTest(template = "ddt_empty")
     public static void leatherBlocksCopyWool(GameTestHelper helper) {
-        Block ghast = ModBlocks.CARMINITE_GHAST_LEATHER.get();
-        Block carminited = ModBlocks.CARMINITED_LEATHER.get();
+        Block ghast = LeatherBlocks.CARMINITE_GHAST_LEATHER.get();
+        Block carminited = LeatherBlocks.CARMINITED_LEATHER.get();
         for (Block block : new Block[] {ghast, carminited}) {
             assertSound(helper, block, SoundType.WOOL);
             float hardness = block.defaultBlockState().getDestroySpeed(helper.getLevel(), BlockPos.ZERO);
@@ -263,21 +263,22 @@ public final class BlockStyleTests {
                     block + " must not require a tool, wool does not either");
         }
         helper.assertTrue(
-                ModItems.CARMINITE_GHAST_LEATHER.get() instanceof BlockItem ghastItem && ghastItem.getBlock() == ghast,
+                LeatherBlocks.CARMINITE_GHAST_LEATHER_ITEM.get() instanceof BlockItem ghastItem
+                        && ghastItem.getBlock() == ghast,
                 "the ghast leather item must place the ghast leather block, got "
-                        + ModItems.CARMINITE_GHAST_LEATHER.get());
+                        + LeatherBlocks.CARMINITE_GHAST_LEATHER_ITEM.get());
         helper.assertTrue(
-                ModItems.CARMINITED_LEATHER.get() instanceof BlockItem carminitedItem
+                LeatherBlocks.CARMINITED_LEATHER_ITEM.get() instanceof BlockItem carminitedItem
                         && carminitedItem.getBlock() == carminited,
                 "the carminited leather item must place the carminited leather block, got "
-                        + ModItems.CARMINITED_LEATHER.get());
+                        + LeatherBlocks.CARMINITED_LEATHER_ITEM.get());
         helper.assertTrue(
-                ModItems.CARMINITE_GHAST_LEATHER
+                LeatherBlocks.CARMINITE_GHAST_LEATHER_ITEM
                         .get()
                         .getDescriptionId()
                         .equals("block.dawnduskterminal.carminite_ghast_leather"),
                 "a block item takes its name from the block, got "
-                        + ModItems.CARMINITE_GHAST_LEATHER.get().getDescriptionId());
+                        + LeatherBlocks.CARMINITE_GHAST_LEATHER_ITEM.get().getDescriptionId());
         for (String name : new String[] {"carminite_ghast_leather", "carminited_leather"}) {
             JsonObject loot = json(helper, "/data/dawnduskterminal/loot_table/blocks/" + name + ".json");
             helper.assertTrue(loot != null, "loot_table/blocks/" + name + ".json is missing");

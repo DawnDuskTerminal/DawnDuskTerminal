@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.CylinderTargetGoal;
-import com.dawnduskterminal.entity.ForestRangerEntity;
-import com.dawnduskterminal.registry.ModEntities;
+import com.dawnduskterminal.modules.creature.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.entity.CylinderTargetGoal;
+import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -70,7 +70,7 @@ public final class ForestRangerTests {
         var bow = ranger.getMainHandItem();
         helper.assertTrue(bow.is(TFItems.SEEKER_BOW.get()) && bow.isEnchanted(), "Expected an enchanted Seeker Bow");
 
-        ForestRangerEntity loaded = ModEntities.FOREST_RANGER.get().create(helper.getLevel());
+        ForestRangerEntity loaded = ForestRanger.FOREST_RANGER.get().create(helper.getLevel());
         loaded.load(ranger.saveWithoutId(new CompoundTag()));
         helper.assertTrue(
                 net.minecraft.world.item.ItemStack.matches(loaded.getMainHandItem(), bow),
@@ -107,14 +107,14 @@ public final class ForestRangerTests {
         ForestRangerEntity ranger = spawnRanger(helper);
         ranger.setAppearance(ForestRangerEntity.Appearance.FOREST_RANGER_2);
         CompoundTag tag = ranger.saveWithoutId(new CompoundTag());
-        ForestRangerEntity loaded = ModEntities.FOREST_RANGER.get().create(helper.getLevel());
+        ForestRangerEntity loaded = ForestRanger.FOREST_RANGER.get().create(helper.getLevel());
         loaded.load(tag);
         helper.assertTrue(
                 loaded.getAppearance() == ForestRangerEntity.Appearance.FOREST_RANGER_2,
                 "the appearance must survive a save, got " + loaded.getAppearance());
 
         tag.remove("Appearance");
-        ForestRangerEntity legacy = ModEntities.FOREST_RANGER.get().create(helper.getLevel());
+        ForestRangerEntity legacy = ForestRanger.FOREST_RANGER.get().create(helper.getLevel());
         legacy.load(tag);
         helper.assertTrue(
                 legacy.getAppearance() == ForestRangerEntity.Appearance.FOREST_RANGER,
@@ -305,7 +305,7 @@ public final class ForestRangerTests {
     public static void forestRangerArrowPassesThroughFellowRangers(GameTestHelper helper) {
         ForestRangerEntity shooter = spawnRanger(helper);
         shooter.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0D);
-        ForestRangerEntity blocker = still(helper.spawn(ModEntities.FOREST_RANGER.get(), new BlockPos(7, 4, 4)));
+        ForestRangerEntity blocker = still(helper.spawn(ForestRanger.FOREST_RANGER.get(), new BlockPos(7, 4, 4)));
         Pig target = still(helper.spawn(EntityType.PIG, new BlockPos(11, 4, 4)));
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0D);
         target.setHealth(60.0F);
@@ -406,7 +406,7 @@ public final class ForestRangerTests {
     }
 
     private static ForestRangerEntity spawnRangerAt(GameTestHelper helper, BlockPos pos) {
-        ForestRangerEntity ranger = helper.spawn(ModEntities.FOREST_RANGER.get(), pos);
+        ForestRangerEntity ranger = helper.spawn(ForestRanger.FOREST_RANGER.get(), pos);
         ranger.finalizeSpawn(
                 helper.getLevel(),
                 helper.getLevel().getCurrentDifficultyAt(ranger.blockPosition()),

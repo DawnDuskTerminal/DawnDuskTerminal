@@ -1,11 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.E115RegeneratorBlock;
-import com.dawnduskterminal.block.entity.E115RegeneratorBlockEntity;
-import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModMenus;
+import com.dawnduskterminal.modules.machine.block.E115RegeneratorBlock;
+import com.dawnduskterminal.modules.machine.block.entity.E115RegeneratorBlockEntity;
+import com.dawnduskterminal.modules.machine.content.E115Regenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -67,22 +64,22 @@ public final class E115RegeneratorTests {
 
     @GameTest(template = "ddt_empty")
     public static void blockAndItemAreWiredUp(GameTestHelper helper) {
-        Item item = ModItems.E_115_REGENERATOR.get();
+        Item item = E115Regenerator.ITEM.get();
         helper.assertTrue(
-                item instanceof BlockItem blockItem && blockItem.getBlock() == ModBlocks.E_115_REGENERATOR.get(),
+                item instanceof BlockItem blockItem && blockItem.getBlock() == E115Regenerator.BLOCK.get(),
                 SUBJECT + " must be the item form of its own block, got " + item);
         helper.assertTrue(
                 item.getDescriptionId().equals("block.dawnduskterminal.e_115_regenerator"),
                 "a block item must take its name from the block, got " + item.getDescriptionId());
 
-        BlockState state = ModBlocks.E_115_REGENERATOR.get().defaultBlockState();
+        BlockState state = E115Regenerator.BLOCK.get().defaultBlockState();
         helper.assertTrue(
                 state.getProperties().isEmpty(), SUBJECT + " must stay stateless, got " + state.getProperties());
         helper.assertTrue(
-                ModBlockEntities.E_115_REGENERATOR.get().isValid(state),
+                E115Regenerator.BLOCK_ENTITY.get().isValid(state),
                 SUBJECT + " must be a valid block for its own block entity type");
         helper.assertTrue(
-                ModMenus.E_115_REGENERATOR.get() != null, SUBJECT + " must have its own menu type so the screen opens");
+                E115Regenerator.MENU.get() != null, SUBJECT + " must have its own menu type so the screen opens");
 
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(MACHINE);
@@ -245,9 +242,7 @@ public final class E115RegeneratorTests {
             helper.assertTrue(machine.getSlotsForFace(side).length == 0, SUBJECT + " must expose no slot to " + side);
             helper.assertTrue(
                     !machine.canPlaceItemThroughFace(
-                            E115RegeneratorBlockEntity.OUTPUT_SLOT,
-                            new ItemStack(ModItems.E_115_REGENERATOR.get()),
-                            side),
+                            E115RegeneratorBlockEntity.OUTPUT_SLOT, new ItemStack(E115Regenerator.ITEM.get()), side),
                     SUBJECT + " must not accept items through " + side);
         }
         helper.assertTrue(
@@ -255,7 +250,7 @@ public final class E115RegeneratorTests {
                 SUBJECT + " must let a hopper below take the output");
         helper.assertTrue(
                 !machine.canPlaceItem(
-                        E115RegeneratorBlockEntity.OUTPUT_SLOT, new ItemStack(ModItems.E_115_REGENERATOR.get())),
+                        E115RegeneratorBlockEntity.OUTPUT_SLOT, new ItemStack(E115Regenerator.ITEM.get())),
                 SUBJECT + " must never accept items into its output slot");
         helper.succeed();
     }
@@ -310,7 +305,7 @@ public final class E115RegeneratorTests {
     }
 
     private static E115RegeneratorBlockEntity placeMachine(ServerLevel level, BlockPos pos) {
-        level.setBlockAndUpdate(pos, ModBlocks.E_115_REGENERATOR.get().defaultBlockState());
+        level.setBlockAndUpdate(pos, E115Regenerator.BLOCK.get().defaultBlockState());
         E115RegeneratorBlockEntity machine = (E115RegeneratorBlockEntity) level.getBlockEntity(pos);
         // 结构里的方块实体不一定已经挂上 level，这里显式补一次
         machine.setLevel(level);

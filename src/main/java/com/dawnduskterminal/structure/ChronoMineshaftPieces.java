@@ -54,7 +54,7 @@ import java.util.List;
  *   <li>件的类型换成 {@link ModStructures} 里注册的那四个，存档读回来才认得自己的件</li>
  *   <li>箱车战利品表换成 {@link #LOOT}</li>
  *   <li>箱车的抽取挪到铺完地板之后，概率改走配置项（默认与原版的 1/100 一致），见
- *       {@link #placeChestMinecarts}：本维度矿井所在的 y 带以空腔为主，原版那条「脚下必须有方块」的判定
+ *       {@code placeChestMinecarts}：本维度矿井所在的 y 带以空腔为主，原版那条「脚下必须有方块」的判定
  *       会把箱车几乎全部吃掉</li>
  * </ul>
  *
@@ -194,10 +194,10 @@ public class ChronoMineshaftPieces {
                 int j = i * 5;
 
                 BoundingBox $$11 = switch (p_227804_) {
-                    default -> new BoundingBox(0, 0, -(j - 1), 2, 2, 0);
                     case SOUTH -> new BoundingBox(0, 0, 0, 2, 2, j - 1);
                     case WEST -> new BoundingBox(-(j - 1), 0, 0, 0, 2, 2);
                     case EAST -> new BoundingBox(0, 0, 0, j - 1, 2, 2);
+                    default -> new BoundingBox(0, 0, -(j - 1), 2, 2, 0);
                 };
                 $$11.move(p_227801_, p_227802_, p_227803_);
                 if (p_227799_.findCollisionPiece($$11) == null) {
@@ -533,7 +533,8 @@ public class ChronoMineshaftPieces {
          * 段内两侧的箱车
          *
          * <p>原版把这一步写在铺地板之前，判定是「这一格是空气、下面不是空气」。本维度 y -64 ~ -10 以成片的
-         * 空腔与浮岛为主（见 {@code docs/worldgen.md} 的「网格屋群」一节），件底下多半是空气，那条判定几乎
+         * 空腔与浮岛为主（见 {@code docs/reference/worldgen/grid-templates.md} 的「网格屋群」一节），
+         * 件底下多半是空气，那条判定几乎
          * 逢抽必失败；而本件的走廊是件自己挖出来的，地板也由件自己铺，所以地板铺完再抽就够了：脚下一定是
          * 木板或原地形，上面一定是走廊里的洞穴空气
          *
@@ -842,10 +843,10 @@ public class ChronoMineshaftPieces {
                 i = 2;
             }
             BoundingBox $$11 = switch (p_227860_) {
-                default -> new BoundingBox(-1, 0, -4, 3, i, 0);
                 case SOUTH -> new BoundingBox(-1, 0, 0, 3, i, 4);
                 case WEST -> new BoundingBox(-4, 0, -1, 0, i, 3);
                 case EAST -> new BoundingBox(0, 0, -1, 4, i, 3);
+                default -> new BoundingBox(-1, 0, -4, 3, i, 0);
             };
             $$11.move(p_227857_, p_227858_, p_227859_);
             return p_227855_.findCollisionPiece($$11) != null ? null : $$11;
@@ -1581,10 +1582,10 @@ public class ChronoMineshaftPieces {
                 int p_227955_,
                 Direction p_227956_) {
             BoundingBox $$9 = switch (p_227956_) {
-                default -> new BoundingBox(0, -5, -8, 2, 2, 0);
                 case SOUTH -> new BoundingBox(0, -5, 0, 2, 2, 8);
                 case WEST -> new BoundingBox(-8, -5, 0, 0, 2, 2);
                 case EAST -> new BoundingBox(0, -5, 0, 8, 2, 2);
+                default -> new BoundingBox(0, -5, -8, 2, 2, 0);
             };
             $$9.move(p_227953_, p_227954_, p_227955_);
             return p_227951_.findCollisionPiece($$9) != null ? null : $$9;

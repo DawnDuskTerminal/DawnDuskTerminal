@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModBlocks;
+import com.dawnduskterminal.registry.ModBlockTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 答 false 就直接关界面。所以任何不是 {@code minecraft:crafting_table} 的合成台都开不住：
  * 界面刚打开就被踢出来
  *
- * <p>整条替换成读 {@link ModBlocks#CRAFTING_TABLES}。那个标签里原版工作台和
+ * <p>整条替换成读 {@link ModBlockTags#CRAFTING_TABLES}。那个标签里原版工作台和
  * {@code dawnduskterminal:experiment_001} 都在，所以原版工作台行为不变。
  * 距离判定照抄原版：{@code Player#canInteractWithBlock(pos, 4.0)}
  *
@@ -34,8 +34,8 @@ public abstract class CraftingMenuMixin {
     @Inject(method = "stillValid(Lnet/minecraft/world/entity/player/Player;)Z", at = @At("HEAD"), cancellable = true)
     private void ddt$stillValidForCraftingTables(Player player, CallbackInfoReturnable<Boolean> cir) {
         cir.setReturnValue(this.access.evaluate(
-                (level, pos) ->
-                        level.getBlockState(pos).is(ModBlocks.CRAFTING_TABLES) && player.canInteractWithBlock(pos, 4.0),
+                (level, pos) -> level.getBlockState(pos).is(ModBlockTags.CRAFTING_TABLES)
+                        && player.canInteractWithBlock(pos, 4.0),
                 true));
     }
 }

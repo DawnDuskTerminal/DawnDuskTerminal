@@ -138,7 +138,6 @@ public enum ChronoMineshaftWoods {
      * {@code getBlockZ(2)}）。高度取 {@code WORLD_SURFACE_WG}：树与草不会把列顶撑高，判出来的就是这片地面
      * 本身的群系
      */
-    @Nullable
     public static Holder<Biome> surfaceBiome(Structure.GenerationContext context) {
         ChunkPos chunk = context.chunkPos();
         int x = chunk.getBlockX(2);

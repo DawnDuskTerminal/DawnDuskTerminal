@@ -1,7 +1,10 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.item.Experiment060Item;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.experiment.item.Experiment060Item;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
+import com.dawnduskterminal.modules.terrain.content.Sands;
+import com.dawnduskterminal.modules.terrain.content.ScarletMolybdenumOre;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -77,8 +80,8 @@ public final class Experiment060Tests {
                 found.isPresent(),
                 SUBJECT + " must find the iron ore under stone, deepslate, dirt and sand, got nothing");
         helper.assertTrue(
-                found.get().equals(helper.absolutePos(new BlockPos(2, 0, 2))),
-                SUBJECT + " must report the iron ore at (2,0,2), got " + found.get());
+                found.orElseThrow().equals(helper.absolutePos(new BlockPos(2, 0, 2))),
+                SUBJECT + " must report the iron ore at (2,0,2), got " + found.orElseThrow());
         helper.succeed();
     }
 
@@ -92,8 +95,8 @@ public final class Experiment060Tests {
         Optional<BlockPos> found = Experiment060Item.probe(helper.getLevel(), helper.absolutePos(origin));
         helper.assertTrue(found.isPresent(), SUBJECT + " must report the air under the stone, got nothing");
         helper.assertTrue(
-                found.get().equals(helper.absolutePos(new BlockPos(5, 4, 5))),
-                SUBJECT + " must report the air at (5,4,5), got " + found.get());
+                found.orElseThrow().equals(helper.absolutePos(new BlockPos(5, 4, 5))),
+                SUBJECT + " must report the air at (5,4,5), got " + found.orElseThrow());
         helper.assertTrue(
                 helper.getLevel().getBlockState(found.get()).isAir(),
                 SUBJECT + " must report air as a result, got "
@@ -156,8 +159,8 @@ public final class Experiment060Tests {
         helper.assertTrue(
                 found.isPresent(), SUBJECT + " must look past the bedrock and report the ore below it, got nothing");
         helper.assertTrue(
-                found.get().equals(helper.absolutePos(new BlockPos(11, 2, 11))),
-                SUBJECT + " must report the iron ore under the bedrock at (11,2,11), got " + found.get());
+                found.orElseThrow().equals(helper.absolutePos(new BlockPos(11, 2, 11))),
+                SUBJECT + " must report the iron ore under the bedrock at (11,2,11), got " + found.orElseThrow());
         helper.succeed();
     }
 
@@ -173,14 +176,14 @@ public final class Experiment060Tests {
     public static void modTerrainBlocksAreSkipped(GameTestHelper helper) {
         BlockPos origin = new BlockPos(13, 9, 13);
         Block[] column = {
-            ModTerrainBlocks.CANOPY_STONE.get(),
-            ModTerrainBlocks.CHARNOCKITE.get(),
-            ModTerrainBlocks.SILTSTONE.get(),
-            ModTerrainBlocks.ROSY_GRASS.get(),
-            ModTerrainBlocks.ROSY_DIRT.get(),
-            ModTerrainBlocks.ROAD_SAND.get(),
-            ModTerrainBlocks.UNCONSCIOUS_SAND.get(),
-            ModTerrainBlocks.SCARLET_MOLYBDENUM_ORE.get()
+            TerrainStones.CANOPY_STONE.get(),
+            TerrainStones.CHARNOCKITE.get(),
+            TerrainStones.SILTSTONE.get(),
+            RosyGround.ROSY_GRASS.get(),
+            RosyGround.ROSY_DIRT.get(),
+            Sands.ROAD_SAND.get(),
+            Sands.UNCONSCIOUS_SAND.get(),
+            ScarletMolybdenumOre.SCARLET_MOLYBDENUM_ORE.get()
         };
         for (int i = 0; i < column.length; i++) {
             helper.setBlock(13, 8 - i, 13, column[i]);
@@ -190,9 +193,10 @@ public final class Experiment060Tests {
         BlockPos expected = helper.absolutePos(new BlockPos(13, 1, 13));
         helper.assertTrue(found.isPresent(), SUBJECT + " must find the mod ore under the mod terrain, got nothing");
         helper.assertTrue(
-                found.get().equals(expected), SUBJECT + " must report the mod ore at (13,1,13), got " + found.get());
+                found.orElseThrow().equals(expected),
+                SUBJECT + " must report the mod ore at (13,1,13), got " + found.orElseThrow());
         helper.assertTrue(
-                helper.getLevel().getBlockState(found.get()).is(ModTerrainBlocks.SCARLET_MOLYBDENUM_ORE.get()),
+                helper.getLevel().getBlockState(found.get()).is(ScarletMolybdenumOre.SCARLET_MOLYBDENUM_ORE.get()),
                 SUBJECT + " must report the scarlet molybdenum ore itself, got "
                         + helper.getLevel().getBlockState(found.get()));
         helper.succeed();

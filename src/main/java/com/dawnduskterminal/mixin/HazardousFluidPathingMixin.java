@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.entity.StringEntity;
-import com.dawnduskterminal.entity.VirtualImageEntity;
+import com.dawnduskterminal.modules.creature.entity.StringEntity;
+import com.dawnduskterminal.modules.creature.entity.VirtualImageEntity;
 import com.dawnduskterminal.world.HazardousFluid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;

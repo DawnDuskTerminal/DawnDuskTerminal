@@ -1,11 +1,12 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.portal.PortalBlock;
-import com.dawnduskterminal.portal.PortalBuilder;
-import com.dawnduskterminal.portal.PortalShape;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.portal.block.PortalBlock;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.portal.logic.PortalBuilder;
+import com.dawnduskterminal.modules.portal.logic.PortalShape;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -80,7 +81,7 @@ public final class PortalShapeTests {
     private static void buildSmallPool(GameTestHelper helper, List<BlockPos> planted) {
         for (int x = POOL_MIN - 1; x <= POOL_MIN + 2; x++) {
             for (int z = POOL_MIN - 1; z <= POOL_MIN + 2; z++) {
-                helper.setBlock(new BlockPos(x, POOL_Y - 1, z), ModTerrainBlocks.CANOPY_STONE.get());
+                helper.setBlock(new BlockPos(x, POOL_Y - 1, z), TerrainStones.CANOPY_STONE.get());
             }
         }
         for (int x = POOL_MIN; x <= POOL_MIN + 1; x++) {
@@ -89,7 +90,7 @@ public final class PortalShapeTests {
             }
         }
         for (BlockPos side : SMALL_RING) {
-            helper.setBlock(side, ModTerrainBlocks.ROSY_GRASS.get());
+            helper.setBlock(side, RosyGround.ROSY_GRASS.get());
             if (planted.contains(side)) {
                 helper.setBlock(side.above(), Blocks.SHORT_GRASS);
             }
@@ -144,8 +145,7 @@ public final class PortalShapeTests {
         BlockPos seed = helper.absolutePos(new BlockPos(POOL_MIN, POOL_Y, POOL_MIN));
         BlockPos probe = SMALL_RING.get(0).above();
         for (BlockState impostor : List.of(
-                Blocks.STONE.defaultBlockState(),
-                ModTerrainBlocks.ROSY_GRASS.get().defaultBlockState())) {
+                Blocks.STONE.defaultBlockState(), RosyGround.ROSY_GRASS.get().defaultBlockState())) {
             helper.setBlock(probe, impostor);
             helper.assertTrue(
                     PortalShape.find(level, seed).isEmpty(), impostor + " above the rim must not pass as a plant");
@@ -170,7 +170,7 @@ public final class PortalShapeTests {
                 (double) seed.getX() + 0.5D,
                 (double) seed.getY() + 0.5D,
                 (double) seed.getZ() + 0.5D,
-                new ItemStack(ModItems.ENCASED_DUST.get(), 2));
+                new ItemStack(Materials.ENCASED_DUST.get(), 2));
         PortalBlock.tryIgnite(level, seed, item);
         helper.assertTrue(item.getItem().getCount() == 2, "a rejected ignition must not consume the catalyst");
         helper.assertBlockPresent(Blocks.WATER, new BlockPos(POOL_MIN, POOL_Y, POOL_MIN));
@@ -188,12 +188,12 @@ public final class PortalShapeTests {
                 (double) seed.getX() + 0.5D,
                 (double) seed.getY() + 0.5D,
                 (double) seed.getZ() + 0.5D,
-                new ItemStack(ModItems.ENCASED_DUST.get(), 2));
+                new ItemStack(Materials.ENCASED_DUST.get(), 2));
         PortalBlock.tryIgnite(level, seed, item);
         helper.assertTrue(item.getItem().getCount() == 1, "a successful ignition consumes exactly one catalyst");
         for (int x = POOL_MIN; x <= POOL_MIN + 1; x++) {
             for (int z = POOL_MIN; z <= POOL_MIN + 1; z++) {
-                helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), new BlockPos(x, POOL_Y, z));
+                helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), new BlockPos(x, POOL_Y, z));
             }
         }
         helper.succeed();
@@ -201,9 +201,9 @@ public final class PortalShapeTests {
 
     @GameTest(template = "ddt_empty")
     public static void plantedPoolIsPortal(GameTestHelper helper) {
-        buildFloor(helper, ModTerrainBlocks.CANOPY_STONE.get());
+        buildFloor(helper, TerrainStones.CANOPY_STONE.get());
         buildPool(helper);
-        buildRim(helper, ModTerrainBlocks.ROSY_GRASS.get(), Blocks.SHORT_GRASS);
+        buildRim(helper, RosyGround.ROSY_GRASS.get(), Blocks.SHORT_GRASS);
         ServerLevel level = helper.getLevel();
         helper.assertTrue(
                 PortalShape.find(level, helper.absolutePos(new BlockPos(POOL_MIN, POOL_Y, POOL_MIN)))
@@ -214,7 +214,7 @@ public final class PortalShapeTests {
 
     @GameTest(template = "ddt_empty")
     public static void barrenPoolIsNotPortal(GameTestHelper helper) {
-        buildFloor(helper, ModTerrainBlocks.CANOPY_STONE.get());
+        buildFloor(helper, TerrainStones.CANOPY_STONE.get());
         buildPool(helper);
         buildRim(helper, Blocks.GLASS, null);
         ServerLevel level = helper.getLevel();
@@ -227,9 +227,9 @@ public final class PortalShapeTests {
 
     @GameTest(template = "ddt_empty")
     public static void poolWithoutPlantsIsNotPortal(GameTestHelper helper) {
-        buildFloor(helper, ModTerrainBlocks.CANOPY_STONE.get());
+        buildFloor(helper, TerrainStones.CANOPY_STONE.get());
         buildPool(helper);
-        buildRim(helper, ModTerrainBlocks.ROSY_GRASS.get(), null);
+        buildRim(helper, RosyGround.ROSY_GRASS.get(), null);
         ServerLevel level = helper.getLevel();
         helper.assertTrue(
                 PortalShape.find(level, helper.absolutePos(new BlockPos(POOL_MIN, POOL_Y, POOL_MIN)))
@@ -240,7 +240,7 @@ public final class PortalShapeTests {
 
     @GameTest(template = "ddt_empty")
     public static void loneWaterBlockIsNotPortal(GameTestHelper helper) {
-        buildFloor(helper, ModTerrainBlocks.CANOPY_STONE.get());
+        buildFloor(helper, TerrainStones.CANOPY_STONE.get());
         helper.setBlock(new BlockPos(POOL_MIN, POOL_Y, POOL_MIN), Blocks.WATER);
         ServerLevel level = helper.getLevel();
         helper.assertTrue(
@@ -252,15 +252,15 @@ public final class PortalShapeTests {
 
     @GameTest(template = "ddt_empty")
     public static void buildFillsPoolWithPortalFluid(GameTestHelper helper) {
-        buildFloor(helper, ModTerrainBlocks.CANOPY_STONE.get());
+        buildFloor(helper, TerrainStones.CANOPY_STONE.get());
         buildPool(helper);
-        buildRim(helper, ModTerrainBlocks.ROSY_GRASS.get(), Blocks.SHORT_GRASS);
+        buildRim(helper, RosyGround.ROSY_GRASS.get(), Blocks.SHORT_GRASS);
         ServerLevel level = helper.getLevel();
         BlockPos seed = helper.absolutePos(new BlockPos(POOL_MIN, POOL_Y, POOL_MIN));
         helper.assertTrue(PortalBuilder.build(level, seed), "build should succeed on a valid pool");
         for (int x = POOL_MIN; x <= POOL_MAX; x++) {
             for (int z = POOL_MIN; z <= POOL_MAX; z++) {
-                helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), new BlockPos(x, POOL_Y, z));
+                helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), new BlockPos(x, POOL_Y, z));
             }
         }
         helper.succeed();
@@ -275,10 +275,10 @@ public final class PortalShapeTests {
     public static void deepPoolIsBuiltOnTheSurfaceLayer(GameTestHelper helper) {
         for (int x = POOL_MIN - 1; x <= POOL_MAX + 1; x++) {
             for (int z = POOL_MIN - 1; z <= POOL_MAX + 1; z++) {
-                helper.setBlock(new BlockPos(x, POOL_Y - 1, z), ModTerrainBlocks.CANOPY_STONE.get());
+                helper.setBlock(new BlockPos(x, POOL_Y - 1, z), TerrainStones.CANOPY_STONE.get());
                 boolean edge = x == POOL_MIN - 1 || x == POOL_MAX + 1 || z == POOL_MIN - 1 || z == POOL_MAX + 1;
                 for (int y = POOL_Y; y <= POOL_Y + 1; y++) {
-                    helper.setBlock(new BlockPos(x, y, z), edge ? ModTerrainBlocks.ROSY_GRASS.get() : Blocks.WATER);
+                    helper.setBlock(new BlockPos(x, y, z), edge ? RosyGround.ROSY_GRASS.get() : Blocks.WATER);
                 }
                 if (edge) {
                     helper.setBlock(new BlockPos(x, POOL_Y + 2, z), Blocks.SHORT_GRASS);
@@ -290,7 +290,7 @@ public final class PortalShapeTests {
         helper.assertTrue(PortalBuilder.build(level, seed), "a two deep pool should build a portal");
         for (int x = POOL_MIN; x <= POOL_MAX; x++) {
             for (int z = POOL_MIN; z <= POOL_MAX; z++) {
-                helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), new BlockPos(x, POOL_Y + 1, z));
+                helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), new BlockPos(x, POOL_Y + 1, z));
                 helper.assertBlockPresent(Blocks.WATER, new BlockPos(x, POOL_Y, z));
             }
         }
@@ -299,30 +299,30 @@ public final class PortalShapeTests {
 
     @GameTest(template = "ddt_empty")
     public static void portalBlockSurvivesWithNeighbour(GameTestHelper helper) {
-        helper.setBlock(new BlockPos(2, 1, 2), ModBlocks.PORTAL_FLUID.get());
-        helper.setBlock(new BlockPos(3, 1, 2), ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(new BlockPos(2, 1, 2), PortalFluidBlock.BLOCK.get());
+        helper.setBlock(new BlockPos(3, 1, 2), PortalFluidBlock.BLOCK.get());
         ServerLevel level = helper.getLevel();
         BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
         level.getBlockState(abs).randomTick(level, abs, level.random);
-        helper.assertBlockPresent(ModBlocks.PORTAL_FLUID.get(), new BlockPos(2, 1, 2));
+        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), new BlockPos(2, 1, 2));
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void isolatedPortalBlockSelfHeals(GameTestHelper helper) {
-        helper.setBlock(new BlockPos(2, 1, 2), ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(new BlockPos(2, 1, 2), PortalFluidBlock.BLOCK.get());
         ServerLevel level = helper.getLevel();
         BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
         level.getBlockState(abs).randomTick(level, abs, level.random);
-        helper.assertBlockNotPresent(ModBlocks.PORTAL_FLUID.get(), new BlockPos(2, 1, 2));
+        helper.assertBlockNotPresent(PortalFluidBlock.BLOCK.get(), new BlockPos(2, 1, 2));
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void portalFluidIsCompleteWithTwoNeighbours(GameTestHelper helper) {
-        helper.setBlock(new BlockPos(2, 1, 2), ModBlocks.PORTAL_FLUID.get());
-        helper.setBlock(new BlockPos(3, 1, 2), ModBlocks.PORTAL_FLUID.get());
-        helper.setBlock(new BlockPos(2, 1, 3), ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(new BlockPos(2, 1, 2), PortalFluidBlock.BLOCK.get());
+        helper.setBlock(new BlockPos(3, 1, 2), PortalFluidBlock.BLOCK.get());
+        helper.setBlock(new BlockPos(2, 1, 3), PortalFluidBlock.BLOCK.get());
         ServerLevel level = helper.getLevel();
         helper.assertTrue(
                 PortalShape.isCompletePortalPart(level, helper.absolutePos(new BlockPos(2, 1, 2))),

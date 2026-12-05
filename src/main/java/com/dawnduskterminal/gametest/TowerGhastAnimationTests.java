@@ -1,9 +1,10 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.GhastEliteEntity;
-import com.dawnduskterminal.entity.TowerGhastEntity;
-import com.dawnduskterminal.entity.YsmPackUser;
-import com.dawnduskterminal.registry.ModEntities;
+import com.dawnduskterminal.client.animation.YsmPackUser;
+import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.creature.content.TowerGhast;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.entity.TowerGhastEntity;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.Level;
@@ -23,7 +24,7 @@ public final class TowerGhastAnimationTests {
     @GameTest(template = "ddt_empty")
     public static void deathBeatsHurtBeatsMoving(GameTestHelper helper) {
         Level level = helper.getLevel();
-        TowerGhastEntity ghast = new TowerGhastEntity(ModEntities.TOWER_GHAST.get(), level);
+        TowerGhastEntity ghast = new TowerGhastEntity(TowerGhast.TOWER_GHAST.get(), level);
 
         helper.assertTrue(
                 clipOf(ghast, true).equals("walk") || clipOf(ghast, true).equals("run"),
@@ -45,10 +46,10 @@ public final class TowerGhastAnimationTests {
      */
     @GameTest(template = "ddt_empty")
     public static void roamingBlobRoundTrips(GameTestHelper helper) {
-        TowerGhastEntity ghast = new TowerGhastEntity(ModEntities.TOWER_GHAST.get(), helper.getLevel());
+        TowerGhastEntity ghast = new TowerGhastEntity(TowerGhast.TOWER_GHAST.get(), helper.getLevel());
         checkRoaming(helper, ghast);
         // 同一套同步通道被所有模型包实体共用，大恶魂也要能走通
-        checkRoaming(helper, new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), helper.getLevel()));
+        checkRoaming(helper, new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), helper.getLevel()));
         helper.succeed();
     }
 

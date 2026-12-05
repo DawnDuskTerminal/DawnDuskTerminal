@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModFluids;
+import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
@@ -22,8 +22,8 @@ public final class HazardousFluid {
     /** 这一格流体是不是会伤人 */
     public static boolean isHazard(FluidState fluid) {
         Fluid type = fluid.getType();
-        return type == ModFluids.PORTAL_FLUID.get()
-                || type == ModFluids.PORTAL_FLOWING.get()
+        return type == PortalFluid.FLUID.get()
+                || type == PortalFluid.FLOWING.get()
                 || type == ModScorchingTwilight.SOURCE.get()
                 || type == ModScorchingTwilight.FLOWING.get();
     }
@@ -31,7 +31,7 @@ public final class HazardousFluid {
     /** 这一格流体是不是不稳定液体（{@code portal_fluid}） */
     public static boolean isPortalFluid(FluidState fluid) {
         Fluid type = fluid.getType();
-        return type == ModFluids.PORTAL_FLUID.get() || type == ModFluids.PORTAL_FLOWING.get();
+        return type == PortalFluid.FLUID.get() || type == PortalFluid.FLOWING.get();
     }
 
     public static boolean isHazard(BlockGetter level, BlockPos pos) {

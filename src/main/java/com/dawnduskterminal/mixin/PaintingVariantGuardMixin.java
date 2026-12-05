@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.entity.GhastPaintingEntity;
-import com.dawnduskterminal.registry.ModPaintingVariants;
+import com.dawnduskterminal.modules.trophy.entity.GhastPaintingEntity;
+import com.dawnduskterminal.modules.trophy.registry.ModPaintingVariants;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.entity.decoration.PaintingVariant;

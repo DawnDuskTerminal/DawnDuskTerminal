@@ -313,7 +313,8 @@ public final class ChronoMineshaftTests {
                 ChronoMineshaftWoods expected = ChronoMineshaftWoods.atSurface(context);
                 chosen.add(expected);
 
-                PiecesContainer container = stub.get().getPiecesBuilder().build();
+                PiecesContainer container =
+                        stub.orElseThrow().getPiecesBuilder().build();
                 List<net.minecraft.world.level.levelgen.structure.StructurePiece> pieces = container.pieces();
                 helper.assertTrue(
                         pieces.size() > 1,

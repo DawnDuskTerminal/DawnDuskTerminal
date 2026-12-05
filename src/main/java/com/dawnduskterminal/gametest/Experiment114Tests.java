@@ -1,8 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.Experiment114Block;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.block.Experiment114Block;
+import com.dawnduskterminal.modules.experiment.content.Experiment114;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -48,7 +47,7 @@ public final class Experiment114Tests {
 
     @GameTest(template = "ddt_empty")
     public static void itemEqualsEightExperiment115(GameTestHelper helper) {
-        ItemStack stack = new ItemStack(ModItems.EXPERIMENT_114.get());
+        ItemStack stack = new ItemStack(Experiment114.ITEM.get());
         FoodProperties food = stack.get(DataComponents.FOOD);
         helper.assertTrue(food != null, "experiment_114 must be edible, but it carries no food component");
         helper.assertTrue(
@@ -64,17 +63,17 @@ public final class Experiment114Tests {
 
     @GameTest(template = "ddt_empty")
     public static void itemPlacesTheCakeBlock(GameTestHelper helper) {
-        Item item = ModItems.EXPERIMENT_114.get();
+        Item item = Experiment114.ITEM.get();
         helper.assertTrue(item instanceof BlockItem, "experiment_114 must be placeable, but it is not a BlockItem");
         helper.assertTrue(
-                ((BlockItem) item).getBlock() == ModBlocks.EXPERIMENT_114.get(),
+                ((BlockItem) item).getBlock() == Experiment114.BLOCK.get(),
                 "experiment_114 must place dawnduskterminal:experiment_114, got " + ((BlockItem) item).getBlock());
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void statesCopyExperiment115(GameTestHelper helper) {
-        Block block = ModBlocks.EXPERIMENT_114.get();
+        Block block = Experiment114.BLOCK.get();
         BlockState placed = block.defaultBlockState();
         helper.assertTrue(
                 placed.getValue(Experiment114Block.BITES_TAKEN) == 0,
@@ -110,7 +109,7 @@ public final class Experiment114Tests {
         Player player = mockPlayerAt(helper, pos);
         BlockHitResult hit = hitOn(pos);
 
-        level.setBlockAndUpdate(pos, ModBlocks.EXPERIMENT_114.get().defaultBlockState());
+        level.setBlockAndUpdate(pos, Experiment114.BLOCK.get().defaultBlockState());
         ItemStack dust = new ItemStack(Items.REDSTONE);
         ItemInteractionResult applied =
                 level.getBlockState(pos).useItemOn(dust, level, player, InteractionHand.MAIN_HAND, hit);
@@ -118,7 +117,7 @@ public final class Experiment114Tests {
                 applied.consumesAction(),
                 "sprinkling redstone on a full experiment_114 must be consumed, got " + applied);
         helper.assertTrue(
-                level.getBlockState(pos).is(ModBlocks.EXPERIMENT_114.get()),
+                level.getBlockState(pos).is(Experiment114.BLOCK.get()),
                 "sprinkling redstone must stay on the same block, only the regenerate state flips");
         helper.assertTrue(
                 level.getBlockState(pos).getValue(Experiment114Block.REGENERATE),
@@ -133,7 +132,7 @@ public final class Experiment114Tests {
 
         // 吃到一半的撒不上粉
         level.setBlockAndUpdate(
-                pos, ModBlocks.EXPERIMENT_114.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 3));
+                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 3));
         ItemStack refused = new ItemStack(Items.REDSTONE);
         ItemInteractionResult notApplied =
                 level.getBlockState(pos).useItemOn(refused, level, player, InteractionHand.MAIN_HAND, hit);
@@ -150,8 +149,8 @@ public final class Experiment114Tests {
         BlockHitResult hit = hitOn(pos);
 
         level.setBlockAndUpdate(
-                pos, ModBlocks.EXPERIMENT_114.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 3));
-        ItemStack cake = new ItemStack(ModItems.EXPERIMENT_114.get());
+                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 3));
+        ItemStack cake = new ItemStack(Experiment114.ITEM.get());
         ItemInteractionResult refilled =
                 level.getBlockState(pos).useItemOn(cake, level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(
@@ -164,7 +163,7 @@ public final class Experiment114Tests {
         helper.assertTrue(cake.isEmpty(), "refilling must consume the item");
 
         // 满的那块补不了
-        ItemStack full = new ItemStack(ModItems.EXPERIMENT_114.get());
+        ItemStack full = new ItemStack(Experiment114.ITEM.get());
         ItemInteractionResult refused =
                 level.getBlockState(pos).useItemOn(full, level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(
@@ -183,16 +182,16 @@ public final class Experiment114Tests {
 
         // 吃到一半的收不走
         level.setBlockAndUpdate(
-                pos, ModBlocks.EXPERIMENT_114.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 2));
+                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 2));
         ItemInteractionResult bitten = level.getBlockState(pos)
                 .useItemOn(new ItemStack(Items.STICK), level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertFalse(bitten.consumesAction(), "a bitten experiment_114 must not be picked up, got " + bitten);
         helper.assertTrue(
-                level.getBlockState(pos).is(ModBlocks.EXPERIMENT_114.get()),
+                level.getBlockState(pos).is(Experiment114.BLOCK.get()),
                 "a bitten experiment_114 must stay in the world");
 
         // 全满的收得走，方块消失，物品进背包
-        level.setBlockAndUpdate(pos, ModBlocks.EXPERIMENT_114.get().defaultBlockState());
+        level.setBlockAndUpdate(pos, Experiment114.BLOCK.get().defaultBlockState());
         ItemInteractionResult picked = level.getBlockState(pos)
                 .useItemOn(new ItemStack(Items.STICK), level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertTrue(picked.consumesAction(), "a full experiment_114 must be picked up, got " + picked);
@@ -200,7 +199,7 @@ public final class Experiment114Tests {
                 level.getBlockState(pos).isAir(),
                 "picking up a full experiment_114 must leave air behind, got " + level.getBlockState(pos));
         helper.assertTrue(
-                player.getInventory().contains(new ItemStack(ModItems.EXPERIMENT_114.get())),
+                player.getInventory().contains(new ItemStack(Experiment114.ITEM.get())),
                 "picking up a full experiment_114 must hand back the item");
         helper.succeed();
     }
@@ -210,7 +209,7 @@ public final class Experiment114Tests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         level.setBlockAndUpdate(
-                pos, ModBlocks.EXPERIMENT_114.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 3));
+                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 3));
         Player eater = mockPlayerAt(helper, pos);
         eater.getFoodData().setFoodLevel(10);
         eater.getFoodData().setSaturation(0.0F);
@@ -237,7 +236,7 @@ public final class Experiment114Tests {
     public static void regeneratingVariantKeepsTheRedstoneOutput(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        BlockState plain = ModBlocks.EXPERIMENT_114.get().defaultBlockState();
+        BlockState plain = Experiment114.BLOCK.get().defaultBlockState();
         BlockState signal = plain.setValue(Experiment114Block.REGENERATE, true);
 
         // 115 的公式：比较器 8 - omnomnom + (regenerate ? 7 : 0)，直连信号 15 - omnomnom * 2

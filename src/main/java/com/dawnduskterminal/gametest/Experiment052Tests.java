@@ -1,13 +1,12 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.block.CarminiteFireBlock;
-import com.dawnduskterminal.block.Experiment052Block;
-import com.dawnduskterminal.entity.CarminiteShrapnelEntity;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
+import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.experiment.entity.CarminiteShrapnelEntity;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.machine.block.CarminiteFireBlock;
+import com.dawnduskterminal.modules.machine.content.CarminiteFire;
 import com.dawnduskterminal.world.CarminiteBlast;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -73,11 +72,11 @@ public final class Experiment052Tests {
     @GameTest(template = "ddt_empty")
     public static void blockReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(52),
+                ModExperiments.placeholders().containsKey(52),
                 "number 52 must not be a placeholder anymore, it has a block now");
-        Item item = ModItems.EXPERIMENT_052.get();
+        Item item = Experiment052.ITEM.get();
         helper.assertTrue(
-                item instanceof BlockItem blockItem && blockItem.getBlock() == ModBlocks.EXPERIMENT_052.get(),
+                item instanceof BlockItem blockItem && blockItem.getBlock() == Experiment052.BLOCK.get(),
                 SUBJECT + " must be the item form of its own block, got " + item);
         // 方块物品的名字取自方块，所以语言文件的键是 block.dawnduskterminal.experiment_052
         helper.assertTrue(
@@ -107,7 +106,7 @@ public final class Experiment052Tests {
 
     @GameTest(template = "ddt_empty")
     public static void activeIsTheOnlyStateAndLightsFifteen(GameTestHelper helper) {
-        BlockState state = ModBlocks.EXPERIMENT_052.get().defaultBlockState();
+        BlockState state = Experiment052.BLOCK.get().defaultBlockState();
         helper.assertFalse(state.getValue(Experiment052Block.ACTIVE), "a placed " + SUBJECT + " must start inactive");
         helper.assertTrue(
                 Experiment052Block.ACTIVE.getName().equals("active"),
@@ -137,7 +136,7 @@ public final class Experiment052Tests {
     public static void oneSignalIgnitesAndTheFuseRunsOut(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos centre = helper.absolutePos(CENTRE);
-        level.setBlockAndUpdate(centre, ModBlocks.EXPERIMENT_052.get().defaultBlockState());
+        level.setBlockAndUpdate(centre, Experiment052.BLOCK.get().defaultBlockState());
         helper.assertFalse(
                 level.getBlockState(centre).getValue(Experiment052Block.ACTIVE),
                 "an unpowered " + SUBJECT + " must stay inactive");
@@ -147,12 +146,12 @@ public final class Experiment052Tests {
                 level.getBlockState(centre).getValue(Experiment052Block.ACTIVE),
                 "a single redstone signal must arm " + SUBJECT);
         helper.assertTrue(
-                level.getBlockTicks().hasScheduledTick(centre, ModBlocks.EXPERIMENT_052.get()),
+                level.getBlockTicks().hasScheduledTick(centre, Experiment052.BLOCK.get()),
                 "arming " + SUBJECT + " must schedule the " + Experiment052Block.FUSE_TICKS + " tick fuse");
 
         helper.runAfterDelay(Experiment052Block.FUSE_TICKS + 10, () -> {
             helper.assertFalse(
-                    level.getBlockState(centre).is(ModBlocks.EXPERIMENT_052.get()),
+                    level.getBlockState(centre).is(Experiment052.BLOCK.get()),
                     SUBJECT + " must be gone after the fuse runs out");
             // 爆炸同时会把附近刷成 dawnduskterminal:old_growth_birch_forest
             helper.assertTrue(
@@ -174,9 +173,9 @@ public final class Experiment052Tests {
         BlockPos centre = helper.absolutePos(CENTRE);
         BlockPos west = centre.west(2);
         BlockPos east = centre.east(2);
-        level.setBlockAndUpdate(west, ModBlocks.EXPERIMENT_052.get().defaultBlockState());
-        level.setBlockAndUpdate(centre, ModBlocks.EXPERIMENT_052.get().defaultBlockState());
-        level.setBlockAndUpdate(east, ModBlocks.EXPERIMENT_052.get().defaultBlockState());
+        level.setBlockAndUpdate(west, Experiment052.BLOCK.get().defaultBlockState());
+        level.setBlockAndUpdate(centre, Experiment052.BLOCK.get().defaultBlockState());
+        level.setBlockAndUpdate(east, Experiment052.BLOCK.get().defaultBlockState());
         level.setBlockAndUpdate(centre.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
 
         helper.assertTrue(
@@ -188,13 +187,13 @@ public final class Experiment052Tests {
 
         helper.runAfterDelay(Experiment052Block.FUSE_TICKS + 30, () -> {
             helper.assertFalse(
-                    level.getBlockState(centre).is(ModBlocks.EXPERIMENT_052.get()),
+                    level.getBlockState(centre).is(Experiment052.BLOCK.get()),
                     "the centre block must be gone after its fuse");
             helper.assertFalse(
-                    level.getBlockState(west).is(ModBlocks.EXPERIMENT_052.get()),
+                    level.getBlockState(west).is(Experiment052.BLOCK.get()),
                     "a block inside the blast radius must chain-detonate instead of being destroyed");
             helper.assertFalse(
-                    level.getBlockState(east).is(ModBlocks.EXPERIMENT_052.get()),
+                    level.getBlockState(east).is(Experiment052.BLOCK.get()),
                     "a block inside the blast radius must chain-detonate instead of being destroyed");
             helper.succeed();
         });
@@ -227,7 +226,7 @@ public final class Experiment052Tests {
         };
         for (BlockPos offset : ring) {
             level.setBlockAndUpdate(
-                    centre.offset(offset), ModBlocks.EXPERIMENT_052.get().defaultBlockState());
+                    centre.offset(offset), Experiment052.BLOCK.get().defaultBlockState());
         }
 
         CarminiteBlast.large(level, centre.getX() + 0.5D, centre.getY() + 0.5D, centre.getZ() + 0.5D);
@@ -236,7 +235,7 @@ public final class Experiment052Tests {
         int standing = 0;
         for (BlockPos offset : ring) {
             BlockState state = level.getBlockState(centre.offset(offset));
-            if (!state.is(ModBlocks.EXPERIMENT_052.get())) {
+            if (!state.is(Experiment052.BLOCK.get())) {
                 continue;
             }
             standing++;
@@ -255,7 +254,7 @@ public final class Experiment052Tests {
         helper.runAfterDelay(30, () -> {
             for (BlockPos offset : ring) {
                 helper.assertFalse(
-                        level.getBlockState(centre.offset(offset)).is(ModBlocks.EXPERIMENT_052.get()),
+                        level.getBlockState(centre.offset(offset)).is(Experiment052.BLOCK.get()),
                         "the chain must eventually consume the block at " + offset);
             }
             helper.succeed();
@@ -273,14 +272,14 @@ public final class Experiment052Tests {
         BlockPos pos = helper.absolutePos(CENTRE);
         level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(pos, ModBlocks.CARMINITE_FIRE.get().defaultBlockState());
+        level.setBlockAndUpdate(pos, CarminiteFire.BLOCK.get().defaultBlockState());
 
         // 变量声明成 Block：直接拿 CarminiteFireBlock 去 instanceof FireBlock，两个类已知无关，
         // javac 会当成编译错误而不是「恒为 false」
-        Block fireBlock = ModBlocks.CARMINITE_FIRE.get();
+        Block fireBlock = CarminiteFire.BLOCK.get();
         helper.assertFalse(fireBlock instanceof FireBlock, "carminite fire must not extend the spreading FireBlock");
         BlockState fire = level.getBlockState(pos);
-        helper.assertTrue(fire.is(ModBlocks.CARMINITE_FIRE.get()), "the fire must be placeable on a sturdy face");
+        helper.assertTrue(fire.is(CarminiteFire.BLOCK.get()), "the fire must be placeable on a sturdy face");
         helper.assertTrue(
                 fire.getValue(CarminiteFireBlock.UP),
                 "a block above the fire must switch the up plane on, got " + fire.getValue(CarminiteFireBlock.UP));
@@ -312,19 +311,19 @@ public final class Experiment052Tests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
         level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(pos, ModBlocks.CARMINITE_FIRE.get().defaultBlockState());
+        level.setBlockAndUpdate(pos, CarminiteFire.BLOCK.get().defaultBlockState());
 
         RandomSource random = RandomSource.create(0x5EED5EEDL);
         int ticks = 0;
         for (; ticks <= 60; ticks++) {
             BlockState state = level.getBlockState(pos);
-            if (!state.is(ModBlocks.CARMINITE_FIRE.get())) {
+            if (!state.is(CarminiteFire.BLOCK.get())) {
                 break;
             }
             state.tick(level, pos, random);
         }
         helper.assertFalse(
-                level.getBlockState(pos).is(ModBlocks.CARMINITE_FIRE.get()),
+                level.getBlockState(pos).is(CarminiteFire.BLOCK.get()),
                 "carminite fire must burn out on its own within a handful of ageing ticks, still there after " + ticks);
         helper.succeed();
     }
@@ -347,7 +346,7 @@ public final class Experiment052Tests {
         }
         Pig pig = helper.spawn(EntityType.PIG, 5, 2, 2);
 
-        CarminiteShrapnelEntity shrapnel = new CarminiteShrapnelEntity(ModEntities.CARMINITE_SHRAPNEL.get(), level);
+        CarminiteShrapnelEntity shrapnel = new CarminiteShrapnelEntity(Experiment052.CARMINITE_SHRAPNEL.get(), level);
         shrapnel.setPos(pig.getX() - 3.0D, pig.getY() + 0.5D, pig.getZ());
         shrapnel.shoot(1.0D, 0.0D, 0.0D, 0.9F, 0.0F);
         level.addFreshEntity(shrapnel);
@@ -394,7 +393,7 @@ public final class Experiment052Tests {
             }
         }
 
-        CarminiteShrapnelEntity shrapnel = new CarminiteShrapnelEntity(ModEntities.CARMINITE_SHRAPNEL.get(), level);
+        CarminiteShrapnelEntity shrapnel = new CarminiteShrapnelEntity(Experiment052.CARMINITE_SHRAPNEL.get(), level);
         shrapnel.setPos(floor.getX() + 0.5D, floor.getY() + 2.5D, floor.getZ() + 0.5D);
         shrapnel.shoot(0.0D, -1.0D, 0.0D, 0.6F, 0.0F);
         level.addFreshEntity(shrapnel);
@@ -409,7 +408,7 @@ public final class Experiment052Tests {
             for (int dz = -2; dz <= 2; dz++) {
                 for (int dy = 0; dy <= 2; dy++) {
                     BlockPos candidate = floor.offset(dx, dy, dz);
-                    if (level.getBlockState(candidate).is(ModBlocks.CARMINITE_FIRE.get())) {
+                    if (level.getBlockState(candidate).is(CarminiteFire.BLOCK.get())) {
                         fires.add(candidate);
                     }
                 }

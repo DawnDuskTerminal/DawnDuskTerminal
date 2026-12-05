@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.item.StellariaVegesItem;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
+import com.dawnduskterminal.modules.terrain.item.StellariaVegesItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,7 +39,7 @@ public final class FairyDianthusLootTests {
 
     /** 两种仙灵石竹的掉落规则必须一样 */
     private static final List<Block> PLANTS =
-            List.of(ModTerrainBlocks.FAIRY_DIANTHUS.get(), ModTerrainBlocks.FAIRY_DIANTHUS_SMALL.get());
+            List.of(FairyDianthus.FAIRY_DIANTHUS.get(), FairyDianthus.FAIRY_DIANTHUS_SMALL.get());
 
     /** 带精准采集的镐：掉的是方块本体，两种都一样 */
     @GameTest(template = "ddt_empty")
@@ -84,7 +84,7 @@ public final class FairyDianthusLootTests {
                         drop.is(block.asItem()),
                         block.getName().getString() + " must never drop itself without silk touch, got " + drop);
                 helper.assertTrue(
-                        drop.is(ModTerrainBlocks.STELLARIA_VEGES_ITEM.get()),
+                        drop.is(FairyDianthus.STELLARIA_VEGES_ITEM.get()),
                         "the only drop without silk touch is the stellaria veges, got " + drop);
                 helper.assertTrue(drop.getCount() == 1, "one roll drops one vegetable, got " + drop.getCount());
                 vegetables++;
@@ -102,7 +102,7 @@ public final class FairyDianthusLootTests {
     /** 繁缕菜：饥饿 2、饱和度 2 点，燃料值相当于半块煤炭 */
     @GameTest(template = "ddt_empty")
     public static void stellariaVegesIsFoodAndFuel(GameTestHelper helper) {
-        Item item = ModTerrainBlocks.STELLARIA_VEGES_ITEM.get();
+        Item item = FairyDianthus.STELLARIA_VEGES_ITEM.get();
         ItemStack stack = new ItemStack(item);
         FoodProperties food = stack.get(DataComponents.FOOD);
         helper.assertTrue(food != null, "the stellaria veges must be edible, it has no food component");

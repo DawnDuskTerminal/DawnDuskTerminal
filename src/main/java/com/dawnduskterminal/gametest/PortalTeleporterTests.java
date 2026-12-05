@@ -1,14 +1,16 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.portal.NetherGateBlock;
-import com.dawnduskterminal.portal.PortalBlock;
-import com.dawnduskterminal.portal.PortalState;
-import com.dawnduskterminal.portal.PortalTeleporter;
+import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.portal.block.NetherGateBlock;
+import com.dawnduskterminal.modules.portal.block.PortalBlock;
+import com.dawnduskterminal.modules.portal.content.NetherGate;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.portal.content.TwilightPoolPortal;
+import com.dawnduskterminal.modules.portal.logic.PortalState;
+import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
+import com.dawnduskterminal.modules.terrain.content.ChaosStone;
 import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModBlocks;
 import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -190,7 +192,7 @@ public final class PortalTeleporterTests {
                     "Entering must search at the current coordinates, not at an older return record");
             BlockPos pool = BlockPos.containing(player.landing).offset(2, -1, -1);
             helper.assertTrue(
-                    chrono.getBlockState(pool).is(ModBlocks.PORTAL_FLUID.get()),
+                    chrono.getBlockState(pool).is(PortalFluidBlock.BLOCK.get()),
                     "Entering must build the arrival portal next to the landing");
         });
         helper.succeed();
@@ -263,7 +265,7 @@ public final class PortalTeleporterTests {
                 try {
                     var pool = new BlockPos(-64, 64, -64);
                     for (var side : List.of(twilight, chrono)) {
-                        var catalyst = side == twilight ? ModItems.ENCASED_DUST.get() : Items.DIAMOND;
+                        var catalyst = side == twilight ? Materials.ENCASED_DUST.get() : Items.DIAMOND;
                         for (int x = -1; x <= 2; x++) {
                             for (int z = -1; z <= 2; z++) {
                                 var p = pool.offset(x, 0, z);
@@ -286,7 +288,7 @@ public final class PortalTeleporterTests {
                         }
                         PortalBlock.tryIgnite(side, pool, item);
                         helper.assertTrue(
-                                item.isRemoved() && side.getBlockState(pool).is(ModBlocks.TWILIGHT_PORTAL.get()),
+                                item.isRemoved() && side.getBlockState(pool).is(TwilightPoolPortal.BLOCK.get()),
                                 "The local catalyst must open the twilight pool");
                     }
                     var traveler = touchGate(helper, twilight, pool, chrono);
@@ -299,7 +301,7 @@ public final class PortalTeleporterTests {
                         for (int z = 0; z < 2; z++)
                             chrono.setBlockAndUpdate(
                                     natural.offset(x, 0, z),
-                                    ModBlocks.PORTAL_FLUID.get().defaultBlockState());
+                                    PortalFluidBlock.BLOCK.get().defaultBlockState());
                     touchGate(helper, chrono, natural, overworld);
 
                     var remotePool = pool.offset(64, 100, 0);
@@ -318,7 +320,7 @@ public final class PortalTeleporterTests {
                             chrono.setBlockAndUpdate(
                                     p,
                                     (x >= 0 && x < 2 && z >= 0 && z < 2
-                                                    ? ModBlocks.TWILIGHT_PORTAL.get()
+                                                    ? TwilightPoolPortal.BLOCK.get()
                                                     : Blocks.GRASS_BLOCK)
                                             .defaultBlockState());
                             boolean interior = x >= 0 && x < 2 && z >= 0 && z < 2;
@@ -326,11 +328,11 @@ public final class PortalTeleporterTests {
                             twilight.setBlockAndUpdate(buried.below(), Blocks.DIRT.defaultBlockState());
                             twilight.setBlockAndUpdate(
                                     buried,
-                                    (interior ? ModBlocks.TWILIGHT_PORTAL.get() : Blocks.GRASS_BLOCK)
+                                    (interior ? TwilightPoolPortal.BLOCK.get() : Blocks.GRASS_BLOCK)
                                             .defaultBlockState());
                             if (interior)
                                 twilight.setBlockAndUpdate(
-                                        p, ModBlocks.TWILIGHT_PORTAL.get().defaultBlockState());
+                                        p, TwilightPoolPortal.BLOCK.get().defaultBlockState());
                         }
                     }
                     var grounded = touchGate(helper, chrono, remotePool, twilight);
@@ -341,7 +343,7 @@ public final class PortalTeleporterTests {
                     BlockPos exitPool = feet.north().below();
                     BlockPos rim = feet.below();
                     helper.assertTrue(
-                            twilight.getBlockState(exitPool).is(ModBlocks.TWILIGHT_PORTAL.get())
+                            twilight.getBlockState(exitPool).is(TwilightPoolPortal.BLOCK.get())
                                     && twilight.getBlockState(rim).is(Blocks.GRASS_BLOCK)
                                     && twilight.getBlockState(exitPool.below()).is(Blocks.DIRT),
                             "A generated portal must have a bank and solid floor");
@@ -361,7 +363,7 @@ public final class PortalTeleporterTests {
 
                     var frame = new BlockPos(80, 64, 80);
                     helper.assertTrue(
-                            igniteFrame(chrono, frame, Blocks.OBSIDIAN, ModTerrainBlocks.CHAOS_STONE.get()),
+                            igniteFrame(chrono, frame, Blocks.OBSIDIAN, ChaosStone.CHAOS_STONE.get()),
                             "Flint and steel must ignite the frame in DDT");
                     var vanilla = new BlockPos(10, 64, 10);
                     helper.assertFalse(
@@ -373,7 +375,7 @@ public final class PortalTeleporterTests {
                     var first = touchGate(helper, chrono, frame, nether);
                     var exit = BlockPos.containing(first.landing).north();
                     helper.assertTrue(
-                            nether.getBlockState(exit).is(ModBlocks.NETHER_PORTAL.get()),
+                            nether.getBlockState(exit).is(NetherGate.BLOCK.get()),
                             "The generated portal must have the DDT route");
                     helper.assertTrue(
                             Math.abs(exit.getX() - 10) <= 14 && Math.abs(exit.getZ() - 10) <= 14 && exit.getY() < 128,
@@ -387,9 +389,9 @@ public final class PortalTeleporterTests {
                     var bottom = frame.below();
                     chrono.setBlockAndUpdate(bottom, Blocks.OBSIDIAN.defaultBlockState());
                     chrono.setBlockAndUpdate(
-                            bottom, ModTerrainBlocks.CHAOS_STONE.get().defaultBlockState());
+                            bottom, ChaosStone.CHAOS_STONE.get().defaultBlockState());
                     helper.assertTrue(
-                            chrono.getBlockState(frame).is(ModBlocks.NETHER_PORTAL.get()),
+                            chrono.getBlockState(frame).is(NetherGate.BLOCK.get()),
                             "A chaos stone frame block must keep the portal active after a neighbor update");
                     chrono.setBlockAndUpdate(bottom, Blocks.AIR.defaultBlockState());
                     helper.assertTrue(
@@ -412,12 +414,12 @@ public final class PortalTeleporterTests {
     public static void chaosStoneFrameWorksInChrono(GameTestHelper helper) {
         withWorlds(helper, (overworld, chrono) -> {
             BlockPos origin = new BlockPos(48, 64, 48);
-            Block chaosStone = ModTerrainBlocks.CHAOS_STONE.get();
+            Block chaosStone = ChaosStone.CHAOS_STONE.get();
             helper.assertTrue(
                     igniteFrame(chrono, origin, chaosStone, chaosStone),
                     "A frame made entirely of chaos stone must ignite");
             helper.assertTrue(
-                    chrono.getBlockState(origin).is(ModBlocks.NETHER_PORTAL.get()),
+                    chrono.getBlockState(origin).is(NetherGate.BLOCK.get()),
                     "Ignition must create the DDT nether gate");
             igniteFrame(overworld, origin, chaosStone, chaosStone);
             helper.assertTrue(
@@ -477,7 +479,7 @@ public final class PortalTeleporterTests {
                     server.markWorldsDirty();
                     try {
                         BlockPos pool = new BlockPos(16, 200, 16);
-                        BlockState portal = ModBlocks.TWILIGHT_PORTAL.get().defaultBlockState();
+                        BlockState portal = TwilightPoolPortal.BLOCK.get().defaultBlockState();
                         helper.assertTrue(
                                 portal.skipRendering(portal, Direction.EAST), "Adjacent pool faces must be culled");
                         for (int x = -1; x <= 2; x++) {

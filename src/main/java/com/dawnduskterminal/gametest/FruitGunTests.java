@@ -1,10 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.FruitKind;
-import com.dawnduskterminal.entity.FruitProjectileEntity;
-import com.dawnduskterminal.item.FruitGunItem;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.equipment.content.Weapons;
+import com.dawnduskterminal.modules.equipment.entity.FruitKind;
+import com.dawnduskterminal.modules.equipment.entity.FruitProjectileEntity;
+import com.dawnduskterminal.modules.equipment.item.FruitGunItem;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
@@ -28,7 +27,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class FruitGunTests {
     @GameTest(template = "ddt_empty", batch = "fruit_gun")
     public static void gunsAreDurableAndSingleStack(GameTestHelper helper) {
-        for (Item item : new Item[] {ModItems.MELONGUN.get(), ModItems.PUMPKINGUN.get()}) {
+        for (Item item : new Item[] {Weapons.MELONGUN.get(), Weapons.PUMPKINGUN.get()}) {
             helper.assertTrue(item instanceof FruitGunItem, item + " must be a " + FruitGunItem.class.getSimpleName());
             ItemStack stack = new ItemStack(item);
             helper.assertTrue(
@@ -43,8 +42,8 @@ public final class FruitGunTests {
 
     @GameTest(template = "ddt_empty", batch = "fruit_gun")
     public static void projectilesAreOneBlockAndTyped(GameTestHelper helper) {
-        FruitProjectileEntity melon = ModEntities.MELON_PROJECTILE.get().create(helper.getLevel());
-        FruitProjectileEntity pumpkin = ModEntities.PUMPKIN_PROJECTILE.get().create(helper.getLevel());
+        FruitProjectileEntity melon = Weapons.MELON_PROJECTILE.get().create(helper.getLevel());
+        FruitProjectileEntity pumpkin = Weapons.PUMPKIN_PROJECTILE.get().create(helper.getLevel());
         helper.assertTrue(melon != null, "melon_projectile must create an entity");
         helper.assertTrue(pumpkin != null, "pumpkin_projectile must create an entity");
         helper.assertTrue(
@@ -201,7 +200,7 @@ public final class FruitGunTests {
 
     @GameTest(template = "ddt_empty", batch = "fruit_gun")
     public static void collisionsSpinTheModelAboutOneFixedAxis(GameTestHelper helper) {
-        FruitProjectileEntity pumpkin = ModEntities.PUMPKIN_PROJECTILE.get().create(helper.getLevel());
+        FruitProjectileEntity pumpkin = Weapons.PUMPKIN_PROJECTILE.get().create(helper.getLevel());
         helper.assertTrue(pumpkin != null, "pumpkin_projectile must create an entity");
         helper.assertTrue(pumpkin.spinSpeed() == 0.0F, "a fresh projectile must fly without spinning");
         RandomSource random = RandomSource.create(20260101L);

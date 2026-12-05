@@ -1,6 +1,7 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.common.ModColors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -32,7 +33,7 @@ import java.util.Set;
  */
 public final class ChronoPlantTints {
     /** 河海类的植物着色：{@code portal_fluid} 的浸没雾色 {@code 0x7F159E}（127, 21, 158） */
-    public static final int PURPLE = 0x7F159E;
+    public static final int PURPLE = ModColors.PORTAL_PURPLE;
 
     /** 黑森林腹地的树叶色，暮色森林 {@code darkForestCenterFoliage} 的常量结果 */
     public static final int DARK_FOREST_FOLIAGE = 0xE94E14;
@@ -41,7 +42,7 @@ public final class ChronoPlantTints {
      * 仙灵石竹蓝绿色相的噪声尺度，单位是格
      *
      * <p>比彩虹色那块 48 格密一档：彩虹是整片丛林一起变色，仙灵石竹一丛只有十几格宽，
-     * 一丛里能看出两三种蓝色才算是「按坐标偏移」。整根柱子上下共用一个值（见 {@link #fairyDianthus}）
+     * 一丛里能看出两三种蓝色才算是「按坐标偏移」。整根柱子上下共用一个值（见 {@link #fairyDianthusBand}）
      */
     private static final double DIANTHUS_SCALE = 20.0D;
 
@@ -98,7 +99,8 @@ public final class ChronoPlantTints {
      * 这个群系是不是晨昏线自己的副本
      *
      * <p>规则必须同时看命名空间：只看路径的话，主世界的 {@code minecraft:sparse_jungle}、{@code minecraft:river}
-     * 会被一起染上，等于把原版世界改了。副本都在 {@code dawnduskterminal} 命名空间下（见 {@code biomes.md}）
+     * 会被一起染上，等于把原版世界改了。
+     * 副本都在 {@code dawnduskterminal} 命名空间下，见 {@code docs/reference/worldgen/biomes.md}。
      */
     public static boolean isChrono(@Nullable ResourceLocation biome) {
         return biome != null && DawnDuskTerminal.MOD_ID.equals(biome.getNamespace());

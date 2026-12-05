@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 /**
  * 专用服地形指纹探针 只在 {@code DDT_CHRONO_PARITY=1} 或 {@code -Dddt.chronoParity=true} 时跑
@@ -32,9 +33,9 @@ import java.security.NoSuchAlgorithmException;
  * <p>跑完把指纹写到服务端目录的 {@code ddt-chrono-fingerprint.txt} 然后停服
  */
 public final class ChronoParityProbe {
-    private static final int SAMPLE_CHUNKS = 2;
-    private static final double SAMPLE_DISTANCE = 2000.0D;
-    private static final int[] FLUID_SAMPLE_YS = {-48, 0, 48};
+    private static final int SAMPLE_CHUNKS = 2; // 2x2 区块，来源待核实
+    private static final double SAMPLE_DISTANCE = 2000.0D; // 沿法线 ±2000 格取采样中心，来源待核实
+    private static final int[] FLUID_SAMPLE_YS = {-48, 0, 48}; // 三层高度取样，来源待核实
     private static boolean done;
 
     private ChronoParityProbe() {}
@@ -128,8 +129,8 @@ public final class ChronoParityProbe {
                                 // SURFACE 已经算完含水层，抽三层流体，重点看 c2me 的含水层优化有没有把
                                 // default_fluid（portal_fluid）或岩浆调色板改掉
                                 for (int fluidY : FLUID_SAMPLE_YS) {
-                                    int y = Math.max(
-                                            level.getMinBuildHeight(), Math.min(level.getMaxBuildHeight() - 1, fluidY));
+                                    int y = Math.clamp(
+                                            fluidY, level.getMinBuildHeight(), level.getMaxBuildHeight() - 1);
                                     FluidState fluid = chunk.getFluidState(new BlockPos(worldX, y, worldZ));
                                     String fluidId = BuiltInRegistries.FLUID
                                             .getKey(fluid.getType())
@@ -180,11 +181,6 @@ public final class ChronoParityProbe {
     }
 
     private static String hex(byte[] bytes) {
-        StringBuilder builder = new StringBuilder(bytes.length * 2);
-        for (byte b : bytes) {
-            builder.append(Character.forDigit((b >> 4) & 0xF, 16));
-            builder.append(Character.forDigit(b & 0xF, 16));
-        }
-        return builder.toString();
+        return HexFormat.of().formatHex(bytes);
     }
 }

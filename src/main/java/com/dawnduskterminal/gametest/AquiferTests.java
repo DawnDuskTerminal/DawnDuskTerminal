@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.world.ChronoTerrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -45,10 +45,10 @@ public final class AquiferTests {
     public static void terrainAndFluidUseTheModPalette(GameTestHelper helper) {
         NoiseGeneratorSettings settings = chronoSettings(helper);
         helper.assertTrue(
-                settings.defaultBlock().is(ModTerrainBlocks.CANOPY_STONE.get()),
+                settings.defaultBlock().is(TerrainStones.CANOPY_STONE.get()),
                 "the chrono terrain must be generated as canopy_stone, got " + settings.defaultBlock());
         helper.assertTrue(
-                settings.defaultFluid().is(ModBlocks.PORTAL_FLUID.get()),
+                settings.defaultFluid().is(PortalFluidBlock.BLOCK.get()),
                 "aquifers and oceans must be generated as portal_fluid, got " + settings.defaultFluid());
         helper.succeed();
     }

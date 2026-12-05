@@ -1,7 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.CountertopBlock;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.terrain.block.CountertopBlock;
+import com.dawnduskterminal.modules.terrain.content.Countertops;
+import com.dawnduskterminal.modules.terrain.content.TowerWood;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -38,27 +39,23 @@ public final class TowerWoodTests {
     public static void bothCountertopsAreOneFamily(GameTestHelper helper) {
         helper.assertTrue(
                 CountertopBlock.isCountertop(
-                        ModTerrainBlocks.DARK_LOG_COUNTERTOP.get().defaultBlockState()),
+                        Countertops.DARK_LOG_COUNTERTOP.get().defaultBlockState()),
                 "dawnduskterminal:dark_log_countertop must be a countertop");
         helper.assertTrue(
                 CountertopBlock.isCountertop(
-                        ModTerrainBlocks.STRIPPED_DARK_LOG_COUNTERTOP.get().defaultBlockState()),
+                        Countertops.STRIPPED_DARK_LOG_COUNTERTOP.get().defaultBlockState()),
                 "dawnduskterminal:stripped_dark_log_countertop must be a countertop");
         helper.assertFalse(
-                CountertopBlock.isCountertop(
-                        ModTerrainBlocks.ENCASED_TOWERBEAM.get().defaultBlockState()),
+                CountertopBlock.isCountertop(TowerWood.ENCASED_TOWERBEAM.get().defaultBlockState()),
                 "dawnduskterminal:encased_towerbeam must not count as a countertop");
         helper.assertFalse(
-                CountertopBlock.isCountertop(
-                        ModTerrainBlocks.CHISELED_TOWERBEAM.get().defaultBlockState()),
+                CountertopBlock.isCountertop(TowerWood.CHISELED_TOWERBEAM.get().defaultBlockState()),
                 "dawnduskterminal:chiseled_towerbeam must not count as a countertop");
         helper.assertFalse(
-                CountertopBlock.isCountertop(
-                        ModTerrainBlocks.WARNING_TOWERWOOD.get().defaultBlockState()),
+                CountertopBlock.isCountertop(TowerWood.WARNING_TOWERWOOD.get().defaultBlockState()),
                 "dawnduskterminal:warning_towerwood must not count as a countertop");
         helper.assertFalse(
-                CountertopBlock.isCountertop(
-                        ModTerrainBlocks.MOUNTED_TOWERWOOD.get().defaultBlockState()),
+                CountertopBlock.isCountertop(TowerWood.MOUNTED_TOWERWOOD.get().defaultBlockState()),
                 "dawnduskterminal:mounted_towerwood must not count as a countertop");
         helper.succeed();
     }

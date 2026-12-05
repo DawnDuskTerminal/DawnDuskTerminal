@@ -1,8 +1,8 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -58,13 +58,13 @@ public class ChronoFreezeFeature extends Feature<NoneFeatureConfiguration> {
                 // 们自己的流体上，而不是绕过它，否则每个群系里每片流体表面，包括温暖群系，都会冻上
                 boolean freezes = biome.shouldFreeze(level, below, false)
                         || (biome.coldEnoughToSnow(below)
-                                && level.getBlockState(below).is(ModBlocks.PORTAL_FLUID.get()));
+                                && level.getBlockState(below).is(PortalFluidBlock.BLOCK.get()));
                 if (freezes) {
-                    level.setBlock(below, ModTerrainBlocks.FROZEN_CANOPY.get().defaultBlockState(), 2);
+                    level.setBlock(below, CanopyFrost.FROZEN_CANOPY.get().defaultBlockState(), 2);
                 }
 
                 if (!biomeHolder.is(NO_SURFACE_FROST) && biome.shouldSnow(level, top)) {
-                    level.setBlock(top, ModTerrainBlocks.CANOPY_FROST.get().defaultBlockState(), 2);
+                    level.setBlock(top, CanopyFrost.CANOPY_FROST.get().defaultBlockState(), 2);
                     BlockState under = level.getBlockState(below);
                     if (under.hasProperty(SnowyDirtBlock.SNOWY)) {
                         level.setBlock(below, under.setValue(SnowyDirtBlock.SNOWY, Boolean.TRUE), 2);

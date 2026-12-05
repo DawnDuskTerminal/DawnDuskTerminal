@@ -56,7 +56,7 @@ import java.util.Set;
  * 地基、女儿墙这些“只在某些层出现”的部分用 {@link BandProcessor} 按世界 y 裁，不切件。
  *
  * <p>房间件的角色写在件名里（`room/<体型>_<角色>_<序号>`）：门后的格子与楼梯顶上的格子必须是空地，
- * 绳梯与楼梯跨层靠配对约束，见 {@code docs/worldgen.md} 的「装配」与「上下楼」。
+ * 绳梯与楼梯跨层靠配对约束，见 {@code docs/reference/worldgen/grid-assembly.md} 的「装配」与「上下楼」。
  *
  * <p>多层时每层各自规划一次（种子 `seed + 131k`），所以每层的形状都是随机的，
  * 上下两层不必嵌套，上层可以伸出去、悬空。层内用包围盒的 y 范围做两件事：
@@ -539,7 +539,7 @@ public class GridStructure extends Structure {
 
     /** 按权重挑层数：下限 1，上限是配置里的 {@code storeys} */
     private int pickStoreys(RandomSource random) {
-        int cap = Math.min(Math.max(1, this.storeys), STOREY_WEIGHTS.length - 1);
+        int cap = Math.clamp(this.storeys, 1, STOREY_WEIGHTS.length - 1);
         int total = 0;
         for (int k = 1; k <= cap; k++) {
             total += STOREY_WEIGHTS[k];
@@ -718,7 +718,7 @@ public class GridStructure extends Structure {
         if (plan.chest != null) {
             order2.remove(plan.chest);
         }
-        int climbs = clamp(Math.round(cells.size() / (float) CLIMB_PER_CELLS), 1, cells.size());
+        int climbs = Math.clamp(Math.round(cells.size() / CLIMB_PER_CELLS), 1, cells.size());
         boolean up = k + 1 < levels.size();
         // 先摆楼梯再摆绳梯：stairs 是唯一「往上走」的路，而且它必须落在和上一层对齐的那格 rect 上；
         // 那格要是先被绳梯占了，这一层就再也接不上了
@@ -730,7 +730,7 @@ public class GridStructure extends Structure {
             climb(context, levels, plans, noClimb, forceEmpty, k, order2, plan, List.of(Role.ROPE), random);
         }
         // 门：数量与该层格子数成正比，至少一个
-        int doors = clamp(Math.round(cells.size() / (float) DOOR_PER_CELLS), 1, cells.size());
+        int doors = Math.clamp(Math.round(cells.size() / DOOR_PER_CELLS), 1, cells.size());
         List<WallRun> order = new ArrayList<>(plan.runs);
         shuffle(order, random);
         for (WallRun run : order) {
@@ -800,16 +800,13 @@ public class GridStructure extends Structure {
     }
 
     /**
-     * 把这一格定成上下楼的格子（能定就定）
+     * 在这一层里挑第一个空位放指定角色的跨层房间（把这一格定成上下楼的格子，能定就定）
      *
      * <p>绳、跳下的洞口：下层同位置必须是空地。绳随便穿；洞口就是直接掉下去。
      * 梯子：还要下层同体型同朝向——梯子靠墙，不是同一间房就贴不住。
      * 穿越两层的房间彼此要空开：上面、下面、同一层挨着的格子都不能再有。
      * 楼梯：件自己的最后一行是带洞的天花板，所以上一层必须有一格位置、体型、朝向都对得上；
      * 那一格强制成空地房，洞口正对着它。
-     */
-    /**
-     * 在这一层里挑第一个空位放指定角色的跨层房间
      *
      * @return 有没有放成
      */
@@ -1015,13 +1012,6 @@ public class GridStructure extends Structure {
         return false;
     }
 
-    /**
-     * 这一格里的件该转多少
-     *
-     * <p>件里外墙固定在同一侧——`rect` 在 east，`small` 在 east 与 north——家具都靠着那一边，
-     * 所以要把“件朝外的那一边”转到格子实际朝外的那一边，家具才会一直贴墙。
-     * `large` 没有外墙，保持规划给的朝向（规划时才加随机四分之一转）。凹角件自带两面墙，也照规划。
-     */
     /**
      * 这一格里的件该转多少
      *
@@ -1439,7 +1429,7 @@ public class GridStructure extends Structure {
 
     /** 列数/行数收进 [3, 上限] */
     private static int clampSpan(int value, int max) {
-        return Math.max(3, Math.min(max, value));
+        return Math.clamp(value, 3, max);
     }
 
     /**
@@ -1530,15 +1520,6 @@ public class GridStructure extends Structure {
     }
 
     /**
-     * 地基件：按体型共用
-     *
-     * <p>外墙的踢脚（脚）画在 base 件里，所以这里的地基比格子大一圈：
-     * {@code base/rect} 是 6×3×7（本地东侧多一列）、{@code base/small} 是 6×3×6（本地南 + 东各多一列），
-     * {@code base/inner_corner} 与 {@code base/large} 没有露出边，仍是原尺寸。
-     * 露出边的条数是确定的（rect 1 条、small 2 条相邻、large 与内角件 0 条），
-     * 所以一件件转过去就能对上——base 用的是 {@code plan.rotations}，和房间、家具同一个朝向。
-     */
-    /**
      * 带脚的地基件比格子大一圈，落笔点要把「格子那一块落在世界里哪」反推出来
      *
      * <p>{@code place()} 是把「旋转后的包围盒最小角」对齐到给定坐标的，而旋转本身是按<b>件的尺寸</b>做的
@@ -1558,7 +1539,6 @@ public class GridStructure extends Structure {
         int localD = kind == GridFrame.Kind.SMALL ? 5 : 7;
         if (kind == GridFrame.Kind.RECT) {
             localW = 5;
-            localD = 7;
         }
         int minX = Integer.MAX_VALUE;
         int minZ = Integer.MAX_VALUE;
@@ -1577,6 +1557,15 @@ public class GridStructure extends Structure {
         return cellMin.offset(-minX, FLOOR_Y - piece.getY(), -minZ);
     }
 
+    /**
+     * 地基件：按体型共用
+     *
+     * <p>外墙的踢脚（脚）画在 base 件里，所以这里的地基比格子大一圈：
+     * {@code base/rect} 是 6×3×7（本地东侧多一列）、{@code base/small} 是 6×3×6（本地南 + 东各多一列），
+     * {@code base/inner_corner} 与 {@code base/large} 没有露出边，仍是原尺寸。
+     * 露出边的条数是确定的（rect 1 条、small 2 条相邻、large 与内角件 0 条），
+     * 所以一件件转过去就能对上——base 用的是 {@code plan.rotations}，和房间、家具同一个朝向。
+     */
     private ResourceLocation baseOf(GridFrame.Cell cell) {
         return switch (cell.kind()) {
             case RECT -> piece("base/rect");
@@ -1958,10 +1947,6 @@ public class GridStructure extends Structure {
         }
     }
 
-    private static int clamp(long value, int min, int max) {
-        return (int) Math.max(min, Math.min(max, value));
-    }
-
     /** 房间件在装配里的角色；{@link #tag()} 是件名里那一段 */
     private enum Role {
         EMPTY("empty"),
@@ -2054,11 +2039,13 @@ public class GridStructure extends Structure {
             Set<Long> posts) {
         // 柱顶接在地基最下面一格的下面
         int top = floor.getY() - 1;
+        int maxX = cell.x() + cell.w() - 1;
+        int maxZ = cell.z() + cell.d() - 1;
         int[][] corners = {
             {cell.x(), cell.z()},
-            {cell.x() + cell.w() - 1, cell.z()},
-            {cell.x(), cell.z() + cell.d() - 1},
-            {cell.x() + cell.w() - 1, cell.z() + cell.d() - 1},
+            {maxX, cell.z()},
+            {cell.x(), maxZ},
+            {maxX, maxZ},
         };
         // 凹角件是 L 形，凹口那一角在件里没有地基柱（三行都是空），
         // 跟着件的旋转映射到世界坐标后跳过，否则那一角会多出一根悬空的柱子
@@ -2246,8 +2233,7 @@ public class GridStructure extends Structure {
      * 一条边：长度、探测起点与方向（看外面那一格有没有邻居）、落笔角、朝向
      *
      * <p>落笔角与探测格不是一个位置：东、南两侧的落笔角比探测格靠内一格，因为墙面件的框架列要压在框架线上。
-     */
-    /**
+     *
      * @param forward 本地 x 轴是否与世界坐标同向（东、南两侧同向）；件缩列后只有这两侧要挪落笔角
      */
     private record Side(

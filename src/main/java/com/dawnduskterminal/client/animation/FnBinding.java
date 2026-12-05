@@ -2,7 +2,6 @@ package com.dawnduskterminal.client.animation;
 
 import com.dawnduskterminal.geckolib3.core.molang.binding.ContextBinding;
 import com.dawnduskterminal.geckolib3.core.molang.util.StringPool;
-import com.dawnduskterminal.molang.runtime.Function;
 import com.dawnduskterminal.molang.runtime.HashMapStruct;
 import com.dawnduskterminal.molang.runtime.Struct;
 import org.joml.Quaternionf;
@@ -26,22 +25,28 @@ public class FnBinding extends ContextBinding {
     public static final FnBinding INSTANCE = new FnBinding();
 
     private FnBinding() {
-        function("oltoquaternion", (Function) (context, arguments) -> toStruct(new Quaternionf()
-                .rotationZYX(
-                        (float) Math.toRadians(arguments.getAsFloat(context, 0)),
-                        (float) Math.toRadians(arguments.getAsFloat(context, 1)),
-                        (float) Math.toRadians(arguments.getAsFloat(context, 2)))));
-        function("quaternionmultiply", (Function)
+        function(
+                "oltoquaternion",
+                (context, arguments) -> toStruct(new Quaternionf()
+                        .rotationZYX(
+                                (float) Math.toRadians(arguments.getAsFloat(context, 0)),
+                                (float) Math.toRadians(arguments.getAsFloat(context, 1)),
+                                (float) Math.toRadians(arguments.getAsFloat(context, 2)))));
+        function(
+                "quaternionmultiply",
                 (context, arguments) -> toStruct(new Quaternionf(structToQuaternion(arguments.getValue(context, 0)))
                         .mul(structToQuaternion(arguments.getValue(context, 1)))));
-        function("quaternionandvector", (Function)
+        function(
+                "quaternionandvector",
                 (context, arguments) -> toStruct(structToQuaternion(arguments.getValue(context, 1))
                         .transform(structToVector(arguments.getValue(context, 0)))));
-        function("vectortovectorquaternion", (Function) (context, arguments) -> toStruct(new Quaternionf()
-                .rotationTo(
-                        structToVector(arguments.getValue(context, 0)).normalize(),
-                        structToVector(arguments.getValue(context, 1)).normalize())));
-        function("quaterniontool", (Function) (context, arguments) -> {
+        function(
+                "vectortovectorquaternion",
+                (context, arguments) -> toStruct(new Quaternionf()
+                        .rotationTo(
+                                structToVector(arguments.getValue(context, 0)).normalize(),
+                                structToVector(arguments.getValue(context, 1)).normalize())));
+        function("quaterniontool", (context, arguments) -> {
             Vector3f euler = structToQuaternion(arguments.getValue(context, 0)).getEulerAnglesZYX(new Vector3f());
             HashMapStruct struct = new HashMapStruct();
             struct.putProperty(StringPool.computeIfAbsent("x"), Math.toDegrees(euler.x));

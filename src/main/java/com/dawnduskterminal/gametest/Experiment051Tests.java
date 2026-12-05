@@ -1,12 +1,13 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.Experiment051Block;
-import com.dawnduskterminal.block.entity.Experiment051BlockEntity;
 import com.dawnduskterminal.crafting.UncraftingPlan;
 import com.dawnduskterminal.crafting.UncraftingResolver;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.block.Experiment051Block;
+import com.dawnduskterminal.modules.experiment.block.entity.Experiment051BlockEntity;
+import com.dawnduskterminal.modules.experiment.content.Experiment017;
+import com.dawnduskterminal.modules.experiment.content.Experiment051;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.material.content.Materials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -55,7 +56,7 @@ public final class Experiment051Tests {
     @GameTest(template = "ddt_empty")
     @SuppressWarnings("deprecation") // 爆炸抗性只有这个没带 Explosion 的取值入口，NeoForge 把它标了废弃
     public static void propertiesCopyUncraftingTable(GameTestHelper helper) {
-        Block ours = ModBlocks.EXPERIMENT_051.get();
+        Block ours = Experiment051.BLOCK.get();
         helper.assertTrue(
                 ours.defaultDestroyTime() == 2.5F,
                 SUBJECT + " destroy time must be the uncrafting table's 2.5, got " + ours.defaultDestroyTime());
@@ -77,7 +78,7 @@ public final class Experiment051Tests {
 
     @GameTest(template = "ddt_empty")
     public static void onlyActiveIsAState(GameTestHelper helper) {
-        BlockState state = ModBlocks.EXPERIMENT_051.get().defaultBlockState();
+        BlockState state = Experiment051.BLOCK.get().defaultBlockState();
         helper.assertFalse(state.getValue(Experiment051Block.ACTIVE), "a placed " + SUBJECT + " must start inactive");
         helper.assertTrue(
                 Experiment051Block.ACTIVE.getName().equals("active"),
@@ -268,12 +269,11 @@ public final class Experiment051Tests {
     public static void experiment017UncraftsIntoTwilightMaterials(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         boolean craftable = level.getRecipeManager().getRecipes().stream()
-                .anyMatch(holder -> holder.value()
-                        .getResultItem(level.registryAccess())
-                        .is(ModExperimentItems.EXPERIMENT_017.get()));
+                .anyMatch(holder ->
+                        holder.value().getResultItem(level.registryAccess()).is(Experiment017.ITEM.get()));
         helper.assertFalse(craftable, "experiment_017 must stay uncraftable, but some crafting recipe now yields it");
 
-        UncraftingPlan plan = UncraftingResolver.resolve(level, new ItemStack(ModExperimentItems.EXPERIMENT_017.get()));
+        UncraftingPlan plan = UncraftingResolver.resolve(level, new ItemStack(Experiment017.ITEM.get()));
         helper.assertFalse(plan.isNone(), "experiment_017 must uncraft into its twilight materials");
         helper.assertTrue(
                 plan.inputCount() == 1, "one experiment_017 must be eaten per uncraft, got " + plan.inputCount());
@@ -308,7 +308,7 @@ public final class Experiment051Tests {
     @GameTest(template = "ddt_empty")
     public static void experiment018UncraftsIntoIngotAndClay(GameTestHelper helper) {
         assertUncraftsIntoIngotAndClay(
-                helper, ModExperimentItems.textured().get(18).get(), ModItems.CARMINITE_INGOT.get());
+                helper, ModExperiments.textured().get(18).get(), Materials.CARMINITE_INGOT.get());
     }
 
     /**
@@ -320,7 +320,7 @@ public final class Experiment051Tests {
     @GameTest(template = "ddt_empty")
     public static void experiment035UncraftsIntoIngotAndClay(GameTestHelper helper) {
         assertUncraftsIntoIngotAndClay(
-                helper, ModExperimentItems.textured().get(35).get(), ModItems.SCARLET_MOLYBDENUM_INGOT.get());
+                helper, ModExperiments.textured().get(35).get(), Materials.SCARLET_MOLYBDENUM_INGOT.get());
     }
 
     /** 拆一次：第一格那颗锭、第二格黏土块，其余七格空着 */
@@ -359,7 +359,7 @@ public final class Experiment051Tests {
     }
 
     private static Experiment051BlockEntity placeMachine(ServerLevel level, BlockPos pos) {
-        level.setBlockAndUpdate(pos, ModBlocks.EXPERIMENT_051.get().defaultBlockState());
+        level.setBlockAndUpdate(pos, Experiment051.BLOCK.get().defaultBlockState());
         Experiment051BlockEntity machine = (Experiment051BlockEntity) level.getBlockEntity(pos);
         // 假玩家与结构里的方块实体不一定已经挂上 level，这里显式补一次，机器刻才有配方表可读
         machine.setLevel(level);

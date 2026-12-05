@@ -1,13 +1,11 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.world.CubeField;
-import com.dawnduskterminal.world.CubeFieldMarker;
-import com.dawnduskterminal.world.Experiment069Field;
+import com.dawnduskterminal.modules.experiment.content.Experiment069;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.world.CubeField;
+import com.dawnduskterminal.modules.experiment.world.CubeFieldMarker;
+import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -65,18 +63,18 @@ public final class Experiment069Tests {
     @GameTest(template = "ddt_empty", batch = "ddt069_registration")
     public static void blockReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(69),
+                ModExperiments.placeholders().containsKey(69),
                 "number 69 must not be a placeholder anymore, it has a block now");
-        Item item = ModItems.EXPERIMENT_069.get();
+        Item item = Experiment069.ITEM.get();
         helper.assertTrue(
-                item instanceof BlockItem blockItem && blockItem.getBlock() == ModBlocks.EXPERIMENT_069.get(),
+                item instanceof BlockItem blockItem && blockItem.getBlock() == Experiment069.BLOCK.get(),
                 SUBJECT + " must be the item form of its own block, got " + item);
         // 方块物品的名字取自方块，所以语言文件的键是 block.dawnduskterminal.experiment_069
         helper.assertTrue(
                 item.getDescriptionId().equals("block.dawnduskterminal.experiment_069"),
                 "a block item must take its name from the block, got " + item.getDescriptionId());
 
-        BlockState state = ModBlocks.EXPERIMENT_069.get().defaultBlockState();
+        BlockState state = Experiment069.BLOCK.get().defaultBlockState();
         helper.assertTrue(
                 state.getProperties().isEmpty(),
                 SUBJECT + " must carry no state, it works as soon as it is placed, got " + state.getProperties());
@@ -432,12 +430,9 @@ public final class Experiment069Tests {
                 "twelve outlines split into four on top, four on the bottom and four vertical, got " + top + " / "
                         + bottom + " / " + vertical);
 
-        BlockState state = ModBlocks.EXPERIMENT_069.get().defaultBlockState();
+        BlockState state = Experiment069.BLOCK.get().defaultBlockState();
         helper.assertTrue(
-                ModBlocks.EXPERIMENT_069
-                                .get()
-                                .getTicker(helper.getLevel(), state, ModBlockEntities.EXPERIMENT_069.get())
-                        == null,
+                Experiment069.BLOCK.get().getTicker(helper.getLevel(), state, Experiment069.BLOCK_ENTITY.get()) == null,
                 "the field frame is drawn on the client only, the server must get no ticker at all");
         helper.succeed();
     }
@@ -476,7 +471,7 @@ public final class Experiment069Tests {
 
     /** 摆一台 069，场心是 {@code pos} */
     private static void placeMachine(ServerLevel level, BlockPos pos) {
-        level.setBlockAndUpdate(pos, ModBlocks.EXPERIMENT_069.get().defaultBlockState());
+        level.setBlockAndUpdate(pos, Experiment069.BLOCK.get().defaultBlockState());
     }
 
     /** 挖掉那一台：场是全局的，留着会压到后面 batch 与下一轮跑的测试 */

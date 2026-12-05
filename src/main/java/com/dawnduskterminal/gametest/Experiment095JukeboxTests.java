@@ -1,11 +1,11 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.item.Experiment095Item;
-import com.dawnduskterminal.item.JukeboxRequiem;
-import com.dawnduskterminal.item.RequiemProcess;
-import com.dawnduskterminal.registry.ModDataComponents;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModJukeboxSongs;
+import com.dawnduskterminal.modules.experiment.content.Experiment095;
+import com.dawnduskterminal.modules.experiment.item.Experiment095Item;
+import com.dawnduskterminal.modules.experiment.item.JukeboxRequiem;
+import com.dawnduskterminal.modules.experiment.item.RequiemProcess;
+import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
+import com.dawnduskterminal.modules.experiment.registry.ModJukeboxSongs;
 import com.dawnduskterminal.registry.ModSounds;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -63,7 +63,7 @@ public final class Experiment095JukeboxTests {
 
     @GameTest(template = "ddt_empty", batch = "experiment_095_jukebox")
     public static void itemCarriesThePlayableComponent(GameTestHelper helper) {
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_095.get());
+        ItemStack stack = new ItemStack(Experiment095.ITEM.get());
         JukeboxPlayable playable = stack.get(DataComponents.JUKEBOX_PLAYABLE);
         helper.assertTrue(
                 playable != null,
@@ -158,7 +158,7 @@ public final class Experiment095JukeboxTests {
         withMachine(helper, jukebox -> {
             ServerLevel level = helper.getLevel();
             BlockPos pos = helper.absolutePos(MACHINE);
-            jukebox.setTheItem(new ItemStack(ModExperimentItems.EXPERIMENT_095.get()));
+            jukebox.setTheItem(new ItemStack(Experiment095.ITEM.get()));
             helper.assertTrue(
                     jukebox.getTheItem().getItem() instanceof Experiment095Item,
                     "the jukebox must hold the requiem, got " + jukebox.getTheItem());
@@ -180,7 +180,7 @@ public final class Experiment095JukeboxTests {
     @GameTest(template = "ddt_empty", batch = "experiment_095_jukebox")
     public static void durabilityIsChargedOncePerSecond(GameTestHelper helper) {
         withMachine(helper, jukebox -> {
-            jukebox.setTheItem(new ItemStack(ModExperimentItems.EXPERIMENT_095.get()));
+            jukebox.setTheItem(new ItemStack(Experiment095.ITEM.get()));
 
             tickMachine(helper, jukebox, 20);
             helper.assertTrue(
@@ -207,7 +207,7 @@ public final class Experiment095JukeboxTests {
         withMachine(helper, jukebox -> {
             ServerLevel level = helper.getLevel();
             BlockPos pos = helper.absolutePos(MACHINE);
-            ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_095.get());
+            ItemStack stack = new ItemStack(Experiment095.ITEM.get());
             stack.setDamageValue(Experiment095Item.DURABILITY - 1);
             jukebox.setTheItem(stack);
 
@@ -233,7 +233,7 @@ public final class Experiment095JukeboxTests {
         withMachine(helper, jukebox -> {
             Set<ResourceKey<JukeboxSong>> seen = new HashSet<>();
             for (int round = 0; round < 40; round++) {
-                jukebox.setTheItem(new ItemStack(ModExperimentItems.EXPERIMENT_095.get()));
+                jukebox.setTheItem(new ItemStack(Experiment095.ITEM.get()));
                 JukeboxPlayable playable = jukebox.getTheItem().get(DataComponents.JUKEBOX_PLAYABLE);
                 helper.assertTrue(playable != null, "the item in the jukebox must keep its playable component");
                 ResourceKey<JukeboxSong> key = playable.song().key();
@@ -260,7 +260,7 @@ public final class Experiment095JukeboxTests {
             ServerLevel level = helper.getLevel();
             BlockPos pos = helper.absolutePos(MACHINE);
             Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-            ItemStack held = new ItemStack(ModExperimentItems.EXPERIMENT_095.get());
+            ItemStack held = new ItemStack(Experiment095.ITEM.get());
 
             JukeboxPlayable.tryInsertIntoJukebox(level, pos, held, player);
             ItemStack stored = jukebox.getTheItem();
@@ -297,11 +297,11 @@ public final class Experiment095JukeboxTests {
         withMachine(helper, jukebox -> {
             ServerLevel level = helper.getLevel();
             BlockPos pos = helper.absolutePos(MACHINE);
-            jukebox.setTheItem(new ItemStack(ModExperimentItems.EXPERIMENT_095.get()));
+            jukebox.setTheItem(new ItemStack(Experiment095.ITEM.get()));
 
             // 木桩与「投入者」都关掉 AI 与重力：伤害按距离算，挪一格断言就推翻
-            Mob golem = stillMob((Mob) helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, 4.0D, 8.5D)));
-            Mob owner = stillMob((Mob) helper.spawn(EntityType.ZOMBIE, new Vec3(4.5D, 4.0D, 8.5D)));
+            Mob golem = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, 4.0D, 8.5D)));
+            Mob owner = stillMob(helper.spawn(EntityType.ZOMBIE, new Vec3(4.5D, 4.0D, 8.5D)));
             // 直接写物品上的组件：与玩家亲手投入是同一条读法
             jukebox.getTheItem().set(ModDataComponents.REQUIEM_OWNER, owner.getUUID());
 

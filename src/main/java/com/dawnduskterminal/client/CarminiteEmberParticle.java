@@ -5,6 +5,7 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.particles.SimpleParticleType;
 
 /**
@@ -84,7 +85,7 @@ public final class CarminiteEmberParticle extends TextureSheetParticle {
     /** 恒满亮 */
     @Override
     protected int getLightColor(float partialTick) {
-        return 0xF000F0;
+        return LightTexture.FULL_BRIGHT;
     }
 
     @Override

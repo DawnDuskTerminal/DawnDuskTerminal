@@ -2,8 +2,9 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.crafting.TagSmeltingRecipe;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment059;
+import com.dawnduskterminal.modules.experiment.content.Experiment060;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -38,18 +39,19 @@ import java.util.Optional;
 public final class TagSmeltingTests {
     /** 015 是一只普通物品（银） */
     private static final ItemStack SILVER_INPUT =
-            new ItemStack(ModExperimentItems.textured().get(15).get());
+            new ItemStack(ModExperiments.textured().get(15).get());
 
     @GameTest(template = "ddt_empty")
     public static void goldProbeSmeltsIntoGoldIngot(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        ItemStack input = new ItemStack(ModExperimentItems.EXPERIMENT_060.get());
+        ItemStack input = new ItemStack(Experiment060.ITEM.get());
         Optional<ItemStack> result = smelt(level, input);
         helper.assertTrue(
                 result.isPresent(), "experiment_060 must always have a smelting recipe, nothing matched for " + input);
         helper.assertTrue(
-                result.get().is(Items.GOLD_INGOT) && result.get().getCount() == 1,
-                "experiment_060 must smelt into one gold ingot, got " + result.get());
+                result.orElseThrow().is(Items.GOLD_INGOT)
+                        && result.orElseThrow().getCount() == 1,
+                "experiment_060 must smelt into one gold ingot, got " + result.orElseThrow());
         helper.succeed();
     }
 
@@ -73,7 +75,7 @@ public final class TagSmeltingTests {
         helper.assertTrue(
                 recipeExists(level, "experiment_059_smelting"),
                 "the platinum recipe must ship with the mod, it is disabled by the empty c:ingots/platinum tag");
-        ItemStack input = new ItemStack(ModItems.EXPERIMENT_059.get());
+        ItemStack input = new ItemStack(Experiment059.ITEM.get());
         helper.assertTrue(
                 smelt(level, input).isEmpty(),
                 "a pack without platinum must not smelt experiment_059, the tag is empty here");
@@ -90,7 +92,7 @@ public final class TagSmeltingTests {
         TagSmeltingRecipe gold = new TagSmeltingRecipe(
                 "",
                 CookingBookCategory.MISC,
-                Ingredient.of(ModExperimentItems.textured().get(15).get()),
+                Ingredient.of(ModExperiments.textured().get(15).get()),
                 TagKey.create(Registries.ITEM, ResourceLocation.parse("c:ingots/gold")),
                 0.7F,
                 200);
@@ -106,7 +108,7 @@ public final class TagSmeltingTests {
         TagSmeltingRecipe missing = new TagSmeltingRecipe(
                 "",
                 CookingBookCategory.MISC,
-                Ingredient.of(ModExperimentItems.textured().get(15).get()),
+                Ingredient.of(ModExperiments.textured().get(15).get()),
                 TagKey.create(Registries.ITEM, ResourceLocation.parse("c:ingots/platinum")),
                 0.7F,
                 200);

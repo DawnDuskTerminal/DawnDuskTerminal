@@ -1,7 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.terrain.content.BlazingBlock;
+import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -48,11 +49,11 @@ public final class CanopyFrostMeltTests {
         // GameTestHelper.setBlock 用的是 flag 2，光照会一直是 0
         level.setBlockAndUpdate(
                 helper.absolutePos(FROST_LIGHT),
-                ModTerrainBlocks.BLAZING_BLOCK.get().defaultBlockState());
+                BlazingBlock.BLAZING_BLOCK.get().defaultBlockState());
         level.setBlockAndUpdate(
                 helper.absolutePos(VANILLA_LIGHT),
-                ModTerrainBlocks.BLAZING_BLOCK.get().defaultBlockState());
-        helper.setBlock(FROST, ModTerrainBlocks.CANOPY_FROST.get());
+                BlazingBlock.BLAZING_BLOCK.get().defaultBlockState());
+        helper.setBlock(FROST, CanopyFrost.CANOPY_FROST.get());
         helper.setBlock(VANILLA_SNOW, Blocks.SNOW);
 
         // 光照引擎在服务器 tick 上跑，所以方块光照要过几个 tick 才到
@@ -73,7 +74,7 @@ public final class CanopyFrostMeltTests {
 
             helper.randomTick(FROST);
             helper.assertTrue(
-                    level.getBlockState(frostPos).is(ModTerrainBlocks.CANOPY_FROST.get()),
+                    level.getBlockState(frostPos).is(CanopyFrost.CANOPY_FROST.get()),
                     "canopy frost must not melt in bright light");
             helper.succeed();
         });
@@ -93,7 +94,7 @@ public final class CanopyFrostMeltTests {
     public static void theLayerOnlyDropsForSilkTouchOrAShovel(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(FROST);
-        BlockState frost = ModTerrainBlocks.CANOPY_FROST.get().defaultBlockState();
+        BlockState frost = CanopyFrost.CANOPY_FROST.get().defaultBlockState();
         helper.assertTrue(
                 frost.getValue(SnowLayerBlock.LAYERS) == 1, "a fresh canopy frost layer must start at one layer");
 
@@ -111,14 +112,14 @@ public final class CanopyFrostMeltTests {
         List<ItemStack> silkDrops = Block.getDrops(frost, level, pos, null, null, silk);
         helper.assertTrue(
                 silkDrops.size() == 1
-                        && silkDrops.get(0).is(ModTerrainBlocks.CANOPY_FROST_ITEM.get())
+                        && silkDrops.get(0).is(CanopyFrost.CANOPY_FROST_ITEM.get())
                         && silkDrops.get(0).getCount() == 1,
                 "silk touch must drop one canopy frost layer per layer, got " + silkDrops);
 
         List<ItemStack> shovelDrops = Block.getDrops(frost, level, pos, null, null, new ItemStack(Items.IRON_SHOVEL));
         helper.assertTrue(
                 shovelDrops.size() == 1
-                        && shovelDrops.get(0).is(ModItems.CANOPY_FROST_BALL.get())
+                        && shovelDrops.get(0).is(Materials.CANOPY_FROST_BALL.get())
                         && shovelDrops.get(0).getCount() == 1,
                 "a shovel must drop one canopy frost ball per layer, got " + shovelDrops);
 

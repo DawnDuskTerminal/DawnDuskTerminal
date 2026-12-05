@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -42,7 +42,7 @@ public final class TranslucentFaceCullingTests {
 
     @GameTest(template = "ddt_empty")
     public static void translucentCanopyCullsTheFaceBetweenTwoOfItself(GameTestHelper helper) {
-        for (Block canopy : new Block[] {ModTerrainBlocks.FROZEN_CANOPY.get(), ModTerrainBlocks.FRAGILE_CANOPY.get()}) {
+        for (Block canopy : new Block[] {CanopyFrost.FROZEN_CANOPY.get(), CanopyFrost.FRAGILE_CANOPY.get()}) {
             helper.setBlock(A, canopy);
             helper.setBlock(B, canopy);
             helper.assertFalse(
@@ -67,7 +67,7 @@ public final class TranslucentFaceCullingTests {
 
         // 朝向半透明方块的那个不透明面必须保留，否则它背后的墙会透出一个洞
         helper.setBlock(A, Blocks.STONE);
-        helper.setBlock(B, ModTerrainBlocks.FROZEN_CANOPY.get());
+        helper.setBlock(B, CanopyFrost.FROZEN_CANOPY.get());
         helper.assertTrue(
                 faceOfARendered(helper), "the stone face pointing into a translucent canopy block must be drawn");
         helper.succeed();
@@ -75,8 +75,8 @@ public final class TranslucentFaceCullingTests {
 
     @GameTest(template = "ddt_empty")
     public static void differentBlocksAreNotCulledAgainstEachOther(GameTestHelper helper) {
-        helper.setBlock(A, ModTerrainBlocks.FROZEN_CANOPY.get());
-        helper.setBlock(B, ModTerrainBlocks.FRAGILE_CANOPY.get());
+        helper.setBlock(A, CanopyFrost.FROZEN_CANOPY.get());
+        helper.setBlock(B, CanopyFrost.FRAGILE_CANOPY.get());
         helper.assertTrue(
                 faceOfARendered(helper),
                 "the two canopy blocks are different blocks; vanilla culls a block only against itself, so this face stays");
@@ -86,8 +86,8 @@ public final class TranslucentFaceCullingTests {
     @GameTest(template = "ddt_empty")
     public static void portalFluidCullsTheFaceBetweenTwoOfItself(GameTestHelper helper) {
         // 放置方式与 FluidReactionTests 相同：用普通默认状态，同一 tick 内读回
-        helper.setBlock(A, ModBlocks.PORTAL_FLUID.get());
-        helper.setBlock(B, ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(A, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(B, PortalFluidBlock.BLOCK.get());
         ServerLevel level = helper.getLevel();
         BlockPos a = helper.absolutePos(A);
         BlockPos b = helper.absolutePos(B);

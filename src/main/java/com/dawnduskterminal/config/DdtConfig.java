@@ -20,7 +20,6 @@ public final class DdtConfig {
     private static final double MAX_DISTANCE_DEFAULT = 5000.0D;
     private static final String NORMAL_OVERRIDE_DEFAULT = "";
     private static final int PORTAL_COOLDOWN_TICKS_DEFAULT = 100;
-    private static final boolean ENTITY_DEBUFF_DEFAULT = true;
     private static final boolean TOLERATE_FEATURE_CYCLES_DEFAULT = true;
     private static final double MINESHAFT_CHEST_CHANCE_DEFAULT = 0.01D;
     private static final boolean NATIVE_MESH_DEFAULT = true;
@@ -34,7 +33,6 @@ public final class DdtConfig {
     private static final ModConfigSpec.DoubleValue MAX_DISTANCE;
     private static final ModConfigSpec.ConfigValue<String> NORMAL_OVERRIDE;
     private static final ModConfigSpec.IntValue PORTAL_COOLDOWN_TICKS;
-    private static final ModConfigSpec.BooleanValue ENTITY_DEBUFF;
     private static final ModConfigSpec.BooleanValue TOLERATE_FEATURE_CYCLES;
     private static final ModConfigSpec.DoubleValue MINESHAFT_CHEST_CHANCE;
     private static final ModConfigSpec.BooleanValue NATIVE_MESH;
@@ -89,8 +87,6 @@ public final class DdtConfig {
         b.push("portal");
         PORTAL_COOLDOWN_TICKS = b.comment("ticks before the player can be teleported again")
                 .defineInRange("cooldown_ticks", PORTAL_COOLDOWN_TICKS_DEFAULT, 0, 72000);
-        ENTITY_DEBUFF = b.comment("non player entities get the portal sickness effect")
-                .define("entity_debuff", ENTITY_DEBUFF_DEFAULT);
         b.pop();
 
         b.push("compat");
@@ -178,10 +174,6 @@ public final class DdtConfig {
 
     public static int portalCooldownTicks() {
         return safe(PORTAL_COOLDOWN_TICKS, PORTAL_COOLDOWN_TICKS_DEFAULT);
-    }
-
-    public static boolean entityDebuff() {
-        return safe(ENTITY_DEBUFF, ENTITY_DEBUFF_DEFAULT);
     }
 
     public static boolean tolerateFeatureCycles() {

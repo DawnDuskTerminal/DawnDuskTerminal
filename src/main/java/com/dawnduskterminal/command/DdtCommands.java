@@ -1,9 +1,9 @@
 package com.dawnduskterminal.command;
 
+import com.dawnduskterminal.client.animation.YsmPackUser;
 import com.dawnduskterminal.config.DdtConfig;
-import com.dawnduskterminal.entity.SurfaceAnomaly;
-import com.dawnduskterminal.entity.YsmPackUser;
-import com.dawnduskterminal.portal.PortalTeleporter;
+import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
+import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModStructures;
 import com.dawnduskterminal.structure.GridPlacer;
@@ -67,7 +67,7 @@ public final class DdtCommands {
                                 .then(Commands.literal("spawn").executes(ctx -> {
                                     var source = ctx.getSource();
                                     var pos = source.getPosition();
-                                    if (!SurfaceAnomaly.spawnAt(source.getLevel(), pos.x, pos.z, false)) {
+                                    if (!SurfaceAnomalyEntity.spawnAt(source.getLevel(), pos.x, pos.z, false)) {
                                         source.sendFailure(Component.translatable(
                                                 "commands.dawnduskterminal.anomaly.invalid_surface"));
                                         return 0;

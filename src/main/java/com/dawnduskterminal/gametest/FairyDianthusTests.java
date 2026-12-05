@@ -1,10 +1,11 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.FairyDianthusBlock;
-import com.dawnduskterminal.block.FairyDianthusSmallBlock;
+import com.dawnduskterminal.modules.terrain.block.FairyDianthusBlock;
+import com.dawnduskterminal.modules.terrain.block.FairyDianthusSmallBlock;
+import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
+import com.dawnduskterminal.modules.terrain.content.Sands;
+import com.dawnduskterminal.modules.terrain.world.FairyDianthusFeature;
 import com.dawnduskterminal.registry.ModFeatures;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
-import com.dawnduskterminal.world.FairyDianthusFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -51,12 +52,11 @@ public final class FairyDianthusTests {
     /** 两种植物都发光，而且都不会生长：没有覆写 {@code randomTick}，也不接受骨粉 */
     @GameTest(template = "ddt_empty")
     public static void plantsGlowAndNeverGrow(GameTestHelper helper) {
-        for (Block block :
-                List.of(ModTerrainBlocks.FAIRY_DIANTHUS.get(), ModTerrainBlocks.FAIRY_DIANTHUS_SMALL.get())) {
+        for (Block block : List.of(FairyDianthus.FAIRY_DIANTHUS.get(), FairyDianthus.FAIRY_DIANTHUS_SMALL.get())) {
             helper.assertTrue(
-                    block.defaultBlockState().getLightEmission() == 10,
+                    block.defaultBlockState().getLightEmission(helper.getLevel(), BlockPos.ZERO) == 10,
                     block.getName().getString() + " must glow at light 10, got "
-                            + block.defaultBlockState().getLightEmission());
+                            + block.defaultBlockState().getLightEmission(helper.getLevel(), BlockPos.ZERO));
             helper.assertFalse(
                     block instanceof BonemealableBlock, block.getName().getString() + " must not accept bone meal");
             helper.assertFalse(
@@ -66,14 +66,14 @@ public final class FairyDianthusTests {
         // 只有高的那一种有碰撞箱
         BlockPos probe = helper.absolutePos(BlockPos.ZERO).above(LIFT);
         helper.assertFalse(
-                ModTerrainBlocks.FAIRY_DIANTHUS
+                FairyDianthus.FAIRY_DIANTHUS
                         .get()
                         .defaultBlockState()
                         .getCollisionShape(helper.getLevel(), probe)
                         .isEmpty(),
                 "the tall fairy dianthus must have a collision box");
         helper.assertTrue(
-                ModTerrainBlocks.FAIRY_DIANTHUS_SMALL
+                FairyDianthus.FAIRY_DIANTHUS_SMALL
                         .get()
                         .defaultBlockState()
                         .getCollisionShape(helper.getLevel(), probe)
@@ -87,20 +87,20 @@ public final class FairyDianthusTests {
     public static void plantsNeedSoilAndFollowTheirStem(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos ground = helper.absolutePos(BlockPos.ZERO).above(LIFT);
-        BlockState small = ModTerrainBlocks.FAIRY_DIANTHUS_SMALL.get().defaultBlockState();
-        BlockState tall = ModTerrainBlocks.FAIRY_DIANTHUS.get().defaultBlockState();
+        BlockState small = FairyDianthus.FAIRY_DIANTHUS_SMALL.get().defaultBlockState();
+        BlockState tall = FairyDianthus.FAIRY_DIANTHUS.get().defaultBlockState();
 
         level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
         helper.assertFalse(small.canSurvive(level, ground.above()), "stone must not hold a fairy dianthus");
 
-        level.setBlockAndUpdate(ground, ModTerrainBlocks.ROAD_SAND.get().defaultBlockState());
+        level.setBlockAndUpdate(ground, Sands.ROAD_SAND.get().defaultBlockState());
         helper.assertTrue(small.canSurvive(level, ground.above()), "road sand must hold a fairy dianthus");
 
         level.setBlockAndUpdate(ground.above(), small);
         helper.assertTrue(small.canSurvive(level, ground.above(2)), "a small one must stack on another small one");
         // 两种植物互不相认：矮的立在高的上、高的立在矮的上都不行
         BlockPos tallGround = ground.offset(3, 0, 0);
-        level.setBlockAndUpdate(tallGround, ModTerrainBlocks.ROAD_SAND.get().defaultBlockState());
+        level.setBlockAndUpdate(tallGround, Sands.ROAD_SAND.get().defaultBlockState());
         level.setBlockAndUpdate(tallGround.above(), tall);
         helper.assertTrue(tall.canSurvive(level, tallGround.above(2)), "a tall one must stack on another tall one");
         helper.assertFalse(
@@ -121,9 +121,9 @@ public final class FairyDianthusTests {
     public static void placingNeverConnectsOnItsOwn(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos ground = helper.absolutePos(BlockPos.ZERO).above(LIFT);
-        level.setBlockAndUpdate(ground, ModTerrainBlocks.ROAD_SAND.get().defaultBlockState());
+        level.setBlockAndUpdate(ground, Sands.ROAD_SAND.get().defaultBlockState());
         BlockPos base = ground.above();
-        level.setBlockAndUpdate(base, ModTerrainBlocks.FAIRY_DIANTHUS.get().defaultBlockState());
+        level.setBlockAndUpdate(base, FairyDianthus.FAIRY_DIANTHUS.get().defaultBlockState());
 
         InteractionResult result = useItemOn(helper, base, Direction.UP);
         helper.assertTrue(result.consumesAction(), "placing onto the top must succeed, got " + result);
@@ -132,7 +132,7 @@ public final class FairyDianthusTests {
                 placedState.getValue(FairyDianthusBlock.PART) == FairyDianthusBlock.Part.TURN,
                 "a normally placed stem must be the base state, not a turn piece");
         helper.assertTrue(
-                level.getBlockState(base.above()).is(ModTerrainBlocks.FAIRY_DIANTHUS.get()),
+                level.getBlockState(base.above()).is(FairyDianthus.FAIRY_DIANTHUS.get()),
                 "the clicked block must have a stem placed on top, got " + level.getBlockState(base.above()));
         for (BlockPos pos : List.of(base, base.above())) {
             BlockState state = level.getBlockState(pos);
@@ -150,9 +150,9 @@ public final class FairyDianthusTests {
     public static void clickingASideFaceGrowsOneBranch(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos ground = helper.absolutePos(BlockPos.ZERO).above(LIFT);
-        level.setBlockAndUpdate(ground, ModTerrainBlocks.ROAD_SAND.get().defaultBlockState());
+        level.setBlockAndUpdate(ground, Sands.ROAD_SAND.get().defaultBlockState());
         BlockPos main = ground.above();
-        level.setBlockAndUpdate(main, ModTerrainBlocks.FAIRY_DIANTHUS.get().defaultBlockState());
+        level.setBlockAndUpdate(main, FairyDianthus.FAIRY_DIANTHUS.get().defaultBlockState());
 
         InteractionResult result = useItemOn(helper, main, Direction.NORTH);
         helper.assertTrue(result.consumesAction(), "clicking a side face must connect a branch, got " + result);
@@ -163,7 +163,7 @@ public final class FairyDianthusTests {
                 "the clicked block must grow a stub to the north, got " + clicked);
         BlockState branch = level.getBlockState(main.north());
         helper.assertTrue(
-                branch.is(ModTerrainBlocks.FAIRY_DIANTHUS.get()),
+                branch.is(FairyDianthus.FAIRY_DIANTHUS.get()),
                 "the branch base must be placed in the adjacent cell, got " + branch);
         helper.assertTrue(
                 branch.getValue(FairyDianthusBlock.stub(Direction.SOUTH)),
@@ -218,8 +218,7 @@ public final class FairyDianthusTests {
         for (int dx = -span; dx <= span; dx++) {
             for (int dz = -span; dz <= span; dz++) {
                 level.setBlockAndUpdate(
-                        origin.offset(dx, -1, dz),
-                        ModTerrainBlocks.ROAD_SAND.get().defaultBlockState());
+                        origin.offset(dx, -1, dz), Sands.ROAD_SAND.get().defaultBlockState());
                 for (int dy = 0; dy <= 14; dy++) {
                     level.setBlockAndUpdate(origin.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
                 }
@@ -244,9 +243,9 @@ public final class FairyDianthusTests {
                 for (int dy = -1; dy <= 14; dy++) {
                     BlockPos pos = origin.offset(dx, dy, dz);
                     BlockState state = level.getBlockState(pos);
-                    if (state.is(ModTerrainBlocks.FAIRY_DIANTHUS_SMALL.get())) {
+                    if (state.is(FairyDianthus.FAIRY_DIANTHUS_SMALL.get())) {
                         smalls.add(pos);
-                    } else if (state.is(ModTerrainBlocks.FAIRY_DIANTHUS.get())) {
+                    } else if (state.is(FairyDianthus.FAIRY_DIANTHUS.get())) {
                         talls.add(pos);
                     }
                 }
@@ -255,7 +254,7 @@ public final class FairyDianthusTests {
         helper.assertFalse(smalls.isEmpty(), "the patch must contain the small fairy dianthus");
         // 一根柱子从头到尾共用一个偏移，否则一列上看过去每格都在晃
         for (BlockPos pos : smalls) {
-            if (!level.getBlockState(pos.below()).is(ModTerrainBlocks.FAIRY_DIANTHUS_SMALL.get())) {
+            if (!level.getBlockState(pos.below()).is(FairyDianthus.FAIRY_DIANTHUS_SMALL.get())) {
                 continue;
             }
             helper.assertTrue(
@@ -273,7 +272,7 @@ public final class FairyDianthusTests {
         List<BlockPos> mainBases = new ArrayList<>();
         for (BlockPos pos : talls) {
             // 测试平台是平的，所以主柱的底恒在地表那一层；分支柱的底在地表之上，不算主柱
-            if (pos.getY() == origin.getY() && level.getBlockState(pos.below()).is(ModTerrainBlocks.ROAD_SAND.get())) {
+            if (pos.getY() == origin.getY() && level.getBlockState(pos.below()).is(Sands.ROAD_SAND.get())) {
                 mainBases.add(pos);
             }
         }
@@ -320,7 +319,7 @@ public final class FairyDianthusTests {
                             y <= mainHeight / 2,
                             "a branch must leave the lower half of the main column, got y=" + y + " of " + mainHeight);
                     helper.assertTrue(
-                            level.getBlockState(branchBase).is(ModTerrainBlocks.FAIRY_DIANTHUS.get()),
+                            level.getBlockState(branchBase).is(FairyDianthus.FAIRY_DIANTHUS.get()),
                             "a branch must be adjacent to the main column, " + branchBase + " is not");
                     // 两头的连接必须都在：主柱这一格朝外，分支柱那一格朝回主柱
                     helper.assertTrue(
@@ -343,7 +342,7 @@ public final class FairyDianthusTests {
     /** 从 base 往上数这一列有多少格仙灵石竹 */
     private static int columnHeight(ServerLevel level, BlockPos base) {
         int height = 0;
-        while (height < 32 && level.getBlockState(base.above(height)).is(ModTerrainBlocks.FAIRY_DIANTHUS.get())) {
+        while (height < 32 && level.getBlockState(base.above(height)).is(FairyDianthus.FAIRY_DIANTHUS.get())) {
             height++;
         }
         return height;
@@ -351,7 +350,7 @@ public final class FairyDianthusTests {
 
     private static InteractionResult useItemOn(GameTestHelper helper, BlockPos clicked, Direction face) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModTerrainBlocks.FAIRY_DIANTHUS_ITEM.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FairyDianthus.FAIRY_DIANTHUS_ITEM.get()));
         UseOnContext context = new UseOnContext(
                 player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(clicked), face, clicked, false));
         return player.getItemInHand(InteractionHand.MAIN_HAND).useOn(context);

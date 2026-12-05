@@ -1,8 +1,7 @@
 package com.dawnduskterminal.crafting;
 
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import com.dawnduskterminal.registry.ModPotions;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,13 +28,13 @@ public final class ChickweedStabilityBrewing implements IBrewingRecipe {
 
     @Override
     public boolean isIngredient(ItemStack ingredient) {
-        return ingredient.is(ModTerrainBlocks.STELLARIA_VEGES_ITEM.get());
+        return ingredient.is(FairyDianthus.STELLARIA_VEGES_ITEM.get());
     }
 
     @Override
     public ItemStack getOutput(ItemStack input, ItemStack ingredient) {
         return isInput(input) && isIngredient(ingredient)
-                ? PotionContents.createItemStack(ModItems.STABILITY_POTION.get(), ModPotions.STABILITY)
+                ? PotionContents.createItemStack(ModPotions.STABILITY_POTION.get(), ModPotions.STABILITY)
                 : ItemStack.EMPTY;
     }
 

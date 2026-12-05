@@ -1,5 +1,13 @@
 package com.dawnduskterminal.network;
 
+import com.dawnduskterminal.modules.creature.network.GhastEliteTearPayload;
+import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
+import com.dawnduskterminal.modules.experiment.network.Experiment055RayPayload;
+import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
+import com.dawnduskterminal.modules.experiment.network.Experiment056NotePayload;
+import com.dawnduskterminal.modules.experiment.network.ExpowheelBurstPayload;
+import com.dawnduskterminal.modules.experiment.network.RequiemStartPayload;
+import com.dawnduskterminal.modules.experiment.network.RequiemStopPayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 

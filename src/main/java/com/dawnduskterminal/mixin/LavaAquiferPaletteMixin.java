@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
 import com.dawnduskterminal.world.ChronoDimensionProbe;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,11 +42,11 @@ public abstract class LavaAquiferPaletteMixin {
         BlockState blockstate = globalType;
         if (fluidLevel <= -10
                 && fluidLevel != DimensionType.WAY_BELOW_MIN_Y
-                && !globalType.is(ModScorchingTwilight.BLOCK.get())) {
+                && !globalType.is(ScorchingTwilight.BLOCK.get())) {
             double d0 = this.lavaNoise.compute(new DensityFunction.SinglePointContext(
                     Mth.floorDiv(x, 64), Mth.floorDiv(y, 40), Mth.floorDiv(z, 64)));
             if (Math.abs(d0) > 0.3) {
-                blockstate = ModScorchingTwilight.BLOCK.get().defaultBlockState();
+                blockstate = ScorchingTwilight.BLOCK.get().defaultBlockState();
             }
         }
         cir.setReturnValue(blockstate);

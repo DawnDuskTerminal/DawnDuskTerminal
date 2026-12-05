@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
+import com.dawnduskterminal.modules.terrain.content.ChaosStone;
 import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
@@ -31,7 +31,7 @@ public abstract class PortalFrameMaterialMixin {
             Operation<Boolean> original) {
         return (level instanceof Level world
                         && world.dimension().equals(ModDimensions.CHRONO)
-                        && state.is(ModTerrainBlocks.CHAOS_STONE.get()))
+                        && state.is(ChaosStone.CHAOS_STONE.get()))
                 || original.call(predicate, state, level, pos);
     }
 }

@@ -1,11 +1,11 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.entity.VirtualImageEntity;
-import com.dawnduskterminal.entity.VirtualImageRecording;
+import com.dawnduskterminal.modules.creature.content.VirtualImage;
+import com.dawnduskterminal.modules.creature.entity.VirtualImageEntity;
+import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.VirtualImageSpawns;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
@@ -80,7 +80,7 @@ public final class VirtualImageTests {
     @GameTest(template = "ddt_empty")
     public static void spawnPlacementIsRegistered(GameTestHelper helper) {
         helper.assertTrue(
-                SpawnPlacements.hasPlacement(ModEntities.VIRTUAL_IMAGE.get()),
+                SpawnPlacements.hasPlacement(VirtualImage.VIRTUAL_IMAGE.get()),
                 "virtual_image must have a spawn placement, otherwise natural spawning never asks its rules");
         helper.succeed();
     }
@@ -127,7 +127,7 @@ public final class VirtualImageTests {
                     "dawnduskterminal:" + biome + " must not count as a virtual image biome");
         }
         BlockPos pos = helper.absolutePos(new BlockPos(5, 2, 5));
-        VirtualImageEntity image = new VirtualImageEntity(ModEntities.VIRTUAL_IMAGE.get(), helper.getLevel());
+        VirtualImageEntity image = new VirtualImageEntity(VirtualImage.VIRTUAL_IMAGE.get(), helper.getLevel());
         image.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         boolean listed = VirtualImageEntity.isNaturalSpawnBiome(helper.getLevel(), pos);
         MobSpawnEvent.PositionCheck natural =
@@ -156,11 +156,11 @@ public final class VirtualImageTests {
     @GameTest(template = "ddt_empty", skyAccess = true)
     public static void spawnIgnoresBrightness(GameTestHelper helper) {
         BlockPos ground = new BlockPos(5, 1, 5);
-        helper.setBlock(ground, ModTerrainBlocks.ROSY_GRASS.get());
+        helper.setBlock(ground, RosyGround.ROSY_GRASS.get());
         helper.setBlock(ground.above(2), Blocks.GLOWSTONE);
         helper.assertTrue(
                 VirtualImageEntity.checkVirtualImageSpawnRules(
-                        ModEntities.VIRTUAL_IMAGE.get(),
+                        VirtualImage.VIRTUAL_IMAGE.get(),
                         helper.getLevel(),
                         MobSpawnType.NATURAL,
                         helper.absolutePos(ground.above()),
@@ -177,7 +177,7 @@ public final class VirtualImageTests {
      */
     @GameTest(template = "ddt_empty")
     public static void statsScaleWithRandomSize(GameTestHelper helper) {
-        VirtualImageEntity baseline = new VirtualImageEntity(ModEntities.VIRTUAL_IMAGE.get(), helper.getLevel());
+        VirtualImageEntity baseline = new VirtualImageEntity(VirtualImage.VIRTUAL_IMAGE.get(), helper.getLevel());
         baseline.setSizeScale(1.0F);
         helper.assertTrue(
                 close(baseline.getMaxHealth(), 60.0F),
@@ -186,7 +186,7 @@ public final class VirtualImageTests {
                 close((float) baseline.getAttributeValue(Attributes.ATTACK_DAMAGE), 10.0F),
                 "base virtual image must have 10 attack");
 
-        VirtualImageEntity bigger = new VirtualImageEntity(ModEntities.VIRTUAL_IMAGE.get(), helper.getLevel());
+        VirtualImageEntity bigger = new VirtualImageEntity(VirtualImage.VIRTUAL_IMAGE.get(), helper.getLevel());
         bigger.setSizeScale(1.15F);
         helper.assertTrue(
                 close(bigger.getMaxHealth(), 69.0F),
@@ -201,7 +201,7 @@ public final class VirtualImageTests {
     /** 免疫：击退、推动、药水与传送门流体的稳定伤害，与「弦」同一套 */
     @GameTest(template = "ddt_empty")
     public static void immunities(GameTestHelper helper) {
-        VirtualImageEntity image = new VirtualImageEntity(ModEntities.VIRTUAL_IMAGE.get(), helper.getLevel());
+        VirtualImageEntity image = new VirtualImageEntity(VirtualImage.VIRTUAL_IMAGE.get(), helper.getLevel());
         image.setSizeScale(1.0F);
         helper.assertTrue(
                 !image.canBeAffected(new MobEffectInstance(MobEffects.POISON)),
@@ -286,7 +286,7 @@ public final class VirtualImageTests {
 
             CompoundTag saved = new CompoundTag();
             replay.addAdditionalSaveData(saved);
-            VirtualImageEntity restored = new VirtualImageEntity(ModEntities.VIRTUAL_IMAGE.get(), helper.getLevel());
+            VirtualImageEntity restored = new VirtualImageEntity(VirtualImage.VIRTUAL_IMAGE.get(), helper.getLevel());
             restored.readAdditionalSaveData(saved);
             restored.setPos(end);
             restored.tick();
@@ -347,14 +347,14 @@ public final class VirtualImageTests {
     }
 
     private static VirtualImageEntity hunterAt(GameTestHelper helper, int x) {
-        VirtualImageEntity hunter = helper.spawn(ModEntities.VIRTUAL_IMAGE.get(), new BlockPos(x, 4, 5));
+        VirtualImageEntity hunter = helper.spawn(VirtualImage.VIRTUAL_IMAGE.get(), new BlockPos(x, 4, 5));
         hunter.setNoAi(true);
         return hunter;
     }
 
     private static List<VirtualImageEntity> replays(GameTestHelper helper) {
         return helper.getLevel()
-                .getEntities(ModEntities.VIRTUAL_IMAGE.get(), helper.getBounds(), VirtualImageEntity::isReplaying);
+                .getEntities(VirtualImage.VIRTUAL_IMAGE.get(), helper.getBounds(), VirtualImageEntity::isReplaying);
     }
 
     private static void assertPosition(GameTestHelper helper, VirtualImageEntity replay, Vec3 expected) {

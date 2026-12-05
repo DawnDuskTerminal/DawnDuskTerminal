@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.StringEntity;
-import com.dawnduskterminal.registry.ModBlocks;
+import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.entity.StringEntity;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -41,7 +41,7 @@ import java.util.List;
 public final class StringEntityTests {
     @GameTest(template = "ddt_empty")
     public static void variantStatsScaleWithGeometry(GameTestHelper helper) {
-        StringEntity small = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity small = new StringEntity(Strings.STRING.get(), helper.getLevel());
         small.setVariant(false, 1.0F);
         helper.assertTrue(
                 close(small.getMaxHealth(), 60.0F), "small string must have 60 health, got " + small.getMaxHealth());
@@ -49,7 +49,7 @@ public final class StringEntityTests {
                 close((float) small.getAttributeValue(Attributes.ATTACK_DAMAGE), 10.0F),
                 "small string must have 10 attack");
 
-        StringEntity large = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity large = new StringEntity(Strings.STRING.get(), helper.getLevel());
         large.setVariant(true, 1.0F);
         helper.assertTrue(
                 close(large.getMaxHealth(), 150.0F),
@@ -59,7 +59,7 @@ public final class StringEntityTests {
                 "large string must scale attack by 2.5");
         helper.assertTrue(large.getBbWidth() > small.getBbWidth(), "large string must have a larger hitbox");
 
-        StringEntity offset = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity offset = new StringEntity(Strings.STRING.get(), helper.getLevel());
         offset.setVariant(false, 1.1F);
         helper.assertTrue(
                 close(offset.getMaxHealth(), 66.0F),
@@ -101,7 +101,7 @@ public final class StringEntityTests {
      */
     @GameTest(template = "ddt_empty")
     public static void preyMustTouchTheFluid(GameTestHelper helper) {
-        helper.setBlock(new BlockPos(2, 1, 2), ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(new BlockPos(2, 1, 2), PortalFluidBlock.BLOCK.get());
         StringEntity glider = variant(helper, false, 1.0F);
         glider.setKind(StringEntity.Kind.SURFACE);
 
@@ -122,7 +122,7 @@ public final class StringEntityTests {
      */
     @GameTest(template = "ddt_empty")
     public static void variantPreyRanges(GameTestHelper helper) {
-        helper.setBlock(new BlockPos(2, 1, 2), ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(new BlockPos(2, 1, 2), PortalFluidBlock.BLOCK.get());
         StringEntity flyer = variant(helper, false, 1.0F);
         flyer.setKind(StringEntity.Kind.FLYER);
         StringEntity swimmer = variant(helper, false, 1.0F);
@@ -244,7 +244,7 @@ public final class StringEntityTests {
     @GameTest(template = "ddt_empty")
     public static void spawnEggOnlyOnPortalFluid(GameTestHelper helper) {
         BlockPos fluid = helper.absolutePos(new BlockPos(3, 1, 3));
-        helper.setBlock(new BlockPos(3, 1, 3), ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(new BlockPos(3, 1, 3), PortalFluidBlock.BLOCK.get());
         BlockPos shore = helper.absolutePos(new BlockPos(9, 1, 9));
 
         helper.assertTrue(
@@ -259,7 +259,7 @@ public final class StringEntityTests {
     }
 
     private static StringEntity variant(GameTestHelper helper, boolean large, float scale) {
-        StringEntity entity = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity entity = new StringEntity(Strings.STRING.get(), helper.getLevel());
         entity.setVariant(large, scale);
         return entity;
     }
@@ -313,7 +313,7 @@ public final class StringEntityTests {
 
     @GameTest(template = "ddt_empty")
     public static void immunities(GameTestHelper helper) {
-        StringEntity string = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity string = new StringEntity(Strings.STRING.get(), helper.getLevel());
         string.setVariant(false, 1.0F);
         helper.assertTrue(string.fireImmune(), "string must be fire immune");
         helper.assertTrue(
@@ -330,7 +330,7 @@ public final class StringEntityTests {
     @GameTest(template = "ddt_empty")
     public static void surfaceIsTheOpenFaceOfPortalFluid(GameTestHelper helper) {
         BlockPos fluid = new BlockPos(2, 1, 2);
-        helper.setBlock(fluid, ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(fluid, PortalFluidBlock.BLOCK.get());
         // 结构坐标是相对的 静态工具方法吃的是世界坐标
         BlockPos absolute = helper.absolutePos(fluid);
         // 1.21 的源流体高度是 8/9 格，不是整块
@@ -351,9 +351,9 @@ public final class StringEntityTests {
 
     @GameTest(template = "ddt_empty")
     public static void meleeDoesNotKnockBack(GameTestHelper helper) {
-        StringEntity attacker = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity attacker = new StringEntity(Strings.STRING.get(), helper.getLevel());
         attacker.setVariant(false, 1.0F);
-        StringEntity victim = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity victim = new StringEntity(Strings.STRING.get(), helper.getLevel());
         victim.setVariant(false, 1.0F);
         victim.setDeltaMovement(0.5D, 0.0D, 0.5D);
 
@@ -403,7 +403,7 @@ public final class StringEntityTests {
     public static void keepsMovingAfterArrival(GameTestHelper helper) {
         BlockPos center = new BlockPos(8, 1, 8);
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, 0, -5), center.offset(5, 0, 5))) {
-            helper.setBlock(pos, ModBlocks.PORTAL_FLUID.get());
+            helper.setBlock(pos, PortalFluidBlock.BLOCK.get());
         }
         StringEntity string = hoveringString(helper, center);
         string.getMoveControl().setWantedPosition(string.getX() + 0.2D, string.getY(), string.getZ(), 1.15D);
@@ -446,9 +446,9 @@ public final class StringEntityTests {
      */
     @GameTest(template = "ddt_empty")
     public static void stringsStayOutOfTheCreatureSpawnBudget(GameTestHelper helper) {
-        StringEntity string = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity string = new StringEntity(Strings.STRING.get(), helper.getLevel());
         helper.assertTrue(
-                ModEntities.STRING.get().getCategory() == MobCategory.CREATURE,
+                Strings.STRING.get().getCategory() == MobCategory.CREATURE,
                 "the string stays a creature, its despawn distance and friendly flag come from that category");
         helper.assertTrue(
                 string.getClassification(true) == MobCategory.MISC,
@@ -461,7 +461,7 @@ public final class StringEntityTests {
 
     /** 造一只站在 {@code relative} 处、不上行为层、没有初速的「弦」 */
     private static StringEntity hoveringString(GameTestHelper helper, BlockPos relative) {
-        StringEntity string = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity string = new StringEntity(Strings.STRING.get(), helper.getLevel());
         string.setVariant(false, 1.0F);
         BlockPos absolute = helper.absolutePos(relative);
         string.moveTo(absolute.getX() + 0.5D, absolute.getY(), absolute.getZ() + 0.5D, 0.0F, 0.0F);
@@ -498,7 +498,7 @@ public final class StringEntityTests {
     public static void swimmerAndFlyerStartCruisingImmediately(GameTestHelper helper) {
         BlockPos center = new BlockPos(8, 4, 8);
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -2, -5), center.offset(5, 0, 5))) {
-            helper.setBlock(pos, ModBlocks.PORTAL_FLUID.get());
+            helper.setBlock(pos, PortalFluidBlock.BLOCK.get());
         }
         for (StringEntity.Kind kind : List.of(StringEntity.Kind.SWIMMER, StringEntity.Kind.FLYER)) {
             BlockPos start = kind == StringEntity.Kind.SWIMMER ? center.below() : center.above(3);
@@ -587,7 +587,7 @@ public final class StringEntityTests {
      */
     @GameTest(template = "ddt_empty", skyAccess = true)
     public static void rainFlyerTurnsOrdinaryOnceHome(GameTestHelper helper) {
-        helper.setBlock(new BlockPos(8, 1, 8), ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(new BlockPos(8, 1, 8), PortalFluidBlock.BLOCK.get());
         ServerLevel level = helper.getLevel();
         BlockPos fluid = helper.absolutePos(new BlockPos(8, 1, 8));
         double surface = StringEntity.findSurfaceByHeightmap(level, fluid.getX(), fluid.getZ());
@@ -599,7 +599,7 @@ public final class StringEntityTests {
                         + " WORLD_SURFACE="
                         + level.getHeight(Heightmap.Types.WORLD_SURFACE, fluid.getX(), fluid.getZ()));
 
-        StringEntity flyer = new StringEntity(ModEntities.STRING.get(), level);
+        StringEntity flyer = new StringEntity(Strings.STRING.get(), level);
         flyer.setVariant(false, 1.0F);
         flyer.setKind(StringEntity.Kind.FLYER);
         // 盘旋高度是液面之上两格，见 StringEntity 的 LOW_FLIGHT_HEIGHT
@@ -626,7 +626,7 @@ public final class StringEntityTests {
         flyer.setRainSpawned(true);
         CompoundTag saved = flyer.saveWithoutId(new CompoundTag());
 
-        StringEntity restored = new StringEntity(ModEntities.STRING.get(), helper.getLevel());
+        StringEntity restored = new StringEntity(Strings.STRING.get(), helper.getLevel());
         restored.load(saved);
         helper.assertTrue(restored.isRainSpawned(), "雨天出生标记必须写进存档并读回来");
         helper.assertTrue(restored.getKind() == StringEntity.Kind.FLYER, "变种也必须跟着读回来");

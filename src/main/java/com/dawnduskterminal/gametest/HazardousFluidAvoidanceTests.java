@@ -1,11 +1,12 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.entity.AvoidHazardousFluidGoal;
-import com.dawnduskterminal.entity.GhastEliteEntity;
-import com.dawnduskterminal.entity.GhastFruityEntity;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModFluids;
+import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.creature.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.entity.AvoidHazardousFluidGoal;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
+import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import com.dawnduskterminal.world.HazardousFluid;
 import net.minecraft.core.BlockPos;
@@ -69,7 +70,7 @@ public final class HazardousFluidAvoidanceTests {
 
     @GameTest(template = "ddt_empty", batch = "hazardous_fluid")
     public static void vanillaWouldWalkStraightIn(GameTestHelper helper) {
-        buildArena(helper, ModBlocks.PORTAL_FLUID.get());
+        buildArena(helper, PortalFluidBlock.BLOCK.get());
         BlockPos fluid = helper.absolutePos(new BlockPos(TRENCH_X, WALK_Y, LANE_Z));
         Mob witness = witness(helper, fluid);
         // 原版对这一格的说法：不是岩浆的液体照走不误——这正是生物会一头扎进去的原因
@@ -89,7 +90,7 @@ public final class HazardousFluidAvoidanceTests {
      */
     @GameTest(template = "ddt_empty", batch = "hazardous_fluid")
     public static void theNodeEvaluatorRefusesThatCell(GameTestHelper helper) {
-        buildArena(helper, ModBlocks.PORTAL_FLUID.get());
+        buildArena(helper, PortalFluidBlock.BLOCK.get());
         BlockPos fluid = helper.absolutePos(new BlockPos(TRENCH_X, WALK_Y, LANE_Z));
         Mob witness = witness(helper, fluid);
         WalkNodeEvaluator evaluator = new WalkNodeEvaluator();
@@ -111,7 +112,7 @@ public final class HazardousFluidAvoidanceTests {
     /** 一整条路径也不许踩进危险流体：沟横在场地中间，绕得过去，但绕不过去的那条不该被选中 */
     @GameTest(template = "ddt_empty", batch = "hazardous_fluid")
     public static void noPathStepsIntoTheFluid(GameTestHelper helper) {
-        buildArena(helper, ModBlocks.PORTAL_FLUID.get());
+        buildArena(helper, PortalFluidBlock.BLOCK.get());
         ServerLevel level = helper.getLevel();
         Zombie zombie = standingZombie(helper);
         Path path =
@@ -150,10 +151,10 @@ public final class HazardousFluidAvoidanceTests {
     @GameTest(template = "ddt_empty", batch = "hazardous_fluid")
     public static void bothFluidsCountAsHazards(GameTestHelper helper) {
         helper.assertTrue(
-                HazardousFluid.isHazard(ModFluids.PORTAL_FLUID.get().defaultFluidState()),
+                HazardousFluid.isHazard(PortalFluid.FLUID.get().defaultFluidState()),
                 "portal fluid source must be a hazard");
         helper.assertTrue(
-                HazardousFluid.isHazard(ModFluids.PORTAL_FLOWING.get().defaultFluidState()),
+                HazardousFluid.isHazard(PortalFluid.FLOWING.get().defaultFluidState()),
                 "flowing portal fluid must be a hazard");
         helper.assertTrue(
                 HazardousFluid.isHazard(ModScorchingTwilight.SOURCE.get().defaultFluidState()),
@@ -186,15 +187,15 @@ public final class HazardousFluidAvoidanceTests {
         helper.setBlock(threat.east(), Blocks.STONE);
         helper.setBlock(threat.north(), Blocks.STONE);
         helper.setBlock(threat.south(), Blocks.STONE);
-        helper.setBlock(threat, ModBlocks.PORTAL_FLUID.get());
+        helper.setBlock(threat, PortalFluidBlock.BLOCK.get());
         ServerLevel level = helper.getLevel();
         Vec3 threatCentre = Vec3.atCenterOf(helper.absolutePos(threat));
 
-        GhastFruityEntity fruity = new GhastFruityEntity(ModEntities.GHASTFRUITY.get(), level);
+        GhastFruityEntity fruity = new GhastFruityEntity(GhastFruity.GHASTFRUITY.get(), level);
         fruity.setPos(threatCentre.x - 3.0D, threatCentre.y, threatCentre.z);
         assertBacksAway(helper, fruity, threatCentre);
 
-        GhastEliteEntity elite = new GhastEliteEntity(ModEntities.GHAST_ELITE.get(), level);
+        GhastEliteEntity elite = new GhastEliteEntity(GhastElite.GHAST_ELITE.get(), level);
         elite.setPos(threatCentre.x - 3.0D, threatCentre.y, threatCentre.z);
         assertBacksAway(helper, elite, threatCentre);
         helper.succeed();

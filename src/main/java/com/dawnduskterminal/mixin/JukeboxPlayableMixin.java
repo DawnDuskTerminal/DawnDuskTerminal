@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.item.Experiment095Item;
-import com.dawnduskterminal.registry.ModDataComponents;
+import com.dawnduskterminal.modules.experiment.item.Experiment095Item;
+import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;

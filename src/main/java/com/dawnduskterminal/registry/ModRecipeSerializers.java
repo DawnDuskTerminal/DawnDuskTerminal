@@ -23,7 +23,7 @@ public final class ModRecipeSerializers {
 
     /** 产物按物品标签现查的熔炉配方，见 {@link TagSmeltingRecipe} */
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<TagSmeltingRecipe>> TAG_SMELTING =
-            SERIALIZERS.register("tag_smelting", () -> new RecipeSerializer<TagSmeltingRecipe>() {
+            SERIALIZERS.register("tag_smelting", () -> new RecipeSerializer<>() {
                 @Override
                 public MapCodec<TagSmeltingRecipe> codec() {
                     return TagSmeltingRecipe.CODEC;

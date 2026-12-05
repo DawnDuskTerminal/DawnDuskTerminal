@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.client.JukeboxRequiemSounds;
-import com.dawnduskterminal.registry.ModJukeboxSongs;
+import com.dawnduskterminal.modules.experiment.client.JukeboxRequiemSounds;
+import com.dawnduskterminal.modules.experiment.registry.ModJukeboxSongs;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;

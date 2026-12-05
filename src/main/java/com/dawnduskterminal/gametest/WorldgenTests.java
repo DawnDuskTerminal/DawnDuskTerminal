@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.modules.terrain.content.Lichen;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.registry.ModStructures;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
-import com.dawnduskterminal.structure.HollowTreeShaftPiece;
-import com.dawnduskterminal.structure.HollowTreeShafts;
 import com.dawnduskterminal.world.ChronoFreezeFeature;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
@@ -12,6 +12,8 @@ import com.dawnduskterminal.world.ChronoTerrain;
 import com.dawnduskterminal.world.ChronoVeinPalette;
 import com.dawnduskterminal.world.PaletteBiomeSource;
 import com.dawnduskterminal.world.PolarBandLayout;
+import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
+import com.dawnduskterminal.world.structure.HollowTreeShafts;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -142,12 +144,12 @@ public final class WorldgenTests {
         "aquifer_lava",
     };
 
-    /** 维度必须有副本的主世界群系抽样 */
     /** 自建群系，没有同名原版副本，只查模组侧注册 */
     private static final String[] OWN_BIOMES = {
         "floatrees", "white_land", "blue_desert", "polar_dawn_near_dry_low_valley", "polar_dusk_near_dry_low_valley"
     };
 
+    /** 维度必须有副本的主世界群系抽样 */
     private static final String[] COPIED_BIOMES = {
         "plains",
         "desert",
@@ -357,7 +359,7 @@ public final class WorldgenTests {
         helper.assertTrue(placed != null, id + " must be a placed feature");
         helper.assertTrue(
                 placed.feature().value().config() instanceof MultifaceGrowthConfiguration growth
-                        && growth.placeBlock == ModTerrainBlocks.SKY_LICHEN.get(),
+                        && growth.placeBlock == Lichen.SKY_LICHEN.get(),
                 "the sky lichen feature must place the sky lichen block");
         helper.assertTrue(featureIds(helper, "floatrees").contains(id), "the skygate biome must request " + id);
         helper.assertFalse(featureIds(helper, "plains").contains(id), "only the skygate biome may request " + id);
@@ -376,13 +378,13 @@ public final class WorldgenTests {
         TagKey<Block> supports =
                 TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MOD_ID, "sky_lichen_supports"));
         helper.assertTrue(
-                ModTerrainBlocks.CANOPY_STONE.get().defaultBlockState().is(supports),
+                TerrainStones.CANOPY_STONE.get().defaultBlockState().is(supports),
                 "sky lichen must be placeable on canopy stone");
         helper.assertTrue(
-                ModTerrainBlocks.ROSY_DIRT.get().defaultBlockState().is(supports),
+                RosyGround.ROSY_DIRT.get().defaultBlockState().is(supports),
                 "sky lichen must be placeable on rosy dirt");
         helper.assertFalse(
-                ModTerrainBlocks.ROSY_GRASS.get().defaultBlockState().is(supports),
+                RosyGround.ROSY_GRASS.get().defaultBlockState().is(supports),
                 "sky lichen must not be placeable on rosy grass, otherwise it covers the grass top");
         helper.succeed();
     }
@@ -443,7 +445,7 @@ public final class WorldgenTests {
      */
     @GameTest(template = "ddt_empty")
     public static void twilightOakSaplingSurvivesOnRosyGround(GameTestHelper helper) {
-        for (Block ground : new Block[] {ModTerrainBlocks.ROSY_GRASS.get(), ModTerrainBlocks.ROSY_DIRT.get()}) {
+        for (Block ground : new Block[] {RosyGround.ROSY_GRASS.get(), RosyGround.ROSY_DIRT.get()}) {
             helper.assertTrue(
                     ground.defaultBlockState().is(BlockTags.DIRT),
                     ground.getName().getString() + " must stay in the #minecraft:dirt tag the sapling checks");
@@ -453,7 +455,7 @@ public final class WorldgenTests {
                 sapling != Blocks.AIR,
                 "twilightforest:twilight_oak_sapling must be registered, Twilight Forest is a required dependency");
         BlockPos groundPos = new BlockPos(1, 1, 1);
-        helper.setBlock(groundPos, ModTerrainBlocks.ROSY_GRASS.get());
+        helper.setBlock(groundPos, RosyGround.ROSY_GRASS.get());
         helper.assertTrue(
                 sapling.defaultBlockState()
                         .canSurvive(
@@ -1032,10 +1034,10 @@ public final class WorldgenTests {
     @GameTest(template = "ddt_empty")
     public static void veinFillersUseThePalette(GameTestHelper helper) {
         helper.assertTrue(
-                ChronoVeinPalette.remap(Blocks.GRANITE.defaultBlockState()).is(ModTerrainBlocks.OCHRE.get()),
+                ChronoVeinPalette.remap(Blocks.GRANITE.defaultBlockState()).is(TerrainStones.OCHRE.get()),
                 "the copper vein filler (granite) must become ochre");
         helper.assertTrue(
-                ChronoVeinPalette.remap(Blocks.TUFF.defaultBlockState()).is(ModTerrainBlocks.TWILIGHT_STONE.get()),
+                ChronoVeinPalette.remap(Blocks.TUFF.defaultBlockState()).is(TerrainStones.TWILIGHT_STONE.get()),
                 "the iron vein filler (tuff) must become twilight_stone");
         helper.assertTrue(
                 ChronoVeinPalette.remap(Blocks.STONE.defaultBlockState()).is(Blocks.STONE),
@@ -1051,14 +1053,14 @@ public final class WorldgenTests {
         helper.assertTrue(
                 ChronoVeinPalette.wrap(context -> Blocks.GRANITE.defaultBlockState())
                         .calculate(null)
-                        .is(ModTerrainBlocks.OCHRE.get()),
+                        .is(TerrainStones.OCHRE.get()),
                 "the wrapped rule must still remap a real vein filler");
         var ordered = new MaterialRuleList(
                 List.of(context -> null, context -> Blocks.GRANITE.defaultBlockState(), context -> {
                     throw new AssertionError("the first non-null material must stop rule evaluation");
                 }));
         helper.assertTrue(
-                ChronoVeinPalette.wrap(ordered).calculate(null).is(ModTerrainBlocks.OCHRE.get()),
+                ChronoVeinPalette.wrap(ordered).calculate(null).is(TerrainStones.OCHRE.get()),
                 "the rule list must preserve order and remap the first non-null result");
         helper.succeed();
     }
@@ -1181,11 +1183,13 @@ public final class WorldgenTests {
         ChronoLineState.setServerLine(ChronoLine.fallback());
         try {
             int compared = 0;
+            int temperatureChanged = 0;
             for (int quartX : new int[] {-875, -500, -200, 0, 200, 500, 875}) {
                 for (int quartZ : new int[] {-200, 0, 200}) {
                     for (double humidity : new double[] {-1.0D, 0.0D, 1.0D}) {
                         for (double weirdness : new double[] {-1.0D, 0.0D, 1.0D}) {
-                            // 两次调用各建一个 constant 函数对象，数值一样；缓存必须按数值重置而不是串值
+                            // 同数值的两次调用各建一个 constant 函数对象，结果必须一致；再把温度换成 0.6，
+                            // 缓存若按坐标串值而不按采样器重置，这一组对照就永远看不到变化
                             ResourceKey<Biome> first = source.getNoiseBiome(
                                             quartX, 16, quartZ, constantSampler(0.3D, humidity, 0.0D, 0.0D, weirdness))
                                     .unwrapKey()
@@ -1194,16 +1198,26 @@ public final class WorldgenTests {
                                             quartX, 16, quartZ, constantSampler(0.3D, humidity, 0.0D, 0.0D, weirdness))
                                     .unwrapKey()
                                     .orElse(null);
+                            ResourceKey<Biome> hot = source.getNoiseBiome(
+                                            quartX, 16, quartZ, constantSampler(0.6D, humidity, 0.0D, 0.0D, weirdness))
+                                    .unwrapKey()
+                                    .orElse(null);
                             helper.assertTrue(
                                     first != null && first.equals(second),
                                     "sampler identity leaked into the biome choice at quart (" + quartX + ", " + quartZ
                                             + "): " + first + " vs " + second);
+                            if (first != null && hot != null && !first.equals(hot)) {
+                                temperatureChanged++;
+                            }
                             compared++;
                         }
                     }
                 }
             }
             helper.assertTrue(compared > 0, "the sampler-independence grid must not be empty");
+            helper.assertTrue(
+                    temperatureChanged > 0,
+                    "temperature 0.3 and 0.6 chose the same biome everywhere, the shifted temperature cache is stale");
         } finally {
             if (previous != null) {
                 ChronoLineState.setServerLine(previous);

@@ -1,10 +1,11 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.item.BeetrootProcess;
-import com.dawnduskterminal.item.Experiment055Item;
-import com.dawnduskterminal.network.Experiment055SoundPayload;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment055;
+import com.dawnduskterminal.modules.experiment.item.BeetrootProcess;
+import com.dawnduskterminal.modules.experiment.item.Experiment055Item;
+import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -48,9 +49,9 @@ public final class Experiment055Tests {
     @GameTest(template = "ddt_empty", batch = "experiment_055")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(Integer.valueOf(55)),
+                ModExperiments.placeholders().containsKey(Integer.valueOf(55)),
                 "55 must not be a placeholder item anymore");
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_055.get());
+        ItemStack stack = new ItemStack(Experiment055.ITEM.get());
         helper.assertTrue(
                 stack.getItem() instanceof Experiment055Item,
                 "experiment_055 must be built from Experiment055Item, got " + stack.getItem());
@@ -128,7 +129,7 @@ public final class Experiment055Tests {
                 caster.getHealth() < 20.0F, "a charged field must hurt its own caster, got " + caster.getHealth());
 
         clearAround(helper, caster);
-        Mob golem = stillMob((Mob) helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, LIFTED, 8.5D)));
+        Mob golem = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, LIFTED, 8.5D)));
         double distance = caster.distanceTo(golem);
         helper.assertTrue(
                 Math.abs(distance - 4.0D) < 1.0E-4D, "the golem must stand exactly 4 blocks away, got " + distance);
@@ -334,7 +335,7 @@ public final class Experiment055Tests {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos((double) origin.getX() + 8.5D, (double) origin.getY() + lift, (double) origin.getZ() + 8.5D);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModExperimentItems.EXPERIMENT_055.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment055.ITEM.get()));
         player.startUsingItem(InteractionHand.MAIN_HAND);
         return player;
     }

@@ -1,10 +1,12 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.PortalWaterfallBlock;
-import com.dawnduskterminal.fluid.PortalWaterfallSupply;
-import com.dawnduskterminal.fluid.WaterfallFluid;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModFluids;
+import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
+import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
+import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
+import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
+import com.dawnduskterminal.modules.portal.logic.PortalWaterfallSupply;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -60,7 +62,7 @@ public final class PortalWaterfallTests {
             helper.assertTrue(level.getBlockState(obstruction).is(Blocks.STONE), "the waterfall must preserve terrain");
         });
         helper.succeedWhen(() -> helper.assertTrue(
-                level.getFluidState(anchor).is(ModFluids.PORTAL_FLOWING.get()),
+                level.getFluidState(anchor).is(PortalFluid.FLOWING.get()),
                 "real flow must resume below the obstruction threshold"));
     }
 
@@ -74,7 +76,7 @@ public final class PortalWaterfallTests {
         BlockPos source = anchor.above(PortalWaterfallBlock.FALLING_RUN + 1);
         level.setBlock(source, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         helper.assertTrue(
-                !PortalWaterfallSupply.isSupplied(level, anchor.above(), ModFluids.PORTAL_FLOWING.get()),
+                !PortalWaterfallSupply.isSupplied(level, anchor.above(), PortalFluid.FLOWING.get()),
                 "the four residual falling blocks must not count as supply");
         helper.runAfterDelay(2, () -> {
             helper.assertTrue(level.getBlockState(anchor).isAir(), "removing the source must remove the old anchor");
@@ -96,16 +98,15 @@ public final class PortalWaterfallTests {
         prepareColumn(level, anchor);
         fillUpstream(level, anchor);
         BlockPos inlet = anchor.above(PortalWaterfallBlock.FALLING_RUN + 1);
-        level.setBlock(
-                inlet, ModFluids.PORTAL_FLOWING.get().getFlowing(7, false).createLegacyBlock(), Block.UPDATE_ALL);
-        level.setBlock(inlet.east(), ModBlocks.PORTAL_FLUID.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(inlet, PortalFluid.FLOWING.get().getFlowing(7, false).createLegacyBlock(), Block.UPDATE_ALL);
+        level.setBlock(inlet.east(), PortalFluidBlock.BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         helper.assertTrue(placeAnchor(level, anchor), "a stronger horizontal inlet must support the falling column");
         var state = level.getBlockState(anchor);
         helper.assertTrue(state.getShape(level, anchor).isEmpty(), "the waterfall must not intercept selection");
         helper.assertTrue(state.getCollisionShape(level, anchor).isEmpty(), "the waterfall must remain passable");
         level.setBlock(inlet.east(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         helper.assertTrue(
-                !PortalWaterfallSupply.isSupplied(level, anchor.above(), ModFluids.PORTAL_FLOWING.get()),
+                !PortalWaterfallSupply.isSupplied(level, anchor.above(), PortalFluid.FLOWING.get()),
                 "a residual horizontal inlet must not count as a source");
         helper.succeed();
     }
@@ -120,12 +121,12 @@ public final class PortalWaterfallTests {
         for (int dy = 1; dy <= PortalWaterfallBlock.FALLING_RUN; dy++) {
             level.setBlock(anchor.above(dy), falling, Block.UPDATE_ALL);
         }
-        level.setBlock(source, ModBlocks.PORTAL_FLUID.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(source, PortalFluidBlock.BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         helper.assertTrue(
                 !PortalWaterfallBlock.tryPlace(level, anchor, level.getBlockState(anchor), WaterfallFluid.SCORCHING),
                 "a portal source must not supply a scorching waterfall");
 
-        level.setBlock(source, ModScorchingTwilight.BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(source, ScorchingTwilight.BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         helper.assertTrue(
                 PortalWaterfallBlock.tryPlace(level, anchor, level.getBlockState(anchor), WaterfallFluid.SCORCHING),
                 "a scorching source must support the falling column");
@@ -139,7 +140,7 @@ public final class PortalWaterfallTests {
         helper.assertTrue(state.getFluidState().isEmpty(), "the decorative segment must not add ticking fluid");
         helper.assertTrue(
                 ModScorchingTwilight.FLOWING.get().getTickDelay(level)
-                        > ModFluids.PORTAL_FLOWING.get().getTickDelay(level),
+                        > PortalFluid.FLOWING.get().getTickDelay(level),
                 "scorching twilight must retain its longer flow delay");
 
         level.setBlock(source, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -154,7 +155,7 @@ public final class PortalWaterfallTests {
         helper.assertTrue(WaterfallFluid.of(Fluids.WATER) == WaterfallFluid.WATER, "water source must map to water");
         helper.assertTrue(WaterfallFluid.of(Fluids.FLOWING_LAVA) == WaterfallFluid.LAVA, "lava must map to lava");
         helper.assertTrue(
-                WaterfallFluid.of(ModFluids.PORTAL_FLOWING.get()) == WaterfallFluid.PORTAL,
+                WaterfallFluid.of(PortalFluid.FLOWING.get()) == WaterfallFluid.PORTAL,
                 "the portal fluid must keep its own variant");
         helper.assertTrue(WaterfallFluid.of(Fluids.EMPTY) == null, "unknown fluids must not form waterfalls");
 
@@ -187,7 +188,7 @@ public final class PortalWaterfallTests {
         fillUpstream(level, cross, Blocks.WATER.defaultBlockState(), Fluids.FLOWING_WATER);
         level.setBlock(
                 cross.above(PortalWaterfallBlock.FALLING_RUN + 1),
-                ModBlocks.PORTAL_FLUID.get().defaultBlockState(),
+                PortalFluidBlock.BLOCK.get().defaultBlockState(),
                 Block.UPDATE_ALL);
         helper.assertTrue(
                 !PortalWaterfallBlock.tryPlace(level, cross, level.getBlockState(cross), WaterfallFluid.WATER),
@@ -220,20 +221,20 @@ public final class PortalWaterfallTests {
         }
         level.setBlock(
                 scorching.above(PortalWaterfallBlock.FALLING_RUN + 1),
-                ModScorchingTwilight.BLOCK.get().defaultBlockState(),
+                ScorchingTwilight.BLOCK.get().defaultBlockState(),
                 Block.UPDATE_ALL);
         helper.assertTrue(
                 PortalWaterfallBlock.tryPlace(
                         level, scorching, level.getBlockState(scorching), WaterfallFluid.SCORCHING),
                 "a scorching waterfall must use the remaining fifteen cells");
         helper.assertTrue(level.getBlockState(scorching).getValue(PortalWaterfallBlock.LENGTH) == 15, "wrong length");
-        level.scheduleTick(portal, ModBlocks.PORTAL_WATERFALL.get(), 1);
+        level.scheduleTick(portal, PortalWaterfall.BLOCK.get(), 1);
         level.setBlock(scorching.below(14), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         helper.runAfterDelay(2, () -> {
             helper.assertTrue(
                     level.getBlockState(portal).getValue(PortalWaterfallBlock.LENGTH) == 1, "lost floor anchor");
             helper.assertTrue(
-                    !level.getBlockState(scorching).is(ModBlocks.PORTAL_WATERFALL.get()),
+                    !level.getBlockState(scorching).is(PortalWaterfall.BLOCK.get()),
                     "an obstruction at the floor must invalidate a short waterfall");
             helper.succeed();
         });
@@ -246,7 +247,7 @@ public final class PortalWaterfallTests {
     }
 
     private static void fillUpstream(ServerLevel level, BlockPos anchor) {
-        fillUpstream(level, anchor, ModBlocks.PORTAL_FLUID.get().defaultBlockState(), ModFluids.PORTAL_FLOWING.get());
+        fillUpstream(level, anchor, PortalFluidBlock.BLOCK.get().defaultBlockState(), PortalFluid.FLOWING.get());
     }
 
     private static void fillUpstream(ServerLevel level, BlockPos anchor, BlockState source, FlowingFluid flowing) {

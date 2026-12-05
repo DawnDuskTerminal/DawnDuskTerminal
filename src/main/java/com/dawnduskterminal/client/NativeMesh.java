@@ -66,7 +66,9 @@ public final class NativeMesh {
     /** Java 侧状态错误 native 不会返回 */
     public static final int ERROR_UNAVAILABLE = -5;
 
+    /** 共享 native 线程池上限，4 条，来源待核实 */
     private static final int MAX_THREADS = 4;
+
     private static final String DISABLE_PROPERTY = "dawnduskterminal.disableNative";
     private static final String FORCE_PROPERTY = "dawnduskterminal.forceNative";
     private static final String DISABLE_ENV = "DAWNDUSKTERMINAL_DISABLE_NATIVE";
@@ -92,16 +94,6 @@ public final class NativeMesh {
 
     public static boolean isAvailable() {
         return ready;
-    }
-
-    /**
-     * 实际选中的顶点变换内核 avx2+fma sse2 neon scalar 之一 不可用时返回空串
-     *
-     * <p>加载期由 native 探测一次 CPU 能力并按结果选路
-     * 这里只是把结果读出来 给日志和排查用
-     */
-    public static String kernelName() {
-        return kernel;
     }
 
     /**
@@ -511,8 +503,7 @@ public final class NativeMesh {
         }
         if (sharedPool == 0L) {
             try {
-                sharedPool = createPool(
-                        Math.min(MAX_THREADS, Math.max(1, Runtime.getRuntime().availableProcessors())));
+                sharedPool = createPool(Math.clamp(Runtime.getRuntime().availableProcessors(), 1, MAX_THREADS));
             } catch (NativeMeshException exception) {
                 // createPool 内部已经 fail 过一次 这里再显式标记 保证后续帧不会每帧重试建池
                 fail(Stage.RUNTIME, "共享 native 线程池创建失败", exception);

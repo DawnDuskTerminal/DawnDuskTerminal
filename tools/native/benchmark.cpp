@@ -2,7 +2,7 @@
 //
 // 直接把 ddt_native.cpp 整份 include 进来 所以量到的就是 jar 里那份代码
 // 输入与容差也复用库里的 fillKernelProbe 与 withinKernelTolerance 不另抄一份
-// 编译方法见 docs/development.md 的「变换内核与 SIMD 分发」
+// 编译方法见 docs/development/native.md 的「SIMD 分发与数值检查」。
 //
 // 输出四件事
 // 1 当前 CPU 上实际会选中的内核
@@ -20,12 +20,14 @@
 
 namespace {
 
+// 大块吞吐规模与轮数 估算 没有对照数据 轮数取大是为了让单次计时远离时钟抖动
 constexpr int kVertexCount = 100000;
 constexpr int kRounds = 200;
 
 // NativeMeshBatch 一帧实际提交的 piece 数与每个 piece 的顶点数
 constexpr int kPieceCount = 712;
 constexpr int kPieceVertices = 24;
+// 每帧重复轮数 估算 让总耗时够长但不必等太久
 constexpr int kPieceRounds = 2000;
 
 struct Case {
@@ -167,7 +169,7 @@ int main() {
                     scalarFrameSeconds > 0.0 ? scalarFrameSeconds / elapsed : 0.0);
     }
 
-    // 防止整个循环被优化掉
+    // 让循环结果参与输出 否则整段会被优化掉
     float sink = 0.0f;
     for (const float value : output) {
         sink += value;

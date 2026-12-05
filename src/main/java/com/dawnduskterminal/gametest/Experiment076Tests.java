@@ -1,10 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.world.Experiment076Reaction;
+import com.dawnduskterminal.modules.experiment.content.Experiment076;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.world.Experiment076Reaction;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -54,11 +52,11 @@ public final class Experiment076Tests {
     @GameTest(template = "ddt_empty")
     public static void blockReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(76),
+                ModExperiments.placeholders().containsKey(76),
                 "number 76 must not be a placeholder anymore, it has a block now");
-        Item item = ModItems.EXPERIMENT_076.get();
+        Item item = Experiment076.ITEM.get();
         helper.assertTrue(
-                item instanceof BlockItem blockItem && blockItem.getBlock() == ModBlocks.EXPERIMENT_076.get(),
+                item instanceof BlockItem blockItem && blockItem.getBlock() == Experiment076.BLOCK.get(),
                 SUBJECT + " must be the item form of its own block, got " + item);
         helper.succeed();
     }
@@ -72,18 +70,18 @@ public final class Experiment076Tests {
     public static void placingItCreatesItsBlockEntity(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(SUBJECT_POS);
-        helper.setBlock(SUBJECT_POS, ModBlocks.EXPERIMENT_076.get());
+        helper.setBlock(SUBJECT_POS, Experiment076.BLOCK.get());
 
         BlockEntity blockEntity = level.getBlockEntity(pos);
         helper.assertTrue(blockEntity != null, SUBJECT + " must carry a block entity, otherwise nothing can draw it");
         helper.assertTrue(
-                blockEntity.getType() == ModBlockEntities.EXPERIMENT_076.get(),
+                blockEntity.getType() == Experiment076.BLOCK_ENTITY.get(),
                 "the block entity must be the one registered for " + SUBJECT + ", got " + blockEntity.getType());
 
         // 外观每 tick 现算，不靠 ticker；服务端这边更不能有东西要跑
-        BlockState state = ModBlocks.EXPERIMENT_076.get().defaultBlockState();
+        BlockState state = Experiment076.BLOCK.get().defaultBlockState();
         helper.assertTrue(
-                ModBlocks.EXPERIMENT_076.get().getTicker(level, state, ModBlockEntities.EXPERIMENT_076.get()) == null,
+                Experiment076.BLOCK.get().getTicker(level, state, Experiment076.BLOCK_ENTITY.get()) == null,
                 "the appearance is computed in the renderer, neither side needs a ticker");
 
         // 挖掉它一定会起一场反应，那是全局的：清场并掐掉，别让它跑到后面的测试里去
@@ -151,7 +149,7 @@ public final class Experiment076Tests {
                         + loot.getAsJsonArray("pools").get(0));
 
         helper.assertTrue(
-                ModBlocks.EXPERIMENT_076.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE),
+                Experiment076.BLOCK.get().defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE),
                 SUBJECT + " must be in #minecraft:mineable/pickaxe");
         helper.succeed();
     }
@@ -164,7 +162,7 @@ public final class Experiment076Tests {
      */
     @GameTest(template = "ddt_empty")
     public static void itLightsTheRoom(GameTestHelper helper) {
-        BlockState state = ModBlocks.EXPERIMENT_076.get().defaultBlockState();
+        BlockState state = Experiment076.BLOCK.get().defaultBlockState();
         BlockPos pos = helper.absolutePos(SUBJECT_POS);
         ServerLevel level = helper.getLevel();
         // 0 参的那个 getLightEmission 被 NeoForge 标了废弃，用带 level/pos 的版本
@@ -195,7 +193,7 @@ public final class Experiment076Tests {
         BlockPos pos = helper.absolutePos(REACTION_POS);
 
         // 一：不是挖掉的，不起反应
-        helper.setBlock(REACTION_POS, ModBlocks.EXPERIMENT_076.get());
+        helper.setBlock(REACTION_POS, Experiment076.BLOCK.get());
         helper.setBlock(REACTION_POS, Blocks.AIR);
         helper.assertTrue(
                 Experiment076Reaction.activeCount() == 0,
@@ -203,7 +201,7 @@ public final class Experiment076Tests {
                         + Experiment076Reaction.activeCount());
 
         // 二：玩家挖。服务端就是先调 playerWillDestroy，再把方块移除
-        helper.setBlock(REACTION_POS, ModBlocks.EXPERIMENT_076.get());
+        helper.setBlock(REACTION_POS, Experiment076.BLOCK.get());
         BlockState state = level.getBlockState(pos);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         state.getBlock().playerWillDestroy(level, pos, state, player);

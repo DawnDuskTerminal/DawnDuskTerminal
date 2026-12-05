@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.NightGlowBushBlock;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.terrain.block.NightGlowBushBlock;
+import com.dawnduskterminal.modules.terrain.content.NightGlowBush;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -30,11 +30,11 @@ public final class NightGlowBushTests {
     /** 光照 7，而且不生长：没有覆写 {@code randomTick}，也不接受骨粉 */
     @GameTest(template = "ddt_empty")
     public static void bushGlowsAndNeverGrows(GameTestHelper helper) {
-        Block bush = ModTerrainBlocks.NIGHT_GLOW_BUSH.get();
+        Block bush = NightGlowBush.NIGHT_GLOW_BUSH.get();
         helper.assertTrue(
-                bush.defaultBlockState().getLightEmission() == NightGlowBushBlock.LIGHT,
+                bush.defaultBlockState().getLightEmission(helper.getLevel(), BlockPos.ZERO) == NightGlowBushBlock.LIGHT,
                 "the night glow bush must glow at light " + NightGlowBushBlock.LIGHT + ", got "
-                        + bush.defaultBlockState().getLightEmission());
+                        + bush.defaultBlockState().getLightEmission(helper.getLevel(), BlockPos.ZERO));
         helper.assertTrue(NightGlowBushBlock.LIGHT == 7, "the light level is part of the design: 7");
         helper.assertFalse(bush instanceof BonemealableBlock, "the night glow bush must not accept bone meal");
         helper.assertFalse(
@@ -51,7 +51,7 @@ public final class NightGlowBushTests {
         level.setBlockAndUpdate(sand, Blocks.SAND.defaultBlockState());
         level.setBlockAndUpdate(sand.above(), Blocks.AIR.defaultBlockState());
 
-        BlockState bush = ModTerrainBlocks.NIGHT_GLOW_BUSH.get().defaultBlockState();
+        BlockState bush = NightGlowBush.NIGHT_GLOW_BUSH.get().defaultBlockState();
         helper.assertTrue(bush.canSurvive(level, sand.above()), "sand must hold the night glow bush");
 
         level.setBlockAndUpdate(sand, Blocks.STONE.defaultBlockState());

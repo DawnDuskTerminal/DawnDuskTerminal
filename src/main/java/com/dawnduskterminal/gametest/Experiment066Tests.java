@@ -1,9 +1,10 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.item.Experiment066Item;
-import com.dawnduskterminal.item.GhastTrapProcess;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.Experiment066;
+import com.dawnduskterminal.modules.experiment.item.Experiment066Item;
+import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -41,7 +42,7 @@ import java.util.List;
  * <p>钉住：66 号不再是占位、64 点耐久且翻一次扣 1 点、冷却正好 120 + 60 = 180 tick（第 179 tick 还锁着、
  * 第 180 tick 解开）、场每 tick 都试一次伤害而<b>节奏由无敌帧自己定成每 0.5 秒一下</b>（120 tick 里正好 12 下、
  * 铁傀儡 100 点挨成 16 点）、玩家一样中招（这本书以后要装到敌怪身上）、施放者自己不吃自己的场、
- * 走廊的边界（背后 / 侧面 / 16 格以外）由 {@link GhastTrapProcess#insideField} 的几何判定钉住、
+ * 走廊的边界（背后 / 侧面 / 16 格以外）由 {@link GhastTrapProcess#insideField(Vec3, Vec3, Entity)} 的几何判定钉住、
  * 模型与三条语言键、伤害类型在 no_knockback 里而<b>不在</b> bypasses_cooldown 里
  *
  * <p>节奏那条把实体自己那一拍也手动走一遍（{@code entity.tick()} 再 {@code process.tick()}，与服务器里
@@ -64,9 +65,9 @@ public final class Experiment066Tests {
     @GameTest(template = "ddt_empty")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperimentItems.placeholders().containsKey(Integer.valueOf(66)),
+                ModExperiments.placeholders().containsKey(Integer.valueOf(66)),
                 "number 66 must not be a placeholder anymore, it has a real item now");
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_066.get());
+        ItemStack stack = new ItemStack(Experiment066.ITEM.get());
         helper.assertTrue(
                 stack.getItem() instanceof Experiment066Item,
                 "dawnduskterminal:experiment_066 must be an " + Experiment066Item.class.getSimpleName() + ", got "
@@ -90,7 +91,7 @@ public final class Experiment066Tests {
     public static void singleClickCostsDurabilityAndCooldown(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Player player = aimPlayer(helper);
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPERIMENT_066.get());
+        ItemStack stack = new ItemStack(Experiment066.ITEM.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         InteractionResultHolder<ItemStack> result = stack.use(level, player, InteractionHand.MAIN_HAND);
         helper.assertTrue(
@@ -133,7 +134,7 @@ public final class Experiment066Tests {
     @GameTest(template = "ddt_empty")
     public static void fieldHurtsEveryTickAndIfframesPaceItToHalfASecond(GameTestHelper helper) {
         Player player = aimPlayer(helper);
-        Mob golem = stillMob((Mob) helper.spawn(EntityType.IRON_GOLEM, 10, 1, 2));
+        Mob golem = stillMob(helper.spawn(EntityType.IRON_GOLEM, 10, 1, 2));
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), player);
         tickTogether(process, GhastTrapProcess.TOTAL_TICKS, golem);
         helper.assertTrue(
@@ -178,7 +179,7 @@ public final class Experiment066Tests {
         Player caster = aimPlayer(helper);
         Player bystander = helper.makeMockPlayer(GameType.SURVIVAL);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        bystander.setPos((double) origin.getX() + 10.5D, (double) origin.getY(), (double) origin.getZ() + 2.5D);
+        bystander.setPos(origin.getX() + 10.5D, origin.getY(), origin.getZ() + 2.5D);
         helper.getLevel().addFreshEntity(bystander);
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), caster);
         tickTogether(process, 1, bystander);
@@ -207,8 +208,8 @@ public final class Experiment066Tests {
     @GameTest(template = "ddt_empty")
     public static void fieldMissesWhatIsOutsideTheCorridor(GameTestHelper helper) {
         Player player = aimPlayer(helper);
-        Mob aside = stillMob((Mob) helper.spawn(EntityType.IRON_GOLEM, 14, 1, 2));
-        Mob corner = stillMob((Mob) helper.spawn(EntityType.IRON_GOLEM, 2, 1, 8));
+        Mob aside = stillMob(helper.spawn(EntityType.IRON_GOLEM, 14, 1, 2));
+        Mob corner = stillMob(helper.spawn(EntityType.IRON_GOLEM, 2, 1, 8));
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), player);
         tickTogether(process, GhastTrapProcess.TOTAL_TICKS, aside, corner);
         helper.assertTrue(
@@ -231,7 +232,7 @@ public final class Experiment066Tests {
                 "the corridor must be 16 blocks long, got " + GhastTrapProcess.LENGTH);
         helper.assertTrue(
                 GhastTrapProcess.RADIUS == 4.0D, "the corridor must be 4 blocks thick, got " + GhastTrapProcess.RADIUS);
-        Mob golem = stillMob((Mob) helper.spawn(EntityType.IRON_GOLEM, 8, 1, 8));
+        Mob golem = stillMob(helper.spawn(EntityType.IRON_GOLEM, 8, 1, 8));
         Vec3 center = golem.getBoundingBox().getCenter();
         Vec3 look = new Vec3(0.0, 0.0, 1.0);
         helper.assertTrue(
@@ -258,7 +259,7 @@ public final class Experiment066Tests {
         Player player = aimPlayer(helper);
         // 关掉 AI 的怪根本不会动（LivingEntity#isEffectiveAi 对 noAI 是 false，travel 那一整段不跑），
         // 所以这一条留 AI；僵尸不会像猪羊那样挨一下就往反方向逃
-        Mob zombie = (Mob) helper.spawn(EntityType.ZOMBIE, 10, 1, 2);
+        Mob zombie = helper.spawn(EntityType.ZOMBIE, 10, 1, 2);
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), player);
         Vec3 trap = process.trapCenter();
         double before = zombie.position().distanceTo(trap);
@@ -284,15 +285,15 @@ public final class Experiment066Tests {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         ItemEntity near = new ItemEntity(
                 helper.getLevel(),
-                (double) origin.getX() + 10.5D,
-                (double) origin.getY() + 3.0D,
-                (double) origin.getZ() + 2.5D,
+                origin.getX() + 10.5D,
+                origin.getY() + 3.0D,
+                origin.getZ() + 2.5D,
                 new ItemStack(Items.STONE, 3));
         ItemEntity aside = new ItemEntity(
                 helper.getLevel(),
-                (double) origin.getX() + 14.5D,
-                (double) origin.getY() + 3.0D,
-                (double) origin.getZ() + 8.5D,
+                origin.getX() + 14.5D,
+                origin.getY() + 3.0D,
+                origin.getZ() + 8.5D,
                 new ItemStack(Items.STONE, 3));
         helper.getLevel().addFreshEntity(near);
         helper.getLevel().addFreshEntity(aside);
@@ -396,12 +397,7 @@ public final class Experiment066Tests {
         Entity spawned = type.create(helper.getLevel());
         helper.assertTrue(spawned instanceof LivingEntity, "ur_ghast must be a LivingEntity, got " + spawned);
         LivingEntity boss = (LivingEntity) spawned;
-        boss.moveTo(
-                (double) origin.getX() + 8.5D,
-                (double) origin.getY() + 6.0D,
-                (double) origin.getZ() + 2.5D,
-                0.0F,
-                0.0F);
+        boss.moveTo(origin.getX() + 8.5D, origin.getY() + 6.0D, origin.getZ() + 2.5D, 0.0F, 0.0F);
         helper.getLevel().addFreshEntity(boss);
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), player);
         tickTogether(process, 40, boss);
@@ -494,8 +490,8 @@ public final class Experiment066Tests {
     private static Player aimPlayer(GameTestHelper helper, double x, double z) {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setPos((double) origin.getX() + x, (double) origin.getY(), (double) origin.getZ() + z);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModExperimentItems.EXPERIMENT_066.get()));
+        player.setPos(origin.getX() + x, origin.getY(), origin.getZ() + z);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment066.ITEM.get()));
         aim(player, 0.0F, -90.0F);
         return player;
     }

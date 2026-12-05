@@ -1,10 +1,9 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.entity.ExpowheelEntity;
-import com.dawnduskterminal.item.ExpowheelFleshbookItem;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModExperimentItems;
+import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.entity.ExpowheelEntity;
+import com.dawnduskterminal.modules.experiment.item.ExpowheelFleshbookItem;
 import com.dawnduskterminal.registry.ModSounds;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -89,7 +88,7 @@ public final class ExpowheelTests {
      */
     @GameTest(template = "ddt_empty")
     public static void itemDropsEveryMeleePart(GameTestHelper helper) {
-        ItemStack stack = new ItemStack(ModExperimentItems.EXPOWHEEL_FLESHBOOK.get());
+        ItemStack stack = new ItemStack(ExpowheelFleshbook.ITEM.get());
         helper.assertTrue(
                 stack.getItem() instanceof ExpowheelFleshbookItem,
                 "dawnduskterminal:expowheel_fleshbook must be an " + ExpowheelFleshbookItem.class.getSimpleName()
@@ -129,7 +128,7 @@ public final class ExpowheelTests {
         helper.assertTrue(
                 stack.getDamageValue() == 1, "one shot must cost one durability, got " + stack.getDamageValue());
         helper.assertTrue(
-                player.getCooldowns().isOnCooldown(ModExperimentItems.EXPOWHEEL_FLESHBOOK.get()),
+                player.getCooldowns().isOnCooldown(ExpowheelFleshbook.ITEM.get()),
                 "one shot must put the item on cooldown");
         helper.assertTrue(
                 wheels(helper).size() == 1,
@@ -206,8 +205,8 @@ public final class ExpowheelTests {
     /** 碰撞箱是「宽 2 格、厚半格」的扁盒，与模型那道直径两格的薄轮子对得上 */
     @GameTest(template = "ddt_empty")
     public static void wheelHitboxIsWideAndFlat(GameTestHelper helper) {
-        float width = ModEntities.EXPOWHEEL.get().getWidth();
-        float height = ModEntities.EXPOWHEEL.get().getHeight();
+        float width = ExpowheelFleshbook.EXPOWHEEL.get().getWidth();
+        float height = ExpowheelFleshbook.EXPOWHEEL.get().getHeight();
         helper.assertTrue(Math.abs(width - 2.0F) < 1.0E-4F, "the wheel hitbox must be 2 blocks wide, got " + width);
         helper.assertTrue(
                 Math.abs(height - 0.5F) < 1.0E-4F, "the wheel hitbox must be half a block thick, got " + height);
@@ -219,7 +218,7 @@ public final class ExpowheelTests {
     public static void wheelExpiresAfterSixSeconds(GameTestHelper helper) {
         clearEnemies(helper);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        ExpowheelEntity wheel = new ExpowheelEntity(ModEntities.EXPOWHEEL.get(), helper.getLevel());
+        ExpowheelEntity wheel = new ExpowheelEntity(ExpowheelFleshbook.EXPOWHEEL.get(), helper.getLevel());
         wheel.setPos(origin.getX() + 4.5D, origin.getY() + 4.5D, origin.getZ() + 4.5D);
         wheel.setDeltaMovement(Vec3.ZERO);
         helper.getLevel().addFreshEntity(wheel);
@@ -243,7 +242,7 @@ public final class ExpowheelTests {
         clearEnemies(helper);
         helper.setBlock(new BlockPos(6, 3, 4), Blocks.STONE);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        ExpowheelEntity wheel = new ExpowheelEntity(ModEntities.EXPOWHEEL.get(), helper.getLevel());
+        ExpowheelEntity wheel = new ExpowheelEntity(ExpowheelFleshbook.EXPOWHEEL.get(), helper.getLevel());
         wheel.setPos(origin.getX() + 4.5D, origin.getY() + 3.5D, origin.getZ() + 4.5D);
         wheel.setDeltaMovement(TEST_SPEED, 0.0D, 0.0D);
         helper.getLevel().addFreshEntity(wheel);
@@ -470,7 +469,7 @@ public final class ExpowheelTests {
         player.setOldPosAndRot();
         Vec3 line = player.getViewVector(1.0F).normalize();
 
-        ExpowheelEntity wheel = new ExpowheelEntity(ModEntities.EXPOWHEEL.get(), helper.getLevel());
+        ExpowheelEntity wheel = new ExpowheelEntity(ExpowheelFleshbook.EXPOWHEEL.get(), helper.getLevel());
         wheel.setOwner(player);
         Vec3 start = player.getEyePosition().add(3.0D, 6.0D, 0.0D);
         wheel.setPos(start.x, start.y, start.z);
@@ -637,7 +636,7 @@ public final class ExpowheelTests {
     /** 一个站在场地内部、朝 +Z（yaw 0）、手里拿着博览轮舞的替身玩家 */
     private static Player aimPlayer(GameTestHelper helper) {
         Player player = plainPlayer(helper);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModExperimentItems.EXPOWHEEL_FLESHBOOK.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ExpowheelFleshbook.ITEM.get()));
         return player;
     }
 

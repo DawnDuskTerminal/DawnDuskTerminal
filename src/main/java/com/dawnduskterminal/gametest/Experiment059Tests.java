@@ -1,8 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.block.Experiment059Block;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModItems;
+import com.dawnduskterminal.modules.experiment.block.Experiment059Block;
+import com.dawnduskterminal.modules.experiment.content.Experiment059;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -44,7 +43,7 @@ public final class Experiment059Tests {
     @GameTest(template = "ddt_empty")
     @SuppressWarnings("deprecation") // 音效与爆炸抗性在 1.21.1 只有这几个没带上下文的取值入口，NeoForge 标了废弃
     public static void glassRenderingWithIronBarsMining(GameTestHelper helper) {
-        var ours = ModBlocks.EXPERIMENT_059.get();
+        var ours = Experiment059.BLOCK.get();
         BlockState state = ours.defaultBlockState();
         helper.assertTrue(
                 ours instanceof TransparentBlock,
@@ -78,7 +77,7 @@ public final class Experiment059Tests {
      */
     @GameTest(template = "ddt_empty")
     public static void minedWithAnyPickaxe(GameTestHelper helper) {
-        BlockState state = ModBlocks.EXPERIMENT_059.get().defaultBlockState();
+        BlockState state = Experiment059.BLOCK.get().defaultBlockState();
         helper.assertTrue(
                 state.is(BlockTags.MINEABLE_WITH_PICKAXE),
                 SUBJECT + " must sit in #minecraft:mineable/pickaxe, otherwise a pickaxe neither speeds it up nor"
@@ -288,10 +287,10 @@ public final class Experiment059Tests {
     /** 方块自己的物品形态：放下来就是它，且只有它 */
     @GameTest(template = "ddt_empty")
     public static void placesTheSameBlock(GameTestHelper helper) {
-        Item item = ModItems.EXPERIMENT_059.get();
+        Item item = Experiment059.ITEM.get();
         helper.assertTrue(item instanceof BlockItem, SUBJECT + " must have a BlockItem, got " + item.getClass());
         helper.assertTrue(
-                ((BlockItem) item).getBlock() == ModBlocks.EXPERIMENT_059.get(), "the BlockItem must place " + SUBJECT);
+                ((BlockItem) item).getBlock() == Experiment059.BLOCK.get(), "the BlockItem must place " + SUBJECT);
         helper.succeed();
     }
 

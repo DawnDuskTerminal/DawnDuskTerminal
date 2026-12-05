@@ -1,7 +1,8 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModChronoOres;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
+import com.dawnduskterminal.modules.terrain.ore.content.OverworldOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,9 +35,9 @@ public final class ChronoVeinPalette {
     private ChronoVeinPalette() {}
 
     private static final class Holder {
-        static final BlockState OCHRE = ModTerrainBlocks.OCHRE.get().defaultBlockState();
+        static final BlockState OCHRE = TerrainStones.OCHRE.get().defaultBlockState();
         static final BlockState TWILIGHT_STONE =
-                ModTerrainBlocks.TWILIGHT_STONE.get().defaultBlockState();
+                TerrainStones.TWILIGHT_STONE.get().defaultBlockState();
         static final Map<Block, BlockState> ORES = orePalette();
 
         /**
@@ -46,18 +47,18 @@ public final class ChronoVeinPalette {
          */
         private static Map<Block, BlockState> orePalette() {
             Map<Block, BlockState> map = new IdentityHashMap<>();
-            ore(map, Blocks.COPPER_ORE, ModChronoOres.CANOPY_STONE_COPPER_ORE.get());
-            ore(map, Blocks.DEEPSLATE_COPPER_ORE, ModChronoOres.CHARNOCKITE_COPPER_ORE.get());
-            ore(map, Blocks.IRON_ORE, ModChronoOres.CANOPY_STONE_IRON_ORE.get());
-            ore(map, Blocks.DEEPSLATE_IRON_ORE, ModChronoOres.CHARNOCKITE_IRON_ORE.get());
-            ore(map, Blocks.GOLD_ORE, ModChronoOres.CANOPY_STONE_GOLD_ORE.get());
-            ore(map, Blocks.DEEPSLATE_GOLD_ORE, ModChronoOres.CHARNOCKITE_GOLD_ORE.get());
-            ore(map, Blocks.REDSTONE_ORE, ModChronoOres.CANOPY_STONE_REDSTONE_ORE.get());
-            ore(map, Blocks.DEEPSLATE_REDSTONE_ORE, ModChronoOres.CHARNOCKITE_REDSTONE_ORE.get());
-            ore(map, Blocks.LAPIS_ORE, ModChronoOres.CANOPY_STONE_LAPIS_ORE.get());
-            ore(map, Blocks.DEEPSLATE_LAPIS_ORE, ModChronoOres.CHARNOCKITE_LAPIS_ORE.get());
-            ore(map, Blocks.DIAMOND_ORE, ModChronoOres.CANOPY_STONE_DIAMOND_ORE.get());
-            ore(map, Blocks.DEEPSLATE_DIAMOND_ORE, ModChronoOres.CHARNOCKITE_DIAMOND_ORE.get());
+            ore(map, Blocks.COPPER_ORE, OverworldOres.CANOPY_STONE_COPPER_ORE.get());
+            ore(map, Blocks.DEEPSLATE_COPPER_ORE, OverworldOres.CHARNOCKITE_COPPER_ORE.get());
+            ore(map, Blocks.IRON_ORE, OverworldOres.CANOPY_STONE_IRON_ORE.get());
+            ore(map, Blocks.DEEPSLATE_IRON_ORE, OverworldOres.CHARNOCKITE_IRON_ORE.get());
+            ore(map, Blocks.GOLD_ORE, OverworldOres.CANOPY_STONE_GOLD_ORE.get());
+            ore(map, Blocks.DEEPSLATE_GOLD_ORE, OverworldOres.CHARNOCKITE_GOLD_ORE.get());
+            ore(map, Blocks.REDSTONE_ORE, OverworldOres.CANOPY_STONE_REDSTONE_ORE.get());
+            ore(map, Blocks.DEEPSLATE_REDSTONE_ORE, OverworldOres.CHARNOCKITE_REDSTONE_ORE.get());
+            ore(map, Blocks.LAPIS_ORE, OverworldOres.CANOPY_STONE_LAPIS_ORE.get());
+            ore(map, Blocks.DEEPSLATE_LAPIS_ORE, OverworldOres.CHARNOCKITE_LAPIS_ORE.get());
+            ore(map, Blocks.DIAMOND_ORE, OverworldOres.CANOPY_STONE_DIAMOND_ORE.get());
+            ore(map, Blocks.DEEPSLATE_DIAMOND_ORE, OverworldOres.CHARNOCKITE_DIAMOND_ORE.get());
             return map;
         }
 

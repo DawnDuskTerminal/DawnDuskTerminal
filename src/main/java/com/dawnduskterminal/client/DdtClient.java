@@ -1,26 +1,88 @@
 package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.block.Experiment059Block;
 import com.dawnduskterminal.client.animation.YsmEntityReload;
-import com.dawnduskterminal.client.model.CountertopModel;
-import com.dawnduskterminal.client.model.ExperimentArmorModel;
 import com.dawnduskterminal.client.model.HueBandModel;
 import com.dawnduskterminal.client.model.LoopTileModel;
-import com.dawnduskterminal.client.model.MimicModel;
-import com.dawnduskterminal.client.model.MountedTowerWoodModel;
-import com.dawnduskterminal.client.model.ScarletMolybdenumArmorModel;
-import com.dawnduskterminal.client.model.WroughtIronGlassModel;
+import com.dawnduskterminal.modules.creature.client.ForestRangerRenderer;
+import com.dawnduskterminal.modules.creature.client.GhastEliteRenderer;
+import com.dawnduskterminal.modules.creature.client.GhastEliteTearParticles;
+import com.dawnduskterminal.modules.creature.client.GhastFruityRenderer;
+import com.dawnduskterminal.modules.creature.client.LivingArmorRenderer;
+import com.dawnduskterminal.modules.creature.client.StringRenderer;
+import com.dawnduskterminal.modules.creature.client.TowerGhastRenderer;
+import com.dawnduskterminal.modules.creature.client.VirtualImageRenderer;
+import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
+import com.dawnduskterminal.modules.equipment.client.FruitProjectileRenderer;
+import com.dawnduskterminal.modules.equipment.client.PrismTraceParticle;
+import com.dawnduskterminal.modules.equipment.client.ScarletMolybdenumArmorModel;
+import com.dawnduskterminal.modules.equipment.client.TearsOfBloodPose;
+import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
+import com.dawnduskterminal.modules.equipment.content.Weapons;
+import com.dawnduskterminal.modules.experiment.block.Experiment059Block;
+import com.dawnduskterminal.modules.experiment.client.CarminiteParticle;
+import com.dawnduskterminal.modules.experiment.client.Experiment004Screen;
+import com.dawnduskterminal.modules.experiment.client.Experiment011PlateRenderer;
+import com.dawnduskterminal.modules.experiment.client.Experiment027Particle;
+import com.dawnduskterminal.modules.experiment.client.Experiment045ShieldRenderer;
+import com.dawnduskterminal.modules.experiment.client.Experiment051Screen;
+import com.dawnduskterminal.modules.experiment.client.Experiment055Sounds;
+import com.dawnduskterminal.modules.experiment.client.Experiment056Renderer;
+import com.dawnduskterminal.modules.experiment.client.Experiment057BladeRenderer;
+import com.dawnduskterminal.modules.experiment.client.Experiment076ItemRenderer;
+import com.dawnduskterminal.modules.experiment.client.Experiment076Renderer;
+import com.dawnduskterminal.modules.experiment.client.ExpowheelRenderer;
+import com.dawnduskterminal.modules.experiment.client.ExpowheelSounds;
+import com.dawnduskterminal.modules.experiment.client.JetFlameParticle;
+import com.dawnduskterminal.modules.experiment.client.JukeboxRequiemSounds;
+import com.dawnduskterminal.modules.experiment.client.RequiemNoteParticle;
+import com.dawnduskterminal.modules.experiment.client.RequiemSounds;
+import com.dawnduskterminal.modules.experiment.client.model.ExperimentArmorModel;
+import com.dawnduskterminal.modules.experiment.content.Experiment004;
+import com.dawnduskterminal.modules.experiment.content.Experiment045;
+import com.dawnduskterminal.modules.experiment.content.Experiment047;
+import com.dawnduskterminal.modules.experiment.content.Experiment048;
+import com.dawnduskterminal.modules.experiment.content.Experiment049;
+import com.dawnduskterminal.modules.experiment.content.Experiment050;
+import com.dawnduskterminal.modules.experiment.content.Experiment051;
+import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.experiment.content.Experiment056;
+import com.dawnduskterminal.modules.experiment.content.Experiment076;
+import com.dawnduskterminal.modules.machine.client.CampCarminiteFireRenderer;
+import com.dawnduskterminal.modules.machine.client.E115RegeneratorScreen;
+import com.dawnduskterminal.modules.machine.client.ScorchingTwilightFluidExtensions;
+import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
+import com.dawnduskterminal.modules.machine.content.E115Regenerator;
+import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
+import com.dawnduskterminal.modules.material.client.CanopyBoatRenderer;
+import com.dawnduskterminal.modules.material.content.CanopyBoat;
+import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.portal.client.PortalFluidExtensions;
+import com.dawnduskterminal.modules.portal.client.PortalRainParticle;
+import com.dawnduskterminal.modules.portal.client.PortalWaterfallDustParticle;
+import com.dawnduskterminal.modules.portal.client.PortalWaterfallMesh;
+import com.dawnduskterminal.modules.portal.client.PortalWaterfallRenderer;
+import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
+import com.dawnduskterminal.modules.terrain.client.CharnockiteLichenColors;
+import com.dawnduskterminal.modules.terrain.client.CountertopModel;
+import com.dawnduskterminal.modules.terrain.client.GhoflowerProjectileRenderer;
+import com.dawnduskterminal.modules.terrain.client.MimicModel;
+import com.dawnduskterminal.modules.terrain.client.MountedTowerWoodModel;
+import com.dawnduskterminal.modules.terrain.client.PottedFlowerRenderer;
+import com.dawnduskterminal.modules.terrain.client.SunflowerLeaves;
+import com.dawnduskterminal.modules.terrain.client.SunflowerRenderer;
+import com.dawnduskterminal.modules.terrain.client.WroughtIronGlassModel;
+import com.dawnduskterminal.modules.terrain.content.Lichen;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
+import com.dawnduskterminal.modules.terrain.content.SkygatePine;
+import com.dawnduskterminal.modules.terrain.content.Sunflowers;
+import com.dawnduskterminal.modules.trophy.content.Paintings;
 import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModBlocks;
-import com.dawnduskterminal.registry.ModEntities;
-import com.dawnduskterminal.registry.ModExperimentItems;
-import com.dawnduskterminal.registry.ModFluids;
-import com.dawnduskterminal.registry.ModItems;
-import com.dawnduskterminal.registry.ModMenus;
 import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ModPotions;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
-import com.dawnduskterminal.registry.ModTerrainBlocks;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoPlantTints;
 import net.minecraft.client.color.item.ItemColor;
@@ -44,6 +106,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.level.FoliageColor;
 import net.minecraft.world.level.GrassColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -162,7 +225,7 @@ public final class DdtClient {
      * 取每件物品的穿戴模型，与物品渲染器是同一张扩展表
      */
     private static void registerItemExtensions(RegisterClientExtensionsEvent event) {
-        event.registerItem(new TearsOfBloodPose(), ModItems.TEARS_OF_BLOOD.get());
+        event.registerItem(new TearsOfBloodPose(), Weapons.TEARS_OF_BLOOD.get());
         event.registerItem(
                 new IClientItemExtensions() {
                     @Nullable
@@ -176,7 +239,7 @@ public final class DdtClient {
                         return renderer;
                     }
                 },
-                ModExperimentItems.EXPERIMENT_045.get());
+                Experiment045.ITEM.get());
         // 试验物品 076 的物品图标与手持：静态烘焙模型换不了贴图，整个交给 BEWLR 每帧现画，
         // 见 Experiment076ItemRenderer；世界里的方块那边是 Experiment076Renderer
         event.registerItem(
@@ -192,19 +255,19 @@ public final class DdtClient {
                         return renderer;
                     }
                 },
-                ModItems.EXPERIMENT_076.get());
+                Experiment076.ITEM.get());
         event.registerItem(
                 SCARLET_MOLYBDENUM_ARMOR,
-                ModItems.SCARLET_MOLYBD_HELMET.get(),
-                ModItems.SCARLET_MOLYBD_CHESTPLATE.get(),
-                ModItems.SCARLET_MOLYBD_LEGGINGS.get(),
-                ModItems.SCARLET_MOLYBD_BOOTS.get());
+                ScarletMolybdArmor.SCARLET_MOLYBD_HELMET.get(),
+                ScarletMolybdArmor.SCARLET_MOLYBD_CHESTPLATE.get(),
+                ScarletMolybdArmor.SCARLET_MOLYBD_LEGGINGS.get(),
+                ScarletMolybdArmor.SCARLET_MOLYBD_BOOTS.get());
         event.registerItem(
                 EXPERIMENT_ARMOR,
-                ModExperimentItems.EXPERIMENT_047.get(),
-                ModExperimentItems.EXPERIMENT_048.get(),
-                ModExperimentItems.EXPERIMENT_049.get(),
-                ModExperimentItems.EXPERIMENT_050.get());
+                Experiment047.ITEM.get(),
+                Experiment048.ITEM.get(),
+                Experiment049.ITEM.get(),
+                Experiment050.ITEM.get());
     }
 
     /**
@@ -230,22 +293,22 @@ public final class DdtClient {
      */
     private static void registerItemProperties(FMLClientSetupEvent event) {
         ItemProperties.register(
-                ModExperimentItems.EXPERIMENT_045.get(),
+                Experiment045.ITEM.get(),
                 ResourceLocation.withDefaultNamespace("blocking"),
                 (stack, level, entity, seed) ->
                         entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
     }
 
     /**
-     * 试验物品 051 的界面与 115 再生机的界面：菜单类型在 {@code ModMenus}，屏幕在这里挂上去
+     * 试验物品 051 与 115 再生机的菜单类型由各自的模块注册，屏幕在此登记。
      *
      * <p>只有客户端才认这个事件，所以挂在 {@link #init} 里——那一层已经由主类按 {@code FMLEnvironment.dist}
      * 挡住，服务端不会走到这里
      */
     private static void registerMenuScreens(RegisterMenuScreensEvent event) {
-        event.register(ModMenus.EXPERIMENT_004.get(), Experiment004Screen::new);
-        event.register(ModMenus.EXPERIMENT_051.get(), Experiment051Screen::new);
-        event.register(ModMenus.E_115_REGENERATOR.get(), E115RegeneratorScreen::new);
+        event.register(Experiment004.MENU.get(), Experiment004Screen::new);
+        event.register(Experiment051.MENU.get(), Experiment051Screen::new);
+        event.register(E115Regenerator.MENU.get(), E115RegeneratorScreen::new);
     }
 
     private static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
@@ -262,7 +325,7 @@ public final class DdtClient {
         wrapTowerdevBuilt(event);
         wrapHueBands(event);
         event.getModels()
-                .replaceAll((location, model) -> location.id().equals(ModTerrainBlocks.MIMIC.getId())
+                .replaceAll((location, model) -> location.id().equals(Lichen.MIMIC.getId())
                                 && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
                         ? new MimicModel(model)
                         : model);
@@ -397,8 +460,8 @@ public final class DdtClient {
     private static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
         event.register(
                 (state, level, pos, tintIndex) -> tintIndex == 0 ? CharnockiteLichenColors.current() : -1,
-                ModTerrainBlocks.CHARNOCKITE_LICHEN.get(),
-                ModTerrainBlocks.LICHEN_SHEET.get());
+                Lichen.CHARNOCKITE_LICHEN.get(),
+                Lichen.LICHEN_SHEET.get());
         event.register(
                 (state, level, pos, tintIndex) -> {
                     if (tintIndex != 0) {
@@ -407,9 +470,9 @@ public final class DdtClient {
                     if (level != null && pos != null) {
                         return BiomeColors.getAverageFoliageColor(level, pos);
                     }
-                    return 0x48B518;
+                    return FoliageColor.getDefaultColor();
                 },
-                ModTerrainBlocks.SKYGATE_PINE_LEAVES.get());
+                SkygatePine.SKYGATE_PINE_LEAVES.get());
         // 原版按方块逐个注册草色（BlockColors.createDefault 里的 GRASS_BLOCK、FERN 等），模组方块完全不
         // 上色，tintindex 0 的面会直接渲染成灰白贴图。这里用与原版相同的取色器，包含物品渲染器用的
         // level 为空时的兜底
@@ -422,7 +485,7 @@ public final class DdtClient {
                             ? BiomeColors.getAverageGrassColor(level, pos)
                             : GrassColor.getDefaultColor();
                 },
-                ModTerrainBlocks.ROSY_GRASS.get());
+                RosyGround.ROSY_GRASS.get());
         // 蓝色沙漠三种植物的色相不走取色器：顶点色是乘数，会把亮度压下去，也会把高光推到品红与黄。
         // 它们的色相偏移烘在贴图的色相带里，按坐标选带，见 onModifyBakingResult 的 wrapHueBands
     }
@@ -430,16 +493,17 @@ public final class DdtClient {
     private static void registerItemColors(RegisterColorHandlersEvent.Item event) {
         event.register(
                 (stack, tintIndex) -> tintIndex == 0 ? CharnockiteLichenColors.current() : -1,
-                ModTerrainBlocks.CHARNOCKITE_LICHEN_ITEM.get(),
-                ModTerrainBlocks.LICHEN_SHEET_ITEM.get());
+                Lichen.CHARNOCKITE_LICHEN_ITEM.get(),
+                Lichen.LICHEN_SHEET_ITEM.get());
         // 原版 ItemColors 会以 level 为空把方块物品的颜色转回方块取色器（ItemColors.createDefault），
         // 缺了这条注册，模组草方块在背包和手里就是灰的。物品渲染的 level 恒为空，所以这里落到默认草色
         event.register(
                 (stack, tintIndex) -> tintIndex == 0 ? GrassColor.getDefaultColor() : -1,
-                ModTerrainBlocks.ROSY_GRASS_ITEM.get());
-        // 树叶在背包和手里渲染时 level 为空，所以落到默认树叶色（与上面方块取色器用的 0x48B518 兜底一致）
+                RosyGround.ROSY_GRASS_ITEM.get());
+        // 树叶在背包和手里渲染时 level 为空，所以落到原版默认树叶色（与上面方块取色器的兜底同一个值）
         event.register(
-                (stack, tintIndex) -> tintIndex == 0 ? 0x48B518 : -1, ModTerrainBlocks.SKYGATE_PINE_LEAVES_ITEM.get());
+                (stack, tintIndex) -> tintIndex == 0 ? FoliageColor.getDefaultColor() : -1,
+                SkygatePine.SKYGATE_PINE_LEAVES_ITEM.get());
         // 药水瓶的紫色不来自贴图：瓶子模型 {@code item/potion} 的 layer0 是那张白色液体遮罩 potion_overlay，
         // 颜色靠物品取色器往 tintindex 0 上刷。原版 ItemColors.createDefault 只给 Items.POTION /
         // SPLASH_POTION / LINGERING_POTION / TIPPED_ARROW 注册了这条（按 potion_contents 取色），
@@ -450,16 +514,16 @@ public final class DdtClient {
                         .getColor());
         event.register(
                 potionColor,
-                ModItems.STABILITY_POTION.get(),
-                ModItems.STABILITY_SPLASH_POTION.get(),
-                ModItems.STABILITY_LINGERING_POTION.get(),
-                ModItems.COMPOUND_EROSION_POTION.get(),
-                ModItems.COMPOUND_EROSION_SPLASH_POTION.get(),
-                ModItems.COMPOUND_EROSION_LINGERING_POTION.get());
+                ModPotions.STABILITY_POTION.get(),
+                ModPotions.STABILITY_SPLASH_POTION.get(),
+                ModPotions.STABILITY_LINGERING_POTION.get(),
+                ModPotions.COMPOUND_EROSION_POTION.get(),
+                ModPotions.COMPOUND_EROSION_SPLASH_POTION.get(),
+                ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
     }
 
     /**
-     * 传送门流体的流动参数已经照抄了原版水（见 {@link ModFluids}），
+     * 传送门流体的流动参数已经照抄了原版水（见 {@link com.dawnduskterminal.modules.portal.content.PortalFluid}），
      * 这里是同一套照抄的渲染侧
      *
      * <p>原版把 {@code Fluids.WATER} 与 {@code Fluids.FLOWING_WATER} 以 {@link RenderType#translucent()}
@@ -474,19 +538,17 @@ public final class DdtClient {
      * 允许调用，所以这里是客户端 setup 监听，而不是更晚的客户端事件
      */
     private static void onClientSetup(FMLClientSetupEvent event) {
-        ItemBlockRenderTypes.setRenderLayer(ModFluids.PORTAL_FLUID.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(ModFluids.PORTAL_FLOWING.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(PortalFluid.FLUID.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(PortalFluid.FLOWING.get(), RenderType.translucent());
         ItemBlockRenderTypes.setRenderLayer(ModScorchingTwilight.SOURCE.get(), RenderType.translucent());
         ItemBlockRenderTypes.setRenderLayer(ModScorchingTwilight.FLOWING.get(), RenderType.translucent());
         // 红篝火：原版把 minecraft:campfire / soul_campfire 以 cutout 写进 ItemBlockRenderTypes 的
         // TYPE_BY_BLOCK 里，火舌那两张贴图正是靠这一条才有透明度。本方块的模型只是继承了原版模板，
         // 渲染层却不在那张表里，不补这一行火舌就会落到 solid 上、透明像素变成不透明的黑块
-        ItemBlockRenderTypes.setRenderLayer(
-                ModBlocks.CAMP_CARMINITE_FIRE.get(), ChunkRenderTypeSet.of(RenderType.cutout()));
+        ItemBlockRenderTypes.setRenderLayer(CampCarminiteFire.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.cutout()));
         // 砷铅铁构建方块二型：那一层格子除了框线全是透明像素。方块那一侧靠模型里的 render_type 已经够，
         // 手里那块物品走的是 ItemBlockRenderTypes 这张表，不在表里就落到 solid，透明像素渲染成不透明的黑底
-        ItemBlockRenderTypes.setRenderLayer(
-                ModBlocks.TOWERDEV_BUILT_TYPE2.get(), ChunkRenderTypeSet.of(RenderType.cutout()));
+        ItemBlockRenderTypes.setRenderLayer(TowerdevBuiltType2.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.cutout()));
         // 加载 native 并跑启动探针 不要在第一次渲染高塔恶魂时才做文件 IO
         NativeMesh.preload();
     }
@@ -503,46 +565,46 @@ public final class DdtClient {
      * asset_id 对应的 sprite，所以贴图必须放 textures/painting/ 下
      */
     private static void onRegisterEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.CARMINITE_BALL.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(Experiment052.CARMINITE_BALL.get(), ThrownItemRenderer::new);
         // 西瓜炮与南瓜炮的炮弹：一格大的方块，三个轴的初始旋转由实体同步，见 FruitProjectileRenderer
-        event.registerEntityRenderer(ModEntities.MELON_PROJECTILE.get(), FruitProjectileRenderer::new);
-        event.registerEntityRenderer(ModEntities.PUMPKIN_PROJECTILE.get(), FruitProjectileRenderer::new);
+        event.registerEntityRenderer(Weapons.MELON_PROJECTILE.get(), FruitProjectileRenderer::new);
+        event.registerEntityRenderer(Weapons.PUMPKIN_PROJECTILE.get(), FruitProjectileRenderer::new);
         // 两瓶转换粉同样用投掷物渲染器：手上那张图标摆成朝镜头的面片，与喷溅药水一个观感
-        event.registerEntityRenderer(ModEntities.POTENT_TRANSFORMATION_POWDER.get(), ThrownItemRenderer::new);
-        event.registerEntityRenderer(ModEntities.REVERSED_TRANSFORMATION_POWDER.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(Materials.POTENT_POWDER_PROJECTILE.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(Materials.REVERSED_POWDER_PROJECTILE.get(), ThrownItemRenderer::new);
         // 苍穹船：竹筏那套模型 + 自己那张 128x64 贴图，见 CanopyBoatRenderer
-        event.registerEntityRenderer(ModEntities.CANOPY_BOAT.get(), CanopyBoatRenderer::new);
-        event.registerEntityRenderer(ModEntities.CARMINITE_FIELD.get(), NoopRenderer::new);
-        event.registerEntityRenderer(ModEntities.SURFACE_ANOMALY.get(), NoopRenderer::new);
+        event.registerEntityRenderer(CanopyBoat.CANOPY_BOAT_ENTITY.get(), CanopyBoatRenderer::new);
+        event.registerEntityRenderer(Experiment052.CARMINITE_FIELD.get(), NoopRenderer::new);
+        event.registerEntityRenderer(SurfaceAnomaly.ENTITY.get(), NoopRenderer::new);
         // 试验物品 052 的碎片不画贴图，外观只有每 tick 那几颗红石粒子，见 CarminiteShrapnelEntity
-        event.registerEntityRenderer(ModEntities.CARMINITE_SHRAPNEL.get(), NoopRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_ELITE_TEAR.get(), NoopRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_1.get(), PaintingRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_2.get(), PaintingRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_2_SUB.get(), PaintingRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_3.get(), PaintingRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_4.get(), PaintingRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_5.get(), PaintingRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_6.get(), PaintingRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_7.get(), PaintingRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_8.get(), PaintingRenderer::new);
-        event.registerEntityRenderer(ModEntities.GHAST_PAINTING_9.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Experiment052.CARMINITE_SHRAPNEL.get(), NoopRenderer::new);
+        event.registerEntityRenderer(GhastElite.GHAST_ELITE_TEAR.get(), NoopRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_1.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_2.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_2_SUB.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_3.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_4.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_5.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_6.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_7.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_8.get(), PaintingRenderer::new);
+        event.registerEntityRenderer(Paintings.PAINTING_GHAST_9.get(), PaintingRenderer::new);
         // 试验物品 076 的外观整个在这一边：每个面每 tick 抽一张贴图，见 Experiment076Renderer
-        event.registerBlockEntityRenderer(ModBlockEntities.EXPERIMENT_076.get(), Experiment076Renderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntities.EXPERIMENT_056.get(), Experiment056Renderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntities.PORTAL_WATERFALL.get(), PortalWaterfallRenderer::new);
+        event.registerBlockEntityRenderer(Experiment076.BLOCK_ENTITY.get(), Experiment076Renderer::new);
+        event.registerBlockEntityRenderer(Experiment056.BLOCK_ENTITY.get(), Experiment056Renderer::new);
+        event.registerBlockEntityRenderer(PortalWaterfall.BLOCK_ENTITY.get(), PortalWaterfallRenderer::new);
         // 红篝火火堆上那四格食材：自带的渲染器，照原版 CampfireRenderer 的摆法画
-        event.registerBlockEntityRenderer(ModBlockEntities.CAMP_CARMINITE_FIRE.get(), CampCarminiteFireRenderer::new);
+        event.registerBlockEntityRenderer(CampCarminiteFire.BLOCK_ENTITY.get(), CampCarminiteFireRenderer::new);
         // 向日葵：柱身与叶片按株底坐标现算并缓存，花盘每帧朝向太阳或月亮
         event.registerBlockEntityRenderer(ModBlockEntities.SUNFLOWER.get(), SunflowerRenderer::new);
         // 花盆里的向日葵与月葵：同一套几何，按一格高的那株画，花盆本身仍走方块模型
         event.registerBlockEntityRenderer(ModBlockEntities.POTTED_FLOWER.get(), PottedFlowerRenderer::new);
         // 鬼花射弹：昼、夜两个实体类型，各自一份贴图，自绘一个面向镜头的四边形
         event.registerEntityRenderer(
-                ModEntities.GHOFLOWER_PROJECTILE.get(),
+                Sunflowers.GHOFLOWER_PROJECTILE.get(),
                 context -> new GhoflowerProjectileRenderer(context, GhoflowerProjectileRenderer.DAY_TEXTURE));
         event.registerEntityRenderer(
-                ModEntities.GHOFLOWER_PROJECTILE_NIGHT.get(),
+                Sunflowers.GHOFLOWER_PROJECTILE_NIGHT.get(),
                 context -> new GhoflowerProjectileRenderer(context, GhoflowerProjectileRenderer.NIGHT_TEXTURE));
     }
 
@@ -579,7 +641,7 @@ public final class DdtClient {
     }
 
     private static void registerFluidExtensions(RegisterClientExtensionsEvent event) {
-        event.registerFluidType(PortalFluidExtensions.INSTANCE, ModFluids.PORTAL_FLUID_TYPE.get());
+        event.registerFluidType(PortalFluidExtensions.INSTANCE, PortalFluid.TYPE.get());
         event.registerFluidType(ScorchingTwilightFluidExtensions.INSTANCE, ModScorchingTwilight.TYPE.get());
     }
 }
