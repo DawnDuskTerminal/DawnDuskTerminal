@@ -2,9 +2,9 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.structure.BandProcessor;
-import com.dawnduskterminal.structure.GridPlacer;
-import com.dawnduskterminal.structure.GridStructure;
-import com.dawnduskterminal.structure.GridTemplateCatalog;
+import com.dawnduskterminal.structure.MiningHutPlacer;
+import com.dawnduskterminal.structure.MiningHutStructure;
+import com.dawnduskterminal.structure.MiningHutTemplateCatalog;
 import com.dawnduskterminal.structure.StructureExclusions;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -95,7 +95,7 @@ import java.util.stream.Stream;
  * 结构件模板在 jar 里读得出来，`afterPlace` 也只动当前区块那一截
  *
  * <p>读不出来的件是静默的：{@code StructureTemplateManager.get} 把异常吞成空的 {@code Optional}，
- * {@code GridStructure.place} 只写一行日志就跳过那一件。
+ * {@code MiningHutStructure.place} 只写一行日志就跳过那一件。
  * 症状是一整类件（房间、墙、地基，或者只有凹口那一列）在世界里根本不出现，
  * 而不是构建失败或者启动报错——{@code tools/structure} 的校验脚本也只看内存里的模板、不看压缩格式。
  * 目前踩过的一次是 {@code air/notch.nbt} 存成了未压缩的 NBT：原版 {@code readStructure} 走
@@ -114,7 +114,7 @@ import java.util.stream.Stream;
 @PrefixGameTestTemplate(false)
 public final class StructureTemplateTests {
     /** 件所在的家族目录：一个目录就是一整套件，结构 JSON 的 {@code templates} 指的也是它 */
-    private static final String FAMILY = "grid_rooms/";
+    private static final String FAMILY = "mining_hut/";
 
     /** 这件是 1×7×1 的纯空气，凹口那一列靠它擦 */
     private static final String NOTCH = FAMILY + "air/notch";
@@ -255,10 +255,10 @@ public final class StructureTemplateTests {
      * 生成走 {@code Structure#generate}，不必真的铺区块，`biome -> true` 跳过群系检查。
      */
     @GameTest(template = "ddt_empty")
-    public static void everyGridStructureHasItsRoomRoles(GameTestHelper helper) {
+    public static void everyMiningHutStructureHasItsRoomRoles(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Structure structure =
-                level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DawnDuskTerminal.id("grid_rooms"));
+                level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DawnDuskTerminal.id("mining_hut"));
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         int baseX = helper.absolutePos(BlockPos.ZERO).getX();
         int baseZ = helper.absolutePos(BlockPos.ZERO).getZ();
@@ -318,16 +318,16 @@ public final class StructureTemplateTests {
                 chestTotal > 0 && emptyTotal > 0 && furnTotal > 0,
                 "三种平层房间都该出现过，实际 宝箱=" + chestTotal + " 空地=" + emptyTotal + " 家具=" + furnTotal);
         // 上下两段高度是两个结构、两套结构集：它们互不抢丰度，各自都要在登记表里
-        assertBand(helper, level, generator, helper.absolutePos(BlockPos.ZERO), "grid_rooms", -65, -25);
-        assertBand(helper, level, generator, helper.absolutePos(BlockPos.ZERO), "grid_rooms_upper", 5, 45);
+        assertBand(helper, level, generator, helper.absolutePos(BlockPos.ZERO), "mining_hut", -65, -25);
+        assertBand(helper, level, generator, helper.absolutePos(BlockPos.ZERO), "mining_hut_upper", 5, 45);
         // 两个 id 都必须进白名单：StructureExclusionMixin 会压制不在白名单里的结构，
-        // 上一版就是因为新加的 grid_rooms_upper 漏登记，整个上层结构在晨昏线维度里一次都没生成
+        // 上一版就是因为新加的 mining_hut_upper 漏登记，整个上层结构在晨昏线维度里一次都没生成
         helper.assertTrue(
-                StructureExclusions.isAllowed(DawnDuskTerminal.id("grid_rooms")),
-                "grid_rooms 必须在 StructureExclusions 的白名单里");
+                StructureExclusions.isAllowed(DawnDuskTerminal.id("mining_hut")),
+                "mining_hut 必须在 StructureExclusions 的白名单里");
         helper.assertTrue(
-                StructureExclusions.isAllowed(DawnDuskTerminal.id("grid_rooms_upper")),
-                "grid_rooms_upper 必须在 StructureExclusions 的白名单里，否则会被压制");
+                StructureExclusions.isAllowed(DawnDuskTerminal.id("mining_hut_upper")),
+                "mining_hut_upper 必须在 StructureExclusions 的白名单里，否则会被压制");
         helper.succeed();
     }
 
@@ -380,23 +380,23 @@ public final class StructureTemplateTests {
                 DawnDuskTerminal.id(FAMILY + "room/small/empty"),
                 DawnDuskTerminal.id(FAMILY + "post/column"),
                 DawnDuskTerminal.id(FAMILY + "base/rect"));
-        List<GridPlacer.Cell> cells = GridPlacer.layout(ids);
+        List<MiningHutPlacer.Cell> cells = MiningHutPlacer.layout(ids);
         helper.assertTrue(cells.size() == ids.size(), "每个件都该有一个格子，实际 " + cells.size());
-        Map<ResourceLocation, GridPlacer.Cell> byId = new HashMap<>();
-        for (GridPlacer.Cell cell : cells) {
+        Map<ResourceLocation, MiningHutPlacer.Cell> byId = new HashMap<>();
+        for (MiningHutPlacer.Cell cell : cells) {
             byId.put(cell.id(), cell);
         }
-        GridPlacer.Cell special = byId.get(DawnDuskTerminal.id(FAMILY + "post/column"));
-        GridPlacer.Cell floorSmall = byId.get(DawnDuskTerminal.id(FAMILY + "floor/small"));
-        GridPlacer.Cell floorRect = byId.get(DawnDuskTerminal.id(FAMILY + "floor/rect"));
-        GridPlacer.Cell floorInner = byId.get(DawnDuskTerminal.id(FAMILY + "floor/inner_corner"));
-        GridPlacer.Cell ceiling = byId.get(DawnDuskTerminal.id(FAMILY + "ceiling/large"));
-        GridPlacer.Cell base = byId.get(DawnDuskTerminal.id(FAMILY + "base/rect"));
-        GridPlacer.Cell smallEmpty = byId.get(DawnDuskTerminal.id(FAMILY + "room/small/empty"));
-        GridPlacer.Cell rectEmpty = byId.get(DawnDuskTerminal.id(FAMILY + "room/rect/empty"));
-        GridPlacer.Cell rectFurn = byId.get(DawnDuskTerminal.id(FAMILY + "room/rect/furn_01"));
-        GridPlacer.Cell smallWall = byId.get(DawnDuskTerminal.id(FAMILY + "wall/small_plain_01"));
-        GridPlacer.Cell largeWall = byId.get(DawnDuskTerminal.id(FAMILY + "wall/large_plain_01"));
+        MiningHutPlacer.Cell special = byId.get(DawnDuskTerminal.id(FAMILY + "post/column"));
+        MiningHutPlacer.Cell floorSmall = byId.get(DawnDuskTerminal.id(FAMILY + "floor/small"));
+        MiningHutPlacer.Cell floorRect = byId.get(DawnDuskTerminal.id(FAMILY + "floor/rect"));
+        MiningHutPlacer.Cell floorInner = byId.get(DawnDuskTerminal.id(FAMILY + "floor/inner_corner"));
+        MiningHutPlacer.Cell ceiling = byId.get(DawnDuskTerminal.id(FAMILY + "ceiling/large"));
+        MiningHutPlacer.Cell base = byId.get(DawnDuskTerminal.id(FAMILY + "base/rect"));
+        MiningHutPlacer.Cell smallEmpty = byId.get(DawnDuskTerminal.id(FAMILY + "room/small/empty"));
+        MiningHutPlacer.Cell rectEmpty = byId.get(DawnDuskTerminal.id(FAMILY + "room/rect/empty"));
+        MiningHutPlacer.Cell rectFurn = byId.get(DawnDuskTerminal.id(FAMILY + "room/rect/furn_01"));
+        MiningHutPlacer.Cell smallWall = byId.get(DawnDuskTerminal.id(FAMILY + "wall/small_plain_01"));
+        MiningHutPlacer.Cell largeWall = byId.get(DawnDuskTerminal.id(FAMILY + "wall/large_plain_01"));
         // 其余件（柱子、井段、空气件）合成最前面那一组
         helper.assertTrue(special.row() == 0 && special.column() == 0, "特殊件排最前，实际 " + special);
         // 地板一组，按 small → rect → large → inner 的顺序
@@ -423,7 +423,7 @@ public final class StructureTemplateTests {
         // 每一组只能连续出现一段，否则同一个组会画成两块
         String previous = null;
         Set<String> seen = new HashSet<>();
-        for (GridPlacer.Cell cell : cells) {
+        for (MiningHutPlacer.Cell cell : cells) {
             if (!cell.group().equals(previous)) {
                 helper.assertTrue(seen.add(cell.group()), "组 " + cell.group() + " 被拆成了两段");
                 previous = cell.group();
@@ -439,19 +439,19 @@ public final class StructureTemplateTests {
         Structure structure = helper.getLevel()
                 .registryAccess()
                 .registryOrThrow(Registries.STRUCTURE)
-                .get(DawnDuskTerminal.id("grid_rooms"));
-        helper.assertTrue(structure instanceof GridStructure, "grid_rooms 应当还是 GridStructure");
-        GridStructure grid = (GridStructure) structure;
-        List<ResourceLocation> all = GridPlacer.catalogueIds(manager, grid, null);
+                .get(DawnDuskTerminal.id("mining_hut"));
+        helper.assertTrue(structure instanceof MiningHutStructure, "mining_hut 应当还是 MiningHutStructure");
+        MiningHutStructure grid = (MiningHutStructure) structure;
+        List<ResourceLocation> all = MiningHutPlacer.catalogueIds(manager, grid, null);
         helper.assertTrue(!all.isEmpty(), "按家族筛出来不该是空的");
         helper.assertTrue(
                 all.stream().allMatch(id -> id.getPath().startsWith(FAMILY)), "筛选结果应当都在 " + FAMILY + " 下，实际 " + all);
-        List<ResourceLocation> rooms = GridPlacer.catalogueIds(manager, grid, "room");
+        List<ResourceLocation> rooms = MiningHutPlacer.catalogueIds(manager, grid, "room");
         helper.assertTrue(!rooms.isEmpty(), "room 目录不该是空的");
         helper.assertTrue(
                 rooms.stream().allMatch(id -> id.getPath().startsWith(FAMILY + "room/")),
                 "指定 room 时只该出 room/ 下的件，实际 " + rooms);
-        helper.assertTrue(GridPlacer.catalogueIds(manager, grid, "nope").isEmpty(), "不认识的目录不该挑出任何件");
+        helper.assertTrue(MiningHutPlacer.catalogueIds(manager, grid, "nope").isEmpty(), "不认识的目录不该挑出任何件");
         helper.succeed();
     }
 
@@ -466,7 +466,7 @@ public final class StructureTemplateTests {
     public static void derivedPiecesFollowTheirRoom(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Structure structure =
-                level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DawnDuskTerminal.id("grid_rooms"));
+                level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DawnDuskTerminal.id("mining_hut"));
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         int floors = 0;
         for (int i = 0; i < 8; i++) {
@@ -744,7 +744,8 @@ public final class StructureTemplateTests {
         try (var storage = LevelStorageSource.createDefault(Files.createTempDirectory("ddt-r02-assembly-"))
                 .createAccess("templates")) {
             var manager = new CountingTemplateManager(level.getServer().getResourceManager(), storage, level);
-            for (String name : List.of("grid_rooms", "grid_rooms_upper", "towerwood_rooms", "towerwood_rooms_upper")) {
+            for (String name :
+                    List.of("mining_hut", "mining_hut_upper", "towerwood_mining_hut", "towerwood_mining_hut_upper")) {
                 Structure structure = level.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)
                         .get(DawnDuskTerminal.id(name));
@@ -877,13 +878,13 @@ public final class StructureTemplateTests {
         }
     }
 
-    private static GridTemplateCatalog.Resources templateResources(StructureTemplateManager manager) {
-        return ((GridTemplateCatalog.Owner) manager).ddt$templateResources();
+    private static MiningHutTemplateCatalog.Resources templateResources(StructureTemplateManager manager) {
+        return ((MiningHutTemplateCatalog.Owner) manager).ddt$templateResources();
     }
 
     private static Object templateCatalog(StructureTemplateManager manager) {
         try {
-            Class<?> type = Class.forName("com.dawnduskterminal.structure.GridTemplateCatalog");
+            Class<?> type = Class.forName("com.dawnduskterminal.structure.MiningHutTemplateCatalog");
             var constructor = type.getDeclaredConstructor(StructureTemplateManager.class);
             constructor.setAccessible(true);
             return constructor.newInstance(manager);
@@ -929,12 +930,12 @@ public final class StructureTemplateTests {
      * 宝箱房是两族的共同约定，钉在 {@link #everyBuildingHasAChestRoom}。
      */
     @GameTest(template = "ddt_empty")
-    public static void towerwoodRoomsAssemble(GameTestHelper helper) {
+    public static void towerwoodMiningHutAssembles(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Structure structure = level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE)
-                .get(DawnDuskTerminal.id("towerwood_rooms"));
-        helper.assertTrue(structure instanceof GridStructure, "towerwood_rooms 应当是 GridStructure");
+                .get(DawnDuskTerminal.id("towerwood_mining_hut"));
+        helper.assertTrue(structure instanceof MiningHutStructure, "towerwood_mining_hut 应当是 MiningHutStructure");
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         for (int i = 0; i < 6; i++) {
             StructureStart start = structure.generate(
@@ -948,7 +949,7 @@ public final class StructureTemplateTests {
                     0,
                     level,
                     biome -> true);
-            helper.assertTrue(start.isValid(), "第 " + i + " 座塔木屋群应当生成出来");
+            helper.assertTrue(start.isValid(), "第 " + i + " 座塔木挖矿小屋应当生成出来");
             boolean room = false;
             boolean wall = false;
             boolean stair = false;
@@ -970,7 +971,7 @@ public final class StructureTemplateTests {
         }
         // 楼梯件自己负责切开天花板：它必须高到 y=8 那一行
         Vec3i stairSize = level.getStructureManager()
-                .get(DawnDuskTerminal.id("towerwood_rooms/room/rect/stair"))
+                .get(DawnDuskTerminal.id("towerwood_mining_hut/room/rect/stair"))
                 .map(StructureTemplate::getSize)
                 .orElse(Vec3i.ZERO);
         helper.assertTrue(stairSize.getY() == 5, "楼梯件应当是 5 高（含天花板那一行），实际 " + stairSize);
@@ -986,7 +987,7 @@ public final class StructureTemplateTests {
     @GameTest(template = "ddt_empty")
     public static void stairPieceCarriesAHoledCeiling(GameTestHelper helper) {
         int checked = 0;
-        for (String name : List.of("grid_rooms", "towerwood_rooms")) {
+        for (String name : List.of("mining_hut", "towerwood_mining_hut")) {
             StructureTemplate template = helper.getLevel()
                     .getStructureManager()
                     .get(DawnDuskTerminal.id(name + "/room/rect/stair"))
@@ -1026,7 +1027,7 @@ public final class StructureTemplateTests {
     @GameTest(template = "ddt_empty")
     public static void specialRoomsCarryTheirFloor(GameTestHelper helper) {
         int checked = 0;
-        for (String name : List.of("grid_rooms", "towerwood_rooms")) {
+        for (String name : List.of("mining_hut", "towerwood_mining_hut")) {
             for (String path : List.of("room/large/drop", "room/small/drop_01", "room/small/rope_01")) {
                 StructureTemplate template = helper.getLevel()
                         .getStructureManager()
@@ -1064,7 +1065,7 @@ public final class StructureTemplateTests {
     /** 机关房导出时保留矿车与红石块旁的动力铁轨状态。 */
     @GameTest(template = "ddt_empty")
     public static void furnRoomKeepsItsMinecartsAndPoweredRails(GameTestHelper helper) {
-        String path = "/data/dawnduskterminal/structure/towerwood_rooms/room/rect/furn_06.nbt";
+        String path = "/data/dawnduskterminal/structure/towerwood_mining_hut/room/rect/furn_06.nbt";
         try (InputStream in = StructureTemplateTests.class.getResourceAsStream(path)) {
             helper.assertTrue(in != null, "找不到机关房件 " + path);
             CompoundTag root = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
@@ -1118,8 +1119,8 @@ public final class StructureTemplateTests {
     @GameTest(template = "ddt_empty")
     public static void roomsPlaceExactlyOnce(GameTestHelper helper) {
         int rooms = 0;
-        for (String name : List.of("grid_rooms", "towerwood_rooms")) {
-            GridStructure grid = gridStructure(helper, name);
+        for (String name : List.of("mining_hut", "towerwood_mining_hut")) {
+            MiningHutStructure grid = miningHutStructure(helper, name);
             for (int i = 0; i < 8; i++) {
                 StructureStart start = generate(helper, grid, 18000L + i, new ChunkPos(i * 19 + 11, 37));
                 helper.assertTrue(start.isValid(), name + " 第 " + i + " 座应当生成出来");
@@ -1171,7 +1172,8 @@ public final class StructureTemplateTests {
         BlockPos min = new BlockPos(area.minX() + 1, anchor.getY(), area.minZ() + 1);
         BandProcessor processor = new BandProcessor(Integer.MIN_VALUE, Integer.MAX_VALUE, BandProcessor.Phase.SOLID);
         StructurePoolElement element = StructurePoolElement.single(
-                        DawnDuskTerminal.id("towerwood_rooms/room/rect/furn_06").toString(),
+                        DawnDuskTerminal.id("towerwood_mining_hut/room/rect/furn_06")
+                                .toString(),
                         Holder.direct(new StructureProcessorList(List.of(processor))))
                 .apply(StructureTemplatePool.Projection.RIGID);
         PoolElementStructurePiece room = piece(templates, element, min);
@@ -1253,11 +1255,11 @@ public final class StructureTemplateTests {
                 helper.getLevel().getServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE);
         // 件里的宝箱：件路径 → 里面应当写的那张表
         Map<String, String> pieces = Map.of(
-                "/data/dawnduskterminal/structure/grid_rooms/room/rect/chest.nbt",
-                "chests/grid_rooms",
-                "/data/dawnduskterminal/structure/towerwood_rooms/room/rect/chest_02.nbt",
-                "chests/towerwood_rooms",
-                "/data/dawnduskterminal/structure/towerwood_rooms/room/rect/furn_06.nbt",
+                "/data/dawnduskterminal/structure/mining_hut/room/rect/chest.nbt",
+                "chests/mining_hut",
+                "/data/dawnduskterminal/structure/towerwood_mining_hut/room/rect/chest_02.nbt",
+                "chests/towerwood_mining_hut",
+                "/data/dawnduskterminal/structure/towerwood_mining_hut/room/rect/furn_06.nbt",
                 "chests/towerwood_furnace");
         for (Map.Entry<String, String> entry : pieces.entrySet()) {
             String expected = DawnDuskTerminal.id(entry.getValue()).toString();
@@ -1285,7 +1287,10 @@ public final class StructureTemplateTests {
         // 我们自己那几张表的内容：每个 item 都要能解析，而且不许嵌套引用别的表
         int checked = 0;
         for (String name : List.of(
-                "chests/grid_rooms", "chests/towerwood_rooms", "chests/towerwood_furnace", "chests/chrono_mineshaft")) {
+                "chests/mining_hut",
+                "chests/towerwood_mining_hut",
+                "chests/towerwood_furnace",
+                "chests/chrono_mineshaft")) {
             String resource = "/data/dawnduskterminal/loot_table/" + name + ".json";
             try (InputStream in = StructureTemplateTests.class.getResourceAsStream(resource)) {
                 helper.assertTrue(in != null, "找不到 " + resource);
@@ -1315,7 +1320,7 @@ public final class StructureTemplateTests {
     }
 
     /**
-     * 每座房子保底一间宝箱房：`grid_rooms` 与 `towerwood_rooms` 都一样
+     * 每座房子保底一间宝箱房：`mining_hut` 与 `towerwood_mining_hut` 都一样
      *
      * <p>宝箱房只是个权重（rect 每格 3/88），抽不到时由 `ensureChestRoom` 拿一间 rect 空地房换掉，
      * 所以这里可以断言「每一座都有」，而不是「样本里算是有」。两族结构各自跑六座。
@@ -1324,10 +1329,10 @@ public final class StructureTemplateTests {
     public static void everyBuildingHasAChestRoom(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
-        for (String name : List.of("grid_rooms", "towerwood_rooms")) {
+        for (String name : List.of("mining_hut", "towerwood_mining_hut")) {
             Structure structure =
                     level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DawnDuskTerminal.id(name));
-            helper.assertTrue(structure instanceof GridStructure, name + " 应当是 GridStructure");
+            helper.assertTrue(structure instanceof MiningHutStructure, name + " 应当是 MiningHutStructure");
             for (int i = 0; i < 6; i++) {
                 StructureStart start = structure.generate(
                         level.registryAccess(),
@@ -1366,8 +1371,8 @@ public final class StructureTemplateTests {
         Structure structure = helper.getLevel()
                 .registryAccess()
                 .registryOrThrow(Registries.STRUCTURE)
-                .get(DawnDuskTerminal.id("grid_rooms"));
-        GridStructure grid = (GridStructure) structure;
+                .get(DawnDuskTerminal.id("mining_hut"));
+        MiningHutStructure grid = (MiningHutStructure) structure;
         helper.assertTrue(
                 sizeOf(manager, grid, "base/rect").equals(new Vec3i(6, 3, 7)),
                 "base/rect 应当是 6x3x7，实际 " + sizeOf(manager, grid, "base/rect"));
@@ -1377,7 +1382,7 @@ public final class StructureTemplateTests {
         helper.assertTrue(
                 sizeOf(manager, grid, "base/inner_corner").equals(new Vec3i(7, 3, 7)),
                 "base/inner_corner 没有露出边，应当还是 7x3x7");
-        helper.assertTrue(GridPlacer.catalogueIds(manager, grid, "foot").isEmpty(), "foot 目录应当已经空了（脚并进 base）");
+        helper.assertTrue(MiningHutPlacer.catalogueIds(manager, grid, "foot").isEmpty(), "foot 目录应当已经空了（脚并进 base）");
         // 生成一批，确认没有 foot 件被摆出来
         ChunkGenerator generator = helper.getLevel().getChunkSource().getGenerator();
         for (int i = 0; i < 6; i++) {
@@ -1444,7 +1449,7 @@ public final class StructureTemplateTests {
         helper.succeed();
     }
 
-    private static Vec3i sizeOf(StructureTemplateManager manager, GridStructure grid, String relative) {
+    private static Vec3i sizeOf(StructureTemplateManager manager, MiningHutStructure grid, String relative) {
         return manager.get(DawnDuskTerminal.id(grid.templates() + "/" + relative))
                 .orElseThrow(() -> new IllegalStateException(relative + " 不存在"))
                 .getSize();
@@ -1460,8 +1465,8 @@ public final class StructureTemplateTests {
      */
     @GameTest(template = "ddt_empty")
     public static void everyCellHasAFloorAndACeiling(GameTestHelper helper) {
-        for (String name : List.of("grid_rooms", "towerwood_rooms")) {
-            GridStructure grid = gridStructure(helper, name);
+        for (String name : List.of("mining_hut", "towerwood_mining_hut")) {
+            MiningHutStructure grid = miningHutStructure(helper, name);
             for (int i = 0; i < 6; i++) {
                 StructureStart start = generate(helper, grid, 13000L + i, new ChunkPos(i * 13 + 5, 17));
                 helper.assertTrue(start.isValid(), name + " 第 " + i + " 座应当生成出来");
@@ -1522,7 +1527,7 @@ public final class StructureTemplateTests {
      * <p>楼梯件沿长边从一头走到另一头：本层两端是进出口，上一层两端是下楼口，共四格。
      * `markStairEnds` 把这四格记成「必须是空地房」，但它算邻格时拿的是楼梯格自己的跨度，
      * 而一行里的跨度是 5、7、5 混排，往负方向那一侧整整差 2 格，查出来永远是 null——
-     * 家具照旧摆进进出口。这里按包围盒找邻格，与 `GridFrame#adjacent` 判据一致：
+     * 家具照旧摆进进出口。这里按包围盒找邻格，与 `MiningHutFrame#adjacent` 判据一致：
      * 端上确实有房间，就必须是 `/empty`（凹角格例外，见下）；被切掉的角上没有房间，跳过。
      *
      * <p>正上方那一格（隔一个层高、同一角）必须整间空地：楼梯件的最后一行是带洞的天花板，
@@ -1531,8 +1536,8 @@ public final class StructureTemplateTests {
     @GameTest(template = "ddt_empty")
     public static void stairEndsAreEmptyRooms(GameTestHelper helper) {
         int ends = 0;
-        for (String name : List.of("grid_rooms", "towerwood_rooms")) {
-            GridStructure grid = gridStructure(helper, name);
+        for (String name : List.of("mining_hut", "towerwood_mining_hut")) {
+            MiningHutStructure grid = miningHutStructure(helper, name);
             for (int i = 0; i < 8; i++) {
                 StructureStart start = generate(helper, grid, 14000L + i, new ChunkPos(i * 11 + 4, 19));
                 helper.assertTrue(start.isValid(), name + " 第 " + i + " 座应当生成出来");
@@ -1631,8 +1636,8 @@ public final class StructureTemplateTests {
         well.postProcess(level, structures, generator, level.random, area, chunkPos, min);
         Structure grid = level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE)
-                .getOptional(DawnDuskTerminal.id("grid_rooms"))
-                .orElseThrow(() -> new IllegalStateException("dawnduskterminal:grid_rooms 没有注册"));
+                .getOptional(DawnDuskTerminal.id("mining_hut"))
+                .orElseThrow(() -> new IllegalStateException("dawnduskterminal:mining_hut 没有注册"));
         grid.afterPlace(
                 guarded(level, area),
                 structures,
@@ -1670,8 +1675,8 @@ public final class StructureTemplateTests {
     @GameTest(template = "ddt_empty")
     public static void wellSitsUnderTheFloorRow(GameTestHelper helper) {
         int checked = 0;
-        for (String name : List.of("grid_rooms", "towerwood_rooms")) {
-            GridStructure grid = gridStructure(helper, name);
+        for (String name : List.of("mining_hut", "towerwood_mining_hut")) {
+            MiningHutStructure grid = miningHutStructure(helper, name);
             for (int i = 0; i < 6; i++) {
                 StructureStart start = generate(helper, grid, 16000L + i, new ChunkPos(i * 13 + 7, 21));
                 helper.assertTrue(start.isValid(), name + " 第 " + i + " 座应当生成出来");
@@ -1707,8 +1712,8 @@ public final class StructureTemplateTests {
     @GameTest(template = "ddt_empty")
     public static void stairRoomsSitOnABase(GameTestHelper helper) {
         int checked = 0;
-        for (String name : List.of("grid_rooms", "towerwood_rooms")) {
-            GridStructure grid = gridStructure(helper, name);
+        for (String name : List.of("mining_hut", "towerwood_mining_hut")) {
+            MiningHutStructure grid = miningHutStructure(helper, name);
             for (int i = 0; i < 8; i++) {
                 StructureStart start = generate(helper, grid, 15000L + i, new ChunkPos(i * 9 + 3, 23));
                 helper.assertTrue(start.isValid(), name + " 第 " + i + " 座应当生成出来");
@@ -1757,8 +1762,8 @@ public final class StructureTemplateTests {
     @GameTest(template = "ddt_empty")
     public static void innerCornerCeilingsArePlacedLast(GameTestHelper helper) {
         int corners = 0;
-        for (String name : List.of("grid_rooms", "towerwood_rooms")) {
-            GridStructure grid = gridStructure(helper, name);
+        for (String name : List.of("mining_hut", "towerwood_mining_hut")) {
+            MiningHutStructure grid = miningHutStructure(helper, name);
             for (int i = 0; i < 6; i++) {
                 StructureStart start = generate(helper, grid, 16000L + i, new ChunkPos(i * 15 + 7, 29));
                 helper.assertTrue(start.isValid(), name + " 第 " + i + " 座应当生成出来");
@@ -1830,13 +1835,13 @@ public final class StructureTemplateTests {
         return piece.getElement().toString();
     }
 
-    private static GridStructure gridStructure(GameTestHelper helper, String name) {
+    private static MiningHutStructure miningHutStructure(GameTestHelper helper, String name) {
         Structure structure = helper.getLevel()
                 .registryAccess()
                 .registryOrThrow(Registries.STRUCTURE)
                 .get(DawnDuskTerminal.id(name));
-        helper.assertTrue(structure instanceof GridStructure, name + " 应当是 GridStructure");
-        return (GridStructure) structure;
+        helper.assertTrue(structure instanceof MiningHutStructure, name + " 应当是 MiningHutStructure");
+        return (MiningHutStructure) structure;
     }
 
     private static StructureStart generate(GameTestHelper helper, Structure structure, long seed, ChunkPos chunkPos) {
@@ -1866,7 +1871,7 @@ public final class StructureTemplateTests {
     public static void wallPiecesSitOnTheFrameLine(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Structure structure =
-                level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DawnDuskTerminal.id("grid_rooms"));
+                level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DawnDuskTerminal.id("mining_hut"));
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         int checked = 0;
         for (int i = 0; i < 8; i++) {
@@ -1918,7 +1923,7 @@ public final class StructureTemplateTests {
     /**
      * 墙族件的列数：墙与女儿墙两列、外挑一列、墙脚三列
      *
-     * <p>墙与女儿墙是沿边的局部 x 方向摆的，删掉一列就得同时改落笔角（`GridStructure#placeWall` 里
+     * <p>墙与女儿墙是沿边的局部 x 方向摆的，删掉一列就得同时改落笔角（`MiningHutStructure#placeWall` 里
      * 按 `Side#forward` 挪 0/1/2 格）。这里把列数钉住：件被重新导出回三列时，先红的是这条，
      * 而不是等到世界里看见墙偏了一格。`foot` 那族已经并进 `base`，不在这里比。
      */
@@ -1928,12 +1933,12 @@ public final class StructureTemplateTests {
         Structure structure = helper.getLevel()
                 .registryAccess()
                 .registryOrThrow(Registries.STRUCTURE)
-                .get(DawnDuskTerminal.id("grid_rooms"));
-        GridStructure grid = (GridStructure) structure;
+                .get(DawnDuskTerminal.id("mining_hut"));
+        MiningHutStructure grid = (MiningHutStructure) structure;
         assertColumns(helper, manager, grid, "wall", 2);
         assertColumns(helper, manager, grid, "edge", 1);
         // 女儿墙除 inner_corner 那件（凹角整格 7×2×7，按格子摆，不跟边锚点）之外都是两列
-        for (ResourceLocation id : GridPlacer.catalogueIds(manager, grid, "parapet")) {
+        for (ResourceLocation id : MiningHutPlacer.catalogueIds(manager, grid, "parapet")) {
             if (id.getPath().contains("inner_corner")) {
                 continue;
             }
@@ -1944,8 +1949,8 @@ public final class StructureTemplateTests {
     }
 
     private static void assertColumns(
-            GameTestHelper helper, StructureTemplateManager manager, GridStructure grid, String dir, int columns) {
-        List<ResourceLocation> ids = GridPlacer.catalogueIds(manager, grid, dir);
+            GameTestHelper helper, StructureTemplateManager manager, MiningHutStructure grid, String dir, int columns) {
+        List<ResourceLocation> ids = MiningHutPlacer.catalogueIds(manager, grid, dir);
         helper.assertTrue(!ids.isEmpty(), dir + " 目录不该是空的");
         for (ResourceLocation id : ids) {
             Vec3i size = manager.get(id).orElseThrow().getSize();
@@ -1996,9 +2001,9 @@ public final class StructureTemplateTests {
 
         Structure grid = level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE)
-                .getOptional(DawnDuskTerminal.id("grid_rooms"))
-                .orElseThrow(() -> new IllegalStateException("dawnduskterminal:grid_rooms 没有注册"));
-        helper.assertTrue(grid instanceof GridStructure, "dawnduskterminal:grid_rooms 应当还是 GridStructure");
+                .getOptional(DawnDuskTerminal.id("mining_hut"))
+                .orElseThrow(() -> new IllegalStateException("dawnduskterminal:mining_hut 没有注册"));
+        helper.assertTrue(grid instanceof MiningHutStructure, "dawnduskterminal:mining_hut 应当还是 MiningHutStructure");
         grid.afterPlace(
                 guarded(level, area),
                 structures,
@@ -2037,7 +2042,7 @@ public final class StructureTemplateTests {
                 chunkPos.getMaxBlockZ());
     }
 
-    /** 与 `GridStructure.place` 同样的拼法：包围盒下角对齐到 {@code min} */
+    /** 与 `MiningHutStructure.place` 同样的拼法：包围盒下角对齐到 {@code min} */
     private static PoolElementStructurePiece piece(
             StructureTemplateManager templates, ResourceLocation id, BlockPos min) {
         StructurePoolElement element =

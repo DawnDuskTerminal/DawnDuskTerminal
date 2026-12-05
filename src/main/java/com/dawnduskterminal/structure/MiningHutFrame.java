@@ -20,14 +20,14 @@ import java.util.Set;
  * 每个切块按阶梯语法落地——内角件占一个内部格，往角走一条臂摆 rect、最外一格摆 small，
  * 臂外那一整块挖掉。朝外的边要么是 5、要么是整条 7，不会出现 5 与 7 共线。
  */
-public final class GridFrame {
+public final class MiningHutFrame {
     /** 短边 */
     public static final int S = 5;
 
     /** 长边 */
     public static final int L = 7;
 
-    private GridFrame() {}
+    private MiningHutFrame() {}
 
     public enum Kind {
         SMALL("small", S, S),

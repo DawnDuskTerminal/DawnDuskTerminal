@@ -48,7 +48,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * 由 {@link GridFrame} 规划出的房间图落成建筑（单层）
+ * 由 {@link MiningHutFrame} 规划出的房间图落成建筑（单层）
  *
  * <p>每格四件事：一件房间（地基 + 地板 + 原木角柱 + 家具）、一件天花板、每条外露的边一段墙、
  * 以及墙底下那一条外伸（{@code edge/}）。件的局部原点一致——地板在 y=3、天花板在 y=8、
@@ -56,7 +56,7 @@ import java.util.Set;
  * 地基、女儿墙这些“只在某些层出现”的部分用 {@link BandProcessor} 按世界 y 裁，不切件。
  *
  * <p>房间件的角色写在件名里（`room/<体型>_<角色>_<序号>`）：门后的格子与楼梯顶上的格子必须是空地，
- * 绳梯与楼梯跨层靠配对约束，见 {@code docs/reference/worldgen/grid-assembly.md} 的「装配」与「上下楼」。
+ * 绳梯与楼梯跨层靠配对约束，见 {@code docs/reference/worldgen/mining-hut-assembly.md} 的「装配」与「上下楼」。
  *
  * <p>多层时每层各自规划一次（种子 `seed + 131k`），所以每层的形状都是随机的，
  * 上下两层不必嵌套，上层可以伸出去、悬空。层内用包围盒的 y 范围做两件事：
@@ -69,8 +69,8 @@ import java.util.Set;
  * <p>不走 jigsaw：{@code StructurePiecesBuilder} 不检查碰撞，也不会打乱顺序，格子先后完全由规划决定，
  * 因此重放同一颗种子得到同一栋楼。
  */
-public class GridStructure extends Structure {
-    public static final MapCodec<GridStructure> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+public class MiningHutStructure extends Structure {
+    public static final MapCodec<MiningHutStructure> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                     settingsCodec(instance),
                     Codec.STRING.fieldOf("templates").forGetter(s -> s.templates),
                     Codec.intRange(3, 16).fieldOf("columns").forGetter(s -> s.columns),
@@ -79,7 +79,7 @@ public class GridStructure extends Structure {
                     Codec.intRange(-128, 320).fieldOf("y_min").forGetter(s -> s.yMin),
                     Codec.intRange(-128, 320).fieldOf("y_max").forGetter(s -> s.yMax),
                     Codec.BOOL.optionalFieldOf("posts", true).forGetter(s -> s.posts))
-            .apply(instance, GridStructure::new));
+            .apply(instance, MiningHutStructure::new));
 
     /** 件的局部 y：地板平面 */
     private static final int FLOOR_Y = 3;
@@ -133,10 +133,10 @@ public class GridStructure extends Structure {
      * 宝箱房比三种跨层件更稀；空房间在 {@code large} 最多、{@code rect} 最少——大格空着不显空，
      * 矩形格空着只会显得没做完。
      */
-    private static final Map<GridFrame.Kind, Map<Role, Integer>> ROOM_WEIGHTS = Map.of(
-            GridFrame.Kind.LARGE, weights(45, 42, 0, 6, 3, 4),
-            GridFrame.Kind.RECT, weights(15, 70, 3, 3, 4, 5),
-            GridFrame.Kind.SMALL, weights(20, 65, 0, 3, 9, 3));
+    private static final Map<MiningHutFrame.Kind, Map<Role, Integer>> ROOM_WEIGHTS = Map.of(
+            MiningHutFrame.Kind.LARGE, weights(45, 42, 0, 6, 3, 4),
+            MiningHutFrame.Kind.RECT, weights(15, 70, 3, 3, 4, 5),
+            MiningHutFrame.Kind.SMALL, weights(20, 65, 0, 3, 9, 3));
 
     /** 凹角件凹口所在的局部列（`room/inner_corner` 的角落） */
     private static final int NOTCH_X = 6;
@@ -168,13 +168,13 @@ public class GridStructure extends Structure {
             StructureTemplateManager structureTemplateManager,
             RandomSource random,
             ChunkPos chunkPos,
-            GridTemplateCatalog templates) {
+            MiningHutTemplateCatalog templates) {
         BuildContext(Structure.GenerationContext context) {
             this(
                     context.structureTemplateManager(),
                     context.random(),
                     context.chunkPos(),
-                    new GridTemplateCatalog(context.structureTemplateManager()));
+                    new MiningHutTemplateCatalog(context.structureTemplateManager()));
         }
     }
 
@@ -183,7 +183,7 @@ public class GridStructure extends Structure {
     /**
      * 件所在的家族目录名，件 id 是 {@code <namespace>:<templates>/<分类>/<件名>}
      *
-     * <p>一个家族就是一整套件（分类目录齐全），{@code grid_rooms} 与 {@code grid_rooms_upper} 共用一套；
+     * <p>一个家族就是一整套件（分类目录齐全），{@code mining_hut} 与 {@code mining_hut_upper} 共用一套；
      * 以后换材质的变体另开一个目录、只改这个字段。必填，不给默认值：漏写的前缀只会让件一次都找不到
      */
     private final String templates;
@@ -200,7 +200,7 @@ public class GridStructure extends Structure {
     /** 每栋房子一颗：结构缺失率（千分之几）与蜘蛛网盐 */
     private static final ThreadLocal<Weathering> WEATHERING = new ThreadLocal<>();
 
-    public GridStructure(
+    public MiningHutStructure(
             StructureSettings settings,
             String templates,
             int columns,
@@ -224,7 +224,7 @@ public class GridStructure extends Structure {
         return DawnDuskTerminal.id(this.templates + "/" + relative);
     }
 
-    /** 家族目录名，{@code grid_rooms}。{@code GridPlacer} 按它筛出这一整套件 */
+    /** 家族目录名，{@code mining_hut}。{@code MiningHutPlacer} 按它筛出这一整套件 */
     public String templates() {
         return this.templates;
     }
@@ -246,7 +246,7 @@ public class GridStructure extends Structure {
         RandomSource random = context.random();
         int x = context.chunkPos().getMiddleBlockX();
         int z = context.chunkPos().getMiddleBlockZ();
-        // 这一段高度只由本结构的 JSON 决定；y>0 那一段是另一个结构（grid_rooms_upper），
+        // 这一段高度只由本结构的 JSON 决定；y>0 那一段是另一个结构（mining_hut_upper），
         // 各自有自己的结构集与间距，所以两段互不抢丰度
         int span = this.yMax - this.yMin + 1;
         int originY = this.yMin + random.nextInt(Math.max(1, span));
@@ -297,7 +297,7 @@ public class GridStructure extends Structure {
                 extendSupport(level, box, piece, pool);
             } catch (RuntimeException error) {
                 DawnDuskTerminal.LOGGER.warn(
-                        "DawnDuskTerminal grid structure failed to extend {} at chunk {}, leaving it short",
+                        "DawnDuskTerminal mining hut structure failed to extend {} at chunk {}, leaving it short",
                         pool.getElement(),
                         chunkPos,
                         error);
@@ -320,11 +320,12 @@ public class GridStructure extends Structure {
         StructureTemplateManager manager = context.structureTemplateManager();
         for (int k = 0; k < plans.size(); k++) {
             BlockPos floor = origin.offset(0, k * STOREY_HEIGHT, 0);
-            for (Map.Entry<GridFrame.Cell, Role> entry : plans.get(k).climbs.entrySet()) {
+            for (Map.Entry<MiningHutFrame.Cell, Role> entry :
+                    plans.get(k).climbs.entrySet()) {
                 if (entry.getValue() != Role.ROPE) {
                     continue;
                 }
-                GridFrame.Cell cell = entry.getKey();
+                MiningHutFrame.Cell cell = entry.getKey();
                 ResourceLocation room = plans.get(k).rooms.get(cell);
                 StructureTemplate.StructureBlockInfo mouth = climbable(manager, room);
                 if (mouth == null) {
@@ -592,13 +593,13 @@ public class GridStructure extends Structure {
         int rows = 3 + random.nextInt(Math.max(1, maxRows - 2));
         // 每层各自规划一次：四个角各自挖不挖、挖多深都独立算，但矩形大小逐层只微调，
         // 层与层不互相收边，所以上层仍可能探出去或缩进来一点
-        List<List<GridFrame.Cell>> levels = new ArrayList<>();
+        List<List<MiningHutFrame.Cell>> levels = new ArrayList<>();
         for (int k = 0; k < storeys; k++) {
             if (k > 0) {
                 columns = clampSpan(columns + (int) Math.round(random.nextGaussian() * STOREY_SPREAD), maxColumns);
                 rows = clampSpan(rows + (int) Math.round(random.nextGaussian() * STOREY_SPREAD), maxRows);
             }
-            List<GridFrame.Cell> level = GridFrame.plan(seed + k * 131L, columns, rows);
+            List<MiningHutFrame.Cell> level = MiningHutFrame.plan(seed + k * 131L, columns, rows);
             if (level.isEmpty()) {
                 break;
             }
@@ -610,11 +611,11 @@ public class GridStructure extends Structure {
         }
         // 先把每层摆什么定下来：门、上下楼的格子、其余房间
         // 穿越两层的房间彼此要空开：某层放了之后，把上下与同层挨着的格子记成“不许再放”
-        List<Set<GridFrame.Cell>> noClimb = new ArrayList<>();
+        List<Set<MiningHutFrame.Cell>> noClimb = new ArrayList<>();
         for (int k = 0; k < levels.size(); k++) {
             noClimb.add(new HashSet<>());
         }
-        List<Set<GridFrame.Cell>> forceEmpty = new ArrayList<>();
+        List<Set<MiningHutFrame.Cell>> forceEmpty = new ArrayList<>();
         for (int k = 0; k < levels.size(); k++) {
             forceEmpty.add(new HashSet<>());
         }
@@ -663,7 +664,7 @@ public class GridStructure extends Structure {
         // 一行摘要：世界生成出的结构一旦"缺层"，先比这条日志与另一端的日志
         // （层数、原点、包围盒），能立刻分清是「件表就不一样」还是「件一样但没落上」
         DawnDuskTerminal.LOGGER.info(
-                "DawnDuskTerminal grid structure at chunk {}: {} level(s), origin y={}, bbox {}, decay={}‰, cobwebs={}",
+                "DawnDuskTerminal mining hut structure at chunk {}: {} level(s), origin y={}, bbox {}, decay={}‰, cobwebs={}",
                 context.chunkPos(),
                 plans.size(),
                 origin.getY(),
@@ -680,13 +681,13 @@ public class GridStructure extends Structure {
      */
     private Plan plan(
             BuildContext context,
-            List<List<GridFrame.Cell>> levels,
+            List<List<MiningHutFrame.Cell>> levels,
             List<Plan> plans,
-            List<Set<GridFrame.Cell>> noClimb,
-            List<Set<GridFrame.Cell>> forceEmpty,
+            List<Set<MiningHutFrame.Cell>> noClimb,
+            List<Set<MiningHutFrame.Cell>> forceEmpty,
             int k,
             RandomSource random) {
-        List<GridFrame.Cell> cells = levels.get(k);
+        List<MiningHutFrame.Cell> cells = levels.get(k);
         Plan plan = new Plan(cells);
         plan.forcedEmpty.addAll(forceEmpty.get(k));
         plan.runs.addAll(wallRuns(context, cells));
@@ -694,10 +695,10 @@ public class GridStructure extends Structure {
         // 落笔晚于上一层，盖掉那一格的地板、把洞口挖成空气，玩家上来就站在空房间里。
         // 于是不再需要楼梯口件（{@code stairtop}）与那一块带洞楼板，只要求「位置、体型、朝向都对得上」；
         // 对不上说明这一层没楼梯（alignLevel 已经把某对 rect 挪整齐，抓不到的说明这层没有 rect）
-        Set<GridFrame.Cell> arrivals = new HashSet<>();
+        Set<MiningHutFrame.Cell> arrivals = new HashSet<>();
         if (k > 0) {
-            for (GridFrame.Cell stair : plans.get(k - 1).stairs) {
-                GridFrame.Cell above = aligned(cells, levels, k, stair);
+            for (MiningHutFrame.Cell stair : plans.get(k - 1).stairs) {
+                MiningHutFrame.Cell above = aligned(cells, levels, k, stair);
                 if (above != null) {
                     arrivals.add(above);
                     plan.forcedEmpty.add(above);
@@ -713,7 +714,7 @@ public class GridStructure extends Structure {
         }
         // 上下楼：必修项先放——最下面那个上层至少一条绳/梯，顶层以外的每层至少一部楼梯。
         // 其余名额只补楼梯与洞口：绳子和梯子只出现在最下面那个上层，再往上都用楼梯
-        List<GridFrame.Cell> order2 = new ArrayList<>(cells);
+        List<MiningHutFrame.Cell> order2 = new ArrayList<>(cells);
         shuffle(order2, random);
         if (plan.chest != null) {
             order2.remove(plan.chest);
@@ -737,8 +738,8 @@ public class GridStructure extends Structure {
             if (plan.doorRuns.size() >= doors) {
                 break;
             }
-            GridFrame.Cell cell = run.cell();
-            if (cell.kind() == GridFrame.Kind.INNER_CORNER
+            MiningHutFrame.Cell cell = run.cell();
+            if (cell.kind() == MiningHutFrame.Kind.INNER_CORNER
                     || cell.equals(plan.chest)
                     || plan.climbs.containsKey(cell)
                     || arrivals.contains(cell)) {
@@ -758,7 +759,7 @@ public class GridStructure extends Structure {
             extras.add(Role.ROPE);
         }
         if (!extras.isEmpty()) {
-            for (GridFrame.Cell cell : order2) {
+            for (MiningHutFrame.Cell cell : order2) {
                 if (plan.climbs.size() >= climbs) {
                     break;
                 }
@@ -772,23 +773,23 @@ public class GridStructure extends Structure {
         // 多层时每层都该有一条上下楼的路，接不上就是件名或空地下层的条件太紧，值得报一次
         if (plan.climbs.isEmpty() && (k > 0 || levels.size() > 1)) {
             DawnDuskTerminal.LOGGER.warn(
-                    "DawnDuskTerminal grid structure storey {} of {} has no room that connects storeys",
+                    "DawnDuskTerminal mining hut structure storey {} of {} has no room that connects storeys",
                     k,
                     levels.size());
         } else if (up && plan.stairs.isEmpty()) {
             DawnDuskTerminal.LOGGER.warn(
-                    "DawnDuskTerminal grid structure storey {} of {} has no stair to the storey above",
+                    "DawnDuskTerminal mining hut structure storey {} of {} has no stair to the storey above",
                     k,
                     levels.size());
         }
 
-        for (GridFrame.Cell cell : cells) {
+        for (MiningHutFrame.Cell cell : cells) {
             ResourceLocation room;
             room = pickRoom(context, plan, cell, random);
             plan.rooms.put(cell, room);
             // 家具靠 east，朝向按这一面去贴格子真正露在外面的那面墙；大格没有外墙，随机转一个方向
             Rotation rotation = orient(plan, cell);
-            if (cell.kind() == GridFrame.Kind.LARGE) {
+            if (cell.kind() == MiningHutFrame.Kind.LARGE) {
                 rotation = ROTATIONS[(rotation.ordinal() + random.nextInt(4)) & 3];
             }
             plan.rotations.put(cell, rotation);
@@ -812,16 +813,16 @@ public class GridStructure extends Structure {
      */
     private boolean climb(
             BuildContext context,
-            List<List<GridFrame.Cell>> levels,
+            List<List<MiningHutFrame.Cell>> levels,
             List<Plan> plans,
-            List<Set<GridFrame.Cell>> noClimb,
-            List<Set<GridFrame.Cell>> forceEmpty,
+            List<Set<MiningHutFrame.Cell>> noClimb,
+            List<Set<MiningHutFrame.Cell>> forceEmpty,
             int k,
-            List<GridFrame.Cell> candidates,
+            List<MiningHutFrame.Cell> candidates,
             Plan plan,
             List<Role> allowed,
             RandomSource random) {
-        for (GridFrame.Cell cell : candidates) {
+        for (MiningHutFrame.Cell cell : candidates) {
             if (plan.doorCells.contains(cell)) {
                 continue;
             }
@@ -834,12 +835,12 @@ public class GridStructure extends Structure {
 
     private boolean placeClimb(
             BuildContext context,
-            List<List<GridFrame.Cell>> levels,
+            List<List<MiningHutFrame.Cell>> levels,
             List<Plan> plans,
-            List<Set<GridFrame.Cell>> noClimb,
-            List<Set<GridFrame.Cell>> forceEmpty,
+            List<Set<MiningHutFrame.Cell>> noClimb,
+            List<Set<MiningHutFrame.Cell>> forceEmpty,
             int k,
-            GridFrame.Cell cell,
+            MiningHutFrame.Cell cell,
             Plan plan,
             List<Role> allowed,
             RandomSource random) {
@@ -849,9 +850,9 @@ public class GridStructure extends Structure {
         List<Role> possible = new ArrayList<>();
         // 下层有建筑时，绳梯的 y=0..2 会落在下层室内最上面三行，压到家具房就撞家具，
         // 所以那时候下层重叠的格子必须全是空地房；下面没有建筑（最底层、或伸出去的悬空格）就不必
-        List<GridFrame.Cell> below = k > 0 ? overlaps(levels.get(k - 1), cell) : List.of();
+        List<MiningHutFrame.Cell> below = k > 0 ? overlaps(levels.get(k - 1), cell) : List.of();
         boolean empty = true;
-        for (GridFrame.Cell other : below) {
+        for (MiningHutFrame.Cell other : below) {
             ResourceLocation id = plans.get(k - 1).rooms.get(other);
             if (id == null || !relative(id).endsWith("/empty")) {
                 empty = false;
@@ -911,19 +912,19 @@ public class GridStructure extends Structure {
      * 那两格要是家具房，走上来就撞在家具上。所以两端都强制空地，不猜哪头是上、哪头是下。
      */
     private static void markStairEnds(
-            List<List<GridFrame.Cell>> levels,
-            List<Set<GridFrame.Cell>> forceEmpty,
+            List<List<MiningHutFrame.Cell>> levels,
+            List<Set<MiningHutFrame.Cell>> forceEmpty,
             int k,
-            GridFrame.Cell cell,
+            MiningHutFrame.Cell cell,
             Plan plan) {
-        boolean alongZ = cell.d() == GridFrame.L;
+        boolean alongZ = cell.d() == MiningHutFrame.L;
         for (int sign = -1; sign <= 1; sign += 2) {
-            GridFrame.Cell here = neighbour(levels.get(k), cell, alongZ ? 0 : sign, alongZ ? sign : 0);
+            MiningHutFrame.Cell here = neighbour(levels.get(k), cell, alongZ ? 0 : sign, alongZ ? sign : 0);
             if (here != null) {
                 plan.forcedEmpty.add(here);
             }
             if (k + 1 < levels.size()) {
-                GridFrame.Cell above = neighbour(levels.get(k + 1), cell, alongZ ? 0 : sign, alongZ ? sign : 0);
+                MiningHutFrame.Cell above = neighbour(levels.get(k + 1), cell, alongZ ? 0 : sign, alongZ ? sign : 0);
                 if (above != null) {
                     forceEmpty.get(k + 1).add(above);
                 }
@@ -939,8 +940,9 @@ public class GridStructure extends Structure {
      * 拿这一格自己的跨度去算，5 与 7 相接的那一侧整整差 2 格，查出来永远是 null——
      * 楼梯进出口就这样拿不到「必须是空地」，家具照旧摆进去。按共用框架线找没有这个问题，两侧对称。
      */
-    private static GridFrame.Cell neighbour(List<GridFrame.Cell> level, GridFrame.Cell cell, int dx, int dz) {
-        for (GridFrame.Cell other : level) {
+    private static MiningHutFrame.Cell neighbour(
+            List<MiningHutFrame.Cell> level, MiningHutFrame.Cell cell, int dx, int dz) {
+        for (MiningHutFrame.Cell other : level) {
             if (other.equals(cell)) {
                 continue;
             }
@@ -962,19 +964,22 @@ public class GridStructure extends Structure {
         return null;
     }
 
-    /** 两段区间重叠几格；只搭上一格的算共角，{@link GridFrame#adjacent} 用的是同一个阈值 */
+    /** 两段区间重叠几格；只搭上一格的算共角，{@link MiningHutFrame#adjacent} 用的是同一个阈值 */
     private static int overlap(int minA, int maxA, int minB, int maxB) {
         return Math.min(maxA, maxB) - Math.max(minA, minB);
     }
 
     /** 把这一格上下与四周的格子都记成“不许再放穿越两层的房间” */
     private static void block(
-            List<List<GridFrame.Cell>> levels, List<Set<GridFrame.Cell>> noClimb, int k, GridFrame.Cell cell) {
+            List<List<MiningHutFrame.Cell>> levels,
+            List<Set<MiningHutFrame.Cell>> noClimb,
+            int k,
+            MiningHutFrame.Cell cell) {
         // 只挡同一层：同一层的两个洞口开在同一块楼板上，挨着会连成一片；
         // 上下层的洞口开在不同的楼板平面（这一层的地板 / 天花板），互不影响，
         // 连上也别挡——挡了会出现「下层有绳梯、上层就摆不出楼梯」的情况
-        for (GridFrame.Cell other : levels.get(k)) {
-            if (GridFrame.touches(other, cell)) {
+        for (MiningHutFrame.Cell other : levels.get(k)) {
+            if (MiningHutFrame.touches(other, cell)) {
                 noClimb.get(k).add(other);
             }
         }
@@ -982,29 +987,29 @@ public class GridStructure extends Structure {
 
     /** 这一格会不会和已有的穿越两层的房间撞上 */
     private static boolean blocked(
-            List<List<GridFrame.Cell>> levels,
+            List<List<MiningHutFrame.Cell>> levels,
             List<Plan> plans,
             Plan plan,
-            List<Set<GridFrame.Cell>> noClimb,
+            List<Set<MiningHutFrame.Cell>> noClimb,
             int k,
-            GridFrame.Cell cell) {
+            MiningHutFrame.Cell cell) {
         if (noClimb.get(k).contains(cell)) {
             return true;
         }
-        for (GridFrame.Cell other : plan.climbs.keySet()) {
-            if (GridFrame.adjacent(other, cell)) {
+        for (MiningHutFrame.Cell other : plan.climbs.keySet()) {
+            if (MiningHutFrame.adjacent(other, cell)) {
                 return true;
             }
         }
         for (int j = Math.max(0, k - 1); j < k; j++) {
-            for (GridFrame.Cell other : plans.get(j).climbs.keySet()) {
-                if (GridFrame.adjacent(other, cell)) {
+            for (MiningHutFrame.Cell other : plans.get(j).climbs.keySet()) {
+                if (MiningHutFrame.adjacent(other, cell)) {
                     return true;
                 }
             }
         }
         if (k > 0) {
-            GridFrame.Cell below = covering(levels.get(k - 1), cell);
+            MiningHutFrame.Cell below = covering(levels.get(k - 1), cell);
             if (below != null && plans.get(k - 1).climbs.containsKey(below)) {
                 return true;
             }
@@ -1024,8 +1029,8 @@ public class GridStructure extends Structure {
      * <p>rect 件是 5 宽 7 深：7 宽 5 深的格子必须转 90 度，5 宽 7 深的只能取 0 / 180，
      * 否则件会挑出格子两格，空气落在邻居身上。
      */
-    private static Rotation orient(Plan plan, GridFrame.Cell cell) {
-        if (cell.kind() != GridFrame.Kind.RECT && cell.kind() != GridFrame.Kind.SMALL) {
+    private static Rotation orient(Plan plan, MiningHutFrame.Cell cell) {
+        if (cell.kind() != MiningHutFrame.Kind.RECT && cell.kind() != MiningHutFrame.Kind.SMALL) {
             return ROTATIONS[cell.turns()];
         }
         // 直接看这一格四面里摆了哪几段墙，不再按邻居自己推一遍
@@ -1039,10 +1044,10 @@ public class GridStructure extends Structure {
             return ROTATIONS[cell.turns()];
         }
         walls.sort((left, right) -> Integer.compare(right.length(), left.length()));
-        boolean rect = cell.kind() == GridFrame.Kind.RECT;
-        boolean swapped = rect && cell.w() == GridFrame.L;
+        boolean rect = cell.kind() == MiningHutFrame.Kind.RECT;
+        boolean swapped = rect && cell.w() == MiningHutFrame.L;
         // small 的两面墙是个直角：主面靠 south，第二面是它逆时针那一侧（east）
-        Direction primary = cell.kind() == GridFrame.Kind.SMALL ? PIECE_WALL_SMALL : PIECE_WALL_RECT;
+        Direction primary = cell.kind() == MiningHutFrame.Kind.SMALL ? PIECE_WALL_SMALL : PIECE_WALL_RECT;
         Direction second = primary.getCounterClockWise();
         // 第一遍要求 small 的那两条墙成对，第二遍只看主墙
         for (int pass = 0; pass < 2; pass++) {
@@ -1056,7 +1061,7 @@ public class GridStructure extends Structure {
                         continue;
                     }
                     if (pass == 0
-                            && cell.kind() == GridFrame.Kind.SMALL
+                            && cell.kind() == MiningHutFrame.Kind.SMALL
                             && !hasWall(walls, ROTATIONS[r].rotate(second))) {
                         continue;
                     }
@@ -1095,7 +1100,7 @@ public class GridStructure extends Structure {
     }
 
     /** 这个体型里某个角色的权重，没写就是 0 */
-    private static int weight(GridFrame.Kind kind, Role role) {
+    private static int weight(MiningHutFrame.Kind kind, Role role) {
         Map<Role, Integer> table = ROOM_WEIGHTS.get(kind);
         return table == null ? 0 : table.getOrDefault(role, 0);
     }
@@ -1105,7 +1110,7 @@ public class GridStructure extends Structure {
      *
      * <p>{@code roles} 的顺序必须稳定（调用方传的都是固定顺序的列表），否则同一颗种子出不了同一栋楼
      */
-    private static Role rollRoomRole(GridFrame.Kind kind, List<Role> roles, RandomSource random) {
+    private static Role rollRoomRole(MiningHutFrame.Kind kind, List<Role> roles, RandomSource random) {
         int total = 0;
         for (Role role : roles) {
             total += weight(kind, role);
@@ -1130,11 +1135,11 @@ public class GridStructure extends Structure {
      *
      * <p>宝箱房不靠权重保证：整栋一间都没抽到时由 {@link #ensureChestRoom} 补。
      */
-    private ResourceLocation pickRoom(BuildContext context, Plan plan, GridFrame.Cell cell, RandomSource random) {
+    private ResourceLocation pickRoom(BuildContext context, Plan plan, MiningHutFrame.Cell cell, RandomSource random) {
         if (cell.equals(plan.chest)) {
             return plan.chestRoom;
         }
-        if (cell.kind() == GridFrame.Kind.INNER_CORNER) {
+        if (cell.kind() == MiningHutFrame.Kind.INNER_CORNER) {
             ResourceLocation corner = piece("room/inner_corner/corner");
             if (context.structureTemplateManager().get(corner).isPresent()) {
                 return corner;
@@ -1174,10 +1179,10 @@ public class GridStructure extends Structure {
      * 下层已经定好的楼梯两端（{@code forcedEmpty}）与上一层的楼梯口（{@code arrivals}）
      * 都不能放宝箱房，那几格得留空走路。
      */
-    private void pickChest(BuildContext context, Plan plan, Set<GridFrame.Cell> arrivals, RandomSource random) {
-        List<GridFrame.Cell> free = new ArrayList<>();
-        for (GridFrame.Cell cell : plan.cells) {
-            if (cell.kind() != GridFrame.Kind.RECT
+    private void pickChest(BuildContext context, Plan plan, Set<MiningHutFrame.Cell> arrivals, RandomSource random) {
+        List<MiningHutFrame.Cell> free = new ArrayList<>();
+        for (MiningHutFrame.Cell cell : plan.cells) {
+            if (cell.kind() != MiningHutFrame.Kind.RECT
                     || plan.forcedEmpty.contains(cell)
                     || arrivals.contains(cell)
                     || roomsOf(context, cell, Role.CHEST).isEmpty()) {
@@ -1188,7 +1193,7 @@ public class GridStructure extends Structure {
         if (free.isEmpty()) {
             return;
         }
-        GridFrame.Cell cell = free.get(random.nextInt(free.size()));
+        MiningHutFrame.Cell cell = free.get(random.nextInt(free.size()));
         List<ResourceLocation> chests = roomsOf(context, cell, Role.CHEST);
         plan.chest = cell;
         plan.chestRoom = chests.get(random.nextInt(chests.size()));
@@ -1198,11 +1203,12 @@ public class GridStructure extends Structure {
     }
 
     /** 这一部楼梯的两端会不会压到宝箱房：本层与上一层各两个进出口 */
-    private static boolean stairHitsChest(List<List<GridFrame.Cell>> levels, int k, GridFrame.Cell cell, Plan plan) {
+    private static boolean stairHitsChest(
+            List<List<MiningHutFrame.Cell>> levels, int k, MiningHutFrame.Cell cell, Plan plan) {
         if (plan.chest == null) {
             return false;
         }
-        boolean alongZ = cell.d() == GridFrame.L;
+        boolean alongZ = cell.d() == MiningHutFrame.L;
         for (int sign = -1; sign <= 1; sign += 2) {
             if (plan.chest.equals(neighbour(levels.get(k), cell, alongZ ? 0 : sign, alongZ ? sign : 0))) {
                 return true;
@@ -1234,7 +1240,7 @@ public class GridStructure extends Structure {
         List<Slot> empties = new ArrayList<>();
         List<Slot> others = new ArrayList<>();
         for (Plan plan : plans) {
-            for (GridFrame.Cell cell : plan.cells) {
+            for (MiningHutFrame.Cell cell : plan.cells) {
                 if (chestSlot(context, plan, cell)) {
                     boolean empty = isRole(plan.rooms.get(cell), Role.EMPTY);
                     (empty ? empties : others).add(new Slot(plan, cell));
@@ -1244,7 +1250,7 @@ public class GridStructure extends Structure {
         List<Slot> pool = empties.isEmpty() ? others : empties;
         if (pool.isEmpty()) {
             DawnDuskTerminal.LOGGER.warn(
-                    "DawnDuskTerminal grid structure has no rect room left to turn into a chest room");
+                    "DawnDuskTerminal mining hut structure has no rect room left to turn into a chest room");
             return;
         }
         Slot slot = pool.get(random.nextInt(pool.size()));
@@ -1259,15 +1265,15 @@ public class GridStructure extends Structure {
     }
 
     /** 一个能换成宝箱房的格子 */
-    private record Slot(Plan plan, GridFrame.Cell cell) {}
+    private record Slot(Plan plan, MiningHutFrame.Cell cell) {}
 
     /**
      * 能换成宝箱房的格子：`rect` 房，且不是门后、楼梯两端、上下楼那几格
      *
      * <p>楼梯口那格是强制空地房，也排除。
      */
-    private boolean chestSlot(BuildContext context, Plan plan, GridFrame.Cell cell) {
-        if (cell.kind() != GridFrame.Kind.RECT
+    private boolean chestSlot(BuildContext context, Plan plan, MiningHutFrame.Cell cell) {
+        if (cell.kind() != MiningHutFrame.Kind.RECT
                 || plan.doorCells.contains(cell)
                 || plan.forcedEmpty.contains(cell)
                 || plan.climbs.containsKey(cell)) {
@@ -1283,7 +1289,7 @@ public class GridStructure extends Structure {
      * <p>角色写在件名里（{@code room/small_rope_03}）：体型、角色、序号三段。
      * 这样不用去解析模板内容就知道一件是空地、绳、梯、楼梯还是普通家具。
      */
-    private List<ResourceLocation> roomsOf(BuildContext context, GridFrame.Cell cell, Role role) {
+    private List<ResourceLocation> roomsOf(BuildContext context, MiningHutFrame.Cell cell, Role role) {
         String prefix = this.templates + "/room/" + cell.kind().path() + "/";
         List<ResourceLocation> out = new ArrayList<>();
         for (ResourceLocation id : context.templates().variants(prefix)) {
@@ -1299,14 +1305,14 @@ public class GridStructure extends Structure {
             BuildContext context,
             StructurePiecesBuilder pieces,
             Plan plan,
-            List<List<GridFrame.Cell>> levels,
+            List<List<MiningHutFrame.Cell>> levels,
             int k,
             BlockPos origin,
             BandProcessor.Phase phase) {
         BlockPos floor = origin.offset(0, k * STOREY_HEIGHT, 0);
         int floorY = floor.getY();
         StructureTemplateManager manager = context.structureTemplateManager();
-        for (GridFrame.Cell cell : plan.order) {
+        for (MiningHutFrame.Cell cell : plan.order) {
             ResourceLocation id = plan.rooms.get(cell);
             if (id == null) {
                 continue;
@@ -1334,7 +1340,7 @@ public class GridStructure extends Structure {
                         cellAnchored(context, ground, rotation, cellFloor, cell.kind()),
                         phase);
             }
-            if (cell.kind() == GridFrame.Kind.INNER_CORNER) {
+            if (cell.kind() == MiningHutFrame.Kind.INNER_CORNER) {
                 placeAll(
                         context,
                         pieces,
@@ -1384,7 +1390,7 @@ public class GridStructure extends Structure {
         BlockPos floor = origin.offset(0, k * STOREY_HEIGHT, 0);
         boolean top = k >= storeys - 1;
         boolean bottom = k <= 0;
-        for (GridFrame.Cell cell : plan.cells) {
+        for (MiningHutFrame.Cell cell : plan.cells) {
             BlockPos cellFloor = floor.offset(cell.x(), 0, cell.z());
             ResourceLocation air = piece("air/" + airKind(cell));
             Rotation airRotation = ROTATIONS[cell.turns()];
@@ -1446,9 +1452,9 @@ public class GridStructure extends Structure {
      */
     private void placeNotches(BuildContext context, StructurePiecesBuilder pieces, Plan plan, int k, BlockPos origin) {
         BlockPos floor = origin.offset(0, k * STOREY_HEIGHT, 0);
-        for (GridFrame.Cell cell : plan.cells) {
+        for (MiningHutFrame.Cell cell : plan.cells) {
             ResourceLocation room = plan.rooms.get(cell);
-            if (room == null || cell.kind() != GridFrame.Kind.INNER_CORNER) {
+            if (room == null || cell.kind() != MiningHutFrame.Kind.INNER_CORNER) {
                 continue;
             }
             Rotation rotation = plan.rotations.get(cell);
@@ -1481,7 +1487,7 @@ public class GridStructure extends Structure {
     private void placeStairs(BuildContext context, StructurePiecesBuilder pieces, Plan plan, int k, BlockPos origin) {
         BlockPos floor = origin.offset(0, k * STOREY_HEIGHT, 0);
         int ceilingY = floor.getY() + CEIL_Y;
-        for (GridFrame.Cell cell : plan.stairs) {
+        for (MiningHutFrame.Cell cell : plan.stairs) {
             ResourceLocation id = plan.rooms.get(cell);
             if (id == null) {
                 continue;
@@ -1507,14 +1513,14 @@ public class GridStructure extends Structure {
      * <p>最后一档只是兜底：天花板与地板是两套纹理（天花是倒扣台阶，地板是平铺板材），
      * 一旦回落过去，脚底下铺的就是天花纹。
      */
-    private ResourceLocation planeOf(StructureTemplateManager manager, GridFrame.Cell cell) {
+    private ResourceLocation planeOf(StructureTemplateManager manager, MiningHutFrame.Cell cell) {
         ResourceLocation id = piece(floorKind(cell));
         return manager.get(id).isPresent() ? id : ceiling(cell);
     }
 
     /** 按体型共用的平铺楼板；凹角格的大件叫 `floor/inner_corner` */
-    private static String floorKind(GridFrame.Cell cell) {
-        return cell.kind() == GridFrame.Kind.INNER_CORNER
+    private static String floorKind(MiningHutFrame.Cell cell) {
+        return cell.kind() == MiningHutFrame.Kind.INNER_CORNER
                 ? "floor/inner_corner"
                 : "floor/" + cell.kind().path();
     }
@@ -1528,16 +1534,16 @@ public class GridStructure extends Structure {
      * 不补这一步，180 度那两格地基会整体往里挪一格。
      */
     private BlockPos cellAnchored(
-            BuildContext context, ResourceLocation id, Rotation rotation, BlockPos cellMin, GridFrame.Kind kind) {
+            BuildContext context, ResourceLocation id, Rotation rotation, BlockPos cellMin, MiningHutFrame.Kind kind) {
         Vec3i piece = context.structureTemplateManager()
                 .get(id)
                 .map(StructureTemplate::getSize)
                 .orElse(Vec3i.ZERO);
         // 格子在本地的宽深按体型定：件永远是「5×7 / 5×5 / 7×7」那一套，
         // 世界里的宽深由朝向决定，不能用 cell.w()/cell.d() 反推
-        int localW = kind == GridFrame.Kind.SMALL ? 5 : 7;
-        int localD = kind == GridFrame.Kind.SMALL ? 5 : 7;
-        if (kind == GridFrame.Kind.RECT) {
+        int localW = kind == MiningHutFrame.Kind.SMALL ? 5 : 7;
+        int localD = kind == MiningHutFrame.Kind.SMALL ? 5 : 7;
+        if (kind == MiningHutFrame.Kind.RECT) {
             localW = 5;
         }
         int minX = Integer.MAX_VALUE;
@@ -1566,7 +1572,7 @@ public class GridStructure extends Structure {
      * 露出边的条数是确定的（rect 1 条、small 2 条相邻、large 与内角件 0 条），
      * 所以一件件转过去就能对上——base 用的是 {@code plan.rotations}，和房间、家具同一个朝向。
      */
-    private ResourceLocation baseOf(GridFrame.Cell cell) {
+    private ResourceLocation baseOf(MiningHutFrame.Cell cell) {
         return switch (cell.kind()) {
             case RECT -> piece("base/rect");
             case SMALL -> piece("base/small");
@@ -1576,7 +1582,7 @@ public class GridStructure extends Structure {
     }
 
     /**
-     * 件名的最后一段（角色那一段）：{@code grid_rooms/room/rect/furn_04} → {@code furn_04}
+     * 件名的最后一段（角色那一段）：{@code mining_hut/room/rect/furn_04} → {@code furn_04}
      *
      * <p>判角色一律走这里，不要拿整条路径去 {@code contains}：
      * 件前面还挂着家族目录与体型目录，写成 {@code contains("_rope_")} 之类的老判断会全部落空
@@ -1614,8 +1620,8 @@ public class GridStructure extends Structure {
         return name.equals(role.tag()) || name.startsWith(role.tag() + "_");
     }
 
-    private static String airKind(GridFrame.Cell cell) {
-        return cell.kind() == GridFrame.Kind.INNER_CORNER
+    private static String airKind(MiningHutFrame.Cell cell) {
+        return cell.kind() == MiningHutFrame.Kind.INNER_CORNER
                 ? "large"
                 : cell.kind().path();
     }
@@ -1625,7 +1631,7 @@ public class GridStructure extends Structure {
             BuildContext context,
             StructurePiecesBuilder pieces,
             Plan plan,
-            List<List<GridFrame.Cell>> levels,
+            List<List<MiningHutFrame.Cell>> levels,
             int k,
             BlockPos origin,
             BandProcessor.Phase phase) {
@@ -1633,16 +1639,16 @@ public class GridStructure extends Structure {
         // 普通格的天花板先摆，墙随后，凹角格的天花板最后。
         // 墙件最上面那一行（+8）是錾制/封装塔木梁，正压在框架线上，比普通格的天花板落笔晚；
         // 凹角件在凹口那一角摆的警示塔木就在同一行，得排在墙后面才盖得住
-        for (GridFrame.Cell cell : plan.order) {
-            if (cell.kind() != GridFrame.Kind.INNER_CORNER) {
+        for (MiningHutFrame.Cell cell : plan.order) {
+            if (cell.kind() != MiningHutFrame.Kind.INNER_CORNER) {
                 placeCeiling(context, pieces, plan, cell, floor, phase);
             }
         }
         for (WallRun run : plan.runs) {
             placeWall(context, pieces, levels, k, run, floor, plan.doorRuns.contains(run), phase);
         }
-        for (GridFrame.Cell cell : plan.order) {
-            if (cell.kind() == GridFrame.Kind.INNER_CORNER) {
+        for (MiningHutFrame.Cell cell : plan.order) {
+            if (cell.kind() == MiningHutFrame.Kind.INNER_CORNER) {
                 placeCeiling(context, pieces, plan, cell, floor, phase);
             }
         }
@@ -1657,7 +1663,7 @@ public class GridStructure extends Structure {
             BuildContext context,
             StructurePiecesBuilder pieces,
             Plan plan,
-            GridFrame.Cell cell,
+            MiningHutFrame.Cell cell,
             BlockPos floor,
             BandProcessor.Phase phase) {
         if (plan.rooms.get(cell) == null) {
@@ -1679,7 +1685,7 @@ public class GridStructure extends Structure {
             BuildContext context,
             StructurePiecesBuilder pieces,
             Plan plan,
-            List<List<GridFrame.Cell>> levels,
+            List<List<MiningHutFrame.Cell>> levels,
             int k,
             BlockPos origin,
             Set<Long> posts) {
@@ -1687,8 +1693,8 @@ public class GridStructure extends Structure {
             return;
         }
         BlockPos floor = origin.offset(0, k * STOREY_HEIGHT, 0);
-        for (GridFrame.Cell cell : plan.cells) {
-            if (plan.rooms.get(cell) == null || cell.kind() == GridFrame.Kind.LARGE) {
+        for (MiningHutFrame.Cell cell : plan.cells) {
+            if (plan.rooms.get(cell) == null || cell.kind() == MiningHutFrame.Kind.LARGE) {
                 continue;
             }
             // 地基与支撑柱用同一条判据：正下方连同外面 3 格的一圈里没有房间才长，
@@ -1704,7 +1710,7 @@ public class GridStructure extends Structure {
             BuildContext context,
             StructurePiecesBuilder pieces,
             Plan plan,
-            List<List<GridFrame.Cell>> levels,
+            List<List<MiningHutFrame.Cell>> levels,
             int k,
             BlockPos origin) {
         if (plan.border.isEmpty()) {
@@ -1712,7 +1718,7 @@ public class GridStructure extends Structure {
         }
         BlockPos floor = origin.offset(0, k * STOREY_HEIGHT, 0);
         int floorY = floor.getY();
-        for (GridFrame.Cell cell : plan.border) {
+        for (MiningHutFrame.Cell cell : plan.border) {
             ResourceLocation id = plan.rooms.get(cell);
             if (id == null) {
                 continue;
@@ -1734,13 +1740,13 @@ public class GridStructure extends Structure {
     private void placeWall(
             BuildContext context,
             StructurePiecesBuilder pieces,
-            List<List<GridFrame.Cell>> levels,
+            List<List<MiningHutFrame.Cell>> levels,
             int k,
             WallRun run,
             BlockPos floor,
             boolean door,
             BandProcessor.Phase phase) {
-        GridFrame.Cell cell = run.cell();
+        MiningHutFrame.Cell cell = run.cell();
         Side side = run.side();
         boolean near = roomNear(levels, k, cell);
         Rotation rotation = side.rotation();
@@ -1786,9 +1792,9 @@ public class GridStructure extends Structure {
     }
 
     /** 这一层所有露在外面的边，一段墙一件墙件 */
-    private static List<WallRun> wallRuns(BuildContext context, List<GridFrame.Cell> cells) {
+    private static List<WallRun> wallRuns(BuildContext context, List<MiningHutFrame.Cell> cells) {
         List<WallRun> runs = new ArrayList<>();
-        for (GridFrame.Cell cell : cells) {
+        for (MiningHutFrame.Cell cell : cells) {
             for (Side side : sidesOf(spanBox(cell))) {
                 int covered = coveredCount(cells, cell, side);
                 if (covered == side.length()) {
@@ -1816,7 +1822,7 @@ public class GridStructure extends Structure {
                     if (best < 5) {
                         if (context.templates().partial.add(side.length() + "@" + side.testX() + "," + side.testZ())) {
                             DawnDuskTerminal.LOGGER.warn(
-                                    "DawnDuskTerminal grid structure leaves a {}-long exposed side at {},{} without a wall",
+                                    "DawnDuskTerminal mining hut structure leaves a {}-long exposed side at {},{} without a wall",
                                     best,
                                     side.testX(),
                                     side.testZ());
@@ -1843,9 +1849,9 @@ public class GridStructure extends Structure {
      * <p>柱子落在格角上，下面一圈有房间时柱子会贴着人家的墙面，看起来像从墙里长出来；
      * 所以只在周围一圈都空着的时候才往下接。
      */
-    private static boolean roomNear(List<List<GridFrame.Cell>> levels, int k, GridFrame.Cell cell) {
+    private static boolean roomNear(List<List<MiningHutFrame.Cell>> levels, int k, MiningHutFrame.Cell cell) {
         for (int j = 0; j < k; j++) {
-            for (GridFrame.Cell other : levels.get(j)) {
+            for (MiningHutFrame.Cell other : levels.get(j)) {
                 if (other.x() < cell.maxX() + SUPPORT_CLEARANCE
                         && cell.x() - SUPPORT_CLEARANCE < other.maxX()
                         && other.z() < cell.maxZ() + SUPPORT_CLEARANCE
@@ -1858,12 +1864,12 @@ public class GridStructure extends Structure {
     }
 
     /** 上一层里与这一格完全对得上的那一格：位置、体型、朝向都一样，楼梯口才落得准 */
-    private static GridFrame.Cell aligned(
-            List<GridFrame.Cell> level, List<List<GridFrame.Cell>> levels, int k, GridFrame.Cell cell) {
+    private static MiningHutFrame.Cell aligned(
+            List<MiningHutFrame.Cell> level, List<List<MiningHutFrame.Cell>> levels, int k, MiningHutFrame.Cell cell) {
         if (k >= levels.size()) {
             return null;
         }
-        for (GridFrame.Cell other : level) {
+        for (MiningHutFrame.Cell other : level) {
             // 位置、体型、朝向都得一样：只比 kind 的话，5×7 和 7×5 会被当成同一格，
             // 楼梯口和上面的卡口地板转不到一块，开口会落在格子外面
             if (other.x() == cell.x()
@@ -1883,15 +1889,15 @@ public class GridStructure extends Structure {
      * <p>每层的形状还是随机生成的，只是整层挪一段距离：楼梯两件要在两层之间对得准，
      * 靠“碰巧有一对格子对上”太难得，挪一下就有了。
      */
-    private static void alignLevel(List<GridFrame.Cell> below, List<GridFrame.Cell> above) {
-        for (GridFrame.Cell lower : below) {
-            if (lower.kind() != GridFrame.Kind.RECT) {
+    private static void alignLevel(List<MiningHutFrame.Cell> below, List<MiningHutFrame.Cell> above) {
+        for (MiningHutFrame.Cell lower : below) {
+            if (lower.kind() != MiningHutFrame.Kind.RECT) {
                 continue;
             }
-            for (GridFrame.Cell upper : above) {
+            for (MiningHutFrame.Cell upper : above) {
                 // 只有同朝向的 rect 才配对：5 宽 7 深 与 7 宽 5 深是同一种 kind、同一个 x/z，
                 // 但对不上楼梯口——硬配过去楼梯会落在格子外面
-                if (upper.kind() != GridFrame.Kind.RECT || upper.w() != lower.w() || upper.d() != lower.d()) {
+                if (upper.kind() != MiningHutFrame.Kind.RECT || upper.w() != lower.w() || upper.d() != lower.d()) {
                     continue;
                 }
                 int dx = lower.x() - upper.x();
@@ -1899,9 +1905,9 @@ public class GridStructure extends Structure {
                 if (dx == 0 && dz == 0) {
                     return;
                 }
-                List<GridFrame.Cell> moved = new ArrayList<>();
-                for (GridFrame.Cell cell : above) {
-                    moved.add(new GridFrame.Cell(
+                List<MiningHutFrame.Cell> moved = new ArrayList<>();
+                for (MiningHutFrame.Cell cell : above) {
+                    moved.add(new MiningHutFrame.Cell(
                             cell.x() + dx, cell.z() + dz, cell.w(), cell.d(), cell.kind(), cell.turns()));
                 }
                 above.clear();
@@ -1912,9 +1918,9 @@ public class GridStructure extends Structure {
     }
 
     /** 某一层里所有与 {@code cell} 重叠的格子 */
-    private static List<GridFrame.Cell> overlaps(List<GridFrame.Cell> level, GridFrame.Cell cell) {
-        List<GridFrame.Cell> out = new ArrayList<>();
-        for (GridFrame.Cell other : level) {
+    private static List<MiningHutFrame.Cell> overlaps(List<MiningHutFrame.Cell> level, MiningHutFrame.Cell cell) {
+        List<MiningHutFrame.Cell> out = new ArrayList<>();
+        for (MiningHutFrame.Cell other : level) {
             if (other.x() < cell.maxX()
                     && cell.x() < other.maxX()
                     && other.z() < cell.maxZ()
@@ -1926,8 +1932,8 @@ public class GridStructure extends Structure {
     }
 
     /** 某一层里压在 {@code cell} 位置上的那一格 */
-    private static GridFrame.Cell covering(List<GridFrame.Cell> level, GridFrame.Cell cell) {
-        for (GridFrame.Cell other : level) {
+    private static MiningHutFrame.Cell covering(List<MiningHutFrame.Cell> level, MiningHutFrame.Cell cell) {
+        for (MiningHutFrame.Cell other : level) {
             if (other.x() < cell.maxX()
                     && cell.x() < other.maxX()
                     && other.z() < cell.maxZ()
@@ -1969,30 +1975,30 @@ public class GridStructure extends Structure {
 
     /** 一层摆什么：房间、墙段、门与上下楼的格子 */
     private static final class Plan {
-        private final List<GridFrame.Cell> cells;
+        private final List<MiningHutFrame.Cell> cells;
         /** 落笔顺序：凹角格排在最后，它的件才盖得住邻居的框架 */
-        private final List<GridFrame.Cell> order;
+        private final List<MiningHutFrame.Cell> order;
 
         private final List<WallRun> runs = new ArrayList<>();
-        private final Map<GridFrame.Cell, ResourceLocation> rooms = new HashMap<>();
-        private final Map<GridFrame.Cell, Rotation> rotations = new HashMap<>();
+        private final Map<MiningHutFrame.Cell, ResourceLocation> rooms = new HashMap<>();
+        private final Map<MiningHutFrame.Cell, Rotation> rotations = new HashMap<>();
         /** 件在框架线上带家具的格子：它们的实体方块要最后再落一遍 */
-        private final Set<GridFrame.Cell> border = new HashSet<>();
+        private final Set<MiningHutFrame.Cell> border = new HashSet<>();
 
-        private final Set<GridFrame.Cell> doorCells = new HashSet<>();
+        private final Set<MiningHutFrame.Cell> doorCells = new HashSet<>();
         /** 楼梯出入口的两侧：必须是空地房，走上来不会撞家具 */
-        private final Set<GridFrame.Cell> forcedEmpty = new HashSet<>();
+        private final Set<MiningHutFrame.Cell> forcedEmpty = new HashSet<>();
 
         private final Set<WallRun> doorRuns = new HashSet<>();
-        private final Map<GridFrame.Cell, Role> climbs = new LinkedHashMap<>();
-        private final Set<GridFrame.Cell> stairs = new HashSet<>();
+        private final Map<MiningHutFrame.Cell, Role> climbs = new LinkedHashMap<>();
+        private final Set<MiningHutFrame.Cell> stairs = new HashSet<>();
 
         /** 先挑好的宝箱房：这一格用 {@link #chestRoom}，楼梯与门都绕开它 */
-        private GridFrame.Cell chest;
+        private MiningHutFrame.Cell chest;
 
         private ResourceLocation chestRoom;
 
-        private Plan(List<GridFrame.Cell> cells) {
+        private Plan(List<MiningHutFrame.Cell> cells) {
             this.cells = cells;
             this.order = innerCornersLast(cells);
         }
@@ -2005,15 +2011,15 @@ public class GridStructure extends Structure {
      * 而紧邻的两格自己也要画那两条线，谁后摆谁赢。按规划顺序摆，凹角格常常排在前面
      * （西北角就是第一格），它的角就被邻居的框架盖掉。换成最后摆，就是它盖住框架。
      */
-    private static List<GridFrame.Cell> innerCornersLast(List<GridFrame.Cell> cells) {
-        List<GridFrame.Cell> out = new ArrayList<>(cells.size());
-        for (GridFrame.Cell cell : cells) {
-            if (cell.kind() != GridFrame.Kind.INNER_CORNER) {
+    private static List<MiningHutFrame.Cell> innerCornersLast(List<MiningHutFrame.Cell> cells) {
+        List<MiningHutFrame.Cell> out = new ArrayList<>(cells.size());
+        for (MiningHutFrame.Cell cell : cells) {
+            if (cell.kind() != MiningHutFrame.Kind.INNER_CORNER) {
                 out.add(cell);
             }
         }
-        for (GridFrame.Cell cell : cells) {
-            if (cell.kind() == GridFrame.Kind.INNER_CORNER) {
+        for (MiningHutFrame.Cell cell : cells) {
+            if (cell.kind() == MiningHutFrame.Kind.INNER_CORNER) {
                 out.add(cell);
             }
         }
@@ -2021,7 +2027,7 @@ public class GridStructure extends Structure {
     }
 
     /** 一段墙：哪一格的哪条边、从第几格起、多长 */
-    private record WallRun(GridFrame.Cell cell, Side side, int start, int length) {}
+    private record WallRun(MiningHutFrame.Cell cell, Side side, int start, int length) {}
 
     /**
      * 下面没有房间时，把四个角往下接到地面
@@ -2033,7 +2039,7 @@ public class GridStructure extends Structure {
     private void support(
             BuildContext context,
             StructurePiecesBuilder pieces,
-            GridFrame.Cell cell,
+            MiningHutFrame.Cell cell,
             Rotation rotation,
             BlockPos floor,
             Set<Long> posts) {
@@ -2050,7 +2056,7 @@ public class GridStructure extends Structure {
         // 凹角件是 L 形，凹口那一角在件里没有地基柱（三行都是空），
         // 跟着件的旋转映射到世界坐标后跳过，否则那一角会多出一根悬空的柱子
         BlockPos notch = null;
-        if (cell.kind() == GridFrame.Kind.INNER_CORNER) {
+        if (cell.kind() == MiningHutFrame.Kind.INNER_CORNER) {
             BlockPos local = new BlockPos(cell.w() - 1, 0, cell.d() - 1);
             BlockPos origin =
                     pieceOrigin(context, piece("base/inner_corner"), rotation, floor.offset(cell.x(), 0, cell.z()));
@@ -2070,13 +2076,13 @@ public class GridStructure extends Structure {
     }
 
     /** 规划坐标下的净跨度盒：探测邻居与算落笔角都按它来 */
-    private static BoundingBox spanBox(GridFrame.Cell cell) {
+    private static BoundingBox spanBox(MiningHutFrame.Cell cell) {
         return new BoundingBox(cell.x(), 0, cell.z(), cell.x() + cell.w() - 1, 0, cell.z() + cell.d() - 1);
     }
 
-    private ResourceLocation ceiling(GridFrame.Cell cell) {
+    private ResourceLocation ceiling(MiningHutFrame.Cell cell) {
         // 凹角格用自己那份：凹口那一角是空的，铺 large 那份会在这里补回一根原木
-        if (cell.kind() == GridFrame.Kind.INNER_CORNER) {
+        if (cell.kind() == MiningHutFrame.Kind.INNER_CORNER) {
             return piece("ceiling/inner_corner");
         }
         return piece("ceiling/" + airKind(cell));
@@ -2131,7 +2137,7 @@ public class GridStructure extends Structure {
         StructureTemplateManager manager = context.structureTemplateManager();
         if (manager.get(id).isEmpty()) {
             if (context.templates().missing.add(id)) {
-                DawnDuskTerminal.LOGGER.warn("DawnDuskTerminal grid structure is missing template {}", id);
+                DawnDuskTerminal.LOGGER.warn("DawnDuskTerminal mining hut structure is missing template {}", id);
             }
             return;
         }
@@ -2175,7 +2181,7 @@ public class GridStructure extends Structure {
      *
      * <p>落笔角与探测格都按净跨度盒算：凹口两侧的格子会把件整体挑 2 格，按规划格算会差出几格。
      *
-     * <p>传进来的盒必须是规划坐标（原点为零）：探测格要和 {@link GridFrame.Cell} 比，
+     * <p>传进来的盒必须是规划坐标（原点为零）：探测格要和 {@link MiningHutFrame.Cell} 比，
      * 落笔角再经 {@code origin.offset} 换回世界坐标。
      */
     private static Side[] sidesOf(BoundingBox box) {
@@ -2195,12 +2201,12 @@ public class GridStructure extends Structure {
     }
 
     /** 这条边被挡住的格里，有没有普通房间；内角件在凹口那一面的遮挡不算 */
-    private static boolean blockedByRoom(List<GridFrame.Cell> cells, GridFrame.Cell self, Side side) {
+    private static boolean blockedByRoom(List<MiningHutFrame.Cell> cells, MiningHutFrame.Cell self, Side side) {
         for (int i = 0; i < side.length(); i++) {
             int x = side.testX() + side.dx() * i;
             int z = side.testZ() + side.dz() * i;
-            for (GridFrame.Cell other : cells) {
-                if (other != self && other.kind() != GridFrame.Kind.INNER_CORNER && other.contains(x, z)) {
+            for (MiningHutFrame.Cell other : cells) {
+                if (other != self && other.kind() != MiningHutFrame.Kind.INNER_CORNER && other.contains(x, z)) {
                     return true;
                 }
             }
@@ -2209,7 +2215,7 @@ public class GridStructure extends Structure {
     }
 
     /** 这条边被多少格挡住：逐格查，0 就是整条面向外侧 */
-    private static int coveredCount(List<GridFrame.Cell> cells, GridFrame.Cell self, Side side) {
+    private static int coveredCount(List<MiningHutFrame.Cell> cells, MiningHutFrame.Cell self, Side side) {
         int covered = 0;
         for (int i = 0; i < side.length(); i++) {
             if (coveredExcept(cells, self, side.testX() + side.dx() * i, side.testZ() + side.dz() * i)) {
@@ -2220,8 +2226,8 @@ public class GridStructure extends Structure {
     }
 
     /** 本格自己的规划格不算邻居：件被挑进格内时，格内剩下的那条带不会把墙堵住 */
-    private static boolean coveredExcept(List<GridFrame.Cell> cells, GridFrame.Cell self, int x, int z) {
-        for (GridFrame.Cell other : cells) {
+    private static boolean coveredExcept(List<MiningHutFrame.Cell> cells, MiningHutFrame.Cell self, int x, int z) {
+        for (MiningHutFrame.Cell other : cells) {
             if (other != self && other.contains(x, z)) {
                 return true;
             }
@@ -2250,6 +2256,6 @@ public class GridStructure extends Structure {
 
     @Override
     public StructureType<?> type() {
-        return ModStructures.GRID.get();
+        return ModStructures.MINING_HUT.get();
     }
 }

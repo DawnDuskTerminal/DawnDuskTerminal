@@ -1,13 +1,13 @@
 {
   "placement": {
     "type": "minecraft:random_spread",
-    "salt": 8417214,
+    "salt": 8417216,
     "spacing": 32,
     "separation": 8
   },
   "structures": [
     {
-      "structure": "dawnduskterminal:grid_rooms_upper",
+      "structure": "dawnduskterminal:towerwood_mining_hut_upper",
       "weight": 1
     }
   ]

@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** 单次生成持有目录代次；可变模板的家具判断不跨生成复用。 */
-public final class GridTemplateCatalog {
+public final class MiningHutTemplateCatalog {
     /** 由模板管理器上的 mixin 提供所有权，不使用进程级管理器索引。 */
     public interface Owner {
         Resources ddt$templateResources();
@@ -56,7 +56,7 @@ public final class GridTemplateCatalog {
     final Set<ResourceLocation> missing;
     final Set<String> partial;
 
-    GridTemplateCatalog(StructureTemplateManager manager) {
+    MiningHutTemplateCatalog(StructureTemplateManager manager) {
         this.manager = manager;
         this.resources = ((Owner) manager).ddt$templateResources();
         this.missing = resources.missing;

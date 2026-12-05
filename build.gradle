@@ -129,10 +129,10 @@ tasks.register('animationCheckTest', JavaExec) {
 // 所以测试是一个带 main 的类，直接用 JavaExec 跑，失败时以非零码退出。
 tasks.register('frameCheck', JavaExec) {
     group = 'verification'
-    description = '检查 GridFrame 规划的不变量'
+    description = '检查 MiningHutFrame 规划的不变量'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.structure.GridFrameTest'
+    mainClass = 'com.dawnduskterminal.structure.MiningHutFrameTest'
     if (project.hasProperty('frameShow')) {
         args 'show'
     }

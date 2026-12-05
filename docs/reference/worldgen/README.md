@@ -24,6 +24,6 @@
 | 专题 | 内容 |
 |---|---|
 | [矿井与暮色橡树](structures.md) | 结构注册、废弃矿井、橡树竖井与偏移 |
-| [网格屋群模板](grid-templates.md) | 模板尺寸、结构件与编辑流程 |
-| [网格屋群装配](grid-assembly.md) | 布局、层间连通、高度、塔木变体与战利品 |
+| [挖矿小屋模板](mining-hut-templates.md) | 模板尺寸、结构件与编辑流程 |
+| [挖矿小屋装配](mining-hut-assembly.md) | 布局、层间连通、高度、塔木变体与战利品 |
 | [移植、补丁与排查](implementation.md) | 移植、标签、Mixin、缓存与已知问题 |

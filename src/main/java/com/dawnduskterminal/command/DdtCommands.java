@@ -6,8 +6,8 @@ import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModStructures;
-import com.dawnduskterminal.structure.GridPlacer;
-import com.dawnduskterminal.structure.GridStructure;
+import com.dawnduskterminal.structure.MiningHutPlacer;
+import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoSkyLight;
@@ -38,8 +38,8 @@ public final class DdtCommands {
     /**
      * `/ddt pieces` 的公共收尾：摆完把消息发回去
      *
-     * <p>{@code GridPlacer} 用「消息是否以 {@code catalogue:} 开头」区分成功与失败，
-     * 失败的几种（结构不存在、不是 grid 类型、目录名不认识）都带一句为什么。
+     * <p>{@code MiningHutPlacer} 根据消息是否以 {@code catalogue:} 开头区分成功与失败。
+     * 失败消息说明结构不存在、结构类型不是 mining_hut 或目录名无效等原因。
      * 网格朝玩家面朝的方向铺：执行者不是实体（控制台、命令方块）时按南算。
      */
     private static int catalogue(
@@ -50,7 +50,7 @@ public final class DdtCommands {
             @Nullable String dir) {
         Entity entity = ctx.getSource().getEntity();
         Direction facing = entity == null ? Direction.SOUTH : entity.getDirection();
-        String result = GridPlacer.placeCatalogue(level, origin, structure, dir, facing);
+        String result = MiningHutPlacer.placeCatalogue(level, origin, structure, dir, facing);
         if (!result.startsWith("catalogue:")) {
             ctx.getSource().sendFailure(Component.literal(result));
             return 0;
@@ -181,10 +181,10 @@ public final class DdtCommands {
                                                                     false);
                                                     return applied;
                                                 }))))
-                        .then(Commands.literal("griddump").executes(ctx -> {
+                        .then(Commands.literal("mining_hut_dump").executes(ctx -> {
                             ServerLevel level = ctx.getSource().getLevel();
                             BlockPos pos = BlockPos.containing(ctx.getSource().getPosition());
-                            String dump = GridPlacer.dump(level, pos);
+                            String dump = MiningHutPlacer.dump(level, pos);
                             for (String line : dump.split("\n")) {
                                 ctx.getSource().sendSuccess(() -> Component.literal(line), false);
                             }
@@ -205,7 +205,7 @@ public final class DdtCommands {
                                                     .registryOrThrow(Registries.STRUCTURE);
                                             registry.entrySet().stream()
                                                     .filter(entry ->
-                                                            entry.getValue().type() == ModStructures.GRID.get())
+                                                            entry.getValue().type() == ModStructures.MINING_HUT.get())
                                                     .forEach(entry -> builder.suggest(entry.getKey()
                                                             .location()
                                                             .toString()));
@@ -221,7 +221,7 @@ public final class DdtCommands {
                                         })
                                         .then(Commands.argument("dir", StringArgumentType.word())
                                                 .suggests((ctx, builder) -> {
-                                                    GridStructure.PIECE_DIRS.forEach(builder::suggest);
+                                                    MiningHutStructure.PIECE_DIRS.forEach(builder::suggest);
                                                     return builder.buildFuture();
                                                 })
                                                 .executes(ctx -> {

@@ -12,7 +12,7 @@
 `StructureExclusionMixin` 负责排除不在白名单之内的结构。
 
 同一文件中的 `UNMAPPED` 与 `LANDMARKS` 记录未放行的暮色森林结构与地标，它们仅服务于日志，不影响行为。
-网格结构另见 [网格屋群模板](grid-templates.md) 与 [网格屋群装配](grid-assembly.md)。
+挖矿小屋另见 [挖矿小屋模板](mining-hut-templates.md) 与 [挖矿小屋装配](mining-hut-assembly.md)。
 
 ### 废弃矿井
 

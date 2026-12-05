@@ -98,7 +98,7 @@
 | 恶魂画 | `PaintingTests` | [恶魂画](../modules/trophy/paintings.md) |
 | 试验物品 | `Experiment*Tests`、`ExpowheelTests` | [试验物品模块](../modules/experiment/README.md) |
 | 115 再生机 | `E115RegeneratorTests` | [115 再生机](../modules/machine/regenerator.md) |
-| 模板与屋群 | `StructureTemplateTests` | [模板与结构检查](#模板与结构检查) |
+| 模板与挖矿小屋 | `StructureTemplateTests` | [模板与结构检查](#模板与结构检查) |
 | 大恶魂泪滴 | `GhastEliteTearTests` | [生物模块](../modules/creature/README.md) |
 | 主线程看门狗 | `ThreadWatchdogTests` | [主线程卡死取证](#主线程卡死取证) |
 
@@ -117,11 +117,11 @@
 ### 模板与结构检查
 
 `StructureTemplateTests` 检查模板可读性、固定种子布局、资源生命周期及跨区块写入边界。
-模板必须是 gzip 压缩 NBT；导出与修改流程见 [结构件](../reference/worldgen/grid-templates.md#件)。
+模板必须是 gzip 压缩 NBT；导出与修改流程见 [结构件](../reference/worldgen/mining-hut-templates.md#件)。
 `StructureTemplateManager#get` 可能将读取错误转为空结果，不能把缺件日志当作可接受的验证通过。
 
 `afterPlace` 只可读写当前区块的可写范围，逐件异常隔离不得删除。
-支撑、井段上限与回退规则见 [装配](../reference/worldgen/grid-assembly.md#装配)。
+支撑、井段上限与回退规则见 [装配](../reference/worldgen/mining-hut-assembly.md#装配)。
 不得为了使测试通过而扩大生成期访问边界。
 固定种子比较保留件 ID、顺序、位置、旋转和处理器参数。
 `BandProcessor` 的高度窗口与 phase 必须经原版 codec 往返，旧存档字段缺省规则见同一专题。

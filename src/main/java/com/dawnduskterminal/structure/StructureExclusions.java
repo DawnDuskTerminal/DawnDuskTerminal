@@ -45,10 +45,10 @@ public final class StructureExclusions {
         ALLOWED.put("沙漠神殿", ResourceLocation.withDefaultNamespace("desert_pyramid"));
         ALLOWED.put("雪屋", ResourceLocation.withDefaultNamespace("igloo"));
         ALLOWED.put("废弃矿井", DawnDuskTerminal.id("mineshaft"));
-        ALLOWED.put("网格塔群", DawnDuskTerminal.id("grid_rooms"));
-        ALLOWED.put("网格塔群 上层", DawnDuskTerminal.id("grid_rooms_upper"));
-        ALLOWED.put("塔木屋群", DawnDuskTerminal.id("towerwood_rooms"));
-        ALLOWED.put("塔木屋群 上层", DawnDuskTerminal.id("towerwood_rooms_upper"));
+        ALLOWED.put("挖矿小屋", DawnDuskTerminal.id("mining_hut"));
+        ALLOWED.put("挖矿小屋 上层", DawnDuskTerminal.id("mining_hut_upper"));
+        ALLOWED.put("塔木挖矿小屋", DawnDuskTerminal.id("towerwood_mining_hut"));
+        ALLOWED.put("塔木挖矿小屋 上层", DawnDuskTerminal.id("towerwood_mining_hut_upper"));
         ALLOWED.put("树洞", TFStructures.HOLLOW_TREE.location());
         ALLOWED.put("倒下的空心木头", TFStructures.FALLEN_TRUNK.location());
         ALLOWED.put("蘑菇城堡", TFStructures.MUSHROOM_TOWER.location());

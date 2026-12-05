@@ -163,7 +163,7 @@ Windows 提交上限受物理内存与页面文件共同限制，Java 堆之外�
 
 `/ddt` 管理命令需要权限等级 2。
 `/ddt line` 与 `/ddt tp <param>` 的参数和传送行为见 [传送门命令](../reference/portal.md#命令)。
-结构件目录 `/ddt pieces` 的参数及修改流程见 [改件流程](../reference/worldgen/grid-templates.md#改件流程)。
+结构件目录 `/ddt pieces` 的参数及修改流程见 [改件流程](../reference/worldgen/mining-hut-templates.md#改件流程)。
 模型包命令见 [模型包切换](ysm/model-packs.md#模型包切换)。
 
 ## 移植脚本

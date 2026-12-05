@@ -93,11 +93,11 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 ## 结构与废弃矿井
 
 `structure/StructureExclusions` 是唯一结构白名单，启动时校验引用，缺失时记录日志。
-`ModStructures` 注册 `dawnduskterminal:grid` 与 `dawnduskterminal:mineshaft`。
+`ModStructures` 注册 `dawnduskterminal:mining_hut` 与 `dawnduskterminal:mineshaft`。
 件类型必须注册，否则既有区块中的结构无法反序列化。
 巨型暮色橡树下的竖井件类型是 `hollow_tree_shaft`，由 `world/structure/` 下的类实现，挂在暮色森林的结构上，
 规则见 [树下的竖井](reference/worldgen/structures.md#树下的竖井)。
-网格屋群的模板尺寸和编辑约束见 [网格屋群模板](reference/worldgen/grid-templates.md)。
+挖矿小屋的模板尺寸和编辑约束见 [挖矿小屋模板](reference/worldgen/mining-hut-templates.md)。
 
 ## 事件与网络
 

@@ -40,10 +40,10 @@ import java.util.Optional;
 /**
  * 结构相关的开发命令：摆出全部件的目录，以及把结构里每一件的包围盒打出来
  *
- * <p>目录供手工改件用（见 {@link #placeCatalogue}），世界生成走 {@code GridStructure}。
+ * <p>目录供手工改件使用（见 {@link #placeCatalogue}），世界生成由 {@code MiningHutStructure} 负责。
  */
-public final class GridPlacer {
-    private GridPlacer() {}
+public final class MiningHutPlacer {
+    private MiningHutPlacer() {}
 
     /**
      * 把玩家所在结构里每一件的包围盒打出来
@@ -52,9 +52,9 @@ public final class GridPlacer {
      */
     public static String dump(ServerLevel level, BlockPos pos) {
         Structure structure =
-                level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DawnDuskTerminal.id("grid_rooms"));
+                level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(DawnDuskTerminal.id("mining_hut"));
         if (structure == null) {
-            return "no grid_rooms structure registered";
+            return "no mining_hut structure registered";
         }
         // 结构可以铺到 90 格开外，getStructureAt 只查玩家所在那一个区块，所以按区块半径扫一遍
         StructureStart containing = StructureStart.INVALID_START;
@@ -82,7 +82,7 @@ public final class GridPlacer {
         }
         StructureStart start = containing.isValid() ? containing : fallback;
         if (!start.isValid()) {
-            return "no grid_rooms structure within 6 chunks of " + pos;
+            return "no mining_hut structure within 6 chunks of " + pos;
         }
         List<StructurePiece> pieces = new ArrayList<>(start.getPieces());
         pieces.sort(Comparator.comparingInt(
@@ -113,7 +113,7 @@ public final class GridPlacer {
                     .append(box.getZSpan())
                     .append('\n');
         }
-        Path path = level.getServer().getServerDirectory().resolve("griddump.txt");
+        Path path = level.getServer().getServerDirectory().resolve("mining_hut_dump.txt");
         try {
             Files.writeString(path, out.toString());
         } catch (IOException error) {
@@ -161,21 +161,21 @@ public final class GridPlacer {
             @Nullable ResourceLocation structureId,
             @Nullable String dir,
             Direction facing) {
-        GridStructure family = null;
+        MiningHutStructure family = null;
         if (structureId != null) {
             Structure registered =
                     level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(structureId);
             if (registered == null) {
                 return "no such structure: " + structureId;
             }
-            if (!(registered instanceof GridStructure grid)) {
-                return structureId + " is not a " + DawnDuskTerminal.id("grid")
+            if (!(registered instanceof MiningHutStructure hut)) {
+                return structureId + " is not a " + DawnDuskTerminal.id("mining_hut")
                         + " structure, its pieces cannot be listed";
             }
-            family = grid;
+            family = hut;
         }
-        if (dir != null && !GridStructure.PIECE_DIRS.contains(dir)) {
-            return "unknown piece category: " + dir + "; expected one of " + GridStructure.PIECE_DIRS;
+        if (dir != null && !MiningHutStructure.PIECE_DIRS.contains(dir)) {
+            return "unknown piece category: " + dir + "; expected one of " + MiningHutStructure.PIECE_DIRS;
         }
         StructureTemplateManager manager = level.getStructureManager();
         List<ResourceLocation> ids = catalogueIds(manager, family, dir);
@@ -232,7 +232,7 @@ public final class GridPlacer {
      * {@code dir} 非空时再按分类目录筛一道
      */
     public static List<ResourceLocation> catalogueIds(
-            StructureTemplateManager manager, @Nullable GridStructure family, @Nullable String dir) {
+            StructureTemplateManager manager, @Nullable MiningHutStructure family, @Nullable String dir) {
         String prefix = family == null ? null : family.templates() + "/";
         return manager.listTemplates()
                 .filter(id -> id.getNamespace().equals(DawnDuskTerminal.MOD_ID))
@@ -261,9 +261,9 @@ public final class GridPlacer {
         // 先按「段、体型、角色、路径」排一遍：同一个组必须排在相邻的位置上，
         // 否则同组会被路径排序拆到两头，画成两块
         List<ResourceLocation> ordered = new ArrayList<>(ids);
-        ordered.sort(Comparator.comparingInt(GridPlacer::sectionRank)
-                .thenComparingInt(GridPlacer::kindRank)
-                .thenComparingInt(GridPlacer::roleRank)
+        ordered.sort(Comparator.comparingInt(MiningHutPlacer::sectionRank)
+                .thenComparingInt(MiningHutPlacer::kindRank)
+                .thenComparingInt(MiningHutPlacer::roleRank)
                 .thenComparing(ResourceLocation::getPath));
         String group = null;
         int row = 0;
@@ -499,7 +499,7 @@ public final class GridPlacer {
     }
 
     /**
-     * 件路径的中文名：逐段查词表拼出来，比如 {@code grid_rooms/room/rect/furn_04} → 「房间·矩形·家具 04」
+     * 件路径的中文名按词表逐段组合，例如 {@code mining_hut/room/rect/furn_04} 对应「房间·矩形·家具 04」。
      *
      * <p>不走语言文件：这是一张开发用的目录，件是随手加的，写死 60 多条 lang 键不如一张词表；
      * 词表里没有的段照原样拼上，看到英文就说明该补词表了

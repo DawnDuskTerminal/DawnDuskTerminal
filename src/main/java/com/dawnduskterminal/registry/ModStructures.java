@@ -3,7 +3,7 @@ package com.dawnduskterminal.registry;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.structure.ChronoMineshaftPieces;
 import com.dawnduskterminal.structure.ChronoMineshaftStructure;
-import com.dawnduskterminal.structure.GridStructure;
+import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -20,8 +20,8 @@ public final class ModStructures {
     public static final DeferredRegister<StructurePieceType> PIECE_TYPES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, DawnDuskTerminal.MOD_ID);
 
-    public static final DeferredHolder<StructureType<?>, StructureType<?>> GRID =
-            STRUCTURE_TYPES.register("grid", () -> (StructureType<GridStructure>) () -> GridStructure.CODEC);
+    public static final DeferredHolder<StructureType<?>, StructureType<?>> MINING_HUT = STRUCTURE_TYPES.register(
+            "mining_hut", () -> (StructureType<MiningHutStructure>) () -> MiningHutStructure.CODEC);
 
     public static final DeferredHolder<StructureType<?>, StructureType<?>> MINESHAFT = STRUCTURE_TYPES.register(
             "mineshaft", () -> (StructureType<ChronoMineshaftStructure>) () -> ChronoMineshaftStructure.CODEC);

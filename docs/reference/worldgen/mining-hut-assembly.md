@@ -1,8 +1,8 @@
-# 网格屋群装配
+# 挖矿小屋装配
 
 [返回世界生成与群系](README.md)
 
-结构件格式与编辑约定见 [网格屋群模板](grid-templates.md)。
+结构件格式与编辑约定见 [挖矿小屋模板](mining-hut-templates.md)。
 
 ## 装配
 
@@ -17,7 +17,7 @@
 4. 挑跨层格：先楼梯、再绳/梯（只有底层必修绳梯），详见「上下楼」。
    楼梯还要绕开宝箱房那一格，两端会不会压到它由 `stairHitsChest` 判。
 5. 挑门：数量 `max(1, 格数 / 10)`（`DOOR_PER_CELLS`），取不同的格子，**门后的那一格必须是空地**。
-6. 剩余格子按体型权重 `ROOM_WEIGHTS` 选取 [房间角色](grid-templates.md#房间角色)。
+6. 剩余格子按体型权重 `ROOM_WEIGHTS` 选取 [房间角色](mining-hut-templates.md#房间角色)。
 
 然后按遍落笔：**全部层的清空（纯空气）先做完**，再逐层「空气 → 实体方块」，最后是柱子、绳梯、边框家具、凹口。
 末尾还有一遍**楼梯房的天花板行**（`placeStairs`，用 `ALL` 只重写 `+8` 那一行）：
@@ -73,7 +73,7 @@
 
 **楼梯两端**：楼梯件沿长边从一头走到另一头，玩家从一端的邻格踏上第一级、从另一端的邻格走出楼梯口。
 楼梯格长边两侧的两格在本层、到达格长边两侧的两格在上一层，都由 `markStairEnds` 记成「必须是空地房」。
-邻格按「共用一条框架线 + 垂直方向至少重叠两格」找，与 `GridFrame#adjacent` 同一套判据：
+邻格按「共用一条框架线 + 垂直方向至少重叠两格」找，与 `MiningHutFrame#adjacent` 同一套判据：
 一行里的跨度是 5、7、5 混排，往负方向要挪的是**邻格**的跨度减一，拿自己那一格的跨度算就整整差两格。
 
 **互斥**：某一格定了跨层件之后，**同一层**贴边的格子不许再放跨层件（`noClimb`）——
@@ -98,7 +98,7 @@
 ## 多层
 
 层数按权重挑（`STOREY_WEIGHTS`：2 层 50%、3 层 33%、4 层 17%），下限 2，上限是配置里的 `storeys`。
-每层各自跑一次 `GridFrame.plan`（种子 `seed + 131k`），矩形长宽、四个角各自挖多深都独立计算，
+每层各自跑一次 `MiningHutFrame.plan`（种子 `seed + 131k`），矩形长宽、四个角各自挖多深都独立计算，
 所以层与层形状不同。矩形大小则逐层只微调：列数与行数各按 `N(0, STOREY_SPREAD)` 取整后累加，再收进 `3..上限`。
 
 层与层之间只有三条规则：
@@ -130,39 +130,39 @@
 
 ## 生成高度
 
-`grid_rooms.json` 的 `terrain_adaptation` 是 `none`：结构只摆自己的方块，不在底下或四周补地形。
+`mining_hut.json` 的 `terrain_adaptation` 是 `none`：结构只摆自己的方块，不在底下或四周补地形。
 `beard_thin` 之类会让游戏在建筑轮廓下填一层环境方块，把一个悬空的房子垫成实心。
 需要往下接的东西由柱子与绳梯自己延伸（`afterPlace`，只在当前区块那一截里扫，见「装配」）。
 
-网格屋群是**地下**结构，而非地表建筑。
+挖矿小屋是**地下**结构，而非地表建筑。
 设定将 y=0 的基岩层以下划为 [地下区域](../../设定/主要设定.md#地下)。
 高度用**两个结构**表达，各自一套结构集、各自的间距与盐，所以两段互不抢丰度：
 
 | 结构 | y 段 | 结构集 |
 |---|---|---|
-| `dawnduskterminal:grid_rooms` | `-60 .. -30`（y<0 的地下浮岛区） | `random_spread`，salt `8417213`，spacing 32 |
-| `dawnduskterminal:grid_rooms_upper` | `8 .. 40`（y>0 的地表以下） | `random_spread`，salt `8417214`，spacing 32 |
+| `dawnduskterminal:mining_hut` | `-60 .. -30`（y<0 的地下浮岛区） | `random_spread`，salt `8417213`，spacing 32 |
+| `dawnduskterminal:mining_hut_upper` | `8 .. 40`（y>0 的地表以下） | `random_spread`，salt `8417214`，spacing 32 |
 
 两者共用同一份 `type`、同一张群系标签与同一套件；差别只在 `y_min` / `y_max`。
 
-## 塔木屋群
+## 塔木挖矿小屋
 
 恶魂支线那一套（设定里的「塔木风格的各种小屋、住房、研究室」）：
 
 | 结构 | y 段 | 群系 | 结构集 |
 |---|---|---|---|
-| `dawnduskterminal:towerwood_rooms` | `-60 .. -30` | `#has_structure/towerwood_rooms` | salt `8417215`，spacing 32 |
-| `dawnduskterminal:towerwood_rooms_upper` | `8 .. 40` | 同上 | salt `8417216`，spacing 32 |
+| `dawnduskterminal:towerwood_mining_hut` | `-60 .. -30` | `#has_structure/towerwood_mining_hut` | salt `8417215`，spacing 32 |
+| `dawnduskterminal:towerwood_mining_hut_upper` | `8 .. 40` | 同上 | salt `8417216`，spacing 32 |
 
 群系标签现在是 `dark_forest` 与 `old_growth_birch_forest`（设定里的「黑森林腹地」与「红草树林」还没实装，
 后者暂用现在占位的原始白桦树林）。同一份 `type`、同一套装配逻辑，只是 `templates` 指向
-`towerwood_rooms` 那一族件（`structure/towerwood_rooms/`）。
+`towerwood_mining_hut` 那一族件（`structure/towerwood_mining_hut/`）。
 
-这一族与 `grid_rooms` 的差别：女儿墙 1 行、地基带自己的脚；房间件两族一样是 4 行。
+这一族与 `mining_hut` 的差别：女儿墙 1 行、地基带自己的脚；房间件两族一样是 4 行。
 
-两段都写了 `"posts": false`——塔木屋是浮空的建筑，悬空的格子不往下接柱子到地面
-（`grid_rooms` 不写这个字段，默认接）。绳梯照旧往下铺。
-两族各自一整套件，不再互相借用：塔木那族的件都放自己的 `towerwood_rooms/` 下，
+两段都写了 `"posts": false`：塔木挖矿小屋是浮空建筑，悬空格子不向下延伸支撑柱。
+`mining_hut` 未声明此字段，默认延伸支撑柱；绳梯不受此字段影响。
+两族各自使用完整的模板，塔木模板均位于 `towerwood_mining_hut/` 下，
 没有 `room/*/rope_*` 就是那一族不出这类房间。
 塔木的门是 `wall/large_door_01` 与 `wall/small_door_01`，门洞里那面是重现方块。
 
@@ -180,7 +180,7 @@
 房子多半悬在空处，最多背后贴着浮岛。世界生成阶段拿不到方块数据，查不到洞穴地板；
 地基往下接柱子只在 `afterPlace` 里扫地形，而且只扫当前区块那一截。
 
-规模与层数（`grid_rooms.json` 的 `columns` / `rows` / `storeys`）：
+规模与层数（`mining_hut.json` 的 `columns` / `rows` / `storeys`）：
 轮廓上限 `8×8` 格，层数上限 3，按权重一层最常见（6）、两层其次（3）、三层偶尔（1）。
 
 ## 破损与宝箱
@@ -190,10 +190,10 @@
   判定用「世界位置哈希 + 这一座房子的盐」，所以同一份存档里反复进出同一区块得到同一副面孔。
   带 nbt 的方块（宝箱）不参与缺失。
 - 结构模板通过容器的 `LootTable` 指定战利品表。各表均直接定义物品条目。
-  网格屋宝箱使用 `chests/grid_rooms`，塔木小屋宝箱使用 `chests/towerwood_rooms`。
+  挖矿小屋宝箱使用 `chests/mining_hut`，塔木挖矿小屋宝箱使用 `chests/towerwood_mining_hut`。
   两种小屋宝箱均各抽取一次苍穹石和紫苏岩，数量各为 1 至 160 块，并抽取六次补给。
-  网格屋额外抽取一次奖励，塔木小屋额外抽取四次试验物品。
-  塔木小屋的补给池也可抽到试验物品115。
+  挖矿小屋额外抽取一次奖励，塔木挖矿小屋额外抽取四次试验物品。
+  塔木挖矿小屋的补给池也可抽到试验物品115。
   熔炉房容器使用 `chests/towerwood_furnace`，从石料、燃料、矿产、腐肉和腐肉干中抽取四次。
   **每座房子至少一间宝箱房**：它在挑格子的第一轮就占下一格 `rect`（`pickChest`），
   原来的 3% 权重只是「额外的宝箱房还能不能再出」；一栋仍可能出多间，`large` 与 `small` 没有宝箱件。
