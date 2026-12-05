@@ -151,6 +151,16 @@ tasks.register('animatedStripTextureCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.client.animation.AnimatedStripTextureTest'
 }
 
+// 使用真实游侠资源检查拉弓时的双手接触点，不启动客户端。
+tasks.register('forestRangerBowPoseCheck', JavaExec) {
+    group = 'verification'
+    description = '检查森林游侠左手与弓弦的对齐及臂长保持'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.modules.creature.client.ForestRangerBowPoseTest'
+    args layout.projectDirectory.dir('src/main/resources/assets/dawnduskterminal').asFile.absolutePath
+}
+
 // 内容类的注册名必须来自 public static final String ID；例外表写在该检查类里。
 tasks.register('contentIdCheck', JavaExec) {
     group = 'verification'
@@ -176,7 +186,7 @@ tasks.register('contentIdCheck', JavaExec) {
 tasks.named('check') {
     dependsOn tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
         tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck'),
-        tasks.named('contentIdCheck')
+        tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
 }
 
 repositories {

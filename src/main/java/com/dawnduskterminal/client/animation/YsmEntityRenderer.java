@@ -151,22 +151,29 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
             PoseStack poseStack,
             MultiBufferSource bufferSource,
             int packedLight) {
-        if (hand.isEmpty()) {
-            return;
-        }
-        ILocationBone locator = hand.getLast();
-        if (locator.getScaleX() == 0.0F && locator.getScaleY() == 0.0F && locator.getScaleZ() == 0.0F) {
-            return;
-        }
         poseStack.pushPose();
-        boolean hidden = RenderUtils.prepMatrixForLocator(poseStack, hand);
-        if (!hidden) {
-            poseStack.translate(0.0D, -0.0625D, -0.1D);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+        if (prepareHeldItemPose(poseStack, hand)) {
             this.itemInHandRenderer.renderItem(
                     entity, stack, displayContext, leftHand, poseStack, bufferSource, packedLight);
         }
         poseStack.popPose();
+    }
+
+    /** 应用手部挂点与物品校正，使持物绘制和双手接触点计算使用相同的变换；不可见时返回 false。 */
+    public static boolean prepareHeldItemPose(PoseStack poseStack, List<? extends ILocationBone> hand) {
+        if (hand.isEmpty()) {
+            return false;
+        }
+        ILocationBone locator = hand.getLast();
+        if (locator.getScaleX() == 0.0F && locator.getScaleY() == 0.0F && locator.getScaleZ() == 0.0F) {
+            return false;
+        }
+        if (RenderUtils.prepMatrixForLocator(poseStack, hand)) {
+            return false;
+        }
+        poseStack.translate(0.0D, -0.0625D, -0.1D);
+        poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+        return true;
     }
 
     @Override

@@ -9,8 +9,11 @@ import com.dawnduskterminal.geckolib3.core.builder.AnimationBuilder;
 import com.dawnduskterminal.geckolib3.core.builder.ILoopType.EDefaultLoopTypes;
 import com.dawnduskterminal.geckolib3.core.controller.AnimationController;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
+import com.dawnduskterminal.geckolib3.core.molang.context.AnimationContext;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -20,6 +23,7 @@ import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShieldItem;
@@ -27,8 +31,10 @@ import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.ThrowablePotionItem;
 import net.minecraft.world.item.TridentItem;
+import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.jetbrains.annotations.Nullable;
+import twilightforest.init.TFItems;
 
 import java.util.Locale;
 
@@ -62,6 +68,33 @@ public final class ForestRangerRenderer {
                     DawnDuskTerminal.id("geo/forest_ranger.geo.json"),
                     COMBINED,
                     DawnDuskTerminal.id("textures/entity/forest_ranger.png"));
+        }
+
+        @Override
+        public boolean setCustomAnimations(AnimationContext<?> context, AnimationEvent<?> event) {
+            boolean updated = super.setCustomAnimations(context, event);
+            if (updated
+                    && this.entity.isUsingItem()
+                    && !this.entity.isSleeping()
+                    && this.entity.getUsedItemHand() == InteractionHand.MAIN_HAND
+                    && this.entity.getUseItem().is(TFItems.SEEKER_BOW.get())) {
+                var model = this.getCurrentModel();
+                PoseStack bowPose = new PoseStack();
+                if (model != null && YsmEntityRenderer.prepareHeldItemPose(bowPose, model.rightHandBones())) {
+                    ItemDisplayContext display = ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+                    var bow = Minecraft.getInstance()
+                            .getItemRenderer()
+                            .getModel(
+                                    this.entity.getUseItem(),
+                                    this.entity.level(),
+                                    this.entity,
+                                    this.entity.getId() + display.ordinal());
+                    ClientHooks.handleCameraTransforms(bowPose, bow, display, false);
+                    bowPose.translate(-0.5F, -0.5F, -0.5F);
+                    ForestRangerBowPose.align(model, bowPose.last().pose(), this.entity.getTicksUsingItem());
+                }
+            }
+            return updated;
         }
 
         @Override
