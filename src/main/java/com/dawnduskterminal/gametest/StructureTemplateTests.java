@@ -1,6 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.structure.BandProcessor;
 import com.dawnduskterminal.structure.MiningHutPlacer;
 import com.dawnduskterminal.structure.MiningHutStructure;
@@ -44,7 +45,9 @@ import net.minecraft.world.entity.vehicle.MinecartChest;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -69,6 +72,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
@@ -191,6 +195,117 @@ public final class StructureTemplateTests {
                         && band2.phase() == BandProcessor.Phase.ALL,
                 "旧存档缺参数时应当按「无窗口 + ALL」读回，实际 " + old);
         helper.succeed();
+    }
+
+    /** 装饰随机结果必须在处理器编解码后保持一致，且不得改变模板数据。 */
+    @GameTest(template = "ddt_empty")
+    public static void pottedPlantsVaryAndSurviveProcessorReload(GameTestHelper helper) {
+        BandProcessor processor =
+                new BandProcessor(Integer.MIN_VALUE, Integer.MAX_VALUE, BandProcessor.Phase.SOLID, 0, 314159L);
+        BandProcessor reloaded = reloadBandProcessor(processor);
+        List<Block> candidates = BuiltInRegistries.BLOCK.stream()
+                .filter(block -> block instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR)
+                .toList();
+        int samples = Math.max(512, candidates.size() * 32);
+        Set<Block> seen = new HashSet<>();
+        for (Block source : List.of(Blocks.FLOWER_POT, Blocks.POTTED_CACTUS, Sunflowers.POTTED_SUNFLOWER.get())) {
+            CompoundTag nbt = source == Sunflowers.POTTED_SUNFLOWER.get() ? new CompoundTag() : null;
+            if (nbt != null) {
+                nbt.putBoolean("placement", true);
+            }
+            for (int i = 0; i < samples; i++) {
+                BlockPos pos = new BlockPos(10000 + i * 31, 42, 8000 + i * 17);
+                var raw = new StructureTemplate.StructureBlockInfo(pos, source.defaultBlockState(), nbt);
+                var selected = processor.process(
+                        helper.getLevel(), pos, BlockPos.ZERO, raw, raw, new StructurePlaceSettings(), null);
+                var again = reloaded.process(
+                        helper.getLevel(), pos, BlockPos.ZERO, raw, raw, new StructurePlaceSettings(), null);
+                helper.assertTrue(selected != null && again != null, "不启用破损时花盆不得消失");
+                helper.assertTrue(
+                        selected.state().getBlock() instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR,
+                        "空花盆与已种植花盆都应替换为有植物的盆栽");
+                helper.assertTrue(selected.state().equals(again.state()), "处理器重载后盆栽选择必须一致");
+                helper.assertTrue(selected.pos().equals(pos), "随机盆栽不得改变位置");
+                helper.assertTrue(
+                        selected.nbt() == (selected.state().is(source) ? nbt : null), "更换盆栽类型时不得继承不兼容的方块实体数据");
+                helper.assertTrue(raw.state().is(source) && raw.nbt() == nbt, "随机盆栽不得改写模板数据");
+                seen.add(selected.state().getBlock());
+            }
+        }
+        helper.assertTrue(seen.size() > 1, "不同位置应当能够选择不同植物");
+        helper.assertTrue(seen.contains(Sunflowers.POTTED_SUNFLOWER.get()), "候选应当包含本模组的盆栽向日葵");
+        helper.assertTrue(seen.contains(Sunflowers.POTTED_MOONFLOWER.get()), "候选应当包含本模组的盆栽月葵");
+        helper.assertTrue(candidates.containsAll(seen), "随机植物必须是游戏中已注册的盆栽");
+        helper.assertTrue(seen.containsAll(candidates), "所有模组已注册的盆栽都应能被抽取，不得限制命名空间");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void randomPaintingsKeepDimensionsAndEntityPairings(GameTestHelper helper) {
+        BandProcessor processor =
+                new BandProcessor(Integer.MIN_VALUE, Integer.MAX_VALUE, BandProcessor.Phase.SOLID, 0, 271828L);
+        BandProcessor reloaded = reloadBandProcessor(processor);
+        var variants = helper.getLevel().registryAccess().registryOrThrow(Registries.PAINTING_VARIANT);
+        Set<ResourceLocation> seen = new HashSet<>();
+        List<ResourceLocation> sources = List.of(
+                ResourceLocation.withDefaultNamespace("prairie_ride"),
+                ResourceLocation.withDefaultNamespace("pool"),
+                ResourceLocation.withDefaultNamespace("fighters"),
+                ResourceLocation.withDefaultNamespace("pointer"));
+        for (ResourceLocation source : sources) {
+            var original = variants.get(source);
+            for (int i = 0; i < 256; i++) {
+                BlockPos anchor = new BlockPos(4000 + i * 13, 17, 9000 + i * 29);
+                CompoundTag nbt = new CompoundTag();
+                nbt.putString("id", "minecraft:painting");
+                nbt.putString("variant", source.toString());
+                nbt.putByte("facing", (byte) 1);
+                CompoundTag saved = nbt.copy();
+                var raw = new StructureTemplate.StructureEntityInfo(Vec3.atCenterOf(anchor), anchor, nbt);
+                var selected = processor.processEntity(
+                        helper.getLevel(), BlockPos.ZERO, raw, raw, new StructurePlaceSettings(), null);
+                var again = reloaded.processEntity(
+                        helper.getLevel(), BlockPos.ZERO, raw, raw, new StructurePlaceSettings(), null);
+                ResourceLocation chosen = ResourceLocation.parse(selected.nbt.getString("variant"));
+                var variant = variants.get(chosen);
+                helper.assertTrue(variant != null, "随机画作必须能够从注册表解析 " + chosen);
+                helper.assertTrue(
+                        variant.width() == original.width() && variant.height() == original.height(),
+                        "随机画作的宽、高都必须与模板一致 " + chosen);
+                helper.assertTrue(selected.nbt.equals(again.nbt), "处理器重载后画作选择必须一致");
+                helper.assertTrue(
+                        selected.blockPos.equals(anchor) && selected.pos.equals(Vec3.atCenterOf(anchor)), "随机画作不得改变挂点");
+                helper.assertTrue(selected.nbt.getByte("facing") == 1, "随机画作不得改变朝向");
+                helper.assertTrue(nbt.equals(saved), "随机画作不得改写模板实体数据");
+                helper.assertTrue(
+                        Set.of("minecraft", "twilightforest").contains(chosen.getNamespace()),
+                        "随机画作只能来自原版与暮色森林，不得包含本模组或其他模组 " + chosen);
+                helper.assertTrue(selected.nbt.getString("id").equals("minecraft:painting"), "随机画作应当继续使用原版画实体");
+                if (original.width() == 1 && original.height() == 2) {
+                    seen.add(chosen);
+                }
+            }
+        }
+        helper.assertTrue(seen.size() > 1, "相同尺寸的画作应当能够选择多个变体");
+        helper.assertTrue(seen.stream().anyMatch(id -> id.getNamespace().equals("minecraft")), "候选应包含原版画作");
+        CompoundTag minecart = new CompoundTag();
+        minecart.putString("id", "minecraft:chest_minecart");
+        var other = new StructureTemplate.StructureEntityInfo(Vec3.ZERO, BlockPos.ZERO, minecart);
+        helper.assertTrue(
+                processor.processEntity(
+                                helper.getLevel(), BlockPos.ZERO, other, other, new StructurePlaceSettings(), null)
+                        == other,
+                "装饰随机化不得改变矿车等其他实体");
+        helper.succeed();
+    }
+
+    private static BandProcessor reloadBandProcessor(BandProcessor original) {
+        Tag encoded = StructureProcessorType.SINGLE_CODEC
+                .encodeStart(NbtOps.INSTANCE, original)
+                .getOrThrow();
+        return (BandProcessor) StructureProcessorType.SINGLE_CODEC
+                .parse(NbtOps.INSTANCE, encoded)
+                .getOrThrow();
     }
 
     /**
@@ -1065,6 +1180,75 @@ public final class StructureTemplateTests {
         helper.succeed();
     }
 
+    /** 两类小屋的七处花盆都应通过真实结构放置得到稳定的盆栽。 */
+    @GameTest(template = "ddt_large")
+    public static void hutFlowerPotsPlaceRandomPlants(GameTestHelper helper) {
+        List<String> rooms = List.of(
+                "mining_hut/room/rect/furn_03",
+                "mining_hut/room/rect/furn_07",
+                "mining_hut/room/small/furn_02",
+                "towerwood_mining_hut/room/inner_corner/furn_01",
+                "towerwood_mining_hut/room/rect/furn_04",
+                "towerwood_mining_hut/room/rect/furn_05",
+                "towerwood_mining_hut/room/small/furn_01");
+        ServerLevel level = helper.getLevel();
+        StructureTemplateManager templates = level.getStructureManager();
+        BandProcessor processor =
+                new BandProcessor(Integer.MIN_VALUE, Integer.MAX_VALUE, BandProcessor.Phase.SOLID, 0, 161803L);
+        Map<BlockPos, BlockState> expected = new HashMap<>();
+        for (int i = 0; i < rooms.size(); i++) {
+            ResourceLocation id = DawnDuskTerminal.id(rooms.get(i));
+            StructureTemplate template = templates.get(id).orElseThrow();
+            Rotation rotation = Rotation.values()[i % Rotation.values().length];
+            StructurePoolElement element = StructurePoolElement.single(
+                            id.toString(), Holder.direct(new StructureProcessorList(List.of(processor))))
+                    .apply(StructureTemplatePool.Projection.RIGID);
+            BlockPos min = helper.absolutePos(new BlockPos(2 + (i % 3) * 9, 4, 2 + (i / 3) * 9));
+            PoolElementStructurePiece room = piece(templates, element, min, rotation);
+            for (var pot :
+                    template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.FLOWER_POT, false)) {
+                BlockPos pos = StructureTemplate.transform(pot.pos(), Mirror.NONE, rotation, BlockPos.ZERO)
+                        .offset(room.getPosition());
+                var current = new StructureTemplate.StructureBlockInfo(
+                        pos, pot.state().rotate(rotation), pot.nbt());
+                var selected = processor.process(
+                        level, room.getPosition(), BlockPos.ZERO, pot, current, new StructurePlaceSettings(), template);
+                helper.assertTrue(selected != null, "测试未启用破损，花盆不应消失");
+                expected.put(pos, selected.state());
+            }
+            BoundingBox box = room.getBoundingBox();
+            ChunkPos first = new ChunkPos(new BlockPos(box.minX(), box.minY(), box.minZ()));
+            ChunkPos last = new ChunkPos(new BlockPos(box.maxX(), box.maxY(), box.maxZ()));
+            for (ChunkPos chunk : ChunkPos.rangeClosed(first, last).toList()) {
+                room.postProcess(
+                        level,
+                        level.structureManager(),
+                        level.getChunkSource().getGenerator(),
+                        level.random,
+                        writableArea(level, chunk),
+                        chunk,
+                        min);
+            }
+        }
+        helper.assertTrue(expected.size() == 7, "两类小屋应当总计检查七处花盆");
+        helper.runAfterDelay(20, () -> {
+            for (var entry : expected.entrySet()) {
+                BlockPos pos = entry.getKey();
+                BlockState state = level.getBlockState(pos);
+                helper.assertTrue(state.equals(entry.getValue()), "真实结构放置应使用确定的盆栽结果 " + pos);
+                helper.assertTrue(
+                        state.getBlock() instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR,
+                        "花盆应当有植物且在放置后保留 " + pos);
+                helper.assertTrue(state.canSurvive(level, pos), "随机盆栽应当具有有效支撑 " + pos);
+                if (state.hasBlockEntity()) {
+                    var entity = level.getBlockEntity(pos);
+                    helper.assertTrue(entity != null && entity.getType().isValid(state), "盆栽必须创建匹配的方块实体 " + pos);
+                }
+            }
+            helper.succeed();
+        });
+    }
+
     /** 画室模板保留画作，并在四种旋转后保持挂点、朝向和支撑。 */
     @GameTest(template = "ddt_large", timeoutTicks = 240)
     public static void furnRoomKeepsItsPaintingAcrossRotations(GameTestHelper helper) {
@@ -1140,11 +1324,19 @@ public final class StructureTemplateTests {
             helper.assertTrue(seen.add(anchor), "同一挂点不应重复生成画作 " + anchor);
             helper.assertTrue(painting.getDirection() == anchors.get(anchor), "画作朝向应当随房间旋转");
             helper.assertTrue(
-                    painting.getVariant()
-                            .is(ResourceKey.create(
-                                    Registries.PAINTING_VARIANT,
-                                    ResourceLocation.withDefaultNamespace("prairie_ride"))),
-                    "放置后的画作变体应为 prairie_ride");
+                    painting.getVariant().value().width() == 1
+                            && painting.getVariant().value().height() == 2,
+                    "随机画作必须保持一格宽、两格高");
+            var variant = painting.getVariant().unwrapKey().orElseThrow();
+            helper.assertTrue(
+                    Set.of("minecraft", "twilightforest")
+                            .contains(variant.location().getNamespace()),
+                    "放置后的画作只能来自原版与暮色森林");
+            helper.assertTrue(
+                    BuiltInRegistries.ENTITY_TYPE
+                            .getKey(painting.getType())
+                            .equals(ResourceLocation.withDefaultNamespace("painting")),
+                    "放置后的画作应当继续使用原版画实体");
             helper.assertTrue(painting.survives(), "画作应当具有有效支撑且不与其他实体重叠");
         }
     }

@@ -5,12 +5,18 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.entity.decoration.PaintingVariant;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.BaseRailBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -22,6 +28,7 @@ import twilightforest.init.TFBlocks;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -30,6 +37,7 @@ import java.util.List;
  * <p>件已经按 y 段拆开，摆不摆由格子的处境决定；这里只负责这几类通用的过滤：
  * 按世界 y 裁出要清的那几行、把一件拆成「只落空气 / 只落实体方块」两遍、跳过结构空位，
  * 以及给整栋房子做一点随机缺失（其中一部分位置换成蜘蛛网）。
+ * 画作与盆栽的候选按注册名排序，以世界坐标和已序列化的结构盐确定选择结果。
  * 不能用件的包围盒裁——{@code PoolElementStructurePiece#place} 传给模板的是<b>区块</b>的包围盒，
  * 自己那件的盒子裁不掉方块。
  *
@@ -165,10 +173,23 @@ public final class BandProcessor extends StructureProcessor {
                 return null;
             }
         }
+        if (current.state().getBlock() instanceof FlowerPotBlock) {
+            List<Block> plants = BuiltInRegistries.BLOCK.stream()
+                    .filter(block -> block instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR)
+                    .sorted(Comparator.comparing(BuiltInRegistries.BLOCK::getKey))
+                    .toList();
+            if (!plants.isEmpty()) {
+                Block plant = plants.get(Math.floorMod(positionHash(current.pos(), this.webSeed), plants.size()));
+                return new StructureTemplate.StructureBlockInfo(
+                        current.pos(),
+                        plant.withPropertiesOf(current.state()),
+                        current.state().is(plant) ? current.nbt() : null);
+            }
+        }
         return current;
     }
 
-    /** 画的挂点使用模板变换后的方块坐标，不使用导出存档的绝对坐标或画面中心。 */
+    /** 画的挂点使用模板变换后的方块坐标，并从注册表中选择宽高均相同的画作。 */
     @Override
     public StructureTemplate.StructureEntityInfo processEntity(
             LevelReader level,
@@ -182,6 +203,24 @@ public final class BandProcessor extends StructureProcessor {
         }
         BlockPos anchor = current.blockPos;
         CompoundTag nbt = current.nbt.copy();
+        var variants = level.registryAccess().registryOrThrow(Registries.PAINTING_VARIANT);
+        ResourceLocation variantId = ResourceLocation.tryParse(nbt.getString("variant"));
+        PaintingVariant original = variants.get(variantId);
+        if (original != null) {
+            List<ResourceLocation> candidates = variants.entrySet().stream()
+                    .filter(entry -> entry.getValue().width() == original.width()
+                            && entry.getValue().height() == original.height())
+                    .map(entry -> entry.getKey().location())
+                    .filter(id -> id.getNamespace().equals("minecraft")
+                            || id.getNamespace().equals("twilightforest"))
+                    .sorted()
+                    .toList();
+            if (!candidates.isEmpty()) {
+                ResourceLocation selected =
+                        candidates.get(Math.floorMod(positionHash(anchor, this.webSeed), candidates.size()));
+                nbt.putString("variant", selected.toString());
+            }
+        }
         nbt.putInt("TileX", anchor.getX());
         nbt.putInt("TileY", anchor.getY());
         nbt.putInt("TileZ", anchor.getZ());
