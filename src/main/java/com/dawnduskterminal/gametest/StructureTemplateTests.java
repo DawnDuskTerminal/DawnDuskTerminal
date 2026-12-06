@@ -10,6 +10,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.SectionPos;
@@ -37,12 +38,14 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.Container;
 import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.vehicle.MinecartChest;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -1062,6 +1065,90 @@ public final class StructureTemplateTests {
         helper.succeed();
     }
 
+    /** 画室模板保留画作，并在四种旋转后保持挂点、朝向和支撑。 */
+    @GameTest(template = "ddt_large", timeoutTicks = 240)
+    public static void furnRoomKeepsItsPaintingAcrossRotations(GameTestHelper helper) {
+        ResourceLocation id = DawnDuskTerminal.id(FAMILY + "room/rect/furn_04");
+        String resource = "/data/dawnduskterminal/structure/" + id.getPath() + ".nbt";
+        try (InputStream in = StructureTemplateTests.class.getResourceAsStream(resource)) {
+            helper.assertTrue(in != null, "找不到画室模板 " + resource);
+            CompoundTag root = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+            ListTag entities = root.getList("entities", Tag.TAG_COMPOUND);
+            helper.assertTrue(entities.size() == 1, "画室模板应当仅包含一幅画");
+            CompoundTag entity = entities.getCompound(0);
+            ListTag anchor = entity.getList("blockPos", Tag.TAG_INT);
+            helper.assertTrue(
+                    anchor.getInt(0) == 3 && anchor.getInt(1) == 1 && anchor.getInt(2) == 3, "画作的模板挂点应为 (3, 1, 3)");
+            CompoundTag nbt = entity.getCompound("nbt");
+            helper.assertTrue(nbt.getString("id").equals("minecraft:painting"), "模板实体应为原版画");
+            helper.assertTrue(nbt.getString("variant").equals("minecraft:prairie_ride"), "画作变体应保持不变");
+            helper.assertTrue(nbt.getByte("facing") == 1, "模板中的画作应当朝西");
+            for (String key : List.of("UUID", "neoforge:attachments", "Pos", "TileX", "TileY", "TileZ")) {
+                helper.assertFalse(nbt.contains(key), "画作不应保留存档专属字段 " + key);
+            }
+        } catch (IOException error) {
+            throw new AssertionError("无法读取画室模板", error);
+        }
+
+        ServerLevel level = helper.getLevel();
+        StructureTemplateManager templates = level.getStructureManager();
+        BandProcessor processor = new BandProcessor(Integer.MIN_VALUE, Integer.MAX_VALUE, BandProcessor.Phase.SOLID);
+        StructurePoolElement element = StructurePoolElement.single(
+                        id.toString(), Holder.direct(new StructureProcessorList(List.of(processor))))
+                .apply(StructureTemplatePool.Projection.RIGID);
+        Map<BlockPos, Direction> anchors = new HashMap<>();
+        Rotation[] rotations = Rotation.values();
+        for (int i = 0; i < rotations.length; i++) {
+            Rotation rotation = rotations[i];
+            BlockPos min = helper.absolutePos(new BlockPos(2 + (i % 2) * 16, 4, 2 + (i / 2) * 16));
+            PoolElementStructurePiece room = piece(templates, element, min, rotation);
+            BoundingBox box = room.getBoundingBox();
+            BlockPos anchor = StructureTemplate.transform(new BlockPos(3, 1, 3), Mirror.NONE, rotation, BlockPos.ZERO)
+                    .offset(room.getPosition());
+            anchors.put(anchor, rotation.rotate(Direction.WEST));
+            ChunkPos first = new ChunkPos(new BlockPos(box.minX(), box.minY(), box.minZ()));
+            ChunkPos last = new ChunkPos(new BlockPos(box.maxX(), box.maxY(), box.maxZ()));
+            for (ChunkPos chunk : ChunkPos.rangeClosed(first, last).toList()) {
+                room.postProcess(
+                        level,
+                        level.structureManager(),
+                        level.getChunkSource().getGenerator(),
+                        level.random,
+                        writableArea(level, chunk),
+                        chunk,
+                        min);
+            }
+        }
+        AABB reach = AABB.encapsulatingFullBlocks(
+                helper.absolutePos(BlockPos.ZERO), helper.absolutePos(new BlockPos(31, 15, 31)));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(
+                        level.getEntitiesOfClass(Painting.class, reach).size() == 4, "四个房间应当各生成一幅画"))
+                .thenExecute(() -> assertFurnRoomPaintings(helper, anchors, reach))
+                .thenIdle(110)
+                .thenExecute(() -> assertFurnRoomPaintings(helper, anchors, reach))
+                .thenSucceed();
+    }
+
+    private static void assertFurnRoomPaintings(GameTestHelper helper, Map<BlockPos, Direction> anchors, AABB reach) {
+        List<Painting> paintings = helper.getLevel().getEntitiesOfClass(Painting.class, reach);
+        helper.assertTrue(paintings.size() == 4, "四个房间应当始终各保留一幅画，实际数量为 " + paintings.size());
+        Set<BlockPos> seen = new HashSet<>();
+        for (Painting painting : paintings) {
+            BlockPos anchor = painting.getPos();
+            helper.assertTrue(anchors.containsKey(anchor), "画作挂点发生偏移，实际为 " + anchor);
+            helper.assertTrue(seen.add(anchor), "同一挂点不应重复生成画作 " + anchor);
+            helper.assertTrue(painting.getDirection() == anchors.get(anchor), "画作朝向应当随房间旋转");
+            helper.assertTrue(
+                    painting.getVariant()
+                            .is(ResourceKey.create(
+                                    Registries.PAINTING_VARIANT,
+                                    ResourceLocation.withDefaultNamespace("prairie_ride"))),
+                    "放置后的画作变体应为 prairie_ride");
+            helper.assertTrue(painting.survives(), "画作应当具有有效支撑且不与其他实体重叠");
+        }
+    }
+
     /** 机关房导出时保留矿车与红石块旁的动力铁轨状态。 */
     @GameTest(template = "ddt_empty")
     public static void furnRoomKeepsItsMinecartsAndPoweredRails(GameTestHelper helper) {
@@ -2052,11 +2139,16 @@ public final class StructureTemplateTests {
 
     private static PoolElementStructurePiece piece(
             StructureTemplateManager templates, StructurePoolElement element, BlockPos min) {
-        BoundingBox zero = element.getBoundingBox(templates, BlockPos.ZERO, Rotation.NONE);
+        return piece(templates, element, min, Rotation.NONE);
+    }
+
+    private static PoolElementStructurePiece piece(
+            StructureTemplateManager templates, StructurePoolElement element, BlockPos min, Rotation rotation) {
+        BoundingBox zero = element.getBoundingBox(templates, BlockPos.ZERO, rotation);
         BlockPos pos = min.offset(-zero.minX(), -zero.minY(), -zero.minZ());
         BoundingBox box = zero.moved(pos.getX(), pos.getY(), pos.getZ());
         return new PoolElementStructurePiece(
-                templates, element, pos, 0, Rotation.NONE, box, LiquidSettings.IGNORE_WATERLOGGING);
+                templates, element, pos, 0, rotation, box, LiquidSettings.IGNORE_WATERLOGGING);
     }
 
     /**

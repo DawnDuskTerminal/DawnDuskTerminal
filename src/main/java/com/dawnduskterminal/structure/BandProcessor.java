@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.Vec3;
 import twilightforest.init.TFBlocks;
 
 import javax.annotation.Nullable;
@@ -164,6 +166,27 @@ public final class BandProcessor extends StructureProcessor {
             }
         }
         return current;
+    }
+
+    /** 画的挂点使用模板变换后的方块坐标，不使用导出存档的绝对坐标或画面中心。 */
+    @Override
+    public StructureTemplate.StructureEntityInfo processEntity(
+            LevelReader level,
+            BlockPos pos,
+            StructureTemplate.StructureEntityInfo raw,
+            StructureTemplate.StructureEntityInfo current,
+            StructurePlaceSettings settings,
+            @Nullable StructureTemplate template) {
+        if (!current.nbt.getString("id").equals("minecraft:painting")) {
+            return current;
+        }
+        BlockPos anchor = current.blockPos;
+        CompoundTag nbt = current.nbt.copy();
+        nbt.putInt("TileX", anchor.getX());
+        nbt.putInt("TileY", anchor.getY());
+        nbt.putInt("TileZ", anchor.getZ());
+        // 原版随后调用 Painting.moveTo，该方法将位置解释为挂点，而非画面中心。
+        return new StructureTemplate.StructureEntityInfo(Vec3.atCenterOf(anchor), anchor, nbt);
     }
 
     @Override
