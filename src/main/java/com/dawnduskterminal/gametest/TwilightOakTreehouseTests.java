@@ -1,6 +1,9 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
+import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
+import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
 import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
 import com.dawnduskterminal.world.structure.HollowTreeShafts;
 import com.dawnduskterminal.world.structure.TwilightOakTreehousePiece;
@@ -25,15 +28,19 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.decoration.Painting;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -47,10 +54,20 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import twilightforest.init.TFBlocks;
+import twilightforest.init.TFDataComponents;
+import twilightforest.init.TFItems;
 import twilightforest.init.TFStructures;
+import twilightforest.init.custom.TravellersModifiersManager;
+import twilightforest.item.travellers_gear.modifiers.TravellersModifiable;
 import twilightforest.world.components.structures.hollowtree.HollowTreePiece;
 import twilightforest.world.components.structures.hollowtree.HollowTreeRoot;
 import twilightforest.world.components.structures.hollowtree.HollowTreeTrunk;
@@ -72,6 +89,9 @@ import java.util.Set;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class TwilightOakTreehouseTests {
+    private static final ResourceKey<LootTable> CROWN_LOOT =
+            ResourceKey.create(Registries.LOOT_TABLE, DawnDuskTerminal.id("chests/twilight_oak_treehouse"));
+
     private TwilightOakTreehouseTests() {}
 
     @GameTest(template = "ddt_empty")
@@ -437,6 +457,7 @@ public final class TwilightOakTreehouseTests {
         place(helper, piece, true);
         helper.assertTrue(level.getBlockState(exteriorMarker).is(Blocks.STONE), "外围空位不得覆盖原环境");
         helper.assertTrue(level.getBlockState(interiorMarker).isAir(), "轮廓内空气必须清空原环境");
+        verifyCrownChests(helper, piece, source);
         TwilightOakTreehouseProcessor processor = new TwilightOakTreehouseProcessor(seed);
         int absentPots = 0;
         int plantedPots = 0;
@@ -490,6 +511,130 @@ public final class TwilightOakTreehouseTests {
                 .thenIdle(110)
                 .thenExecute(() -> assertPaintings(helper, reach))
                 .thenSucceed();
+    }
+
+    private static void verifyCrownChests(
+            GameTestHelper helper, TwilightOakTreehousePiece piece, Map<BlockPos, BlockState> source) {
+        int count = 0;
+        Set<Long> seeds = new HashSet<>();
+        for (var entry : source.entrySet()) {
+            if (!entry.getValue().is(TFBlocks.TWILIGHT_OAK_CHEST.get())) {
+                continue;
+            }
+            count++;
+            BlockPos pos = transformed(piece, entry.getKey());
+            helper.assertTrue(
+                    helper.getLevel().getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest
+                            && CROWN_LOOT.equals(chest.getLootTable()),
+                    "树冠箱未绑定战利品表：" + pos);
+            var chest = (RandomizableContainerBlockEntity) helper.getLevel().getBlockEntity(pos);
+            helper.assertTrue(
+                    chest.getLootTableSeed() != 0 && seeds.add(chest.getLootTableSeed()), "树冠箱的战利品种子重复或缺失：" + pos);
+            chest.getItem(0);
+            helper.assertFalse(chest.isEmpty(), "树冠箱首次开启后应有战利品：" + pos);
+            helper.assertTrue(chest.getLootTable() == null, "开箱后应消耗战利品表：" + pos);
+        }
+        helper.assertTrue(count == 10, "树冠应有十个普通暮色橡木箱：" + count);
+        helper.assertFalse(
+                source.values().stream().anyMatch(state -> state.is(TFBlocks.TWILIGHT_OAK_TRAPPED_CHEST.get())),
+                "树冠不得包含陷阱箱");
+    }
+
+    @GameTest(template = "ddt_treehouse_test", timeoutTicks = 240)
+    public static void crownPlacesTheCompleteWaterFlowInFourRotations(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = helper.absolutePos(new BlockPos(32, 24, 32));
+        Map<BlockPos, Integer> flow = Map.of(
+                new BlockPos(25, 27, 25), 0,
+                new BlockPos(26, 27, 25), 1,
+                new BlockPos(27, 27, 25), 2,
+                new BlockPos(27, 26, 25), 8,
+                new BlockPos(27, 25, 25), 8,
+                new BlockPos(27, 24, 25), 8,
+                new BlockPos(27, 23, 25), 8);
+        for (Rotation rotation : Rotation.values()) {
+            var piece =
+                    new TwilightOakTreehousePiece(level.getStructureManager(), Part.CROWN, center, rotation, 1, 19L);
+            place(helper, piece, true);
+            for (var entry : flow.entrySet()) {
+                BlockPos pos = transformed(piece, entry.getKey());
+                BlockState state = level.getBlockState(pos);
+                helper.assertTrue(
+                        state.is(Blocks.WATER)
+                                && state.getValue(LiquidBlock.LEVEL).equals(entry.getValue()),
+                        "树冠水流在旋转后缺失或液位错误：" + rotation + " " + pos);
+            }
+            BlockPos outlet = transformed(piece, new BlockPos(27, 22, 25));
+            BlockState waterfall = level.getBlockState(outlet);
+            helper.assertTrue(
+                    waterfall.is(PortalWaterfall.BLOCK.get())
+                            && waterfall.getValue(PortalWaterfallBlock.FLUID) == WaterfallFluid.WATER
+                            && waterfall.getValue(PortalWaterfallBlock.LENGTH) == 16,
+                    "树冠水流末端的瀑布方块缺失或状态错误：" + rotation + " " + outlet);
+            helper.assertTrue(
+                    level.getBlockEntity(outlet, PortalWaterfall.BLOCK_ENTITY.get())
+                            .isPresent(),
+                    "瀑布缺少渲染所需的方块实体：" + rotation + " " + outlet);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void crownLootRollsMultipleTravellersGearAndVariants(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(CROWN_LOOT);
+        var params = new LootParams.Builder(level)
+                .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(BlockPos.ZERO)))
+                .create(LootContextParamSets.CHEST);
+        Set<Item> expected = Set.of(
+                TFItems.TRAVELLERS_GOGGLES.get(),
+                TFItems.TRAVELLERS_VEST.get(),
+                TFItems.TRAVELLERS_BELT.get(),
+                TFItems.TRAVELLERS_BOOTS.get(),
+                TFItems.TRAVELLERS_GLOVES.get(),
+                TFItems.TRAVELLERS_WINGS.get());
+        Set<Item> found = new HashSet<>();
+        Set<Item> modified = new HashSet<>();
+        Set<Integer> damageValues = new HashSet<>();
+        boolean multiple = false;
+        boolean sewnVest = false;
+        for (long seed = 1; seed <= 384; seed++) {
+            List<ItemStack> items = table.getRandomItems(params, seed);
+            helper.assertFalse(items.isEmpty(), "地表战利品为空：" + seed);
+            int gearCount = 0;
+            for (ItemStack stack : items) {
+                if (!expected.contains(stack.getItem())) {
+                    continue;
+                }
+                gearCount++;
+                found.add(stack.getItem());
+                helper.assertTrue(stack.isEnchanted(), "旅行者装备缺少附魔：" + stack);
+                ItemStack loaded = ItemStack.parse(level.registryAccess(), stack.save(level.registryAccess()))
+                        .orElseThrow();
+                helper.assertTrue(ItemStack.matches(stack, loaded), "旅行者装备存档重载后组件改变：" + stack);
+                var gear = (TravellersModifiable) stack.getItem();
+                long modifiers = TravellersModifiersManager.countInsertableModifiers(level.registryAccess(), stack);
+                helper.assertTrue(modifiers <= gear.getModifierSlots(), "旅行者装备超出修饰符上限：" + stack);
+                if (modifiers > 0) {
+                    modified.add(stack.getItem());
+                }
+                if (stack.isDamageableItem()) {
+                    helper.assertTrue(stack.getDamageValue() < stack.getMaxDamage(), "战利品装备已损坏：" + stack);
+                    damageValues.add(stack.getDamageValue());
+                }
+                sewnVest |=
+                        stack.is(TFItems.TRAVELLERS_VEST.get()) && stack.has(TFDataComponents.TRAVELLERS_HAS_GLOVES);
+            }
+            multiple |= gearCount > 1;
+        }
+        helper.assertTrue(found.equals(expected) && multiple, "箱子应能抽到全部六类装备，且单箱可抽到多件");
+        helper.assertTrue(
+                modified.equals(Set.of(
+                        TFItems.TRAVELLERS_GOGGLES.get(), TFItems.TRAVELLERS_VEST.get(),
+                        TFItems.TRAVELLERS_BOOTS.get(), TFItems.TRAVELLERS_WINGS.get())),
+                "可修饰装备缺少变体");
+        helper.assertTrue(sewnVest && damageValues.size() > 2, "战利品缺少缝有手套的马甲或随机耐久");
+        helper.succeed();
     }
 
     /** 巨型睡莲由四片拼成，旋转后每片必须仍落在自己在旋转后网格里的那一角。 */

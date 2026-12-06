@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
@@ -177,9 +178,11 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
         int last = this.part == TwilightOakTreehouses.Part.TRUNK
                 ? Math.min(this.height - 1, writeableBounds.maxY() - this.origin.getY())
                 : 0;
+        // 模板按区块放置并为箱子写入种子，每个区块应使用独立且可复现的随机序列。
+        RandomSource lootRandom = new XoroshiroRandomSource(this.seed ^ chunkPos.toLong());
         for (int row = first; row <= last; row++) {
             BlockPos at = this.origin.above(row);
-            this.template.placeInWorld(level, at, at, settings, RandomSource.create(this.seed), PLACE_FLAGS);
+            this.template.placeInWorld(level, at, at, settings, lootRandom, PLACE_FLAGS);
         }
         for (Vine vine : this.vines) {
             for (int below = 0; below < vine.length(); below++) {

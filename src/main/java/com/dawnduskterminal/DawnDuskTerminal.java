@@ -33,6 +33,7 @@ import com.dawnduskterminal.registry.ModDensityFunctions;
 import com.dawnduskterminal.registry.ModEffects;
 import com.dawnduskterminal.registry.ModFeatures;
 import com.dawnduskterminal.registry.ModIngredients;
+import com.dawnduskterminal.registry.ModLootFunctions;
 import com.dawnduskterminal.registry.ModParticles;
 import com.dawnduskterminal.registry.ModPotions;
 import com.dawnduskterminal.registry.ModProcessors;
@@ -93,6 +94,7 @@ public final class DawnDuskTerminal {
         ModBiomeSources.register(modBus);
         ModStructures.register(modBus);
         ModProcessors.register(modBus);
+        ModLootFunctions.register(modBus);
         ModDensityFunctions.register(modBus);
         ModFeatures.register(modBus);
         ModTrunkPlacers.register(modBus);

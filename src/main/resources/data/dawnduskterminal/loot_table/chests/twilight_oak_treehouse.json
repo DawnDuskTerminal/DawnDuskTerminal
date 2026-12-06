@@ -1,0 +1,54 @@
+{
+  "type": "minecraft:chest",
+  "random_sequence": "dawnduskterminal:chests/twilight_oak_treehouse",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:loot_table", "value": "twilightforest:tree_cache", "weight": 4 },
+        { "type": "minecraft:loot_table", "value": "twilightforest:fallen_trunk_loot", "weight": 4 },
+        { "type": "minecraft:loot_table", "value": "twilightforest:well", "weight": 2 },
+        { "type": "minecraft:loot_table", "value": "twilightforest:fancy_well", "weight": 2 },
+        { "type": "minecraft:loot_table", "value": "twilightforest:foundation_basement", "weight": 4 },
+        { "type": "minecraft:loot_table", "value": "twilightforest:chests/basement", "weight": 2 },
+        { "type": "minecraft:loot_table", "value": "twilightforest:chests/hut_junk", "weight": 2 },
+        { "type": "minecraft:loot_table", "value": "twilightforest:hedge_maze", "weight": 2 },
+        { "type": "minecraft:loot_table", "value": "twilightforest:hedge_cloth", "weight": 2 },
+        { "type": "minecraft:loot_table", "value": "twilightforest:camp_tent" },
+        { "type": "minecraft:loot_table", "value": "twilightforest:camp_armor_rack" },
+        {
+          "type": "minecraft:loot_table",
+          "value": {
+            "type": "minecraft:chest",
+            "pools": [
+              {
+                "rolls": 1,
+                "entries": [{ "type": "minecraft:loot_table", "value": "twilightforest:camp_drying_rack" }]
+              },
+              {
+                "rolls": 1,
+                "entries": [{ "type": "minecraft:loot_table", "value": "twilightforest:camp_tent" }]
+              }
+            ]
+          }
+        },
+        { "type": "minecraft:loot_table", "value": "twilightforest:camp_pot" }
+      ]
+    },
+    {
+      "rolls": 3,
+      "entries": [
+        { "type": "minecraft:empty", "weight": 18 },
+        { "type": "minecraft:item", "name": "twilightforest:travellers_goggles" },
+        { "type": "minecraft:item", "name": "twilightforest:travellers_vest" },
+        { "type": "minecraft:item", "name": "twilightforest:travellers_belt" },
+        { "type": "minecraft:item", "name": "twilightforest:travellers_boots" },
+        { "type": "minecraft:item", "name": "twilightforest:travellers_gloves" },
+        { "type": "minecraft:item", "name": "twilightforest:travellers_wings" }
+      ],
+      "functions": [
+        { "function": "dawnduskterminal:treehouse_travellers_gear" }
+      ]
+    }
+  ]
+}
