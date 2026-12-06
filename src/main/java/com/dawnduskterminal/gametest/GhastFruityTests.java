@@ -42,14 +42,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import twilightforest.entity.monster.CarminiteGhastling;
 import twilightforest.init.TFBlocks;
 import twilightforest.init.TFEntities;
 
@@ -395,34 +400,49 @@ public final class GhastFruityTests {
                 "a waypoint it cannot reach must be dropped instead of pushed forever, still wanted y="
                         + elite.getMoveControl().getWantedY());
 
-        // 被召唤的小鬼不再挑人：玩家背对着它也该打；没标记的野生守卫仍按暮色森林的规则拒绝
+        // 攻击规则使用独立的固定场地，不继承前面随机飞行后的坐标。
         Player bystander = helper.makeMockPlayer(GameType.SURVIVAL);
         bystander.setPos(elite.getX(), elite.getY(), elite.getZ() + 6.0D);
         bystander.setYRot(0.0F);
         bystander.setXRot(0.0F);
-        Entity marked = ghastlingType.create(helper.getLevel());
-        helper.assertTrue(marked instanceof Mob, "a carminite ghastling must be a mob");
+        CarminiteGhastling marked = TFEntities.CARMINITE_GHASTLING.get().create(helper.getLevel());
+        CarminiteGhastling wild = TFEntities.CARMINITE_GHASTLING.get().create(helper.getLevel());
+        helper.assertTrue(marked != null && wild != null, "应当能够创建用于检查攻击规则的小鬼");
+        marked.setNoAi(true);
+        wild.setNoAi(true);
         marked.moveTo(elite.getX(), elite.getY(), elite.getZ());
         marked.getPersistentData().putBoolean(GhastEliteEntity.MINION_TAG, true);
-        helper.getLevel().addFreshEntity(marked);
-        Entity wild = ghastlingType.create(helper.getLevel());
-        helper.assertTrue(wild instanceof Mob, "a carminite ghastling must be a mob");
-        wild.moveTo(elite.getX(), elite.getY(), elite.getZ());
-        helper.getLevel().addFreshEntity(wild);
+        DawnDuskTerminal.LOGGER.info("GameTest original minion sight setup: {}", sightDiagnostics(marked, bystander));
+
+        Vec3 sightOrigin = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(16, 10, 12)));
+        marked.moveTo(sightOrigin.x, sightOrigin.y, sightOrigin.z);
+        wild.moveTo(sightOrigin.x, sightOrigin.y, sightOrigin.z);
+        bystander.setPos(sightOrigin.add(0.0D, 0.0D, 6.0D));
+        BlockPos blocker = BlockPos.containing(marked.getEyePosition().lerp(bystander.getEyePosition(), 0.5D));
+        BlockState originalBlock = helper.getLevel().getBlockState(blocker);
         try {
-            java.lang.reflect.Method shouldAttack = Class.forName("twilightforest.entity.monster.CarminiteGhastling")
-                    .getMethod("shouldAttack", LivingEntity.class);
+            helper.getLevel().addFreshEntity(marked);
+            helper.getLevel().addFreshEntity(wild);
+            helper.assertTrue(originalBlock.isAir(), "固定视线场地的中点应当为空气，实际为 " + originalBlock);
+            helper.assertTrue(bystander.isAlive() && !bystander.isSpectator(), "攻击目标必须存活且不处于旁观模式");
+            helper.assertTrue(bystander.distanceTo(marked) > 3.5D, "目标必须位于野生守卫的近距离例外之外");
+            helper.assertTrue(marked.hasLineOfSight(bystander), "攻击断言要求视线畅通：" + sightDiagnostics(marked, bystander));
             helper.assertTrue(
-                    (Boolean) shouldAttack.invoke(marked, bystander),
-                    "a summoned minion must attack a target it can see, even when the player looks away");
-            helper.assertFalse(
-                    (Boolean) shouldAttack.invoke(wild, bystander),
-                    "a wild carminite ghastling must keep the vanilla guard rule");
-        } catch (ReflectiveOperationException problem) {
-            helper.assertTrue(false, "carminite ghastling hook: " + problem);
+                    marked.shouldAttack(bystander), "被召唤的小鬼应攻击背对它的可见目标：" + sightDiagnostics(marked, bystander));
+            helper.assertFalse(wild.shouldAttack(bystander), "未标记的野生守卫仍应保留暮色森林的视线朝向规则");
+
+            helper.getLevel().setBlockAndUpdate(blocker, Blocks.STONE.defaultBlockState());
+            helper.assertFalse(marked.hasLineOfSight(bystander), "石块必须实际遮挡视线：" + sightDiagnostics(marked, bystander));
+            helper.assertFalse(marked.shouldAttack(bystander), "被召唤的小鬼不得隔着石块攻击：" + sightDiagnostics(marked, bystander));
+            helper.getLevel().setBlockAndUpdate(blocker, originalBlock);
+            helper.assertTrue(marked.hasLineOfSight(bystander), "移除遮挡后应恢复视线：" + sightDiagnostics(marked, bystander));
+            helper.assertTrue(marked.shouldAttack(bystander), "恢复视线后应再次允许攻击：" + sightDiagnostics(marked, bystander));
+        } finally {
+            helper.getLevel().setBlockAndUpdate(blocker, originalBlock);
+            marked.discard();
+            wild.discard();
+            bystander.discard();
         }
-        marked.discard();
-        wild.discard();
 
         // 自己人：两种恶魂与小鬼互不算敌人，玩家不算
         Entity kinGhastling = ghastlingType.create(helper.getLevel());
@@ -735,6 +755,22 @@ public final class GhastFruityTests {
                 .toList();
         helper.assertTrue(dropped.isEmpty(), "a self destructing 052 variant must not drop anything, found " + dropped);
         helper.succeed();
+    }
+
+    /** 记录判定前提与首个遮挡方块，区分视线前提失败和攻击逻辑失败。 */
+    private static String sightDiagnostics(LivingEntity observer, LivingEntity target) {
+        BlockHitResult hit = observer.level()
+                .clip(new ClipContext(
+                        observer.getEyePosition(),
+                        target.getEyePosition(),
+                        ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE,
+                        observer));
+        return "observer=" + observer.position() + ", observerEye=" + observer.getEyePosition()
+                + ", target=" + target.position() + ", targetEye=" + target.getEyePosition()
+                + ", alive=" + target.isAlive() + ", spectator=" + target.isSpectator()
+                + ", visible=" + observer.hasLineOfSight(target) + ", hit=" + hit.getType()
+                + ", block=" + hit.getBlockPos() + ", state=" + observer.level().getBlockState(hit.getBlockPos());
     }
 
     /** 恶果身上那三样战利品：自爆不许掉它们 */
