@@ -5,6 +5,7 @@ import com.dawnduskterminal.structure.ChronoMineshaftPieces;
 import com.dawnduskterminal.structure.ChronoMineshaftStructure;
 import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
+import com.dawnduskterminal.world.structure.TwilightOakTreehousePiece;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
@@ -43,6 +44,9 @@ public final class ModStructures {
     /** 高大暮色橡树底下的竖井；它挂在暮色森林的结构上，但件本身是本模组的 */
     public static final DeferredHolder<StructurePieceType, StructurePieceType> HOLLOW_TREE_SHAFT =
             PIECE_TYPES.register("hollow_tree_shaft", () -> (context, tag) -> new HollowTreeShaftPiece(context, tag));
+
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> TWILIGHT_OAK_TREEHOUSE =
+            PIECE_TYPES.register("twilight_oak_treehouse", () -> TwilightOakTreehousePiece::new);
 
     private ModStructures() {}
 

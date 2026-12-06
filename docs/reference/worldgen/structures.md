@@ -76,6 +76,13 @@ forest、birch_forest、old_growth_birch_forest、flower_forest、dark_forest、
 其池子中一半的权重属于 `twilightforest:swamp_hollow_tree`，而该结构把群系固定为 `twilightforest:swamp`，
 该群系在晨昏线维度中并不存在，因此实际密度大约再减半。
 
+#### 树冠树屋
+
+实际树干七格粗的普通高大暮色橡树，以二分之一概率改用本模组的树屋模板组装。
+树冠主体位于树顶，树干随机出现阳台，树根与原有竖井机制保留。
+仅影响晨昏线维度后续的自然生成与树苗生长，不改造已有树。
+接口、空气边界、随机装饰与测试见 [暮色橡树树屋](twilight-oak-treehouse.md)。
+
 #### 树下的竖井
 
 二分之一的巨树在树干底下再接一口竖井（`world/structure/HollowTreeShafts`）。
@@ -113,10 +120,12 @@ forest、birch_forest、old_growth_birch_forest、flower_forest、dark_forest、
 
 补件的时机在 `HollowTreeShaftMixin`。
 自然生成的那条路径上，暮色森林在 `HollowTreeStructure#findGenerationPoint` 里装件，
-该 mixin 把返回的 `GenerationStub` 包一层，等树干与枝条摆完再问一次 `HollowTreeShafts`。
-玩家用 `hollow_oak_sapling` 在维度里种树走的是 `generateFromSapling`，件一次装好，
-因此那里换一份多带一件的 `StructureStart`；暮色森林的 `StructureTreeGrower` 随后按包围盒逐区块摆件，
-井只占树干自己那几列，落不出已加载的区块。
+该 mixin 包装返回的 `GenerationStub`，等原件列表规划完后统一交给 `TwilightOakTreehouses`。
+未接管的树保留全部原件，仅按原有概率追加竖井。
+接管的树保留树根，替换树干、树冠与阳台，并独立判断是否追加竖井。
+玩家用 `hollow_oak_sapling` 在维度里种树走的是 `generateFromSapling`，件一次装好。
+该入口使用相同的组装逻辑，并换成包含完整包围盒的新 `StructureStart`。
+暮色森林的 `StructureTreeGrower` 随后按包围盒逐区块摆件。
 只认 `twilightforest:hollow_tree`：`swamp_hollow_tree` 虽然共用同一套件，但它换了木头，井壁不该跟着变。
 `WorldgenTests` 用六条用例钉住：横截面与井口清理、空气与流体不动、井底取值范围与二分之一、
 补件入口、藤的朝向与那三格（用真的树干件摆一遍再对照）、NBT 往返。

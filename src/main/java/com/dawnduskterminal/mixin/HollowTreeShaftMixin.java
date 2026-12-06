@@ -1,8 +1,7 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.world.ChronoDimensionProbe;
-import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
-import com.dawnduskterminal.world.structure.HollowTreeShafts;
+import com.dawnduskterminal.world.structure.TwilightOakTreehouses;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -23,21 +22,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import twilightforest.init.TFStructures;
 import twilightforest.world.components.structures.type.HollowTreeStructure;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * 让晨昏线维度里的高大暮色橡树在底下多接一口竖井
+ * 在晨昏线维度为高大暮色橡树追加竖井，并按条件改用树屋组装
  *
- * <p>巨树是暮色森林的结构 {@code twilightforest:hollow_tree}，几何全部由 {@code HollowTreeTrunk} 现算，
- * 没有模板可以改，所以只能在件列表算完那一刻补一件进去：{@code findGenerationPoint} 返回的
- * {@code GenerationStub} 里装的是「把件装进构建器」的消费函数，这里把它包一层，让它在树干与枝条摆完之后
- * 再问一次 {@link HollowTreeShafts}。
+ * <p>原结构 {@code twilightforest:hollow_tree} 动态规划树干、枝条与树根，而不是读取模板。
+ * 此处包装 {@code findGenerationPoint} 返回的 {@code GenerationStub}，在原件规划完成后调用
+ * {@link TwilightOakTreehouses}，统一处理树屋接管与独立的竖井抽签。
  *
- * <p>补进去的件自己带包围盒，向下覆盖整口井，因此原版 {@code StructureStart#placeInChunk} 会在每一个被井
- * 穿过的区块里分别调用它一次，跨区块的井才写得下去。只在晨昏线维度里补：别的维度不进这段代码。
+ * <p>每个新增结构件具有完整包围盒，原版 {@code StructureStart#placeInChunk} 因而会在所有受影响的
+ * 区块分别调用它。仅修改晨昏线维度，其他维度保持原状。
  *
  * <p>两条入口都要补：自然生成走 {@code findGenerationPoint}，树苗长出来走 {@code generateFromSapling}，
  * 后者拿到的是一份已经装好的件列表，只能换一份新的 {@code StructureStart}。
@@ -66,12 +63,15 @@ public abstract class HollowTreeShaftMixin {
         Optional<Consumer<StructurePiecesBuilder>> consumer = stub.generator().left();
         if (consumer.isEmpty()) {
             // 件已经装好了（Either 的另一边），只能往现成的构建器里补
-            stub.generator().right().ifPresent(builder -> HollowTreeShafts.attach(builder, context.seed()));
+            stub.generator()
+                    .right()
+                    .ifPresent(builder -> ddt$assemble(
+                            builder, context.structureTemplateManager(), context.seed(), context.heightAccessor()));
             return;
         }
         cir.setReturnValue(Optional.of(new Structure.GenerationStub(stub.position(), builder -> {
             consumer.get().accept(builder);
-            HollowTreeShafts.attach(builder, context.seed());
+            ddt$assemble(builder, context.structureTemplateManager(), context.seed(), context.heightAccessor());
         })));
     }
 
@@ -79,8 +79,8 @@ public abstract class HollowTreeShaftMixin {
      * 树苗长出来的巨树也要有井：这条路径不经过 {@code findGenerationPoint}，件在
      * {@code generateFromSapling} 里一次装好，只能把那份 {@code StructureStart} 换成多一件的那一份
      *
-     * <p>暮色森林的 {@code StructureTreeGrower} 随后按 {@code StructureStart#getBoundingBox} 逐区块摆件，
-     * 包围盒已经含这一件，因此井的下半截也会落地。井只占树干自己那几列，跨不出区块，不存在区块没加载的问题
+     * <p>暮色森林的 {@code StructureTreeGrower} 随后按 {@code StructureStart#getBoundingBox} 逐区块摆件。
+     * 新的包围盒包含完整树冠、阳台与竖井，不沿用原树的缓存边界。
      */
     @Inject(method = "generateFromSapling", at = @At("RETURN"), cancellable = true)
     private void ddt$extendGrownHollowTree(
@@ -97,16 +97,31 @@ public abstract class HollowTreeShaftMixin {
         if (start == null
                 || start == StructureStart.INVALID_START
                 || !start.isValid()
-                || !ChronoDimensionProbe.isChrono(generator)) {
+                || !ChronoDimensionProbe.isChrono(generator)
+                || !TFStructures.HOLLOW_TREE
+                        .location()
+                        .equals(registryAccess
+                                .registryOrThrow(Registries.STRUCTURE)
+                                .getKey(start.getStructure()))) {
             return;
         }
-        HollowTreeShaftPiece shaft = HollowTreeShafts.shaftFor(start.getPieces(), seed);
-        if (shaft == null) {
-            return;
-        }
-        List<StructurePiece> pieces = new ArrayList<>(start.getPieces());
-        pieces.add(shaft);
+        List<StructurePiece> pieces =
+                TwilightOakTreehouses.extend(start.getPieces(), templateManager, seed, heightAccessor);
         cir.setReturnValue(new StructureStart(
                 start.getStructure(), start.getChunkPos(), start.getReferences(), new PiecesContainer(pieces)));
+    }
+
+    private static void ddt$assemble(
+            StructurePiecesBuilder builder,
+            StructureTemplateManager templates,
+            long seed,
+            LevelHeightAccessor heights) {
+        if (builder.isEmpty()) {
+            return;
+        }
+        List<StructurePiece> pieces =
+                TwilightOakTreehouses.extend(builder.build().pieces(), templates, seed, heights);
+        builder.clear();
+        pieces.forEach(builder::addPiece);
     }
 }
