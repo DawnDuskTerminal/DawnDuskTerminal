@@ -47,7 +47,7 @@ public final class ModTerrain {
         FairyDianthus.touch();
         Sunflowers.touch();
         NightGlowBush.touch();
-        ChronoBedrock.touch();
+        LunarLog.touch();
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);

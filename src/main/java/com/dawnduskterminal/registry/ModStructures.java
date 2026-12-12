@@ -3,6 +3,7 @@ package com.dawnduskterminal.registry;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.structure.ChronoMineshaftPieces;
 import com.dawnduskterminal.structure.ChronoMineshaftStructure;
+import com.dawnduskterminal.structure.LunarTreeStructure;
 import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
 import com.dawnduskterminal.world.structure.TwilightOakTreehousePiece;
@@ -20,6 +21,11 @@ public final class ModStructures {
     /** 矿井的四类件；存档读回来的件靠这四个类型认领自己 */
     public static final DeferredRegister<StructurePieceType> PIECE_TYPES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, DawnDuskTerminal.MOD_ID);
+
+    public static final DeferredHolder<StructureType<?>, StructureType<?>> LUNAR_TREE = STRUCTURE_TYPES.register(
+            LunarTreeStructure.ID, () -> (StructureType<LunarTreeStructure>) () -> LunarTreeStructure.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> LUNAR_TREE_PIECE =
+            PIECE_TYPES.register(LunarTreeStructure.ID, () -> (context, tag) -> new LunarTreeStructure.Piece(tag));
 
     public static final DeferredHolder<StructureType<?>, StructureType<?>> MINING_HUT = STRUCTURE_TYPES.register(
             "mining_hut", () -> (StructureType<MiningHutStructure>) () -> MiningHutStructure.CODEC);

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "X",
+    "X"
+  ],
+  "key": {
+    "X": {
+      "item": "dawnduskterminal:experiment_028"
+    }
+  },
+  "result": {
+    "id": "twilightforest:tower_key"
+  }
+}

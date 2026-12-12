@@ -1,10 +1,10 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.experiment.content.Experiment028;
 import com.dawnduskterminal.modules.portal.content.Canocan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +14,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -25,6 +27,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.block.TranslucentBuiltBlock;
 import twilightforest.block.VanishingBlock;
 import twilightforest.init.TFBlocks;
+
+import java.util.List;
 
 /**
  * 苍穹罐取走「正变绿」的方块：两块暮色森林方块的绿色窗口里点一下，方块整个被拿走、玩家拿到一枚试验物品 028；
@@ -64,6 +68,10 @@ public final class CanocanPickupTests {
             helper.assertTrue(
                     rewardCount(player) == 1,
                     "the player must end up with exactly one " + REWARD + ", got " + rewardCount(player));
+            helper.assertTrue(
+                    player.getMainHandItem().is(Experiment028.ITEM.get())
+                            && player.getMainHandItem().getCount() == 1,
+                    "extracting 028 must replace the empty can in hand");
             helper.succeed();
         } finally {
             clear(level, pos);
@@ -79,7 +87,7 @@ public final class CanocanPickupTests {
         try {
             level.setBlockAndUpdate(
                     pos, TFBlocks.BUILT_BLOCK.get().defaultBlockState().setValue(TranslucentBuiltBlock.ACTIVE, true));
-            InteractionResult result = click(level, player, pos);
+            InteractionResult result = click(level, player, pos, 3);
             helper.assertTrue(
                     result.consumesAction(),
                     "clicking the green built block with the can must consume the click, got " + result);
@@ -88,6 +96,10 @@ public final class CanocanPickupTests {
             helper.assertTrue(
                     rewardCount(player) == 1,
                     "the player must end up with exactly one " + REWARD + ", got " + rewardCount(player));
+            helper.assertTrue(
+                    player.getMainHandItem().is(Canocan.ITEM.get())
+                            && player.getMainHandItem().getCount() == 2,
+                    "extracting 028 must use exactly one can from the stack");
             helper.succeed();
         } finally {
             clear(level, pos);
@@ -131,7 +143,7 @@ public final class CanocanPickupTests {
     /** 奖励就是注册表里那一枚 {@code dawnduskterminal:experiment_028} */
     @GameTest(template = "ddt_empty")
     public static void theRewardIsTheRegisteredExperiment028(GameTestHelper helper) {
-        Item reward = BuiltInRegistries.ITEM.get(DawnDuskTerminal.id("experiment_028"));
+        Item reward = Experiment028.ITEM.get();
         helper.assertTrue(
                 reward != null && reward != net.minecraft.world.item.Items.AIR,
                 REWARD + " must be registered, it is what the can gives back");
@@ -141,17 +153,45 @@ public final class CanocanPickupTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void craftingWith028ReturnsEmptyCans(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (String path : List.of("tower_key", "antibuilt_block", "locked_vanishing_block", "locked_tower_block")) {
+            var recipe = (ShapedRecipe) level.getRecipeManager()
+                    .byKey(DawnDuskTerminal.id(path))
+                    .orElseThrow()
+                    .value();
+            var stacks = recipe.getIngredients().stream()
+                    .map(ingredient -> new ItemStack(ingredient.getItems()[0].getItem()))
+                    .toList();
+            var input = CraftingInput.of(recipe.getWidth(), recipe.getHeight(), stacks);
+            helper.assertTrue(recipe.matches(input, level), "the input must match " + path);
+            var remaining = recipe.getRemainingItems(input);
+            long spent = stacks.stream()
+                    .filter(stack -> stack.is(Experiment028.ITEM.get()))
+                    .count();
+            int returned = remaining.stream()
+                    .filter(stack -> stack.is(Canocan.ITEM.get()))
+                    .mapToInt(ItemStack::getCount)
+                    .sum();
+            helper.assertTrue(spent > 0 && returned == spent, path + " must return one can per 028");
+        }
+        helper.succeed();
+    }
+
     private static InteractionResult click(Level level, Player player, BlockPos pos) {
-        ItemStack can = new ItemStack(Canocan.ITEM.get());
+        return click(level, player, pos, 1);
+    }
+
+    private static InteractionResult click(Level level, Player player, BlockPos pos, int count) {
+        ItemStack can = new ItemStack(Canocan.ITEM.get(), count);
         player.setItemInHand(InteractionHand.MAIN_HAND, can);
-        return Canocan.ITEM
-                .get()
-                .useOn(new UseOnContext(
-                        level,
-                        player,
-                        InteractionHand.MAIN_HAND,
-                        can,
-                        new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+        return can.onItemUseFirst(new UseOnContext(
+                level,
+                player,
+                InteractionHand.MAIN_HAND,
+                can,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
     }
 
     private static void assertLeftAlone(
@@ -168,7 +208,7 @@ public final class CanocanPickupTests {
     }
 
     private static int rewardCount(Player player) {
-        Item reward = BuiltInRegistries.ITEM.get(DawnDuskTerminal.id("experiment_028"));
+        Item reward = Experiment028.ITEM.get();
         int count = 0;
         for (ItemStack stack : player.getInventory().items) {
             if (stack.is(reward)) {

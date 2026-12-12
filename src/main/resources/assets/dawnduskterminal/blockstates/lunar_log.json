@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "dawnduskterminal:block/lunar_log"
+      },
+      {
+        "model": "dawnduskterminal:block/lunar_log_mirrored"
+      },
+      {
+        "model": "dawnduskterminal:block/lunar_log",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/lunar_log_mirrored",
+        "y": 180
+      }
+    ]
+  }
+}

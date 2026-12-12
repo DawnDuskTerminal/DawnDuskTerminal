@@ -6,9 +6,10 @@
     "###"
   ],
   "key": {
-    "#": {
-      "item": "dawnduskterminal:canopy_stone"
-    },
+    "#": [
+      { "item": "dawnduskterminal:canopy_stone" },
+      { "item": "dawnduskterminal:charnockite" }
+    ],
     "I": {
       "tag": "c:ingots/iron"
     }

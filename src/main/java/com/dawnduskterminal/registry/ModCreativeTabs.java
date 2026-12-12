@@ -15,8 +15,10 @@ import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.dawnduskterminal.modules.food.registry.ModSusCakes;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
+import com.dawnduskterminal.modules.machine.content.AntibuiltBlock;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
 import com.dawnduskterminal.modules.machine.content.E115Regenerator;
+import com.dawnduskterminal.modules.machine.content.LockedTower;
 import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuilderType2;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
@@ -27,10 +29,10 @@ import com.dawnduskterminal.modules.portal.content.Canocan;
 import com.dawnduskterminal.modules.terrain.content.BlazingBlock;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
-import com.dawnduskterminal.modules.terrain.content.ChronoBedrock;
 import com.dawnduskterminal.modules.terrain.content.Countertops;
 import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
+import com.dawnduskterminal.modules.terrain.content.LunarLog;
 import com.dawnduskterminal.modules.terrain.content.NightGlowBush;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.Sands;
@@ -89,7 +91,6 @@ public final class ModCreativeTabs {
                         accept(output, ModPotions.COMPOUND_EROSION_POTION.get());
                         accept(output, ModPotions.COMPOUND_EROSION_SPLASH_POTION.get());
                         accept(output, ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
-                        accept(output, ChronoBedrock.ITEM.get());
                         accept(output, RosyGround.ROSY_GRASS_ITEM.get());
                         accept(output, RosyGround.ROSY_DIRT_ITEM.get());
                         accept(output, TerrainStones.CANOPY_STONE_ITEM.get());
@@ -132,6 +133,7 @@ public final class ModCreativeTabs {
                         accept(output, FairyDianthus.STELLARIA_VEGES_ITEM.get());
                         accept(output, FairyDianthus.FAIRY_HANIWA_ITEM.get());
                         accept(output, NightGlowBush.NIGHT_GLOW_BUSH_ITEM.get());
+                        accept(output, LunarLog.ITEM.get());
                         accept(output, Sunflowers.SUNFLOWER_ITEM.get());
                         accept(output, Sunflowers.MOONFLOWER_ITEM.get());
                         accept(output, Sunflowers.GHOFLOWER_ITEM.get());
@@ -181,6 +183,8 @@ public final class ModCreativeTabs {
                         // 反建器二型：暮色森林反建器的第二型，范围右键可调，没有编号，排在主栏目这一档机器里；
                         // 它生出来的反建方块二型紧跟在后，两块都能直接拿
                         accept(output, AntibuilderType2.ITEM.get());
+                        accept(output, AntibuiltBlock.ITEM.get());
+                        accept(output, LockedTower.ITEM.get());
                         accept(output, AntibuildBlockType2.ITEM.get());
                         // 砷铅铁建造器二型与它建出来的那一格：同样没有编号，紧跟在反建器那一对后面
                         accept(output, TowerdevBuilderType2.ITEM.get());

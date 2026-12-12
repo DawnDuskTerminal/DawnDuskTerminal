@@ -2,7 +2,7 @@
 
 [返回合成与标签](README.md)
 
-苍穹石可作为石头或圆石使用，使该维度产出的石材适用于原版石材配方。
+苍穹石与紫苏岩均可替代石头或圆石，适用于原版石材配方。
 
 ## 一 只加标签不会生效
 
@@ -27,10 +27,10 @@
 
 | 标签 | 内容 | 谁在用 |
 |---|---|---|
-| `minecraft:stone` | `minecraft:stone` 与 `canopy_stone` | `data/minecraft/recipe/` 下改写过的原版配方 |
-| `minecraft:cobblestone` | `minecraft:cobblestone` 与 `canopy_stone` | 同上 |
-| `minecraft:stone_crafting_materials` | 追加 `canopy_stone` | 原版熔炉与酿造台配方 |
-| `minecraft:stone_tool_materials` | 追加 `canopy_stone` | 原版石制工具配方 |
+| `minecraft:stone` | 原版石头、苍穹石、紫苏岩 | `data/minecraft/recipe/` 下改写过的原版配方 |
+| `minecraft:cobblestone` | 原版圆石、苍穹石、紫苏岩 | 同上 |
+| `minecraft:stone_crafting_materials` | 追加苍穹石与紫苏岩 | 原版熔炉与酿造台配方 |
+| `minecraft:stone_tool_materials` | 追加苍穹石与紫苏岩 | 原版石制工具配方 |
 
 `data/minecraft/recipe/` 下的 22 个文件是原版配方的副本，其中只把 `{"item": …}` 替换为 `{"tag": …}`。
 由于同名路径会覆盖原版数据包，因此游戏中生效的是改写后的版本。
@@ -39,7 +39,7 @@
 - 石切机：石头系的七个 `from_stone` 配方，以及圆石系的三个 `from_cobblestone` 配方；
 - 熔炉：圆石烧制石头，石头烧制平滑石头。
 
-产物仍然是原版方块，苍穹石只顶替原料位，不改变产物。
+这些配方替换了原料位，产物沿用原版。
 
 ## 三 NeoForge 的数据包优先级高于模组数据包
 
@@ -53,11 +53,11 @@ NeoForge 自带 191 个原版配方覆盖，其中 13 条与本模组需要修�
 
 于是改为从标签侧入手，在 `data/c/tags/item/` 下补充两条标签：
 
-- 在 `c:cobblestones/normal` 中追加 `canopy_stone`；
-- 在 `c:stones` 中追加 `canopy_stone`。
+- 在 `c:cobblestones/normal` 中追加苍穹石与紫苏岩。
+- 在 `c:stones` 中追加苍穹石与紫苏岩。
 
 至于 `stonecutter.json` 那一条，NeoForge 仍然写死 `minecraft:stone`，通过标签无法补救。
-因此由 `data/dawnduskterminal/recipe/canopy_stone_stonecutter.json` 补一条模组自身的配方。
+本模组通过 `canopy_stone_stonecutter.json` 提供兼容配方，其三个石材位均可使用苍穹石或紫苏岩。
 
 需要记录以下结论：再次实现「某方块顶替原版材料」时，应先查明 NeoForge 覆盖了哪些原版配方，
 对应 `neoforge-<版本>-universal.jar` 中的 `data/minecraft/recipe/`；
@@ -67,10 +67,10 @@ NeoForge 自带 191 个原版配方覆盖，其中 13 条与本模组需要修�
 
 `gametest/RecipeTagTests` 包含四条测试，通过 `./gradlew runGameTestServer` 运行：
 
-1. 六条标签都认得苍穹石。
-2. 石头系原版配方逐条都能被苍穹石顶替。
-3. 圆石系原版配方逐条都能被苍穹石顶替。
-4. 存在使用苍穹石制作出石切机的方法。
+1. 六条标签均含两种模组石材。
+2. 石头系原版配方均接受两种模组石材。
+3. 圆石系原版配方、熔炉、酿造台与石制工具均接受两种模组石材。
+4. 两种模组石材均可用于合成石切机。
 
 断言通过 `RecipeManager` 取得的是**最终生效**的那一版配方，而不检查本模组写了哪些文件。
 因此，若 NeoForge 以后增加或删除覆盖，或者本模组遗漏某一个改写文件，这些测试都会失败。

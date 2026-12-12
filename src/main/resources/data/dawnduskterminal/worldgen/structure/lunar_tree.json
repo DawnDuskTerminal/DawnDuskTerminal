@@ -1,0 +1,7 @@
+{
+  "type": "dawnduskterminal:lunar_tree",
+  "biomes": "dawnduskterminal:blue_desert",
+  "spawn_overrides": {},
+  "step": "vegetal_decoration",
+  "terrain_adaptation": "none"
+}

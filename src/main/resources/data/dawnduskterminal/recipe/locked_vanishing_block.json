@@ -1,0 +1,29 @@
+{
+  "type": "dawnduskterminal:tower_key_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WPW",
+    "XCK",
+    "WPW"
+  ],
+  "key": {
+    "W": {
+      "item": "twilightforest:encased_towerwood"
+    },
+    "P": {
+      "item": "twilightforest:towerwood"
+    },
+    "X": {
+      "item": "dawnduskterminal:experiment_028"
+    },
+    "C": {
+      "item": "dawnduskterminal:carminite_ingot"
+    },
+    "K": {
+      "item": "twilightforest:tower_key"
+    }
+  },
+  "result": {
+    "id": "twilightforest:locked_vanishing_block"
+  }
+}

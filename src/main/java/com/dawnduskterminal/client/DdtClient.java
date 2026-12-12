@@ -75,6 +75,7 @@ import com.dawnduskterminal.modules.terrain.client.SunflowerLeaves;
 import com.dawnduskterminal.modules.terrain.client.SunflowerRenderer;
 import com.dawnduskterminal.modules.terrain.client.WroughtIronGlassModel;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
+import com.dawnduskterminal.modules.terrain.content.LunarLog;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
@@ -458,6 +459,10 @@ public final class DdtClient {
     }
 
     private static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register(
+                (state, level, pos, tintIndex) ->
+                        level != null && pos != null && tintIndex == 0 ? ChronoPlantTints.lunarLogColor(pos) : -1,
+                LunarLog.LOG.get());
         event.register(
                 (state, level, pos, tintIndex) -> tintIndex == 0 ? CharnockiteLichenColors.current() : -1,
                 Lichen.CHARNOCKITE_LICHEN.get(),

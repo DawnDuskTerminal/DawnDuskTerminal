@@ -4,8 +4,10 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.common.ModColors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import twilightforest.util.ColorUtil;
+import twilightforest.util.SimplexNoiseHelper;
 
 import javax.annotation.Nullable;
 import java.util.Set;
@@ -183,6 +185,28 @@ public final class ChronoPlantTints {
     public static int fairyDianthusBand(int x, int z) {
         double t = Mth.clamp(fbm(x, z, DIANTHUS_SCALE), 0.0D, 1.0D);
         return Mth.clamp((int) Math.round(t * (DIANTHUS_BANDS - 1)), 0, DIANTHUS_BANDS - 1);
+    }
+
+    /** 使用塔木的细尺度三维噪声，在月木的三种颜色之间连续插值。 */
+    public static int lunarLogColor(BlockPos pos) {
+        int cyan = 0xFFD1FFEE;
+        int blue = 0xFFB0D0FF;
+        int white = 0xFFFFFFFF;
+        float lower = 0.4f;
+        float upper = 1f;
+        float noise = SimplexNoiseHelper.rippleFractalNoise(2, 32f, pos, lower, upper, 2f);
+        float progress = Mth.clamp((noise - lower) / (upper - lower), 0, 1) * 2;
+        return progress <= 1
+                ? interpolateLunarColor(progress, cyan, blue)
+                : interpolateLunarColor(progress - 1, blue, white);
+    }
+
+    private static int interpolateLunarColor(float amount, int from, int to) {
+        return FastColor.ARGB32.color(
+                255,
+                Math.round(Mth.lerp(amount, FastColor.ARGB32.red(from), FastColor.ARGB32.red(to))),
+                Math.round(Mth.lerp(amount, FastColor.ARGB32.green(from), FastColor.ARGB32.green(to))),
+                Math.round(Mth.lerp(amount, FastColor.ARGB32.blue(from), FastColor.ARGB32.blue(to))));
     }
 
     /** 某一档的色相偏移量：低档偏蓝、高档偏绿，{@link #DIANTHUS_NEUTRAL_BAND} 是 0°，两端各 {@code 60°} */

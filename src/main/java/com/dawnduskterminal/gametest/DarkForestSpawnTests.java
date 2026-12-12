@@ -14,6 +14,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Blocks;
@@ -27,12 +29,6 @@ import twilightforest.init.TFEntities;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 暗森林的刷怪：群系列表里得有这五只，脚下方块决定谁能刷出来
- *
- * <p>三件事分开验：JSON 里的权重（读群系注册表）、方块判定（纯函数）、以及那条否决监听器
- * <b>不会管到别的群系</b>——测试世界是平原，所以监听器在那里必须是放行
- */
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class DarkForestSpawnTests {
@@ -68,11 +64,6 @@ public final class DarkForestSpawnTests {
         helper.succeed();
     }
 
-    /**
-     * 方块判定：只有地面那三只被霞草 / 霞土 限制，砷铅铁那两只是自由的
-     *
-     * <p>不在这张表里的生物同样不受影响——比如僵尸站在石头上一律放行
-     */
     @GameTest(template = "ddt_empty")
     public static void blockRulesFollowTheRequest(GameTestHelper helper) {
         BlockState rosyGrass = RosyGround.ROSY_GRASS.get().defaultBlockState();
@@ -89,21 +80,51 @@ public final class DarkForestSpawnTests {
             helper.assertFalse(DarkForestSpawns.allowsOn(ground, darkLeaves), ground + " must not spawn on leaves");
             helper.assertFalse(DarkForestSpawns.allowsOn(ground, stone), ground + " must not spawn on stone");
         }
-        // 砷铅铁那两只的地形限制已取消：树叶、霞草、石头，哪儿都放行
-        for (EntityType<?> free :
+        for (EntityType<?> type :
                 new EntityType<?>[] {TFEntities.CARMINITE_GHASTLING.get(), TFEntities.CARMINITE_GHASTGUARD.get()}) {
-            helper.assertTrue(DarkForestSpawns.allowsOn(free, darkLeaves), free + " must spawn on dark leaves");
-            helper.assertTrue(
-                    DarkForestSpawns.allowsOn(free, hardenedDarkLeaves), free + " must spawn on hardened dark leaves");
-            helper.assertTrue(DarkForestSpawns.allowsOn(free, rosyGrass), free + " must spawn on rosy grass");
-            helper.assertTrue(DarkForestSpawns.allowsOn(free, stone), free + " must spawn on stone");
+            helper.assertTrue(DarkForestSpawns.allowsOn(type, darkLeaves), type + " requires dark leaves");
+            helper.assertTrue(DarkForestSpawns.allowsOn(type, hardenedDarkLeaves), type + " requires hardened leaves");
+            helper.assertFalse(DarkForestSpawns.allowsOn(type, rosyGrass), type + " on rosy grass");
+            helper.assertFalse(DarkForestSpawns.allowsOn(type, rosyDirt), type + " on rosy dirt");
+            helper.assertFalse(DarkForestSpawns.allowsOn(type, stone), type + " on stone");
         }
-        helper.assertTrue(
-                DarkForestSpawns.allowsOn(EntityType.ZOMBIE, stone),
-                "a mob outside the table must not be restricted, zombie on stone was denied");
+        helper.assertTrue(DarkForestSpawns.allowsOn(EntityType.ZOMBIE, stone), "unrelated mob restricted");
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void canopyPassesNaturalSpawnChecksInDaylight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(8, 8, 8));
+        var previous = level.getBiome(pos).unwrapKey().orElseThrow();
+        level.setBlockAndUpdate(pos.below(), TFBlocks.HARDENED_DARK_LEAVES.get().defaultBlockState());
+        helper.assertFalse(
+                SpawnPlacements.isSpawnPositionOk(TFEntities.CARMINITE_GHASTLING.get(), level, pos),
+                "hardened leaves outside the dark forest must still deny spawning");
+        helper.setBiome(DarkForestSpawns.BIOME);
+        try {
+            helper.assertTrue(level.getBrightness(LightLayer.SKY, pos) > 7, "test requires an exposed canopy");
+            helper.assertFalse(
+                    SpawnPlacements.isSpawnPositionOk(EntityType.ZOMBIE, level, pos), "zombie on hardened leaves");
+            for (var leaves : new net.minecraft.world.level.block.Block[] {
+                TFBlocks.HARDENED_DARK_LEAVES.get(), TFBlocks.DARK_LEAVES.get()
+            }) {
+                level.setBlockAndUpdate(pos.below(), leaves.defaultBlockState());
+                for (EntityType<?> type :
+                        new EntityType<?>[] {TFEntities.CARMINITE_GHASTLING.get(), TFEntities.CARMINITE_GHASTGUARD.get()
+                        }) {
+                    helper.assertTrue(
+                            SpawnPlacements.isSpawnPositionOk(type, level, pos), type + " placement on " + leaves);
+                    helper.assertTrue(
+                            SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, pos, level.random),
+                            type + " daylight on " + leaves);
+                }
+            }
+        } finally {
+            helper.setBiome(previous);
+        }
+        helper.succeed();
+    }
     /**
      * 否决只在 {@code dawnduskterminal:dark_forest} 里生效
      *

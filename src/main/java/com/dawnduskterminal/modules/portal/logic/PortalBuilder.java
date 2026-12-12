@@ -14,13 +14,13 @@ public final class PortalBuilder {
     private PortalBuilder() {}
 
     public static boolean build(ServerLevel level, BlockPos seed) {
-        return build(level, seed, PortalRoute.OVERWORLD);
+        return build(level, seed, PortalRoute.OVERWORLD).isPresent();
     }
 
-    public static boolean build(ServerLevel level, BlockPos seed, PortalRoute route) {
+    public static Optional<PortalShape> build(ServerLevel level, BlockPos seed, PortalRoute route) {
         Optional<PortalShape> found = PortalShape.find(level, seed);
         if (found.isEmpty()) {
-            return false;
+            return found;
         }
         List<BlockPos> targets = new ArrayList<>();
         for (BlockPos pos : found.get().waterBlocks()) {
@@ -47,7 +47,7 @@ public final class PortalBuilder {
         for (BlockPos pos : targets) {
             level.setBlock(pos, portal, 3);
         }
-        return true;
+        return found;
     }
 
     public static void rememberOrigin(net.minecraft.world.entity.player.Player player) {

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GX",
+    "XG"
+  ],
+  "key": {
+    "G": {
+      "item": "twilightforest:carminite"
+    },
+    "X": {
+      "item": "dawnduskterminal:experiment_028"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:antibuilt_block"
+  }
+}

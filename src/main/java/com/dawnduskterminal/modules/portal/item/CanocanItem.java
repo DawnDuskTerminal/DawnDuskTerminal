@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.portal.item;
 
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.content.Experiment028;
 import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import net.minecraft.core.BlockPos;
@@ -32,7 +32,7 @@ import twilightforest.init.TFBlocks;
  * 分别产出 {@code portal_bucket} 与 {@code enthu_fluid_bucket}，其它流体一律不动
  *
  * <p>它还多一门用处：拿它点暮色森林那两块「正变绿」的方块，可以把方块整个取走，换来一枚
- * {@code experiment_028}。见 {@link #useOn}
+ * {@code experiment_028}。见 {@link #onItemUseFirst}
  */
 public class CanocanItem extends Item {
     public CanocanItem(Properties properties) {
@@ -53,10 +53,12 @@ public class CanocanItem extends Item {
      * <p>两个窗口里方块都已经不属于「正常世界」了：这边把它整个拿掉，换成 028，方块自己的定时逻辑随之作废
      * （重现方块不会长回来，建造方块也不会自己消失）。
      *
+     * <p>采集在方块放置流程之前完成，使方块移除与罐子转换处于同一次交互。
+     *
      * <p>不是这两块、或者不在窗口里，一律返回 {@code PASS}，苍穹罐照旧走舀流体那条路（见 {@link #use}）
      */
     @Override
-    public InteractionResult useOn(UseOnContext context) {
+    public InteractionResult onItemUseFirst(ItemStack emptyCans, UseOnContext context) {
         Player player = context.getPlayer();
         if (player == null) {
             return InteractionResult.PASS;
@@ -71,18 +73,23 @@ public class CanocanItem extends Item {
         if (!greenReappearing && !greenBuilt) {
             return InteractionResult.PASS;
         }
-        if (!level.mayInteract(player, pos)) {
+        if (!player.getAbilities().mayBuild || !level.mayInteract(player, pos)) {
             return InteractionResult.FAIL;
         }
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        // 取走那一格：先按原版挖掉那一套炸出碎片与音效，客户端看得见方块是被拿走了
+        if (!level.removeBlock(pos, false)) {
+            return InteractionResult.FAIL;
+        }
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
-        level.removeBlock(pos, false);
-        player.getInventory()
-                .placeItemBackInInventory(
-                        new ItemStack(ModExperiments.textured().get(28).get()));
+        ItemStack filledCan = new ItemStack(Experiment028.ITEM.get());
+        emptyCans.shrink(1);
+        if (emptyCans.isEmpty()) {
+            player.setItemInHand(context.getHand(), filledCan);
+        } else {
+            player.getInventory().placeItemBackInInventory(filledCan);
+        }
         player.awardStat(Stats.ITEM_USED.get(this));
         level.gameEvent(player, GameEvent.BLOCK_DESTROY, pos);
         return InteractionResult.CONSUME;

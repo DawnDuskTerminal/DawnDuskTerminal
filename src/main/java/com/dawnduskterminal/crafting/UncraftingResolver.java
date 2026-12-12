@@ -1,6 +1,7 @@
 package com.dawnduskterminal.crafting;
 
 import com.dawnduskterminal.compat.TwilightUncrafting;
+import com.dawnduskterminal.modules.machine.crafting.TowerKeyShapedRecipe;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -76,7 +77,7 @@ public final class UncraftingResolver {
             Level level, ItemStack input, TwilightUncrafting.Config config) {
         for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
             Recipe<?> recipe = holder.value();
-            if (!isSupported(recipe, config)) {
+            if (recipe instanceof TowerKeyShapedRecipe || !isSupported(recipe, config)) {
                 continue;
             }
             if (recipe.isIncomplete()) {

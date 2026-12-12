@@ -1,4 +1,6 @@
 {
+  "block.dawnduskterminal.locked_tower_block": "锁定的方块",
+  "block.dawnduskterminal.lunar_log": "月木原木",
   "death.attack.ddt_fire_react": "%1$s 被 %2$s 的炽焰反制烧死了",
   "item.dawnduskterminal.tears_of_blood": "血泪",
   "entity.dawnduskterminal.surface_anomaly": "液面异常",
@@ -14,7 +16,6 @@
   "death.attack.hui_death": "%1$s 变成了肉饼",
   "death.attack.hui_death.player": "%1$s 变成了肉饼",
   "block.dawnduskterminal.portal_fluid": "不稳定液体",
-  "block.dawnduskterminal.chrono_crust": "晨昏地壳",
   "block.dawnduskterminal.enthu_fluid": "热情的暮光",
   "block.dawnduskterminal.rosy_grass": "霞草方块",
   "block.dawnduskterminal.rosy_dirt": "霞土",

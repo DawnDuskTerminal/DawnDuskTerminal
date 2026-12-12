@@ -125,6 +125,15 @@ tasks.register('animationCheckTest', JavaExec) {
     args layout.buildDirectory.dir('animcheck-test').get().asFile.absolutePath
 }
 
+tasks.register('lunarTreeCheck', JavaExec) {
+    group = 'verification'
+    description = '检查月木的连通性、尺寸与种子复现性'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.structure.LunarTreeTest'
+    args providers.gradleProperty('lunarSamples').getOrElse('32')
+}
+
 // 框架规划的不变量检查。仓库里没有 JUnit（新增依赖要重写 verification-metadata），
 // 所以测试是一个带 main 的类，直接用 JavaExec 跑，失败时以非零码退出。
 tasks.register('frameCheck', JavaExec) {
@@ -193,7 +202,7 @@ tasks.register('ysmHeadTrackingCheck', JavaExec) {
 
 tasks.named('check') {
     dependsOn tasks.named('ysmHeadTrackingCheck')
-    dependsOn tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
+    dependsOn tasks.named('lunarTreeCheck'), tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
         tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck'),
         tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
 }

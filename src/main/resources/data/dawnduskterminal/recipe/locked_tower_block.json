@@ -1,0 +1,29 @@
+{
+  "type": "dawnduskterminal:tower_key_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WRW",
+    "XCK",
+    "WRW"
+  ],
+  "key": {
+    "W": {
+      "item": "twilightforest:encased_towerwood"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "X": {
+      "item": "dawnduskterminal:experiment_028"
+    },
+    "C": {
+      "item": "dawnduskterminal:carminite_ingot"
+    },
+    "K": {
+      "item": "twilightforest:tower_key"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:locked_tower_block"
+  }
+}

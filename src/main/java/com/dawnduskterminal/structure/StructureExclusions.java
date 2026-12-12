@@ -45,6 +45,7 @@ public final class StructureExclusions {
         ALLOWED.put("沙漠神殿", ResourceLocation.withDefaultNamespace("desert_pyramid"));
         ALLOWED.put("雪屋", ResourceLocation.withDefaultNamespace("igloo"));
         ALLOWED.put("废弃矿井", DawnDuskTerminal.id("mineshaft"));
+        ALLOWED.put("月木巨树", DawnDuskTerminal.id(LunarTreeStructure.ID));
         ALLOWED.put("挖矿小屋", DawnDuskTerminal.id("mining_hut"));
         ALLOWED.put("挖矿小屋 上层", DawnDuskTerminal.id("mining_hut_upper"));
         ALLOWED.put("塔木挖矿小屋", DawnDuskTerminal.id("towerwood_mining_hut"));

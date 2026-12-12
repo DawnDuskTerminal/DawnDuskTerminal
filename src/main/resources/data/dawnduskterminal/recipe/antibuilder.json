@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WDW",
+    "MAM",
+    "WOW"
+  ],
+  "key": {
+    "W": {
+      "item": "twilightforest:encased_towerwood"
+    },
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "M": {
+      "item": "dawnduskterminal:scarlet_molybdenum_ingot"
+    },
+    "A": {
+      "item": "dawnduskterminal:antibuilt_block"
+    },
+    "O": {
+      "item": "minecraft:observer"
+    }
+  },
+  "result": {
+    "id": "twilightforest:antibuilder"
+  }
+}

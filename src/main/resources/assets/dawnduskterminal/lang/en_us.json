@@ -1,4 +1,6 @@
 {
+  "block.dawnduskterminal.locked_tower_block": "Locked Tower Block",
+  "block.dawnduskterminal.lunar_log": "Lunar Log",
   "death.attack.ddt_fire_react": "%1$s was burned by the Fiery Aura of %2$s",
   "item.dawnduskterminal.tears_of_blood": "Tears of Blood",
   "entity.dawnduskterminal.surface_anomaly": "Surface Anomaly",
@@ -14,7 +16,6 @@
   "death.attack.hui_death": "%1$s turned into a meat patty",
   "death.attack.hui_death.player": "%1$s turned into a meat patty",
   "block.dawnduskterminal.portal_fluid": "Portal Fluid",
-  "block.dawnduskterminal.chrono_crust": "Chrono Crust",
   "block.dawnduskterminal.enthu_fluid": "Passionate Twilight",
   "block.dawnduskterminal.rosy_grass": "Rosy Grass Block",
   "block.dawnduskterminal.rosy_dirt": "Rosy Dirt",

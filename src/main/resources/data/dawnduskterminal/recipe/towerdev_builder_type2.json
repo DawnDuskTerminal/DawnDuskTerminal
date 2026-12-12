@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WMW",
+    "MBM",
+    "WMW"
+  ],
+  "key": {
+    "W": {
+      "item": "twilightforest:encased_towerwood"
+    },
+    "M": {
+      "item": "dawnduskterminal:scarlet_molybdenum_ingot"
+    },
+    "B": {
+      "item": "twilightforest:carminite_builder"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:towerdev_builder_type2"
+  }
+}

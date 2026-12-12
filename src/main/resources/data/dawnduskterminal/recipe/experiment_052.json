@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WMW",
+    "GBG",
+    "WMW"
+  ],
+  "key": {
+    "W": {
+      "item": "twilightforest:encased_towerwood"
+    },
+    "M": {
+      "item": "dawnduskterminal:scarlet_molybdenum_ingot"
+    },
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "B": {
+      "item": "twilightforest:carminite_block"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:experiment_052"
+  }
+}

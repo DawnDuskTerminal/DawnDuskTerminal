@@ -25,6 +25,8 @@ public final class ModMachines {
         AntibuildBlockType2.touch();
         TowerdevBuilderType2.touch();
         TowerdevBuiltType2.touch();
+        LockedTower.touch();
+        AntibuiltBlock.touch();
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);

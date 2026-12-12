@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "dawnduskterminal:lunar_log",
     "minecraft:acacia_log",
     "minecraft:acacia_wood",
     "minecraft:birch_log",

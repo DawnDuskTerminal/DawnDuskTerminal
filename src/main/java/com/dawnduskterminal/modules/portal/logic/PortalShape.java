@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
@@ -32,13 +33,19 @@ public final class PortalShape {
             TagKey.create(Registries.BLOCK, DawnDuskTerminal.id("portal/decoration"));
 
     private final List<BlockPos> waterBlocks;
+    private final boolean onlyLiliesOfTheValley;
 
-    private PortalShape(List<BlockPos> waterBlocks) {
+    private PortalShape(List<BlockPos> waterBlocks, boolean onlyLiliesOfTheValley) {
         this.waterBlocks = List.copyOf(waterBlocks);
+        this.onlyLiliesOfTheValley = onlyLiliesOfTheValley;
     }
 
     public List<BlockPos> waterBlocks() {
         return this.waterBlocks;
+    }
+
+    public boolean hasOnlyLiliesOfTheValley() {
+        return this.onlyLiliesOfTheValley;
     }
 
     public static boolean isPortalFluid(BlockState state) {
@@ -146,6 +153,7 @@ public final class PortalShape {
             return Optional.empty();
         }
 
+        boolean onlyLiliesOfTheValley = true;
         // 池边每一格上方都必须有植物：任一格缺失即判定失败，与暮色森林 TFPortalBlock 的逐格规则一致
         for (BlockPos side : ring) {
             BlockPos aboveSide = side.above();
@@ -153,7 +161,8 @@ public final class PortalShape {
             if (!isPlant(above) || above.isAir()) {
                 return Optional.empty();
             }
+            onlyLiliesOfTheValley &= above.is(Blocks.LILY_OF_THE_VALLEY);
         }
-        return Optional.of(new PortalShape(water));
+        return Optional.of(new PortalShape(water, onlyLiliesOfTheValley));
     }
 }

@@ -4,6 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.world.CharnockiteLichenPatchFeature;
 import com.dawnduskterminal.modules.terrain.world.FairyDianthusFeature;
 import com.dawnduskterminal.modules.terrain.world.SunflowerFeature;
+import com.dawnduskterminal.modules.terrain.world.WildMagicTreeFeature;
 import com.dawnduskterminal.world.ChronoFreezeFeature;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -29,6 +30,9 @@ public final class ModFeatures {
     /** 向日葵的一簇：半径内撒若干株、每株 1~3 格，见 {@link SunflowerFeature} */
     public static final DeferredHolder<Feature<?>, SunflowerFeature> SUNFLOWER =
             FEATURES.register("sunflower", SunflowerFeature::new);
+
+    public static final DeferredHolder<Feature<?>, WildMagicTreeFeature> WILD_MAGIC_TREE =
+            FEATURES.register("wild_magic_tree", WildMagicTreeFeature::new);
 
     private ModFeatures() {}
 

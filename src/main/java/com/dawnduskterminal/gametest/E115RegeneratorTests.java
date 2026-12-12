@@ -1,8 +1,13 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.experiment.content.Experiment061;
+import com.dawnduskterminal.modules.experiment.content.Experiment070;
+import com.dawnduskterminal.modules.experiment.content.Experiment074;
 import com.dawnduskterminal.modules.machine.block.E115RegeneratorBlock;
 import com.dawnduskterminal.modules.machine.block.entity.E115RegeneratorBlockEntity;
 import com.dawnduskterminal.modules.machine.content.E115Regenerator;
+import com.dawnduskterminal.modules.material.content.Materials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -15,7 +20,10 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,6 +34,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import twilightforest.init.TFBlocks;
+import twilightforest.init.TFItems;
+
+import java.util.List;
 
 /**
  * 115 再生机的规格
@@ -61,6 +73,37 @@ public final class E115RegeneratorTests {
      * {@code (1 - 3/4096)^50000 ≈ 1e-16}，可以当「必出」用
      */
     private static final int TICKS = 50_000;
+
+    @GameTest(template = "ddt_empty")
+    public static void recipeAcceptsRawMeatFromAllThreeMods(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var recipe = (ShapedRecipe) level.getRecipeManager()
+                .byKey(DawnDuskTerminal.id(E115Regenerator.ID))
+                .orElseThrow()
+                .value();
+        for (Item meat : List.of(
+                Materials.CARMINITE_GHAST_MEAT.get(),
+                Experiment061.ITEM.get(),
+                Experiment070.ITEM.get(),
+                Experiment074.ITEM.get(),
+                Items.BEEF,
+                TFItems.RAW_VENISON.get(),
+                TFItems.RAW_MEEF.get())) {
+            helper.assertTrue(recipe.matches(regeneratorInput(meat), level), "expected raw meat to match: " + meat);
+        }
+        helper.assertTrue(
+                !recipe.matches(regeneratorInput(Materials.COOKED_CARMIN_GHAST_MEAT.get()), level),
+                "cooked ghast meat must not match the raw meat slot");
+        helper.succeed();
+    }
+
+    private static CraftingInput regeneratorInput(Item meat) {
+        ItemLike wood = TFBlocks.ENCASED_TOWERWOOD.get();
+        Item ingot = Materials.CARMINITE_INGOT.get();
+        List<ItemLike> ingredients = List.of(
+                wood, TFItems.EXPERIMENT_115.get(), wood, ingot, TFItems.FIERY_TEARS.get(), ingot, wood, meat, wood);
+        return CraftingInput.of(3, 3, ingredients.stream().map(ItemStack::new).toList());
+    }
 
     @GameTest(template = "ddt_empty")
     public static void blockAndItemAreWiredUp(GameTestHelper helper) {

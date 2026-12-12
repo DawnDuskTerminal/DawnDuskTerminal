@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "dawnduskterminal:lunar_log",
     "dawnduskterminal:mounted_towerwood",
     "dawnduskterminal:encased_towerbeam",
     "dawnduskterminal:chiseled_towerbeam",

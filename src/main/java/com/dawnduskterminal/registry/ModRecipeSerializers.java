@@ -2,6 +2,7 @@ package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.crafting.TagSmeltingRecipe;
+import com.dawnduskterminal.modules.machine.crafting.TowerKeyShapedRecipe;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -14,8 +15,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * 配方序列化器
  *
- * <p>只有一条：{@link TagSmeltingRecipe} 用的 {@code dawnduskterminal:tag_smelting}。
- * 它的配方类型仍然是 {@code minecraft:smelting}（熔炉只认这个类型），序列化器只是读取 JSON 的那一手
+ * <p>各序列化器为标准烧炼或工作台配方提供额外行为。
  */
 public final class ModRecipeSerializers {
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
@@ -32,6 +32,19 @@ public final class ModRecipeSerializers {
                 @Override
                 public StreamCodec<RegistryFriendlyByteBuf, TagSmeltingRecipe> streamCodec() {
                     return TagSmeltingRecipe.STREAM_CODEC;
+                }
+            });
+
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<TowerKeyShapedRecipe>> TOWER_KEY_SHAPED =
+            SERIALIZERS.register("tower_key_shaped", () -> new RecipeSerializer<>() {
+                @Override
+                public MapCodec<TowerKeyShapedRecipe> codec() {
+                    return TowerKeyShapedRecipe.CODEC;
+                }
+
+                @Override
+                public StreamCodec<RegistryFriendlyByteBuf, TowerKeyShapedRecipe> streamCodec() {
+                    return TowerKeyShapedRecipe.STREAM_CODEC;
                 }
             });
 

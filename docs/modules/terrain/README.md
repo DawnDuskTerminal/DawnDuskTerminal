@@ -11,7 +11,7 @@
 | `TerrainProperties` | 模块内方块共用的属性构造（石材、原木、台面、树叶、树苗、草方块、泥土、雪层） |
 | `modules/terrain/content/TerrainStones` | 苍穹石、赭石、绿片岩、切制绿片岩、榴辉岩、紫苏岩、暮光石、粉砂岩与橙大理石 |
 | `modules/terrain/content/RosyGround` | 昼侧草方块与泥土，草方块带 `snowy` 状态 |
-| `modules/terrain/content/Sands`、`modules/terrain/content/ChronoBedrock` | 路之沙与无意识之沙、晨昏地壳 |
+| `modules/terrain/content/Sands` | 路之沙与无意识之沙 |
 | `modules/terrain/content/ChaosStone`、`modules/terrain/content/BlazingBlock` | 混沌石、炽热块 |
 | `modules/terrain/content/TowerWood`、`modules/terrain/content/Countertops` | 塔木四块、黑木台面 |
 | `modules/terrain/content/SkygatePine` | 天门松木家族 |

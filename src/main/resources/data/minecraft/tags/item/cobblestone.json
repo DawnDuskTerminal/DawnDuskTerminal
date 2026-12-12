@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "minecraft:cobblestone",
-    "dawnduskterminal:canopy_stone"
+    "dawnduskterminal:canopy_stone",
+    "dawnduskterminal:charnockite"
   ]
 }

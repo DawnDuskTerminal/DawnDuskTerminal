@@ -26,9 +26,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.Optional;
 
 public class PortalBlock extends LiquidBlock {
     /**
@@ -147,7 +150,8 @@ public class PortalBlock extends LiquidBlock {
         }
         Entity owner = item.getOwner();
         Player player = owner instanceof Player p ? p : null;
-        if (!PortalBuilder.build(serverLevel, pos, route)) {
+        Optional<PortalShape> shape = PortalBuilder.build(serverLevel, pos, route);
+        if (shape.isEmpty()) {
             return;
         }
         stack.shrink(1);
@@ -159,7 +163,12 @@ public class PortalBlock extends LiquidBlock {
         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             awardGate(serverPlayer);
         }
-        causeLightning(serverLevel, pos);
+        causeLightning(serverLevel, Vec3.atBottomCenterOf(pos));
+        if (shape.get().hasOnlyLiliesOfTheValley()
+                && player != null
+                && player.level() instanceof ServerLevel playerLevel) {
+            causeLightning(playerLevel, player.position());
+        }
         emitParticles(serverLevel, pos);
         serverLevel.playSound(
                 null,
@@ -170,9 +179,9 @@ public class PortalBlock extends LiquidBlock {
                 1.0F);
     }
 
-    private static void causeLightning(ServerLevel level, BlockPos pos) {
+    private static void causeLightning(ServerLevel level, Vec3 pos) {
         LightningBolt bolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
-        bolt.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        bolt.setPos(pos.x, pos.y, pos.z);
         level.addFreshEntity(bolt);
     }
 

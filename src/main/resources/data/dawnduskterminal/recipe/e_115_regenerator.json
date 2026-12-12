@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WEW",
+    "CTC",
+    "WBW"
+  ],
+  "key": {
+    "W": {
+      "item": "twilightforest:encased_towerwood"
+    },
+    "E": {
+      "item": "twilightforest:experiment_115"
+    },
+    "C": {
+      "item": "dawnduskterminal:carminite_ingot"
+    },
+    "T": {
+      "item": "twilightforest:fiery_tears"
+    },
+    "B": {
+      "tag": "c:foods/raw_meat"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:e_115_regenerator"
+  }
+}

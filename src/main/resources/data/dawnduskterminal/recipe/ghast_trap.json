@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WHW",
+    "CTC",
+    "WSW"
+  ],
+  "key": {
+    "W": {
+      "item": "twilightforest:encased_towerwood"
+    },
+    "H": {
+      "item": "minecraft:hopper"
+    },
+    "C": {
+      "item": "dawnduskterminal:carminite_ingot"
+    },
+    "T": {
+      "item": "twilightforest:fiery_tears"
+    },
+    "S": {
+      "item": "twilightforest:encased_smoker"
+    }
+  },
+  "result": {
+    "id": "twilightforest:ghast_trap"
+  }
+}
