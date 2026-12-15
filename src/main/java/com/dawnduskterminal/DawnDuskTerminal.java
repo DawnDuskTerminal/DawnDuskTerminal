@@ -5,6 +5,7 @@ import com.dawnduskterminal.client.DdtClient;
 import com.dawnduskterminal.command.DdtCommands;
 import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.debug.ChunkLoadProgress;
+import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
 import com.dawnduskterminal.modules.creature.entity.RangerFlightBreaker;
@@ -51,6 +52,7 @@ import com.dawnduskterminal.world.HuiArmor;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.MachinebowFireworks;
 import com.dawnduskterminal.world.VirtualImageSpawns;
+import com.dawnduskterminal.world.structure.TreehouseRangers;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -140,6 +142,10 @@ public final class DawnDuskTerminal {
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onLivingDeath);
         // 森林游侠的箭命中飞行中的玩家：伤害落地后打断一次飞行，见 RangerFlightBreaker
         NeoForge.EVENT_BUS.addListener(RangerFlightBreaker::onLivingDamage);
+        NeoForge.EVENT_BUS.addListener(ForestRangerEntity::onCompanionTarget);
+        NeoForge.EVENT_BUS.addListener(TreehouseRangers::onPotentialSpawns);
+        NeoForge.EVENT_BUS.addListener(TreehouseRangers::onPositionCheck);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, TreehouseRangers::onChestInteraction);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, VirtualImageRecording::onDeath);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SurfaceAnomalyEntity::suppressExperience);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, SurfaceAnomalyEntity::suppressDrops);
@@ -156,7 +162,7 @@ public final class DawnDuskTerminal {
         // 恶果接火球：撞击被取消之后火球还活着，改向由实体自己算，见 GhastFruityEntity#onProjectileImpact
         NeoForge.EVENT_BUS.addListener(GhastFruityEntity::onProjectileImpact);
         NeoForge.EVENT_BUS.addListener(GhastEliteEntity::onProjectileImpact);
-        // 暗森林的刷怪：谁能刷出来只由脚下那块方块决定，规则见 DarkForestSpawns
+        // 黑森林腹地的生成落点与恶魂名额由 DarkForestSpawns 判定。
         NeoForge.EVENT_BUS.addListener(DarkForestSpawns::onPositionCheck);
         // 雨天压制露天生长的生物：露天判定与淋雨伤害共用 ChronoRain 那一套，见 ChronoRainSpawns
         NeoForge.EVENT_BUS.addListener(ChronoRainSpawns::onPositionCheck);

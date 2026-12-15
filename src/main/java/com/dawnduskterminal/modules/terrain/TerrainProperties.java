@@ -71,6 +71,11 @@ public final class TerrainProperties {
                 .pushReaction(PushReaction.DESTROY);
     }
 
+    /** 模组盆栽方的共同属性，照原版 {@code Blocks#flowerPot}：一碰即碎、不遮挡、活塞一推就毁 */
+    public static BlockBehaviour.Properties pottedFlower() {
+        return BlockBehaviour.Properties.of().instabreak().noOcclusion().pushReaction(PushReaction.DESTROY);
+    }
+
     // 原版 Blocks.GRASS_BLOCK 的属性，逐字照拄 1.21.1
     // 行为来自 SnowyDirtBlock（原版 PODZOL 用的那个类）：snowy 状态加放置/更新形状，不带原版
     // GrassBlock/SpreadingSnowyDirtBlock 那些写死逻辑（它会退化成 Blocks.DIRT 并传播

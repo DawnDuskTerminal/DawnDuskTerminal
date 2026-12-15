@@ -58,7 +58,7 @@
 | 贴图 | `assets/dawnduskterminal/textures/entity/<名字>.png` | `textures/entity/ghast_elite.png` |
 
 按这个布局接线的实体：大恶魂、恶果（普通与持块两套几何）、弦（小型与大型两套几何加两条动画）、
-森林游侠（两种外观）、博览轮、试验 057 飞刃与虚像。
+森林游侠（三种外观）、博览轮、试验 057 飞刃与虚像。
 另外 `geo/ghasbigail.geo.json` 与 `geo/ghayelliupiter.geo.json`
 是尚无敌事实体的备用模型，同样按原名原样放着。
 

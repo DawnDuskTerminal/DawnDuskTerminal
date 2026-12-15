@@ -65,6 +65,10 @@
 选档规则见 [仙灵石竹](fairy-dianthus.md)。
 它的物品图标父在 `item/generated` 上，没有色相带，所以背包里是贴图原样。
 
+**花盆形态**：夜光灌木能种进原版花盆，方块是 `potted_night_glow_bush`（`NightGlowBush#POTTED`）。
+它是原版 `FlowerPotBlock`，不挂方块实体；模型父在 `minecraft:block/flower_pot_cross` 上，`plant` 贴带图。
+没有物品形态，敲掉掉空花盆与夜光灌木，见 `loot_table/blocks/potted_night_glow_bush.json`。
+
 **摆放条件与原版枯死的灌木同一套**：底面判定用的是同一个方块标签 `#minecraft:dead_bush_may_place_on`
 （沙类、陶瓦、土类），脚下被挖掉时随之消失。方块属性也照抄原版：可被替换、无碰撞、一碰即碎、草类音效、
 随机 XZ 偏移。

@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "rotation=0": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine",
+      "y": 0
+    },
+    "rotation=1": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_1",
+      "y": 0
+    },
+    "rotation=2": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_2",
+      "y": 0
+    },
+    "rotation=3": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_3",
+      "y": 0
+    },
+    "rotation=4": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine",
+      "y": 90
+    },
+    "rotation=5": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_1",
+      "y": 90
+    },
+    "rotation=6": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_2",
+      "y": 90
+    },
+    "rotation=7": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_3",
+      "y": 90
+    },
+    "rotation=8": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine",
+      "y": 180
+    },
+    "rotation=9": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_1",
+      "y": 180
+    },
+    "rotation=10": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_2",
+      "y": 180
+    },
+    "rotation=11": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_3",
+      "y": 180
+    },
+    "rotation=12": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine",
+      "y": 270
+    },
+    "rotation=13": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_1",
+      "y": 270
+    },
+    "rotation=14": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_2",
+      "y": 270
+    },
+    "rotation=15": {
+      "model": "dawnduskterminal:block/forest_ranger_figurine_3",
+      "y": 270
+    }
+  }
+}

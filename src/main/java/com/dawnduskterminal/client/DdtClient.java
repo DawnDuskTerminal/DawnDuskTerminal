@@ -9,9 +9,11 @@ import com.dawnduskterminal.modules.creature.client.GhastEliteRenderer;
 import com.dawnduskterminal.modules.creature.client.GhastEliteTearParticles;
 import com.dawnduskterminal.modules.creature.client.GhastFruityRenderer;
 import com.dawnduskterminal.modules.creature.client.LivingArmorRenderer;
+import com.dawnduskterminal.modules.creature.client.RangerInventoryScreen;
 import com.dawnduskterminal.modules.creature.client.StringRenderer;
 import com.dawnduskterminal.modules.creature.client.TowerGhastRenderer;
 import com.dawnduskterminal.modules.creature.client.VirtualImageRenderer;
+import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
 import com.dawnduskterminal.modules.equipment.client.FruitProjectileRenderer;
@@ -79,7 +81,9 @@ import com.dawnduskterminal.modules.terrain.content.LunarLog;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
+import com.dawnduskterminal.modules.trophy.client.RangerFigurineEntityRenderer;
 import com.dawnduskterminal.modules.trophy.content.Paintings;
+import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
 import com.dawnduskterminal.registry.ModBlockEntities;
 import com.dawnduskterminal.registry.ModParticles;
 import com.dawnduskterminal.registry.ModPotions;
@@ -307,6 +311,7 @@ public final class DdtClient {
      * 挡住，服务端不会走到这里
      */
     private static void registerMenuScreens(RegisterMenuScreensEvent event) {
+        event.register(ForestRanger.MENU.get(), RangerInventoryScreen::new);
         event.register(Experiment004.MENU.get(), Experiment004Screen::new);
         event.register(Experiment051.MENU.get(), Experiment051Screen::new);
         event.register(E115Regenerator.MENU.get(), E115RegeneratorScreen::new);
@@ -358,6 +363,7 @@ public final class DdtClient {
      * <p>{@code fairy_dianthus} 是一个 multipart（20 份竖柱 + 1 份连接柱，键形如
      * {@code dawnduskterminal:block/fairy_dianthus/fairy_dianthus_stem_0000}），矮的那一种是四份变体模型，
      * 夜光灌木是一份 cutout 交叉面——按 id 前缀一次全包住，不逐个列。
+     * 小仙灵石竹与夜光灌木的盆栽模型同样贴带图，认名时先去掉 {@code potted_} 前缀。
      * 两种仙灵石竹的物品图标父在方块模型上，也在这一条里：物品那一侧拿不到坐标，落到原色那一档
      */
     private static void wrapHueBands(ModelEvent.ModifyBakingResult event) {
@@ -366,10 +372,13 @@ public final class DdtClient {
                         isHueBanded(location) ? new HueBandModel(model, ChronoPlantTints::fairyDianthusBand) : model);
     }
 
-    /** 哪些模型贴的是色相带图：按模型名的最后一段认，方块模型与物品模型都认得到 */
+    /** 哪些模型贴的是色相带图：按模型名的最后一段认，方块模型与物品模型都认得到；盆栽那两种去掉前缀再认 */
     private static boolean isHueBanded(ModelResourceLocation location) {
         String path = location.id().getPath();
         String name = path.substring(path.lastIndexOf('/') + 1);
+        if (name.startsWith("potted_")) {
+            name = name.substring("potted_".length());
+        }
         return name.startsWith("fairy_dianthus") || name.equals("night_glow_bush");
     }
 
@@ -574,6 +583,8 @@ public final class DdtClient {
         // 西瓜炮与南瓜炮的炮弹：一格大的方块，三个轴的初始旋转由实体同步，见 FruitProjectileRenderer
         event.registerEntityRenderer(Weapons.MELON_PROJECTILE.get(), FruitProjectileRenderer::new);
         event.registerEntityRenderer(Weapons.PUMPKIN_PROJECTILE.get(), FruitProjectileRenderer::new);
+        // 被红石信号甩出去的游侠雕像：按出发时的方块状态画一格方块，见 RangerFigurineEntityRenderer
+        event.registerEntityRenderer(ModTrophies.RANGER_FIGURINE.get(), RangerFigurineEntityRenderer::new);
         // 两瓶转换粉同样用投掷物渲染器：手上那张图标摆成朝镜头的面片，与喷溅药水一个观感
         event.registerEntityRenderer(Materials.POTENT_POWDER_PROJECTILE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(Materials.REVERSED_POWDER_PROJECTILE.get(), ThrownItemRenderer::new);

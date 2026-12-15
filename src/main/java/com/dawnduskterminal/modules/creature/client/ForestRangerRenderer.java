@@ -22,33 +22,36 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import twilightforest.init.TFItems;
 
 public final class ForestRangerRenderer {
-    /** 基础外观：几何、贴图与主动画 */
-    private static final ResourceLocation MODEL = DawnDuskTerminal.id("geo/forest_ranger.geo.json");
-
-    private static final ResourceLocation TEXTURE = DawnDuskTerminal.id("textures/entity/forest_ranger.png");
-    private static final ResourceLocation ANIMATIONS = DawnDuskTerminal.id("animations/forest_ranger.animation.json");
-    /** 手部动作那一层，与主动画合并成一个文件后交给手部控制器查找片段 */
+    private static final AppearanceAssets BASE = new AppearanceAssets("forest_ranger");
+    private static final AppearanceAssets VARIANT_2 = new AppearanceAssets("forest_ranger2");
+    private static final AppearanceAssets VARIANT_3 = new AppearanceAssets("forest_ranger3");
     private static final ResourceLocation ARM = DawnDuskTerminal.id("animations/forest_ranger_arm.animation.json");
-
-    private static final ResourceLocation COMBINED = DawnDuskTerminal.id("animations/forest_ranger.combined");
-
-    /**
-     * 第二种外观：多一条尾巴，因此几何与贴图各成一套
-     *
-     * <p>它的动画文件只有作者改动过的那几段：手部动作、攀爬静止与并行层 {@code parallel0}。
-     * 合并时排在基础外观之前，同名片段由它覆盖，未被它包含的片段回落到 {@code forest_ranger}。
-     */
-    private static final ResourceLocation MODEL_2 = DawnDuskTerminal.id("geo/forest_ranger2.geo.json");
-
-    private static final ResourceLocation TEXTURE_2 = DawnDuskTerminal.id("textures/entity/forest_ranger2.png");
-    private static final ResourceLocation ANIMATIONS_2 =
-            DawnDuskTerminal.id("animations/forest_ranger2.animation.json");
-    private static final ResourceLocation COMBINED_2 = DawnDuskTerminal.id("animations/forest_ranger2.combined");
 
     private ForestRangerRenderer() {}
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ForestRanger.FOREST_RANGER.get(), Renderer::new);
+    }
+
+    private record AppearanceAssets(
+            ResourceLocation model, ResourceLocation texture, ResourceLocation animations, ResourceLocation combined) {
+        private AppearanceAssets(String name) {
+            this(
+                    DawnDuskTerminal.id("geo/" + name + ".geo.json"),
+                    DawnDuskTerminal.id("textures/entity/" + name + ".png"),
+                    DawnDuskTerminal.id("animations/" + name + ".animation.json"),
+                    DawnDuskTerminal.id("animations/" + name + ".combined"));
+        }
+
+        /** 同名片段按变体、基础动画、手部动画的顺序取用。 */
+        private ResourceLocation mergeAnimations() {
+            if (this == BASE) {
+                YsmPacks.mergeAnimationFiles(this.combined, this.animations, ARM);
+            } else {
+                YsmPacks.mergeAnimationFiles(this.combined, this.animations, BASE.animations, ARM);
+            }
+            return this.combined;
+        }
     }
 
     private static final class Renderer extends YsmEntityRenderer<ForestRangerEntity, Animatable> {
@@ -102,28 +105,20 @@ public final class ForestRangerRenderer {
         }
 
         private Animatable(ForestRangerEntity entity, ForestRangerEntity.Appearance appearance) {
-            super(
+            this(
                     entity,
-                    appearance == ForestRangerEntity.Appearance.FOREST_RANGER_2 ? MODEL_2 : MODEL,
-                    animationsFor(appearance),
-                    appearance == ForestRangerEntity.Appearance.FOREST_RANGER_2 ? TEXTURE_2 : TEXTURE);
-            this.appearance = appearance;
+                    appearance,
+                    switch (appearance) {
+                        case FOREST_RANGER -> BASE;
+                        case FOREST_RANGER_2 -> VARIANT_2;
+                        case FOREST_RANGER_3 -> VARIANT_3;
+                    });
         }
 
-        /**
-         * 变体只补足它自己的片段，未被变体包含的片段默认读取基础外观
-         *
-         * <p>{@code YsmPacks.mergeAnimationFiles} 先出现者优先，因此变体文件排在基础外观之前：
-         * 同名片段取变体的那一份，变体没有的片段（行走、跳跃、受击、死亡等）由基础外观补齐，
-         * 手部动作最后合并，只补两者都没有的片段名。
-         */
-        private static ResourceLocation animationsFor(ForestRangerEntity.Appearance appearance) {
-            if (appearance == ForestRangerEntity.Appearance.FOREST_RANGER_2) {
-                YsmPacks.mergeAnimationFiles(COMBINED_2, ANIMATIONS_2, ANIMATIONS, ARM);
-                return COMBINED_2;
-            }
-            YsmPacks.mergeAnimationFiles(COMBINED, ANIMATIONS, ARM);
-            return COMBINED;
+        private Animatable(
+                ForestRangerEntity entity, ForestRangerEntity.Appearance appearance, AppearanceAssets assets) {
+            super(entity, assets.model(), assets.mergeAnimations(), assets.texture());
+            this.appearance = appearance;
         }
 
         @Override

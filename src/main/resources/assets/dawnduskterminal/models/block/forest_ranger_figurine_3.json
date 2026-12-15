@@ -1,0 +1,7 @@
+{
+  "parent": "dawnduskterminal:block/forest_ranger_figurine",
+  "transform": {
+    "rotation": [0, -67.5, 0],
+    "origin": "center"
+  }
+}

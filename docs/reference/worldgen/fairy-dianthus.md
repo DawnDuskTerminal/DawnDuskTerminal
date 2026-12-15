@@ -146,11 +146,21 @@ vanilla 不校验 uv 顺序（`BlockFaceUV#getV` 只按顶点号取 `uvs[1]` / `
 
 - 两种仙灵石竹的模型贴 `_hues` 带图（`tools/generate_fairy_dianthus_models.py` 一并生成，
   手写的矮柱子与连接柱也在同一处改过），`particle` 仍指原图，破坏粒子不会被压成带图里的一条；
-- 夜光灌木的模型父在 `minecraft:block/cross` 上，`cross` 同样改指带图，另加一条 `particle` 指原图。
+- 夜光灌木的模型父在 `minecraft:block/cross` 上，`cross` 同样改指带图，另加一条 `particle` 指原图；
+- 小仙灵石竹与夜光灌木各有一个没有物品形态的盆栽方块，见下文「花盆形态」，模型同样贴带图。
 
 物品图标里两种仙灵石竹的 `models/item/*.json` 父在方块模型上，也在同一条包装里：
 物品拿不到坐标，落到第 12 档（原色），所以背包里显示的就是贴图原样。
 夜光灌木的物品图标父在 `item/generated` 上，本来就没有着色。
+
+**花盆形态**：小仙灵石竹与夜光灌木各有一个盆栽方块，`potted_fairy_dianthus_small`（`FairyDianthus#POTTED_SMALL`）与
+`potted_night_glow_bush`（`NightGlowBush#POTTED`），都是原版 `FlowerPotBlock`，不挂方块实体。
+它们没有物品形态，敲掉掉「空花盆 + 那一株」，见 `loot_table/blocks/potted_*.json`。
+小仙灵石竹的盆栽模型自带原版花盆的五个元素与一根从土面伸到 16 像素高的 4×12×4 柱子，
+侧面 UV 竖向跨度也是 12（一个 UV 单位对一格，与地面模型同样密度，不得照抄地面模型的 16）；
+夜光灌木的模型父在
+`minecraft:block/flower_pot_cross` 上；两份的 `plant` 都指带图，`particle` 指原图。
+`DdtClient#isHueBanded` 认模型名时先去掉 `potted_` 前缀，因此两者同样由 `HueBandModel` 按坐标选档。
 
 **掉落**：精准采集掉方块本体；没有精准采集时 50% 掉一个 `dawnduskterminal:stellaria_veges`（繁缕菜），
 另外 50% 什么都不掉。两份战利品表结构相同：一个池，一个 `alternatives`，先试带精准采集的那一支，

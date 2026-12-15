@@ -15,6 +15,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
@@ -39,6 +40,8 @@ public final class ModCreatures {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DawnDuskTerminal.MOD_ID);
 
+    public static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, DawnDuskTerminal.MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DawnDuskTerminal.MOD_ID);
 
     /** 刷怪蛋的注册名一律取「实体类型的 id 加该后缀」 */
@@ -89,6 +92,7 @@ public final class ModCreatures {
         SurfaceAnomaly.touch();
         AnomalySurface.touch();
         ENTITIES.register(bus);
+        MENUS.register(bus);
         BLOCKS.register(bus);
         ITEMS.register(bus);
         // 属性与刷怪位置也注册在 mod 总线上，但走的是专门的事件而不是注册表：
@@ -109,6 +113,7 @@ public final class ModCreatures {
 
     /** 只有参与自然生成的生物才登记位置与判定，船、飞轮这类没有属性也不参与刷怪的不会出现在这里 */
     private static void onRegisterSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        ForestRanger.spawnPlacements(event);
         GhastFruity.spawnPlacements(event);
         GhastElite.spawnPlacements(event);
         LivingArmor.spawnPlacements(event);

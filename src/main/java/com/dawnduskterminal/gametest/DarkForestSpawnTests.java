@@ -15,6 +15,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
@@ -27,6 +28,7 @@ import twilightforest.init.TFBlocks;
 import twilightforest.init.TFEntities;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @GameTestHolder("dawnduskterminal")
@@ -89,6 +91,42 @@ public final class DarkForestSpawnTests {
             helper.assertFalse(DarkForestSpawns.allowsOn(type, stone), type + " on stone");
         }
         helper.assertTrue(DarkForestSpawns.allowsOn(EntityType.ZOMBIE, stone), "unrelated mob restricted");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "dark_forest_population")
+    public static void canopyPopulationLimitsAreIndependent(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(8, 8, 8));
+        var previous = level.getBiome(pos).unwrapKey().orElseThrow();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        var players = List.of(player);
+        var guard = TFEntities.CARMINITE_GHASTGUARD.get();
+        var ghastling = TFEntities.CARMINITE_GHASTLING.get();
+        helper.setBiome(DarkForestSpawns.BIOME);
+        try {
+            for (int index = 0; index < 6; index++) {
+                helper.assertTrue(
+                        DarkForestSpawns.hasCanopySpawnRoom(level, players, pos, ghastling),
+                        "The first six ghastling slots must be available");
+                helper.spawnWithNoFreeWill(ghastling, 5 + index, 8, 8);
+            }
+            helper.assertFalse(
+                    DarkForestSpawns.hasCanopySpawnRoom(level, players, pos, ghastling),
+                    "Six ghastlings must fill the ghastling quota");
+            for (int index = 0; index < 4; index++) {
+                helper.assertTrue(
+                        DarkForestSpawns.hasCanopySpawnRoom(level, players, pos, guard),
+                        "Ghastlings must leave all four guard slots available");
+                helper.spawnWithNoFreeWill(guard, 4 + 2 * index, 8, 12);
+            }
+            helper.assertFalse(
+                    DarkForestSpawns.hasCanopySpawnRoom(level, players, pos, guard),
+                    "Four guards must fill the guard quota");
+        } finally {
+            helper.setBiome(previous);
+        }
         helper.succeed();
     }
 

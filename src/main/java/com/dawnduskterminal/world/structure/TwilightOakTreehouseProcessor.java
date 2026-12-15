@@ -1,5 +1,8 @@
 package com.dawnduskterminal.world.structure;
 
+import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import com.dawnduskterminal.registry.ModProcessors;
 import com.dawnduskterminal.structure.BandProcessor;
 import com.mojang.serialization.Codec;
@@ -29,8 +32,16 @@ public final class TwilightOakTreehouseProcessor extends StructureProcessor {
     private final long seed;
     private final BandProcessor decorations;
 
+    @Nullable
+    private final BlockPos rangerTreehouse;
+
     public TwilightOakTreehouseProcessor(long seed) {
+        this(seed, null);
+    }
+
+    public TwilightOakTreehouseProcessor(long seed, @Nullable BlockPos rangerTreehouse) {
         this.seed = seed;
+        this.rangerTreehouse = rangerTreehouse;
         this.decorations = new BandProcessor(Integer.MIN_VALUE, Integer.MAX_VALUE, BandProcessor.Phase.ALL, 0, seed);
     }
 
@@ -107,10 +118,20 @@ public final class TwilightOakTreehouseProcessor extends StructureProcessor {
             // 必须写空气，而不是跳过；否则原树方块会留在消失的花盆处。
             return new StructureTemplate.StructureBlockInfo(current.pos(), Blocks.AIR.defaultBlockState(), null);
         }
+        if (this.rangerTreehouse != null
+                && current.nbt() != null
+                && current.nbt().getString("id").equals("minecraft:chest")) {
+            var nbt = current.nbt().copy();
+            var persistent = nbt.getCompound("NeoForgeData");
+            persistent.putLong(ForestRangerEntity.TREEHOUSE_TAG, this.rangerTreehouse.asLong());
+            nbt.put("NeoForgeData", persistent);
+            current = new StructureTemplate.StructureBlockInfo(current.pos(), current.state(), nbt);
+        }
         return this.decorations.process(level, pos, pivot, raw, current, settings, template);
     }
 
     @Override
+    @Nullable
     public StructureTemplate.StructureEntityInfo processEntity(
             LevelReader level,
             BlockPos pos,
@@ -118,6 +139,19 @@ public final class TwilightOakTreehouseProcessor extends StructureProcessor {
             StructureTemplate.StructureEntityInfo current,
             StructurePlaceSettings settings,
             @Nullable StructureTemplate template) {
+        if (current.nbt
+                .getString("id")
+                .equals(DawnDuskTerminal.id(ForestRanger.ID).toString())) {
+            if (this.rangerTreehouse == null) {
+                return null;
+            }
+            var nbt = current.nbt.copy();
+            if (nbt.getByte("Appearance") == -1) {
+                nbt.putByte("Appearance", (byte) Math.floorMod(randomAt(raw.blockPos, this.seed), 2));
+            }
+            nbt.putLong(ForestRangerEntity.TREEHOUSE_TAG, this.rangerTreehouse.asLong());
+            return new StructureTemplate.StructureEntityInfo(current.pos, current.blockPos, nbt);
+        }
         return this.decorations.processEntity(level, pos, raw, current, settings, template);
     }
 }

@@ -49,7 +49,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 | `equipment/` | 六套材料装备与独立武器 | [装备模块](modules/equipment/README.md) |
 | `terrain/` | 调色板地形方块、矿石与植被 | [地形模块](modules/terrain/README.md) |
 | `material/` | 原料与中间产物、转换粉、苍穹船 | [材料模块](modules/material/README.md) |
-| `trophy/` | 三尊首领奖杯与十幅恶魂画 | [奖杯模块](modules/trophy/README.md) |
+| `trophy/` | 三尊首领奖杯、十幅恶魂画与游侠雕像 | [奖杯模块](modules/trophy/README.md) |
 | `creature/` | 六种生物与液面异常 | [生物模块](modules/creature/README.md) |
 | `portal/` | 三条传送线路、传送门流体、瀑布与容器 | [传送门模块](modules/portal/README.md) |
 

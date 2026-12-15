@@ -141,8 +141,9 @@ public final class TwilightOakTreehouses {
                 rotation,
                 trunk.getYSpan(),
                 decorationSeed));
+        BlockPos crownAnchor = new BlockPos(centerX, trunk.maxY(), centerZ);
         TwilightOakTreehousePiece crown = new TwilightOakTreehousePiece(
-                templates, Part.CROWN, new BlockPos(centerX, trunk.maxY(), centerZ), rotation, 1, decorationSeed);
+                templates, Part.CROWN, crownAnchor, rotation, 1, decorationSeed, crownAnchor);
         int wanted = 1 + random.nextInt(3);
         List<TwilightOakTreehousePiece> balconies = new ArrayList<>();
         for (int attempt = 0; attempt < 48 && balconies.size() < wanted; attempt++) {
@@ -159,7 +160,8 @@ public final class TwilightOakTreehouses {
                     new BlockPos(centerX, bottom + part.anchor().getY(), centerZ),
                     rotation,
                     1,
-                    decorationSeed);
+                    decorationSeed,
+                    balconies.isEmpty() ? crownAnchor : null);
             BoundingBox candidate = balcony.getBoundingBox();
             boolean collides = candidate.intersects(crown.getBoundingBox());
             for (TwilightOakTreehousePiece placed : balconies) {

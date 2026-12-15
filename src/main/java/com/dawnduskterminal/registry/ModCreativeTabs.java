@@ -43,6 +43,7 @@ import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.content.TowerWood;
 import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
 import com.dawnduskterminal.modules.terrain.ore.content.OwnOres;
+import com.dawnduskterminal.modules.trophy.content.RangerFigurine;
 import com.dawnduskterminal.modules.trophy.content.Trophies;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -70,6 +71,7 @@ public final class ModCreativeTabs {
                         accept(output, Trophies.HYDRA_TROPHY.get());
                         accept(output, Trophies.UR_GHAST_TROPHY.get());
                         accept(output, Trophies.SNOW_QUEEN_TROPHY.get());
+                        accept(output, RangerFigurine.ITEM.get());
                         accept(output, Trophies.PAINTING_GHAST_1.get());
                         accept(output, Trophies.PAINTING_GHAST_2.get());
                         accept(output, Trophies.PAINTING_GHAST_2_SUB.get());

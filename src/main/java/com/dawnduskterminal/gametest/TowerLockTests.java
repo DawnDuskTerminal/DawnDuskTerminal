@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -47,28 +48,52 @@ public final class TowerLockTests {
                 .useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, lockHit);
         ItemStack boundKey = player.getMainHandItem().copy();
         helper.assertTrue(boundKey.is(TFItems.TOWER_KEY.get()), "binding must preserve the key");
-        helper.assertTrue(level.getBlockState(near).getValue(VanishingBlock.ACTIVE), "the key must start the TF cycle");
-        helper.runAfterDelay(20, () -> {
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(isClosed(level.getBlockState(lock)), "binding must leave the lock closed");
             helper.assertTrue(
-                    level.getBlockState(far).getValue(VanishingBlock.VANISHED),
-                    "activation must reach the second block");
-            helper.succeedWhen(() -> {
-                var farState = level.getBlockState(far);
+                    isClosed(level.getBlockState(near)) && isClosed(level.getBlockState(far)),
+                    "binding must leave the connected blocks closed");
+            level.getBlockState(lock)
+                    .useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, lockHit);
+            helper.assertTrue(
+                    level.getBlockState(lock).getValue(VanishingBlock.ACTIVE), "the bound key must activate the lock");
+            helper.assertTrue(
+                    level.getBlockState(near).getValue(VanishingBlock.ACTIVE), "the bound key must start the TF cycle");
+            helper.runAfterDelay(20, () -> {
+                var lockState = level.getBlockState(lock);
+                helper.assertTrue(lockState.getValue(VanishingBlock.VANISHED), "the lock must vanish");
+                helper.assertTrue(lockState.getCollisionShape(level, lock).isEmpty(), "the open lock must be passable");
                 helper.assertTrue(
-                        !farState.getValue(VanishingBlock.VANISHED) && !farState.getValue(VanishingBlock.ACTIVE),
-                        "the door must close by itself");
-                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TFItems.TOWER_KEY.get()));
-                level.getBlockState(lock)
-                        .useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, lockHit);
-                helper.assertTrue(
-                        !level.getBlockState(near).getValue(VanishingBlock.ACTIVE), "an unbound key must be rejected");
-                player.setItemInHand(InteractionHand.MAIN_HAND, boundKey);
-                level.getBlockState(lock).useItemOn(boundKey, level, player, InteractionHand.MAIN_HAND, lockHit);
-                helper.assertTrue(
-                        level.getBlockState(near).getValue(VanishingBlock.ACTIVE), "the bound key must work again");
-                helper.assertTrue(boundKey.getCount() == 1, "opening must preserve the key");
+                        level.getBlockState(far).getValue(VanishingBlock.VANISHED),
+                        "activation must reach the second block");
+                helper.succeedWhen(() -> {
+                    helper.assertTrue(isClosed(level.getBlockState(far)), "the door must close by itself");
+                    helper.assertTrue(
+                            isClosed(level.getBlockState(lock))
+                                    && !level.getBlockState(lock)
+                                            .getCollisionShape(level, lock)
+                                            .isEmpty(),
+                            "the lock must close and restore its collision");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(TFItems.TOWER_KEY.get()));
+                    level.getBlockState(lock)
+                            .useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, lockHit);
+                    helper.assertTrue(
+                            isClosed(level.getBlockState(lock)) && isClosed(level.getBlockState(near)),
+                            "an unbound key must be rejected");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, boundKey);
+                    level.getBlockState(lock).useItemOn(boundKey, level, player, InteractionHand.MAIN_HAND, lockHit);
+                    helper.assertTrue(
+                            level.getBlockState(lock).getValue(VanishingBlock.ACTIVE)
+                                    && level.getBlockState(near).getValue(VanishingBlock.ACTIVE),
+                            "the bound key must work again");
+                    helper.assertTrue(boundKey.getCount() == 1, "opening must preserve the key");
+                });
             });
         });
+    }
+
+    private static boolean isClosed(BlockState state) {
+        return !state.getValue(VanishingBlock.ACTIVE) && !state.getValue(VanishingBlock.VANISHED);
     }
 
     @GameTest(template = "ddt_empty")

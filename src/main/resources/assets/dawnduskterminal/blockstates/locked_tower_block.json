@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "active=false,vanished=false": {
       "model": "twilightforest:block/locked_vanishing_block"
+    },
+    "active=true,vanished=false": {
+      "model": "twilightforest:block/locked_vanishing_block_unlocked"
+    },
+    "active=false,vanished=true": {
+      "model": "twilightforest:block/reappearing_block_vanished"
+    },
+    "active=true,vanished=true": {
+      "model": "twilightforest:block/reappearing_block_vanished_active"
     }
   }
 }

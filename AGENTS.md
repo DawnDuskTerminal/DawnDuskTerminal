@@ -59,7 +59,7 @@ material、trophy、creature、portal。
 | `equipment/` | 装备：`item/`、`entity/`、`client/`、`network/` 与三层材料注册表 |
 | `terrain/` | 地形与植被：`content/`、`block/`、`block/entity/`、`item/`、`entity/`、`ore/`、`world/`、`client/` |
 | `material/` | 材料与苍穹船：`content/`、`item/`、`entity/`、`client/`、`world/` |
-| `trophy/` | 奖杯与画：`content/`、`item/`、`entity/`、`registry/` |
+| `trophy/` | 奖杯、画与游侠雕像：`content/`、`item/`、`entity/`、`client/`、`registry/` |
 | `creature/` | 生物与刷怪蛋：`content/`、`entity/`、`item/`、`client/`、`network/` |
 | `portal/` | 传送门：`block/`、`logic/`、`content/`、`client/` |
 

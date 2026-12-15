@@ -1,9 +1,12 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.modules.terrain.block.entity.PottedFlowerBlockEntity;
+import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
+import com.dawnduskterminal.modules.terrain.content.NightGlowBush;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.modules.terrain.world.SunflowerPlant;
 import com.dawnduskterminal.registry.ModBlockEntities;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -34,16 +37,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 花盆里的向日葵与月葵
+ * 花盆里的向日葵、月葵、小仙灵石竹与夜光灌木
  *
  * <p>原版花盆只认 {@link FlowerPotBlock} 构造时登记进那张私有静态表的内容，
  * 所以「能不能种进去」的判据是：一个 {@code potted_<花>} 方块存在，而且它栽的正是那朵花。
  * 它没有物品形态，取回只能敲掉，因此掉落必须是「空花盆 + 那朵花」两件
  *
- * <p>外观那一半不读文件就看不出来：方块模型只画花盆本身，盆里那株由
+ * <p>外观那一半不读文件就看不出来：向日葵与月葵的方块模型只画花盆本身，盆里那株由
  * {@code client/PottedFlowerRenderer} 按一格高的植株现算。模型必须继承
  * {@code minecraft:block/flower_pot}（否则花盆本体不会画），并把两张图集贴图列进
- * {@code textures}（否则渲染器取到的 sprite 是一张紫黑格子）
+ * {@code textures}（否则渲染器取到的 sprite 是一张紫黑格子）。
+ * 小仙灵石竹与夜光灌木的几何本来就是静态模型，盆栽不挂方块实体，模型直接贴色相带图
  */
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
@@ -65,6 +69,119 @@ public final class PottedFlowerTests {
     public static void pottedVariantsDropThePotAndThePlant(GameTestHelper helper) {
         assertDrops(helper, "sunflower", Sunflowers.POTTED_SUNFLOWER.get(), Sunflowers.SUNFLOWER.get());
         assertDrops(helper, "moonflower", Sunflowers.POTTED_MOONFLOWER.get(), Sunflowers.MOONFLOWER.get());
+        helper.succeed();
+    }
+
+    /**
+     * 小仙灵石竹与夜光灌木的盆栽形态：原版 {@link FlowerPotBlock}，不挂方块实体
+     *
+     * <p>这两种植物的几何就是一份方块模型，不需要渲染器，所以注册原版的花盆方块即可。
+     * 判据仍是两条：方块存在且栽的正是那一株，敲掉掉「空花盆 + 那一株」
+     */
+    @GameTest(template = "ddt_empty")
+    public static void pottedStaticVariantsHoldTheirPlants(GameTestHelper helper) {
+        assertPotted(
+                helper,
+                "fairy_dianthus_small",
+                FairyDianthus.POTTED_SMALL.get(),
+                FairyDianthus.FAIRY_DIANTHUS_SMALL.get());
+        assertPotted(helper, "night_glow_bush", NightGlowBush.POTTED.get(), NightGlowBush.NIGHT_GLOW_BUSH.get());
+        assertDrops(
+                helper,
+                "fairy_dianthus_small",
+                FairyDianthus.POTTED_SMALL.get(),
+                FairyDianthus.FAIRY_DIANTHUS_SMALL.get());
+        assertDrops(helper, "night_glow_bush", NightGlowBush.POTTED.get(), NightGlowBush.NIGHT_GLOW_BUSH.get());
+        helper.succeed();
+    }
+
+    /**
+     * 静态盆栽的方块状态与模型：植物面贴色相带图，破坏粒子贴原图
+     *
+     * <p>花盆本体的元素由模型自己带：小仙灵石竹那一份没有父模型，花盆五个元素逐字照抄原版
+     * {@code flower_pot_cross}，再加一根缩进盆里的柱子；夜光灌木那一份父在 {@code flower_pot_cross} 上，
+     * 只换 {@code plant} 与 {@code particle} 两张贴图。方块实体不该存在，否则渲染器那一侧会被误挂上来
+     */
+    @GameTest(template = "ddt_empty")
+    public static void pottedStaticVariantsUseTheHueSheet(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (String name : new String[] {"fairy_dianthus_small", "night_glow_bush"}) {
+            Block potted =
+                    name.equals("night_glow_bush") ? NightGlowBush.POTTED.get() : FairyDianthus.POTTED_SMALL.get();
+            BlockPos pos = helper.absolutePos(new BlockPos(3, 2, 3));
+            level.setBlockAndUpdate(pos, potted.defaultBlockState());
+            helper.assertTrue(
+                    level.getBlockEntity(pos) == null,
+                    "potted_" + name + " is a static model and must not carry a block entity");
+            level.removeBlock(pos, false);
+
+            JsonObject state = readJson(helper, "/assets/dawnduskterminal/blockstates/potted_" + name + ".json");
+            helper.assertTrue(state != null, "blockstates/potted_" + name + ".json is missing");
+            JsonObject variant = state.getAsJsonObject("variants").getAsJsonObject("");
+            helper.assertTrue(
+                    variant != null,
+                    "blockstates/potted_" + name + ".json must declare its only state under the empty key");
+            helper.assertTrue(
+                    variant.get("model").getAsString().equals("dawnduskterminal:block/potted_" + name),
+                    "potted_" + name + " must point at its own block model, got " + variant);
+
+            JsonObject model = readJson(helper, "/assets/dawnduskterminal/models/block/potted_" + name + ".json");
+            helper.assertTrue(model != null, "models/block/potted_" + name + ".json is missing");
+            JsonObject textures = model.getAsJsonObject("textures");
+            helper.assertTrue(
+                    textures.has("plant"),
+                    "potted_" + name + " must list the plant texture so it gets stitched into the atlas");
+            helper.assertTrue(
+                    textures.get("plant").getAsString().equals("dawnduskterminal:block/" + name + "_hues"),
+                    "potted_" + name + " must draw the hue sheet of the plant, got " + textures);
+            helper.assertTrue(
+                    textures.get("particle").getAsString().equals("dawnduskterminal:block/" + name),
+                    "potted_" + name + " must keep the plain texture for breaking particles, got " + textures);
+
+            if (name.equals("fairy_dianthus_small")) {
+                helper.assertFalse(
+                        model.has("parent"),
+                        "potted_" + name + " must carry the pot elements itself, got parent " + model.get("parent"));
+                helper.assertTrue(model.has("elements"), "potted_" + name + " must carry the pot and plant elements");
+                helper.assertTrue(textures.has("flowerpot"), "potted_" + name + " must list the flowerpot texture");
+                // 植物面的 UV 跨度必须与实际尺寸一致，否则纹理会被拉高或压扁
+                JsonObject plant = null;
+                for (JsonElement element : model.getAsJsonArray("elements")) {
+                    JsonObject candidate = element.getAsJsonObject();
+                    JsonObject faces = candidate.getAsJsonObject("faces");
+                    if (!faces.has("north")) {
+                        continue;
+                    }
+                    JsonObject north = faces.getAsJsonObject("north");
+                    if (north.has("texture")
+                            && north.get("texture").getAsString().equals("#plant")) {
+                        plant = candidate;
+                        break;
+                    }
+                }
+                helper.assertTrue(plant != null, "potted_" + name + " must carry a plant element");
+                double height = plant.getAsJsonArray("to").get(1).getAsDouble()
+                        - plant.getAsJsonArray("from").get(1).getAsDouble();
+                double width = plant.getAsJsonArray("to").get(0).getAsDouble()
+                        - plant.getAsJsonArray("from").get(0).getAsDouble();
+                JsonArray uv =
+                        plant.getAsJsonObject("faces").getAsJsonObject("north").getAsJsonArray("uv");
+                double vSpan = uv.get(3).getAsDouble() - uv.get(1).getAsDouble();
+                double uSpan = uv.get(2).getAsDouble() - uv.get(0).getAsDouble();
+                helper.assertTrue(
+                        Math.abs(height - vSpan) < 1.0E-6D,
+                        "potted_" + name + " plant face V must match its height (1 UV unit per block unit), height "
+                                + height + " V span " + vSpan);
+                helper.assertTrue(
+                        Math.abs(width - uSpan) < 1.0E-6D,
+                        "potted_" + name + " plant face U must match its width, width " + width + " U span " + uSpan);
+            } else {
+                helper.assertTrue(
+                        model.has("parent")
+                                && model.get("parent").getAsString().equals("minecraft:block/flower_pot_cross"),
+                        "potted_" + name + " must parent minecraft:block/flower_pot_cross, got " + model.get("parent"));
+            }
+        }
         helper.succeed();
     }
 

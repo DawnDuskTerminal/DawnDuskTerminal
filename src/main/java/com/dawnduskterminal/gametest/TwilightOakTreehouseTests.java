@@ -1,15 +1,22 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
+import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity.Appearance;
 import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
 import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
 import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
+import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
 import com.dawnduskterminal.world.structure.HollowTreeShafts;
+import com.dawnduskterminal.world.structure.TreehouseRangers;
 import com.dawnduskterminal.world.structure.TwilightOakTreehousePiece;
 import com.dawnduskterminal.world.structure.TwilightOakTreehouseProcessor;
 import com.dawnduskterminal.world.structure.TwilightOakTreehouses;
 import com.dawnduskterminal.world.structure.TwilightOakTreehouses.Part;
+import com.mojang.authlib.GameProfile;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -24,13 +31,23 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.FixedBiomeSource;
@@ -48,6 +65,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -59,7 +77,9 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
@@ -84,6 +104,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /** 树屋的资源、条件接管、接口、序列化与分区块放置检查。 */
 @GameTestHolder("dawnduskterminal")
@@ -127,7 +148,12 @@ public final class TwilightOakTreehouseTests {
             }
             CompoundTag root = raw(part);
             ListTag entities = root.getList("entities", Tag.TAG_COMPOUND);
-            helper.assertTrue(entities.size() == (part == Part.CROWN ? 4 : 0), "模板实体数量改变：" + part);
+            int expected = switch (part) {
+                case CROWN -> 15;
+                case TRUNK -> 0;
+                case BALCONY_01, BALCONY_02 -> 1;
+            };
+            helper.assertTrue(entities.size() == expected, "模板实体数量改变：" + part);
             for (int i = 0; i < entities.size(); i++) {
                 CompoundTag nbt = entities.getCompound(i).getCompound("nbt");
                 for (String key : List.of("UUID", "neoforge:attachments", "Pos", "TileX", "TileY", "TileZ")) {
@@ -398,6 +424,160 @@ public final class TwilightOakTreehouseTests {
             result.put(new BlockPos(pos.getInt(0), pos.getInt(1), pos.getInt(2)), decoded.get(block.getInt("state")));
         }
         return result;
+    }
+
+    @GameTest(template = "ddt_treehouse_test", batch = "treehouse_rangers", timeoutTicks = 240)
+    public static void treehousePlacesTwelveResidentsAndAlertsItsGuards(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos home = helper.absolutePos(new BlockPos(32, 24, 32));
+        Rotation rotation = Rotation.COUNTERCLOCKWISE_90;
+        var crown =
+                new TwilightOakTreehousePiece(level.getStructureManager(), Part.CROWN, home, rotation, 1, 19L, home);
+        var guardedBalcony = new TwilightOakTreehousePiece(
+                level.getStructureManager(), Part.BALCONY_01, home.below(19), rotation, 1, 19L, home);
+        var otherBalcony = new TwilightOakTreehousePiece(
+                level.getStructureManager(), Part.BALCONY_02, home.offset(15, -8, 0), rotation, 1, 19L);
+        place(helper, crown, true);
+        place(helper, guardedBalcony, false);
+        place(helper, otherBalcony, false);
+        var residents = level.getEntitiesOfClass(
+                ForestRangerEntity.class,
+                new AABB(home).inflate(30, 35, 30),
+                ranger -> home.equals(ranger.getTreehouse()));
+        try {
+            helper.assertTrue(residents.size() == 12, "树屋应生成十二名游侠");
+            var nearby = helper.makeMockPlayer(GameType.SURVIVAL);
+            nearby.setPos(Vec3.atBottomCenterOf(home));
+            helper.assertFalse(
+                    LocalSpawnLimit.hasRoom(
+                            level,
+                            List.of(nearby),
+                            home,
+                            ForestRangerEntity.class,
+                            ForestRangerEntity.NATURAL_CAP,
+                            ranger -> true),
+                    "附近十二名游侠应占满该玩家刷怪区的名额");
+            var distant = helper.makeMockPlayer(GameType.SURVIVAL);
+            distant.setPos(nearby.position().add(512, 0, 0));
+            helper.assertTrue(
+                    LocalSpawnLimit.hasRoom(
+                            level,
+                            List.of(distant),
+                            home,
+                            ForestRangerEntity.class,
+                            ForestRangerEntity.NATURAL_CAP,
+                            ranger -> true),
+                    "树屋的游侠不应占用远处玩家刷怪区的名额");
+            for (var piece : List.of(crown, guardedBalcony)) {
+                for (Tag tag : raw(piece.part()).getList("entities", Tag.TAG_COMPOUND)) {
+                    var slot = (CompoundTag) tag;
+                    var nbt = slot.getCompound("nbt");
+                    if (!nbt.getString("id")
+                            .equals(DawnDuskTerminal.id(ForestRanger.ID).toString())) {
+                        continue;
+                    }
+                    var position = slot.getList("blockPos", Tag.TAG_INT);
+                    BlockPos local = new BlockPos(position.getInt(0), position.getInt(1), position.getInt(2));
+                    BlockPos feet = transformed(piece, local);
+                    var ranger = residents.stream()
+                            .filter(entity -> entity.blockPosition().equals(feet))
+                            .findFirst();
+                    helper.assertTrue(ranger.isPresent(), "指定出生点缺少游侠：" + feet);
+                    boolean guard = ranger.orElseThrow().getAppearance() == Appearance.FOREST_RANGER_3;
+                    helper.assertTrue(guard == (nbt.getByte("Appearance") == 2), "出生点的游侠变体错误：" + feet);
+                    helper.assertTrue(ranger.orElseThrow().getMainHandItem().isEnchanted(), "结构游侠应装备附魔追踪弓");
+                    helper.assertTrue(ranger.orElseThrow().isPersistenceRequired(), "固定出生的游侠应保留到玩家到访");
+                    if (guard) {
+                        helper.assertTrue(
+                                ranger.orElseThrow().getRestrictCenter().equals(feet), "守卫应以出生点为巡逻中心");
+                    }
+                }
+            }
+            var bystander = helper.makeMockPlayer(GameType.SURVIVAL);
+            var guards = residents.stream()
+                    .filter(ranger -> ranger.getAppearance() == Appearance.FOREST_RANGER_3)
+                    .toList();
+            helper.assertTrue(guards.size() == 4, "树屋应有四名第三变体守卫");
+            helper.assertTrue(guards.stream().noneMatch(ranger -> ranger.canAttack(bystander)), "守卫应对未惊动树屋的玩家保持中立");
+            BlockPos chest = transformed(crown, new BlockPos(27, 6, 33));
+            GameProfile profile = new GameProfile(UUID.randomUUID(), "treehouse-opener");
+            CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+            ServerPlayer opener = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+            new ServerGamePacketListenerImpl(
+                    level.getServer(), new Connection(PacketFlow.SERVERBOUND), opener, cookie) {
+                @Override
+                public void send(Packet<?> packet) {}
+            };
+            opener.setPos(Vec3.atBottomCenterOf(chest.above()));
+            opener.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(TFItems.STEELEAF_AXE.get()));
+            level.addNewPlayer(opener);
+            try {
+                var hit = new BlockHitResult(Vec3.atCenterOf(chest), Direction.UP, chest, false);
+                TreehouseRangers.onChestInteraction(
+                        new PlayerInteractEvent.RightClickBlock(opener, InteractionHand.MAIN_HAND, chest, hit));
+                for (var guard : guards) {
+                    guard.targetSelector.tick();
+                    helper.assertTrue(
+                            guard.getTarget() == opener && guard.canAttack(opener) && !guard.canAttack(bystander),
+                            "箱子警报应使同一树屋的守卫敌对，且只锁定交互者");
+                }
+                opener.setPos(opener.position().add(150, 0, 0));
+                for (var guard : guards) {
+                    guard.targetSelector.tick();
+                    helper.assertTrue(guard.getTarget() == null && !guard.canAttack(opener), "交互者离开索敌范围后应脱战");
+                }
+            } finally {
+                level.removePlayerImmediately(opener, Entity.RemovalReason.DISCARDED);
+            }
+
+            residents.getFirst().remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            bystander.setPos(Vec3.atBottomCenterOf(home));
+            helper.assertTrue(
+                    LocalSpawnLimit.hasRoom(
+                            level,
+                            List.of(bystander),
+                            home,
+                            ForestRangerEntity.class,
+                            ForestRangerEntity.NATURAL_CAP,
+                            ranger -> true),
+                    "刷怪区名额只统计已加载的游侠");
+        } finally {
+            residents.forEach(Entity::discard);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "treehouse_rangers")
+    public static void treehouseNaturalSpawnEntrySurvivesVanillaRecheck(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos fixture = helper.absolutePos(new BlockPos(4, 4, 4));
+        var chunk = level.getChunkAt(fixture);
+        var chunkPos = chunk.getPos();
+        BlockPos anchor = new BlockPos(chunkPos.getMiddleBlockX(), fixture.getY(), chunkPos.getMiddleBlockZ());
+        BlockPos feet = anchor.above(6);
+        var structure =
+                level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(TFStructures.HOLLOW_TREE);
+        var crown =
+                new TwilightOakTreehousePiece(level.getStructureManager(), Part.CROWN, anchor, Rotation.NONE, 1, 37L);
+        var start = new StructureStart(structure, chunk.getPos(), 0, new PiecesContainer(List.of(crown)));
+        var oldStarts = new HashMap<>(chunk.getAllStarts());
+        var oldReferences = new HashMap<>(chunk.getAllReferences());
+        var testReferences = new HashMap<>(oldReferences);
+        testReferences.put(
+                structure, new LongOpenHashSet(new long[] {chunk.getPos().toLong()}));
+        chunk.setStartForStructure(structure, start);
+        chunk.setAllReferences(testReferences);
+        try {
+            var candidate = TreehouseRangers.spawnEntryAt(level, feet);
+            helper.assertTrue(
+                    candidate != null && candidate.type == ForestRanger.FOREST_RANGER.get(), "树屋应将森林游侠加入刷怪候选");
+            helper.assertTrue(TreehouseRangers.spawnEntryAt(level, feet.east()) == candidate, "原版复核相邻落点时必须找到先前抽中的刷怪条目");
+            helper.assertTrue(TreehouseRangers.spawnEntryAt(level, anchor.below(10)) == null, "同一区块中的树屋外部不得刷出森林游侠");
+        } finally {
+            chunk.setAllStarts(oldStarts);
+            chunk.setAllReferences(oldReferences);
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "ddt_treehouse_test", timeoutTicks = 240)

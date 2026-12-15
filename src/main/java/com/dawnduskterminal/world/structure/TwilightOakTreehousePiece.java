@@ -1,5 +1,6 @@
 package com.dawnduskterminal.world.structure;
 
+import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import com.dawnduskterminal.registry.ModStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSetting
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.jetbrains.annotations.Nullable;
 import twilightforest.init.TFBlocks;
 
 import java.util.ArrayList;
@@ -42,6 +44,10 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
     private final Rotation rotation;
     private final int height;
     private final long seed;
+
+    @Nullable
+    private final BlockPos rangerTreehouse;
+
     private final StructureTemplate template;
     private final List<Vine> vines;
 
@@ -54,6 +60,17 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
             Rotation rotation,
             int height,
             long seed) {
+        this(templates, part, anchor, rotation, height, seed, null);
+    }
+
+    public TwilightOakTreehousePiece(
+            StructureTemplateManager templates,
+            TwilightOakTreehouses.Part part,
+            BlockPos anchor,
+            Rotation rotation,
+            int height,
+            long seed,
+            @Nullable BlockPos rangerTreehouse) {
         super(
                 ModStructures.TWILIGHT_OAK_TREEHOUSE.get(),
                 0,
@@ -64,6 +81,7 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
         this.rotation = rotation;
         this.height = height;
         this.seed = seed;
+        this.rangerTreehouse = rangerTreehouse;
         this.template = requireTemplate(templates, part);
         this.vines = this.planVines();
     }
@@ -80,6 +98,9 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
         this.height = tag.getInt("height");
         validateHeight(this.part, this.height);
         this.seed = tag.getLong("seed");
+        this.rangerTreehouse = tag.contains(ForestRangerEntity.TREEHOUSE_TAG, Tag.TAG_LONG)
+                ? BlockPos.of(tag.getLong(ForestRangerEntity.TREEHOUSE_TAG))
+                : null;
         this.template = requireTemplate(context.structureTemplateManager(), this.part);
         if (!this.boundingBox.equals(bounds(this.part, this.origin, this.rotation, this.height))) {
             throw new IllegalArgumentException("树屋结构件的包围盒与模板不一致");
@@ -144,6 +165,11 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
         return this.rotation;
     }
 
+    boolean containsBuilding(BlockPos pos) {
+        return this.part != TwilightOakTreehouses.Part.TRUNK
+                && geometry(this.part, this.origin, this.rotation, this.height).isInside(pos);
+    }
+
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
         tag.putString("part", this.part.name());
@@ -151,6 +177,9 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
         tag.putIntArray("origin", new int[] {this.origin.getX(), this.origin.getY(), this.origin.getZ()});
         tag.putInt("height", this.height);
         tag.putLong("seed", this.seed);
+        if (this.rangerTreehouse != null) {
+            tag.putLong(ForestRangerEntity.TREEHOUSE_TAG, this.rangerTreehouse.asLong());
+        }
     }
 
     @Override
@@ -169,9 +198,10 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
                 .setRotation(this.rotation)
                 .setBoundingBox(writeableBounds)
                 .setKnownShape(true)
+                .setFinalizeEntities(true)
                 .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING)
                 .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK)
-                .addProcessor(new TwilightOakTreehouseProcessor(this.seed));
+                .addProcessor(new TwilightOakTreehouseProcessor(this.seed, this.rangerTreehouse));
         int first = this.part == TwilightOakTreehouses.Part.TRUNK
                 ? Math.max(0, writeableBounds.minY() - this.origin.getY())
                 : 0;

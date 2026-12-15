@@ -3,6 +3,7 @@ package com.dawnduskterminal.modules.terrain.content;
 import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.BLOCKS;
 import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.ITEMS;
 
+import com.dawnduskterminal.modules.terrain.TerrainProperties;
 import com.dawnduskterminal.modules.terrain.block.FairyDianthusBlock;
 import com.dawnduskterminal.modules.terrain.block.FairyDianthusSmallBlock;
 import com.dawnduskterminal.modules.terrain.item.FairyDianthusItem;
@@ -11,6 +12,7 @@ import com.dawnduskterminal.modules.terrain.item.StellariaVegesItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -31,6 +33,18 @@ public final class FairyDianthus {
 
     public static final DeferredBlock<FairyDianthusBlock> FAIRY_DIANTHUS =
             BLOCKS.registerBlock("fairy_dianthus", FairyDianthusBlock::new, fairyDianthus(10, true));
+
+    /**
+     * 小仙灵石竹栽进花盆里的样子
+     *
+     * <p>{@code FlowerPotBlock} 构造时把自己连同被栽的方块一起登记进原版那张私有静态表，
+     * 因此这里注册原版的 {@link FlowerPotBlock}，被栽的方块是 {@link #FAIRY_DIANTHUS_SMALL}。
+     * 模型是静态的，不挂方块实体；敲下来掉「空花盆 + 小仙灵石竹」，没有物品形态
+     */
+    public static final DeferredBlock<FlowerPotBlock> POTTED_SMALL = BLOCKS.registerBlock(
+            "potted_fairy_dianthus_small",
+            properties -> new FlowerPotBlock(FAIRY_DIANTHUS_SMALL.get(), properties),
+            TerrainProperties.pottedFlower());
 
     public static final DeferredItem<BlockItem> FAIRY_DIANTHUS_SMALL_ITEM =
             ITEMS.registerSimpleBlockItem(FAIRY_DIANTHUS_SMALL);

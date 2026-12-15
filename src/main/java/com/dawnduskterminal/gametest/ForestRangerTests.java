@@ -3,25 +3,47 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.entity.CylinderTargetGoal;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
+import com.dawnduskterminal.modules.creature.entity.RangerInventoryMenu;
+import com.dawnduskterminal.modules.trophy.content.RangerFigurine;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -30,11 +52,16 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.entity.projectile.SeekerArrow;
+import twilightforest.init.TFDataComponents;
 import twilightforest.init.TFEntities;
 import twilightforest.init.TFItems;
 
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
@@ -52,14 +79,337 @@ public final class ForestRangerTests {
     /** 墙顶上方那一格：没有梯子时不该到得了 */
     private static final BlockPos TOP_OF_WALL = new BlockPos(WALL_X, 9, LANE_Z);
 
-    /**
-     * 抽查外观时的样本数
-     *
-     * <p>外观是随机的，用例只能要求「两种都出现过」：24 只全部落在同一种的概率约 1.2×10⁻⁷
-     */
-    private static final int APPEARANCE_SAMPLES = 24;
+    private static final int APPEARANCE_SAMPLES = 96;
 
     private ForestRangerTests() {}
+
+    private static int value(MerchantOffer offer) {
+        return offer.getCostA().is(TFItems.STEELEAF_INGOT.get())
+                ? offer.getCostA().getCount()
+                : offer.getResult().getCount();
+    }
+
+    private static int highestPrice(ForestRangerEntity ranger) {
+        return ranger.getOffers().stream()
+                .filter(o -> o.getCostA().is(TFItems.STEELEAF_INGOT.get())
+                        && !o.getResult().is(RangerFigurine.ITEM.get()))
+                .mapToInt(ForestRangerTests::value)
+                .max()
+                .orElseThrow();
+    }
+
+    private static MerchantOffer service(ForestRangerEntity ranger) {
+        return ranger.getOffers().stream()
+                .filter(o -> o.getResult().is(RangerFigurine.ITEM.get()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "ranger_trade")
+    public static void rangerTradesOnlyWhileNeutral(GameTestHelper helper) {
+        var ranger = spawnRanger(helper);
+        var level = helper.getLevel();
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "ranger-trader");
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player, cookie) {
+            @Override
+            public void send(Packet<?> packet) {}
+        };
+        player.setPos(ranger.position().add(1, 0, 0));
+        level.addNewPlayer(player);
+        try {
+            player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(TFItems.STEELEAF_AXE.get()));
+            ranger.getOffers()
+                    .set(
+                            0,
+                            new MerchantOffer(
+                                    new ItemCost(TFItems.STEELEAF_INGOT.get()),
+                                    new ItemStack(TFItems.BERRY_MEDLEY.get()),
+                                    16,
+                                    0,
+                                    0));
+            for (var appearance : ForestRangerEntity.Appearance.values()) {
+                ranger.setAppearance(appearance);
+                ranger.interact(player, InteractionHand.MAIN_HAND);
+                boolean trading = ranger.getTradingPlayer() == player && player.containerMenu instanceof MerchantMenu;
+                helper.assertTrue(
+                        trading == (appearance != ForestRangerEntity.Appearance.FOREST_RANGER_3), "游侠的交易资格与外观不符。");
+                if (trading) {
+                    var offer = ranger.getOffers().stream()
+                            .filter(o -> o.getResult().is(TFItems.BERRY_MEDLEY.get()))
+                            .findFirst()
+                            .orElseThrow();
+                    var menu = (MerchantMenu) player.containerMenu;
+                    menu.setSelectionHint(ranger.getOffers().indexOf(offer));
+                    menu.getSlot(0).set(offer.getCostA().copy());
+                    menu.slotsChanged(player.getInventory());
+                    helper.assertTrue(
+                            ItemStack.matches(menu.getSlot(2).getItem(), offer.getResult()),
+                            "交付钢叶后应显示对应商品。预期为" + offer.getResult() + "，实际为"
+                                    + menu.getSlot(2).getItem() + "，输入为"
+                                    + menu.getSlot(0).getItem() + "，交易外观为" + appearance);
+                    int used = offer.getUses();
+                    int previous = player.getInventory().countItem(TFItems.BERRY_MEDLEY.get());
+                    menu.quickMoveStack(player, 2);
+                    helper.assertTrue(
+                            player.getInventory().countItem(TFItems.BERRY_MEDLEY.get()) == previous + 4,
+                            "每次成交应交付四份不可堆叠的浆果拼盘。");
+                    helper.assertTrue(
+                            offer.getUses() == used + 1
+                                    && menu.getSlot(0).getItem().isEmpty(),
+                            "成交应扣除钢叶和一次库存。");
+                    player.closeContainer();
+                }
+            }
+            ranger.setAppearance(ForestRangerEntity.Appearance.FOREST_RANGER);
+            player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            ranger.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(ranger.getTradingPlayer() == null, "未装备钢叶物品的玩家不应开启交易。");
+            player.setGameMode(GameType.CREATIVE);
+            ranger.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(ranger.getTradingPlayer() == player, "创造模式应允许空手交易。");
+            player.closeContainer();
+            player.setGameMode(GameType.SURVIVAL);
+            player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(TFItems.STEELEAF_AXE.get()));
+            var neighbor = spawnRangerAt(helper, new BlockPos(6, 4, 4));
+            neighbor.setAppearance(ForestRangerEntity.Appearance.FOREST_RANGER_2);
+            int basePrice = highestPrice(ranger);
+            int nearbyPrice = highestPrice(neighbor);
+            ranger.interact(player, InteractionHand.MAIN_HAND);
+            var menu = (MerchantMenu) player.containerMenu;
+            int[] prices = {32, 8, 8, 6, 6, 4, 2, 1};
+            int[] health = {30, 30, 32, 34, 36, 40, 45, 50};
+            for (int i = 0; i < 8; i++) {
+                var sorted = ranger.getOffers();
+                for (int k = 1; k < sorted.size(); k++)
+                    helper.assertTrue(value(sorted.get(k - 1)) <= value(sorted.get(k)), "雇佣应参与全表排序。");
+                var offer = service(ranger);
+                helper.assertTrue(offer.getCostA().getCount() == prices[i], "雇佣价格应按次数递减。");
+                menu.setSelectionHint(ranger.getOffers().indexOf(service(ranger)));
+                int previousSteel = player.getInventory().countItem(TFItems.STEELEAF_INGOT.get());
+                menu.getSlot(0).set(offer.getCostA().copyWithCount(64));
+                menu.slotsChanged(player.getInventory());
+                helper.assertTrue(menu.getSlot(2).getItem().is(RangerFigurine.ITEM.get()), "雇佣应显示雕像预览。");
+                menu.clicked(2, 0, i % 2 == 0 ? ClickType.PICKUP : ClickType.QUICK_MOVE, player);
+                helper.assertTrue(
+                        menu.getSlot(2).getItem().isEmpty()
+                                && player.getInventory().countItem(TFItems.STEELEAF_INGOT.get())
+                                        == previousSteel + 64 - prices[i],
+                        "雇佣条目重新排序时应退回余款。");
+                helper.assertTrue(
+                        menu.getSlot(0).getItem().isEmpty()
+                                && player.getInventory().countItem(RangerFigurine.ITEM.get()) == 1,
+                        "重复雇佣不得重复发放雕像。");
+                helper.assertTrue(
+                        ranger.getMaxHealth() == health[i] && !ranger.canPickUpLoot(), "临时雇佣应按次数提升生命上限且不能拾取物品。");
+                player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+                helper.assertTrue(menu.stillValid(player) && !ranger.canAttack(player), "雇主无需钢叶装备。");
+            }
+            helper.assertTrue(service(ranger).getCostA().is(Items.CAKE), "第九次应接受蛋糕。");
+            helper.assertTrue(highestPrice(ranger) == basePrice - basePrice * 40 / 100, "八次雇佣应享有四成优惠。");
+            neighbor.setTradingPlayer(player);
+            helper.assertTrue(
+                    highestPrice(neighbor) == nearbyPrice - nearbyPrice * 16 / 100
+                            && service(neighbor).getCostA().getCount() == 32,
+                    "附近游侠只应提供普通商品优惠。");
+            neighbor.setTradingPlayer(null);
+            var beforeCake = ranger.saveWithoutId(new CompoundTag());
+            helper.assertTrue(
+                    beforeCake.getCompound("RangerContract").getLong("Expires") == level.getGameTime() + 8 * 24000L,
+                    "每次雇佣应累加一天。");
+            menu.setSelectionHint(ranger.getOffers().indexOf(service(ranger)));
+            menu.getSlot(0).set(new ItemStack(TFItems.EXPERIMENT_115.get()));
+            menu.slotsChanged(player.getInventory());
+            menu.clicked(2, 0, ClickType.PICKUP, player);
+            var contract = ranger.saveWithoutId(new CompoundTag()).getCompound("RangerContract");
+            helper.assertTrue(
+                    contract.getBoolean("Permanent")
+                            && contract.getBoolean("Mischievous")
+                            && ranger.getOffers().isEmpty()
+                            && player.containerMenu == player.inventoryMenu
+                            && player.getInventory().countItem(RangerFigurine.ITEM.get()) == 1,
+                    "试验物品115应解锁永久阵营与偷袭特性。");
+            var wolf = helper.spawn(EntityType.WOLF, new BlockPos(4, 4, 5));
+            wolf.tame(player);
+            wolf.setTarget(ranger);
+            helper.assertTrue(
+                    wolf.getTarget() == null
+                            && !ranger.canAttack(wolf)
+                            && !ranger.hurt(level.damageSources().mobAttack(wolf), 2),
+                    "同主驯服狼与游侠不得互相攻击。");
+            wolf.setOwnerUUID(UUID.randomUUID());
+            wolf.setTarget(ranger);
+            helper.assertTrue(wolf.getTarget() == ranger, "不得替其他玩家的宠物取消目标。");
+            wolf.discard();
+            if (net.neoforged.fml.ModList.get().isLoaded("touhou_little_maid")) {
+                var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(
+                        net.minecraft.resources.ResourceLocation.parse("touhou_little_maid:maid"));
+                var maid = (net.minecraft.world.entity.TamableAnimal) type.create(level);
+                maid.tame(player);
+                var tag = maid.saveWithoutId(new CompoundTag());
+                tag.putString("MaidTask", "touhou_little_maid:attack");
+                maid.load(tag);
+                helper.assertTrue(
+                        "touhou_little_maid:attack"
+                                .equals(maid.saveWithoutId(new CompoundTag()).getString("MaidTask")),
+                        "应在女仆的攻击任务下检查目标。");
+                player.setLastHurtByMob(ranger);
+                helper.assertTrue(!maid.canAttack(ranger) && maid.canAttack(neighbor), "女仆应排除同主游侠，并保留对野生游侠的原有判断。");
+                player.setLastHurtByMob(null);
+            }
+            ranger.interact(player, InteractionHand.MAIN_HAND);
+            var pack = player.containerMenu;
+            helper.assertTrue(
+                    pack instanceof RangerInventoryMenu && pack.slots.size() == 77 && ranger.canPickUpLoot(),
+                    "永久结盟后普通右键应直接打开物品栏。");
+            helper.assertTrue(!pack.getSlot(0).mayPlace(new ItemStack(Items.DIRT)), "头盔栏不能放入泥土。");
+            pack.getSlot(0).set(new ItemStack(Items.DIAMOND_HELMET));
+            pack.getSlot(4).set(new ItemStack(Items.SHIELD));
+            pack.getSlot(40).set(new ItemStack(Items.APPLE, 7));
+            helper.assertTrue(
+                    ranger.getItemBySlot(EquipmentSlot.HEAD).is(Items.DIAMOND_HELMET)
+                            && ranger.getOffhandItem().is(Items.SHIELD),
+                    "装备栏必须直接更新游侠装备。");
+            player.closeContainer();
+            var restored = ForestRanger.FOREST_RANGER.get().create(level);
+            restored.load(ranger.saveWithoutId(new CompoundTag()));
+            helper.assertTrue(
+                    !restored.canAttack(player)
+                            && restored.requiresCustomPersistence()
+                            && restored.getOffers().isEmpty(),
+                    "永久阵营应随实体保存。");
+            helper.assertTrue(
+                    restored.getMaxHealth() == 50
+                            && restored.getOffhandItem().is(Items.SHIELD)
+                            && restored.saveWithoutId(new CompoundTag())
+                                            .getCompound("RangerPack")
+                                            .getList("Items", 10)
+                                            .getCompound(0)
+                                            .getByte("Slot")
+                                    == 34,
+                    "背包位置与装备必须随实体保存。");
+            var dropped =
+                    new ItemEntity(level, ranger.getX(), ranger.getY(), ranger.getZ(), new ItemStack(Items.APPLE, 3));
+            dropped.setNoPickUpDelay();
+            level.addFreshEntity(dropped);
+            ranger.aiStep();
+            helper.assertTrue(dropped.isRemoved() && pack.getSlot(40).getItem().getCount() == 10, "游侠应拾取物品并合并到原有堆叠。");
+            ranger.interact(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(
+                    player.containerMenu instanceof RangerInventoryMenu
+                            && player.containerMenu.getSlot(40).getItem().getCount() == 10,
+                    "重新打开物品栏后应保留拾取的物品。");
+            player.containerMenu.quickMoveStack(player, 40);
+            helper.assertTrue(
+                    player.getInventory().countItem(Items.APPLE) == 10
+                            && player.containerMenu.getSlot(40).getItem().isEmpty(),
+                    "快捷取出不得丢失或复制物品。");
+            player.closeContainer();
+            restored.load(beforeCake);
+            restored.setTradingPlayer(player);
+            helper.assertTrue(service(restored).getCostA().is(Items.CAKE), "读档后应保留结盟进度。");
+            restored.setTradingPlayer(null);
+            restored.setHealth(restored.getMaxHealth());
+            for (var slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
+                restored.setItemSlot(slot, ItemStack.EMPTY);
+            }
+            restored.hurt(level.damageSources().playerAttack(player), 10);
+            helper.assertTrue(restored.getTarget() == player && !restored.requiresCustomPersistence(), "高额误伤应立即解除雇佣。");
+        } finally {
+            helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void rangerRecoversOutsideCombat(GameTestHelper helper) {
+        var ranger = spawnRanger(helper);
+        ranger.setHealth(20);
+        ranger.tickCount = 20;
+        ranger.onEnterCombat();
+        ranger.aiStep();
+        helper.assertTrue(ranger.getHealth() == 20, "战斗期间不应自行恢复生命值。");
+        ranger.onLeaveCombat();
+        ranger.tickCount = 40;
+        ranger.aiStep();
+        helper.assertTrue(ranger.getHealth() == 21, "脱战后应恢复生命值。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void rangerStockSurvivesReloadAndRestocks(GameTestHelper helper) {
+        boolean flaskFound = false;
+        for (int seed = 0; seed < 48; seed++) {
+            var ranger = ForestRanger.FOREST_RANGER.get().create(helper.getLevel());
+            ranger.getRandom().setSeed(seed);
+            var offers = ranger.getOffers();
+            helper.assertTrue(offers.size() == 10 && !ranger.showProgressBar(), "游侠应直接提供十条交易。");
+            for (int i = 0; i < offers.size(); i++) {
+                var offer = offers.get(i);
+                var result = offer.getResult();
+                helper.assertTrue(
+                        offer.getCostA().is(TFItems.STEELEAF_INGOT.get()) || result.is(TFItems.STEELEAF_INGOT.get()),
+                        "交易必须使用钢叶。");
+                if (i > 0) helper.assertTrue(value(offers.get(i - 1)) <= value(offer), "出售与收购应统一按价值升序排列。");
+                var flask = result.get(TFDataComponents.POTION_FLASK_CONTENTS);
+                if (flask != null) {
+                    flaskFound = true;
+                    helper.assertTrue(
+                            flask.doses() == 3 && flask.potion().potion().isPresent(), "药水瓶应装满三剂药水。");
+                }
+            }
+            helper.assertTrue(
+                    offers.stream().filter(o -> o.getResult().isEnchanted()).count() == 2, "应出售两件附魔装备。");
+            var gear = offers.stream()
+                    .filter(o -> o.getResult().isEnchanted())
+                    .findFirst()
+                    .orElseThrow();
+            int gearIndex = offers.indexOf(gear);
+            for (int i = 0; i < 3; i++) {
+                ranger.notifyTrade(gear);
+            }
+            var saved = ranger.saveWithoutId(new CompoundTag());
+            var loaded = ForestRanger.FOREST_RANGER.get().create(helper.getLevel());
+            saved.putLong("LastRestock", helper.getLevel().getGameTime() - 11999);
+            loaded.load(saved);
+            helper.assertTrue(loaded.getOffers().get(gearIndex).isOutOfStock(), "半天内不应提前补货。");
+            saved.putLong("LastRestock", helper.getLevel().getGameTime() - 12000);
+            loaded.load(saved);
+            var refreshed = loaded.getOffers().get(gearIndex);
+            helper.assertTrue(
+                    refreshed.getUses() == 0
+                            && ItemStack.matches(gear.getResult(), refreshed.getResult())
+                            && ItemStack.matches(gear.getCostA(), refreshed.getCostA()),
+                    "补货应保留附魔和价格。");
+        }
+        helper.assertTrue(flaskFound, "抽样应覆盖暮色森林药水瓶。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", timeoutTicks = 140, batch = "ranger_door")
+    public static void rangerOpensAndClosesDoor(GameTestHelper helper) {
+        var door = new BlockPos(7, 1, 5);
+        for (int x = 2; x <= 12; x++) {
+            helper.setBlock(x, 0, 5, Blocks.STONE);
+            for (int y = 1; y <= 3; y++) {
+                helper.setBlock(x, y, 4, Blocks.STONE);
+                helper.setBlock(x, y, 6, Blocks.STONE);
+            }
+        }
+        var state = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.EAST);
+        helper.setBlock(door, state);
+        helper.setBlock(door.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        var ranger = spawnRangerAt(helper, new BlockPos(3, 1, 5));
+        Vec3 end = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(11, 1, 5)));
+        helper.succeedWhen(() -> {
+            ranger.getNavigation().moveTo(end.x, end.y, end.z, 1.0);
+            helper.assertTrue(
+                    ranger.position().distanceTo(end) < 1.5
+                            && !helper.getBlockState(door).getValue(DoorBlock.OPEN),
+                    "游侠应穿过木门并关门。");
+        });
+    }
 
     @GameTest(template = "ddt_empty")
     public static void forestRangerSpawnsWithAnEnchantedSeekerBow(GameTestHelper helper) {
@@ -73,51 +423,109 @@ public final class ForestRangerTests {
         ForestRangerEntity loaded = ForestRanger.FOREST_RANGER.get().create(helper.getLevel());
         loaded.load(ranger.saveWithoutId(new CompoundTag()));
         helper.assertTrue(
-                net.minecraft.world.item.ItemStack.matches(loaded.getMainHandItem(), bow),
-                "Expected the same enchanted bow after loading");
+                ItemStack.matches(loaded.getMainHandItem(), bow), "Expected the same enchanted bow after loading");
         helper.succeed();
     }
 
-    /**
-     * 外观在出生时定格
-     *
-     * <p>外观本身是随机的，因此这里不指定某一只是哪一种，而是连刷一批，要求两种外观都出现。
-     */
+    @GameTest(template = "ddt_empty")
+    public static void forestRangerIsImmuneToFallDamage(GameTestHelper helper) {
+        ForestRangerEntity ranger = spawnRanger(helper);
+        var damage = helper.getLevel().damageSources();
+        for (var appearance : ForestRangerEntity.Appearance.values()) {
+            ranger.setAppearance(appearance);
+            helper.assertFalse(ranger.causeFallDamage(18.0F, 1.0F, damage.fall()), "Landing must cause no fall damage");
+            helper.assertFalse(ranger.hurt(damage.fall(), 12.0F), "Direct fall damage must be ignored");
+            helper.assertTrue(ranger.getHealth() == ranger.getMaxHealth(), "Falls must not reduce ranger health");
+        }
+        helper.assertTrue(ranger.hurt(damage.generic(), 4.0F), "Ordinary damage must still hurt the ranger");
+        helper.succeed();
+    }
+
     @GameTest(template = "ddt_empty", timeoutTicks = 80)
-    public static void forestRangerSpawnsWithBothAppearances(GameTestHelper helper) {
+    public static void forestRangerSpawnsWithVariantEquipment(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos spawn = helper.absolutePos(new BlockPos(4, 1, 4));
+        var difficulty = level.getCurrentDifficultyAt(spawn);
+        var seeds = RandomSource.create(38251L);
+        var pieces = Map.of(
+                EquipmentSlot.HEAD, TFItems.STEELEAF_HELMET.get(),
+                EquipmentSlot.CHEST, TFItems.STEELEAF_CHESTPLATE.get(),
+                EquipmentSlot.LEGS, TFItems.STEELEAF_LEGGINGS.get(),
+                EquipmentSlot.FEET, TFItems.STEELEAF_BOOTS.get());
         Set<ForestRangerEntity.Appearance> seen = EnumSet.noneOf(ForestRangerEntity.Appearance.class);
+        Set<Integer> secondVariantCounts = new HashSet<>();
         for (int index = 0; index < APPEARANCE_SAMPLES; index++) {
-            BlockPos pos = new BlockPos(2 + index % 5, 1, 2 + index / 5);
-            seen.add(spawnRangerAt(helper, pos).getAppearance());
+            ForestRangerEntity ranger = ForestRanger.FOREST_RANGER.get().create(level);
+            ranger.setPos(Vec3.atBottomCenterOf(spawn));
+            ranger.getRandom().setSeed(seeds.nextLong());
+            ranger.finalizeSpawn(level, difficulty, MobSpawnType.COMMAND, null);
+
+            int armorCount = 0;
+            for (var piece : pieces.entrySet()) {
+                ItemStack stack = ranger.getItemBySlot(piece.getKey());
+                if (!stack.isEmpty()) {
+                    helper.assertTrue(
+                            stack.is(piece.getValue()) && stack.isEnchanted(),
+                            "Expected enchanted Steeleaf armor in " + piece.getKey());
+                    armorCount++;
+                }
+            }
+            var appearance = ranger.getAppearance();
+            seen.add(appearance);
+            helper.assertTrue(
+                    appearance == ForestRangerEntity.Appearance.FOREST_RANGER_3
+                            ? ranger.hasRestriction()
+                                    && ranger.getRestrictCenter().equals(spawn)
+                            : !ranger.hasRestriction(),
+                    "Only the third variant must patrol around its spawn");
+            switch (appearance) {
+                case FOREST_RANGER -> helper.assertTrue(armorCount == 0, "The base ranger must have no armor");
+                case FOREST_RANGER_2 -> secondVariantCounts.add(armorCount);
+                case FOREST_RANGER_3 ->
+                    helper.assertTrue(armorCount == 4, "The third ranger variant must have a full set of armor");
+            }
         }
         helper.assertTrue(
                 seen.size() == ForestRangerEntity.Appearance.values().length,
-                "both appearances must be rolled at spawn, got " + seen);
+                "Expected all ranger appearances, got " + seen);
+        helper.assertTrue(
+                secondVariantCounts.equals(Set.of(0, 1, 2, 3, 4)),
+                "Expected the second variant to spawn with 0 to 4 armor pieces, got " + secondVariantCounts);
         helper.succeed();
     }
 
     /**
      * 外观随存档保存
      *
-     * <p>外观只是看起来不同，但它跟着实体一起进出存档：读档后重掷一次，同一只游侠就会换个样子。
-     * 加外观之前存下的实体没有这一项，按基础外观处理。
+     * <p>读档时恢复已保存的外观。缺少外观序号的旧存档使用基础外观。
      */
     @GameTest(template = "ddt_empty")
-    public static void forestRangerAppearanceSurvivesSave(GameTestHelper helper) {
+    public static void forestRangerAppearanceAndHomeSurviveSave(GameTestHelper helper) {
         ForestRangerEntity ranger = spawnRanger(helper);
-        ranger.setAppearance(ForestRangerEntity.Appearance.FOREST_RANGER_2);
+        ranger.setAppearance(ForestRangerEntity.Appearance.FOREST_RANGER_3);
+        BlockPos home = ranger.blockPosition();
+        ranger.setPos(ranger.position().add(4, 0, 0));
         CompoundTag tag = ranger.saveWithoutId(new CompoundTag());
         ForestRangerEntity loaded = ForestRanger.FOREST_RANGER.get().create(helper.getLevel());
         loaded.load(tag);
         helper.assertTrue(
-                loaded.getAppearance() == ForestRangerEntity.Appearance.FOREST_RANGER_2,
+                loaded.getAppearance() == ForestRangerEntity.Appearance.FOREST_RANGER_3,
                 "the appearance must survive a save, got " + loaded.getAppearance());
+        helper.assertTrue(
+                loaded.hasRestriction() && loaded.getRestrictCenter().equals(home),
+                "the patrol center must remain at the original position");
+
+        tag.remove("HomePos");
+        loaded.load(tag);
+        helper.assertTrue(
+                loaded.hasRestriction() && loaded.getRestrictCenter().equals(loaded.blockPosition()),
+                "a third-variant save without a home must use its loaded position");
 
         tag.remove("Appearance");
         ForestRangerEntity legacy = ForestRanger.FOREST_RANGER.get().create(helper.getLevel());
         legacy.load(tag);
         helper.assertTrue(
-                legacy.getAppearance() == ForestRangerEntity.Appearance.FOREST_RANGER,
+                legacy.getAppearance() == ForestRangerEntity.Appearance.FOREST_RANGER && !legacy.hasRestriction(),
                 "a save without the appearance tag must fall back to the base appearance, got "
                         + legacy.getAppearance());
         helper.succeed();
@@ -126,6 +534,7 @@ public final class ForestRangerTests {
     @GameTest(template = "ddt_empty", timeoutTicks = 170)
     public static void forestRangerShootsAt100Blocks(GameTestHelper helper) {
         ForestRangerEntity ranger = spawnRanger(helper);
+        ranger.setAppearance(ForestRangerEntity.Appearance.FOREST_RANGER);
         ranger.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
         Pig target = helper.spawn(EntityType.PIG, new BlockPos(4, 4, 4));
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0);
@@ -214,6 +623,76 @@ public final class ForestRangerTests {
         helper.succeedWhen(() -> helper.assertTrue(
                 ranger.getTarget() == golem,
                 "The ranger must take the iron golem as a target, got " + ranger.getTarget()));
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void forestRangerRecognizesSteeleafEquipment(GameTestHelper helper) {
+        ForestRangerEntity ranger = spawnRanger(helper);
+        Player target = helper.makeMockPlayer(GameType.SURVIVAL);
+        var armor = Map.of(
+                EquipmentSlot.HEAD, TFItems.STEELEAF_HELMET.get(),
+                EquipmentSlot.CHEST, TFItems.STEELEAF_CHESTPLATE.get(),
+                EquipmentSlot.LEGS, TFItems.STEELEAF_LEGGINGS.get(),
+                EquipmentSlot.FEET, TFItems.STEELEAF_BOOTS.get());
+        var tools = List.of(
+                TFItems.STEELEAF_SWORD.get(),
+                TFItems.STEELEAF_AXE.get(),
+                TFItems.STEELEAF_PICKAXE.get(),
+                TFItems.STEELEAF_SHOVEL.get(),
+                TFItems.STEELEAF_HOE.get());
+        for (var appearance : ForestRangerEntity.Appearance.values()) {
+            ranger.setAppearance(appearance);
+            target.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(TFItems.STEELEAF_INGOT.get()));
+            helper.assertTrue(ranger.canAttack(target), "A Steeleaf ingot must not protect its holder");
+            target.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            for (var piece : armor.entrySet()) {
+                target.setItemSlot(piece.getKey(), new ItemStack(piece.getValue()));
+                helper.assertTrue(!ranger.canAttack(target), "Expected neutrality to " + piece.getValue());
+                target.setItemSlot(piece.getKey(), ItemStack.EMPTY);
+            }
+            for (var slot : List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND)) {
+                for (var tool : tools) {
+                    target.setItemSlot(slot, new ItemStack(tool));
+                    helper.assertTrue(!ranger.canAttack(target), "Expected neutrality to " + tool + " in " + slot);
+                }
+                target.setItemSlot(slot, ItemStack.EMPTY);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "ranger_steeleaf", timeoutTicks = 150)
+    public static void forestRangerLowersBowForSteeleafUntilAttacked(GameTestHelper helper) {
+        ForestRangerEntity ranger = spawnRanger(helper);
+        ranger.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        Mob golem = still(helper.spawn(EntityType.IRON_GOLEM, new BlockPos(10, 4, 4)));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(
+                        ranger.getTarget() == golem && ranger.isUsingItem(),
+                        "Expected the ranger to draw at the golem"))
+                .thenExecute(() -> golem.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(TFItems.STEELEAF_AXE.get())))
+                .thenWaitUntil(() -> helper.assertTrue(
+                        ranger.getTarget() == null && !ranger.isUsingItem(), "Expected the ranger to disengage"))
+                .thenExecute(() -> ranger.hurt(helper.getLevel().damageSources().mobAttack(golem), 2.0F))
+                .thenWaitUntil(() -> helper.assertTrue(ranger.getTarget() == golem, "Expected the ranger to retaliate"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = "ddt_large", batch = "ranger_patrol", timeoutTicks = 180)
+    public static void forestRangerThirdVariantReturnsToPatrolArea(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(1, 0, 3), new BlockPos(30, 0, 24))) {
+            helper.setBlock(pos, Blocks.STONE);
+        }
+        ForestRangerEntity ranger = spawnRangerAt(helper, new BlockPos(3, 1, 13));
+        ranger.setAppearance(ForestRangerEntity.Appearance.FOREST_RANGER_3);
+        ranger.getRandom().setSeed(31920L);
+        BlockPos home = ranger.getRestrictCenter();
+        helper.assertTrue(ranger.getRestrictRadius() == 12.0F, "Expected a 12-block patrol radius");
+        ranger.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(16, 1, 13))));
+        helper.assertTrue(!ranger.isWithinRestriction(), "Expected the ranger to start outside its patrol area");
+        helper.succeedWhen(() -> helper.assertTrue(
+                ranger.isWithinRestriction() && ranger.getRestrictCenter().equals(home),
+                "Expected the ranger to return to its original patrol area"));
     }
 
     /**

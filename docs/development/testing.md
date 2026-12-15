@@ -94,8 +94,9 @@
 | 霜层 | `CanopyFrostMeltTests` | [世界生成](../reference/worldgen/README.md) |
 | 面剔除 | `TranslucentFaceCullingTests`、`WroughtIronGlassTests` | [合成与标签](../reference/crafting/README.md) |
 | 方块外观 | `BlockStyleTests` | [地形模块](../modules/terrain/README.md) |
-| 花盆 | `PottedFlowerTests` | [向日葵与月葵](../modules/terrain/sunflowers.md#花盆) |
+| 花盆 | `PottedFlowerTests` | [花盆](../modules/terrain/sunflowers.md#花盆)、[植物](../reference/worldgen/plants.md) |
 | 恶魂画 | `PaintingTests` | [恶魂画](../modules/trophy/paintings.md) |
+| 游侠雕像 | `RangerFigurineTests` | [游侠雕像](../modules/trophy/ranger-figurine.md) |
 | 试验物品 | `Experiment*Tests`、`ExpowheelTests` | [试验物品模块](../modules/experiment/README.md) |
 | 115 再生机 | `E115RegeneratorTests` | [115 再生机](../modules/machine/regenerator.md) |
 | 模板与挖矿小屋 | `StructureTemplateTests` | [模板与结构检查](#模板与结构检查) |
