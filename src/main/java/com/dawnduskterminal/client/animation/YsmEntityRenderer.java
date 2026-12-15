@@ -12,6 +12,7 @@ import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoMesh;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
 import com.dawnduskterminal.geckolib3.util.RenderUtils;
+import com.dawnduskterminal.modules.creature.client.DeathRagdoll;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -206,53 +207,62 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
             float green,
             float blue,
             float alpha) {
-        NativeGeoMesh mesh = NativeMesh.isAvailable() ? this.ensureNativeMesh(model.geoModel()) : null;
-        if (mesh != null) {
-            try {
-                this.nativeBatch.begin(mesh);
-            } catch (NativeMesh.NativeMeshException failure) {
-                this.forgetNativeMesh(mesh);
-                mesh = null;
-            }
-        }
+        if (DeathRagdoll.active(entity))
+            packedOverlay = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+        Runnable restore = DeathRagdoll.active(entity)
+                ? DeathRagdoll.pose(entity, partialTick).apply(model)
+                : null;
         try {
-            // 实体事件与动画推进位于调用方；这里只执行一次几何准备。
-            super.render(
-                    model,
-                    entity,
-                    partialTick,
-                    type,
-                    poseStack,
-                    bufferSource,
-                    buffer,
-                    packedLight,
-                    packedOverlay,
-                    red,
-                    green,
-                    blue,
-                    alpha);
-            if (this.nativeBatch.isActive()) {
-                this.nativeBatch.end();
-                VertexConsumer target = bufferSource == null ? buffer : bufferSource.getBuffer(type);
+            NativeGeoMesh mesh = NativeMesh.isAvailable() ? this.ensureNativeMesh(model.geoModel()) : null;
+            if (mesh != null) {
                 try {
-                    this.nativeBatch.flush(target);
+                    this.nativeBatch.begin(mesh);
                 } catch (NativeMesh.NativeMeshException failure) {
-                    if (mesh != null) {
-                        this.forgetNativeMesh(mesh);
-                    }
-                    // 提交尚未写出顶点；按相同骨骼姿态重试几何，不重新派发事件或推进动画。
-                    for (AnimatedGeoBone root : model.topLevelBones()) {
-                        this.renderRecursively(
-                                root, poseStack, target, packedLight, packedOverlay, red, green, blue, alpha);
-                    }
+                    this.forgetNativeMesh(mesh);
+                    mesh = null;
                 }
             }
+            try {
+                // 实体事件与动画推进位于调用方；这里只执行一次几何准备。
+                super.render(
+                        model,
+                        entity,
+                        partialTick,
+                        type,
+                        poseStack,
+                        bufferSource,
+                        buffer,
+                        packedLight,
+                        packedOverlay,
+                        red,
+                        green,
+                        blue,
+                        alpha);
+                if (this.nativeBatch.isActive()) {
+                    this.nativeBatch.end();
+                    VertexConsumer target = bufferSource == null ? buffer : bufferSource.getBuffer(type);
+                    try {
+                        this.nativeBatch.flush(target);
+                    } catch (NativeMesh.NativeMeshException failure) {
+                        if (mesh != null) {
+                            this.forgetNativeMesh(mesh);
+                        }
+                        // 提交尚未写出顶点；按相同骨骼姿态重试几何，不重新派发事件或推进动画。
+                        for (AnimatedGeoBone root : model.topLevelBones()) {
+                            this.renderRecursively(
+                                    root, poseStack, target, packedLight, packedOverlay, red, green, blue, alpha);
+                        }
+                    }
+                }
+            } finally {
+                this.nativeBatch.discard();
+            }
+            // 模型渲染已施加缩放，此处仍位于同一实体姿势矩阵内。
+            if (bufferSource != null && !entity.isSpectator()) {
+                this.renderHeldItems(entity, model, poseStack, bufferSource, packedLight);
+            }
         } finally {
-            this.nativeBatch.discard();
-        }
-        // 模型渲染已施加缩放，此处仍位于同一实体姿势矩阵内。
-        if (bufferSource != null && !entity.isSpectator()) {
-            this.renderHeldItems(entity, model, poseStack, bufferSource, packedLight);
+            if (restore != null) restore.run();
         }
     }
 
@@ -353,6 +363,11 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
     protected void setupRotations(
             T entity, PoseStack poseStack, float ageInTicks, float rotationYaw, float partialTicks, float scale) {
         int deathTime = entity.deathTime;
+        boolean active = DeathRagdoll.active(entity);
+        if (active) {
+            DeathRagdoll.pose(entity, partialTicks).transform(entity, poseStack);
+            return;
+        }
         if (deathTime <= 0 || !this.suppressDeathRotation(entity)) {
             super.setupRotations(entity, poseStack, ageInTicks, rotationYaw, partialTicks, scale);
             return;

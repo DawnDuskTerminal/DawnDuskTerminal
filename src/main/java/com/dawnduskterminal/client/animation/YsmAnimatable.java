@@ -12,13 +12,16 @@ import com.dawnduskterminal.geckolib3.core.molang.context.AnimationContext;
 import com.dawnduskterminal.geckolib3.core.molang.storage.VariableStorage;
 import com.dawnduskterminal.geckolib3.core.molang.util.StringPool;
 import com.dawnduskterminal.geckolib3.geo.IGeoEntity;
+import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.animated.ILocationModel;
+import com.dawnduskterminal.modules.creature.client.DeathRagdoll;
 import com.dawnduskterminal.molang.runtime.HashMapStruct;
 import com.dawnduskterminal.registry.ModAttachments;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
@@ -123,7 +126,24 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
      * 每帧检查序号是否变化，变了才应用，因此不需要逐帧写变量。
      */
     @Override
-    public boolean setCustomAnimations(AnimationContext<?> context, AnimationEvent<?> event) {
+    public final boolean setCustomAnimations(AnimationContext<?> context, AnimationEvent<?> event) {
+        if (entity instanceof Mob mob && DeathRagdoll.active(mob)) {
+            if (super.getCurrentModel() == null) updateModel();
+            return false;
+        }
+        return animate(context, event);
+    }
+
+    @Override
+    public AnimatedGeoModel getCurrentModel() {
+        var live = super.getCurrentModel();
+        if (live != null && entity instanceof Mob mob && DeathRagdoll.active(mob)) {
+            return DeathRagdoll.modelFor(mob, live);
+        }
+        return live;
+    }
+
+    protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
         this.syncEntityState();
         this.headTracking.restore();
         boolean updated = super.setCustomAnimations(context, event);

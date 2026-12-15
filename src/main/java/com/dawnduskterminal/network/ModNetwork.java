@@ -1,5 +1,6 @@
 package com.dawnduskterminal.network;
 
+import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.creature.network.GhastEliteTearPayload;
 import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment055RayPayload;
@@ -18,6 +19,7 @@ public final class ModNetwork {
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
+        registrar.playToClient(DeathMotionPayload.TYPE, DeathMotionPayload.CODEC, DeathMotionPayload::handle);
         registrar.playToClient(ChronoLinePayload.TYPE, ChronoLinePayload.STREAM_CODEC, ChronoLinePayload::handle);
         registrar.playToClient(
                 GhastEliteTearPayload.TYPE, GhastEliteTearPayload.STREAM_CODEC, GhastEliteTearPayload::handle);

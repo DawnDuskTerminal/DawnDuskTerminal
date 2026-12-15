@@ -96,8 +96,13 @@ public final class GhastFruityRenderer {
             }
 
             poseStack.pushPose();
+            if (DeathRagdoll.active(entity)) {
+                DeathRagdoll.pose(entity, partialTick).transform(entity, poseStack);
+            } else {
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entityYaw));
+            }
             poseStack.translate(0.0D, HELD_HEIGHT, 0.0D);
-            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entityYaw));
+
             poseStack.translate(0.0D, 0.0D, -HELD_FORWARD);
             // 方块的顶面朝实体前方
             poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
@@ -152,11 +157,11 @@ public final class GhastFruityRenderer {
          * <p>状态取的是实体自己同步过来的 {@link GhastFruityEntity#getFace()}，不直接读
          * {@code getTarget()}：目标只在服务端有值，客户端读会永远读到 {@code null}。
          *
-         * <p>必须在动画写入骨骼之后执行，因此挂在 {@code setCustomAnimations} 的末尾。
+         * <p>必须在动画写入骨骼之后执行，因此挂在 {@code animate} 的末尾。
          */
         @Override
-        public boolean setCustomAnimations(AnimationContext<?> context, AnimationEvent<?> event) {
-            boolean updated = super.setCustomAnimations(context, event);
+        protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
+            boolean updated = super.animate(context, event);
             GhastFruityEntity.Face face = this.entity.getFace();
             hideBone("annoyed", face != GhastFruityEntity.Face.ANNOYED);
             hideBone("attack", face != GhastFruityEntity.Face.ATTACK);

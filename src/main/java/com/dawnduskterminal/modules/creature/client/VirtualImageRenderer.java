@@ -83,6 +83,8 @@ public final class VirtualImageRenderer {
 
     private static final class Renderer extends YsmEntityRenderer<VirtualImageEntity, Animatable> {
         /** 当前渲染的动画时刻，用于给每个部位的抖动错开相位 */
+        private boolean ragdoll;
+
         private float jitterTime;
 
         /** 逐帧序号：本体与盔甲两趟必须拿到同一帧的位移，否则壳会在身上来回错动 */
@@ -161,13 +163,15 @@ public final class VirtualImageRenderer {
                 float green,
                 float blue,
                 float alpha) {
+            this.ragdoll = DeathRagdoll.active(entity);
             this.jitterTime = entity.tickCount + partialTick;
             this.jitterFrame++;
             AnimatedGeoBone leftArm = model.bones().get("left_arm");
             float leftArmRotation = leftArm.getRotationX();
             float leftSwing = entity.swingingArm == InteractionHand.OFF_HAND ? entity.getAttackAnim(partialTick) : 0.0F;
             float leftUse = entity.getReplayUsedHand() == InteractionHand.OFF_HAND ? 0.55F : 0.0F;
-            leftArm.setRotationX(leftArmRotation - 105.0F * Mth.DEG_TO_RAD * Math.max(leftSwing, leftUse));
+            if (!ragdoll)
+                leftArm.setRotationX(leftArmRotation - 105.0F * Mth.DEG_TO_RAD * Math.max(leftSwing, leftUse));
             setArmorHidden(model, true);
             super.render(
                     model,
@@ -240,6 +244,7 @@ public final class VirtualImageRenderer {
          * 也有逐帧的细碎颤动
          */
         private float jitterPixels(AnimatedGeoBone bone, int axis) {
+            if (ragdoll) return 0;
             int phase = bone.getName().hashCode() * 31 + axis;
             int hash = phase * 0x9E3779B1 + this.jitterFrame * 0x85EBCA6B;
             hash ^= hash >>> 16;
@@ -288,16 +293,16 @@ public final class VirtualImageRenderer {
         }
 
         @Override
-        public boolean setCustomAnimations(AnimationContext<?> context, AnimationEvent<?> event) {
+        protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
             if (!this.entity.isReplaying()) {
-                return super.setCustomAnimations(context, event);
+                return super.animate(context, event);
             }
             // 回放通过实体位置同步移动。动画求值期间用插值位移计算步态。
             Vec3 velocity = this.entity.getDeltaMovement();
             this.entity.setDeltaMovement(
                     this.entity.getX() - this.entity.xOld, 0.0D, this.entity.getZ() - this.entity.zOld);
             try {
-                return super.setCustomAnimations(context, event);
+                return super.animate(context, event);
             } finally {
                 this.entity.setDeltaMovement(velocity);
             }

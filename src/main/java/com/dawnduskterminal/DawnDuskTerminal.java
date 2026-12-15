@@ -11,6 +11,7 @@ import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
 import com.dawnduskterminal.modules.creature.entity.RangerFlightBreaker;
 import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
+import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.creature.registry.ModCreatures;
 import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
 import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
@@ -115,6 +116,7 @@ public final class DawnDuskTerminal {
             ModPotions.registerDispenserBehaviors();
         });
 
+        NeoForge.EVENT_BUS.addListener(DeathMotionPayload::beforeTick);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onAnvilUpdate);
         // 区块加载进度：测试服务器的区块等待用这个计数区分「还在生成」与「卡死了」，见 ChunkLoadProgress
         NeoForge.EVENT_BUS.addListener(ChunkLoadProgress::onChunkLoad);

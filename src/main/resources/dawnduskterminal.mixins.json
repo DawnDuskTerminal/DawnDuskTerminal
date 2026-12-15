@@ -65,6 +65,7 @@
     "JukeboxPlayableMixin"
   ],
   "client": [
+    "RagdollPoofMixin",
     "TearsOfBloodArmMixin",
     "TearsOfBloodHeldItemMixin",
     "ClientLevelLichenColorMixin",

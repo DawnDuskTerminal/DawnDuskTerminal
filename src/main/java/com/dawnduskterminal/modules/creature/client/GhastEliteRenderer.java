@@ -76,11 +76,11 @@ public final class GhastEliteRenderer {
          * 两片薄片处于同一深度，不得同时可见。
          *
          * <p>状态取自实体同步数据 {@code DATA_FACE}，不直接读取 {@code getTarget()}：后者仅在服务端有值。
-         * 该逻辑位于 {@code setCustomAnimations} 的末尾，因此于动画写入骨骼之后、读取骨骼矩阵之前生效。
+         * 该逻辑位于 {@code animate} 的末尾，因此于动画写入骨骼之后、读取骨骼矩阵之前生效。
          */
         @Override
-        public boolean setCustomAnimations(AnimationContext<?> context, AnimationEvent<?> event) {
-            boolean updated = super.setCustomAnimations(context, event);
+        protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
+            boolean updated = super.animate(context, event);
             GhastEliteEntity.Face face = this.entity.getFace();
             hideBone("annoyed", face != GhastEliteEntity.Face.ANNOYED);
             hideBone("atack", face != GhastEliteEntity.Face.ATTACK);

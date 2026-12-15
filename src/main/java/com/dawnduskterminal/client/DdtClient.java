@@ -4,6 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.animation.YsmEntityReload;
 import com.dawnduskterminal.client.model.HueBandModel;
 import com.dawnduskterminal.client.model.LoopTileModel;
+import com.dawnduskterminal.modules.creature.client.DeathRagdoll;
 import com.dawnduskterminal.modules.creature.client.ForestRangerRenderer;
 import com.dawnduskterminal.modules.creature.client.GhastEliteRenderer;
 import com.dawnduskterminal.modules.creature.client.GhastEliteTearParticles;
@@ -149,6 +150,10 @@ public final class DdtClient {
         });
         // 弹体进客户端世界时给它在身上挂一支持续音
         NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener(DeathRagdoll::onLeave);
+        NeoForge.EVENT_BUS.addListener(DeathRagdoll::tick);
+        NeoForge.EVENT_BUS.addListener(DeathRagdoll::render);
+        NeoForge.EVENT_BUS.addListener(DeathRagdoll::unload);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onTick);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onUnload);
         NeoForge.EVENT_BUS.addListener(PortalWaterfallMesh::addSectionGeometry);

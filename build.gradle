@@ -13,7 +13,8 @@ spotless {
     java {
         target 'src/main/java/**/*.java', 'src/test/java/**/*.java', 'tools/animcheck/*.java'
         targetExclude 'src/main/java/com/dawnduskterminal/geckolib3/**',
-            'src/main/java/com/dawnduskterminal/molang/**'
+            'src/main/java/com/dawnduskterminal/molang/**',
+            'src/main/java/com/dawnduskterminal/frostfleee/**'
         toggleOffOn()
         palantirJavaFormat('2.103.0')
         removeUnusedImports()
@@ -160,6 +161,14 @@ tasks.register('animatedStripTextureCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.client.animation.AnimatedStripTextureTest'
 }
 
+tasks.register('ragdollCheck', JavaExec) {
+    group = 'verification'
+    description = '验证死亡击退、落地与墙面碰撞'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.modules.creature.client.DeathRagdollTest'
+}
+
 // 使用真实游侠资源检查拉弓时的双手接触点，不启动客户端。
 tasks.register('forestRangerBowPoseCheck', JavaExec) {
     group = 'verification'
@@ -204,7 +213,7 @@ tasks.named('check') {
     dependsOn tasks.named('ysmHeadTrackingCheck')
     dependsOn tasks.named('lunarTreeCheck'), tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
         tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck'),
-        tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
+        tasks.named('ragdollCheck'), tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
 }
 
 repositories {

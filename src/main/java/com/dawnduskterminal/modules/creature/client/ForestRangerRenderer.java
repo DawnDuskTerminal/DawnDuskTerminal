@@ -78,8 +78,8 @@ public final class ForestRangerRenderer {
         }
 
         @Override
-        public boolean setCustomAnimations(AnimationContext<?> context, AnimationEvent<?> event) {
-            boolean updated = super.setCustomAnimations(context, event);
+        protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
+            boolean updated = super.animate(context, event);
             if (updated
                     && this.entity.isUsingItem()
                     && !this.entity.isSleeping()
@@ -124,7 +124,7 @@ public final class ForestRangerRenderer {
         @Override
         protected String mainClip(AnimationEvent<YsmAnimatable<ForestRangerEntity>> event) {
             boolean moving = event.getLimbSwingAmount() > 0.05F;
-            if (this.entity.isDeadOrDying() && hasClip("death")) {
+            if (this.entity.isDeadOrDying() && !DeathRagdoll.active(this.entity) && hasClip("death")) {
                 return "death";
             }
             if (this.entity.isAutoSpinAttack() && hasClip("riptide")) {

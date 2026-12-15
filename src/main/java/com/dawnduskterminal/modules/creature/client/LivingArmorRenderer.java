@@ -63,6 +63,16 @@ public final class LivingArmorRenderer {
         }
 
         @Override
+        protected void setupRotations(
+                LivingArmorEntity entity, PoseStack stack, float age, float yaw, float partial, float scale) {
+            if (!DeathRagdoll.active(entity)) {
+                super.setupRotations(entity, stack, age, yaw, partial, scale);
+                return;
+            }
+            DeathRagdoll.pose(entity, partial).transform(entity, stack);
+        }
+
+        @Override
         public ResourceLocation getTextureLocation(LivingArmorEntity entity) {
             return TEXTURE;
         }
@@ -104,6 +114,16 @@ public final class LivingArmorRenderer {
                 float ageInTicks,
                 float netHeadYaw,
                 float headPitch) {
+            if (DeathRagdoll.active(entity)) {
+                head.resetPose();
+                body.resetPose();
+                leftArm.resetPose();
+                rightArm.resetPose();
+                leftLeg.resetPose();
+                rightLeg.resetPose();
+                DeathRagdoll.pose(entity, ageInTicks - entity.tickCount).apply(this);
+                return;
+            }
             // 先定手型再让父类摆手：HumanoidModel#setupAnim 末尾才按 leftArmPose/rightArmPose 摆姿势
             if (entity.getMainArm() == HumanoidArm.RIGHT) {
                 this.rightArmPose = armPose(entity, InteractionHand.MAIN_HAND);
