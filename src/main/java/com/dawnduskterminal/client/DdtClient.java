@@ -6,15 +6,19 @@ import com.dawnduskterminal.client.model.HueBandModel;
 import com.dawnduskterminal.client.model.LoopTileModel;
 import com.dawnduskterminal.modules.creature.client.DeathRagdoll;
 import com.dawnduskterminal.modules.creature.client.ForestRangerRenderer;
+import com.dawnduskterminal.modules.creature.client.GhaslimeRenderer;
 import com.dawnduskterminal.modules.creature.client.GhastEliteRenderer;
 import com.dawnduskterminal.modules.creature.client.GhastEliteTearParticles;
 import com.dawnduskterminal.modules.creature.client.GhastFruityRenderer;
+import com.dawnduskterminal.modules.creature.client.GhayelliupiterRenderer;
+import com.dawnduskterminal.modules.creature.client.GhayelliupiterSound;
 import com.dawnduskterminal.modules.creature.client.LivingArmorRenderer;
 import com.dawnduskterminal.modules.creature.client.RangerInventoryScreen;
 import com.dawnduskterminal.modules.creature.client.StringRenderer;
 import com.dawnduskterminal.modules.creature.client.TowerGhastRenderer;
 import com.dawnduskterminal.modules.creature.client.VirtualImageRenderer;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.content.Ghaslime;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
 import com.dawnduskterminal.modules.equipment.client.FruitProjectileRenderer;
@@ -35,6 +39,8 @@ import com.dawnduskterminal.modules.experiment.client.Experiment056Renderer;
 import com.dawnduskterminal.modules.experiment.client.Experiment057BladeRenderer;
 import com.dawnduskterminal.modules.experiment.client.Experiment076ItemRenderer;
 import com.dawnduskterminal.modules.experiment.client.Experiment076Renderer;
+import com.dawnduskterminal.modules.experiment.client.Experiment115PillarModel;
+import com.dawnduskterminal.modules.experiment.client.Experiment115ShotRenderer;
 import com.dawnduskterminal.modules.experiment.client.ExpowheelRenderer;
 import com.dawnduskterminal.modules.experiment.client.ExpowheelSounds;
 import com.dawnduskterminal.modules.experiment.client.JetFlameParticle;
@@ -52,10 +58,12 @@ import com.dawnduskterminal.modules.experiment.content.Experiment051;
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
 import com.dawnduskterminal.modules.experiment.content.Experiment056;
 import com.dawnduskterminal.modules.experiment.content.Experiment076;
+import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.machine.client.CampCarminiteFireRenderer;
 import com.dawnduskterminal.modules.machine.client.E115RegeneratorScreen;
 import com.dawnduskterminal.modules.machine.client.ScorchingTwilightFluidExtensions;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
+import com.dawnduskterminal.modules.machine.content.DroneBuilt;
 import com.dawnduskterminal.modules.machine.content.E115Regenerator;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
 import com.dawnduskterminal.modules.material.client.CanopyBoatRenderer;
@@ -70,17 +78,24 @@ import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
 import com.dawnduskterminal.modules.terrain.client.CharnockiteLichenColors;
 import com.dawnduskterminal.modules.terrain.client.CountertopModel;
+import com.dawnduskterminal.modules.terrain.client.CycadLeavesModel;
 import com.dawnduskterminal.modules.terrain.client.GhoflowerProjectileRenderer;
+import com.dawnduskterminal.modules.terrain.client.JupitroomsModel;
 import com.dawnduskterminal.modules.terrain.client.MimicModel;
 import com.dawnduskterminal.modules.terrain.client.MountedTowerWoodModel;
 import com.dawnduskterminal.modules.terrain.client.PottedFlowerRenderer;
 import com.dawnduskterminal.modules.terrain.client.SunflowerLeaves;
 import com.dawnduskterminal.modules.terrain.client.SunflowerRenderer;
 import com.dawnduskterminal.modules.terrain.client.WroughtIronGlassModel;
+import com.dawnduskterminal.modules.terrain.content.BloodOrange;
+import com.dawnduskterminal.modules.terrain.content.Cycad;
+import com.dawnduskterminal.modules.terrain.content.Jupitrooms;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
+import com.dawnduskterminal.modules.terrain.content.LichenTuft;
 import com.dawnduskterminal.modules.terrain.content.LunarLog;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.SkygatePine;
+import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.modules.trophy.client.RangerFigurineEntityRenderer;
 import com.dawnduskterminal.modules.trophy.content.Paintings;
@@ -147,6 +162,7 @@ public final class DdtClient {
             // 血肉之书的持续音跟着弹体走，断开时弹体已经不在，实例自己也不会再收到 tick
             ExpowheelSounds.clear();
             GhastEliteTearParticles.clear();
+            GhayelliupiterSound.clear();
         });
         // 弹体进客户端世界时给它在身上挂一支持续音
         NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onEntityJoin);
@@ -155,6 +171,8 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::render);
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::unload);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onTick);
+        NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onTick);
+        NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onLeave);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onUnload);
         NeoForge.EVENT_BUS.addListener(PortalWaterfallMesh::addSectionGeometry);
         NeoForge.EVENT_BUS.addListener(WildVoidFog::distance);
@@ -182,6 +200,7 @@ public final class DdtClient {
         modBus.addListener(VirtualImageRenderer::onRegisterRenderers);
         modBus.addListener(GhastFruityRenderer::onRegisterRenderers);
         modBus.addListener(GhastEliteRenderer::onRegisterRenderers);
+        modBus.addListener(GhayelliupiterRenderer::onRegisterRenderers);
         modBus.addListener(LivingArmorRenderer::onRegisterRenderers);
         modBus.addListener(Experiment057BladeRenderer::onRegisterRenderers);
         modBus.addListener(ExpowheelRenderer::onRegisterRenderers);
@@ -335,11 +354,14 @@ public final class DdtClient {
         wrapLoopTile(event, "experiment_059", Experiment059Block::tileAt);
         wrapTowerdevBuilt(event);
         wrapHueBands(event);
-        event.getModels()
-                .replaceAll((location, model) -> location.id().equals(Lichen.MIMIC.getId())
-                                && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
-                        ? new MimicModel(model)
-                        : model);
+        event.getModels().replaceAll((location, model) -> {
+            if (location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)) return model;
+            if (location.id().equals(Experiment115Pillar.PILLAR.getId())) return new Experiment115PillarModel(model);
+            if (location.id().equals(Jupitrooms.LEAVES.getId())) return new JupitroomsModel(model);
+            if (location.id().equals(Cycad.LEAVES.getId())) return new CycadLeavesModel(model);
+            if (location.id().equals(Lichen.MIMIC.getId())) return new MimicModel(model);
+            return model;
+        });
     }
 
     /**
@@ -480,6 +502,7 @@ public final class DdtClient {
         event.register(
                 (state, level, pos, tintIndex) -> tintIndex == 0 ? CharnockiteLichenColors.current() : -1,
                 Lichen.CHARNOCKITE_LICHEN.get(),
+                LichenTuft.BLOCK.get(),
                 Lichen.LICHEN_SHEET.get());
         event.register(
                 (state, level, pos, tintIndex) -> {
@@ -491,7 +514,8 @@ public final class DdtClient {
                     }
                     return FoliageColor.getDefaultColor();
                 },
-                SkygatePine.SKYGATE_PINE_LEAVES.get());
+                SkygatePine.SKYGATE_PINE_LEAVES.get(),
+                BloodOrange.LEAVES.get());
         // 原版按方块逐个注册草色（BlockColors.createDefault 里的 GRASS_BLOCK、FERN 等），模组方块完全不
         // 上色，tintindex 0 的面会直接渲染成灰白贴图。这里用与原版相同的取色器，包含物品渲染器用的
         // level 为空时的兜底
@@ -504,7 +528,8 @@ public final class DdtClient {
                             ? BiomeColors.getAverageGrassColor(level, pos)
                             : GrassColor.getDefaultColor();
                 },
-                RosyGround.ROSY_GRASS.get());
+                RosyGround.ROSY_GRASS.get(),
+                SteeleafOre.BLOCK.get());
         // 蓝色沙漠三种植物的色相不走取色器：顶点色是乘数，会把亮度压下去，也会把高光推到品红与黄。
         // 它们的色相偏移烘在贴图的色相带里，按坐标选带，见 onModifyBakingResult 的 wrapHueBands
     }
@@ -513,6 +538,7 @@ public final class DdtClient {
         event.register(
                 (stack, tintIndex) -> tintIndex == 0 ? CharnockiteLichenColors.current() : -1,
                 Lichen.CHARNOCKITE_LICHEN_ITEM.get(),
+                LichenTuft.ITEM.get(),
                 Lichen.LICHEN_SHEET_ITEM.get());
         // 原版 ItemColors 会以 level 为空把方块物品的颜色转回方块取色器（ItemColors.createDefault），
         // 缺了这条注册，模组草方块在背包和手里就是灰的。物品渲染的 level 恒为空，所以这里落到默认草色
@@ -522,7 +548,8 @@ public final class DdtClient {
         // 树叶在背包和手里渲染时 level 为空，所以落到原版默认树叶色（与上面方块取色器的兜底同一个值）
         event.register(
                 (stack, tintIndex) -> tintIndex == 0 ? FoliageColor.getDefaultColor() : -1,
-                SkygatePine.SKYGATE_PINE_LEAVES_ITEM.get());
+                SkygatePine.SKYGATE_PINE_LEAVES_ITEM.get(),
+                BloodOrange.LEAVES_ITEM.get());
         // 药水瓶的紫色不来自贴图：瓶子模型 {@code item/potion} 的 layer0 是那张白色液体遮罩 potion_overlay，
         // 颜色靠物品取色器往 tintindex 0 上刷。原版 ItemColors.createDefault 只给 Items.POTION /
         // SPLASH_POTION / LINGERING_POTION / TIPPED_ARROW 注册了这条（按 potion_contents 取色），
@@ -568,6 +595,7 @@ public final class DdtClient {
         // 砷铅铁构建方块二型：那一层格子除了框线全是透明像素。方块那一侧靠模型里的 render_type 已经够，
         // 手里那块物品走的是 ItemBlockRenderTypes 这张表，不在表里就落到 solid，透明像素渲染成不透明的黑底
         ItemBlockRenderTypes.setRenderLayer(TowerdevBuiltType2.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.cutout()));
+        ItemBlockRenderTypes.setRenderLayer(DroneBuilt.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.translucent()));
         // 加载 native 并跑启动探针 不要在第一次渲染高塔恶魂时才做文件 IO
         NativeMesh.preload();
     }
@@ -584,6 +612,10 @@ public final class DdtClient {
      * asset_id 对应的 sprite，所以贴图必须放 textures/painting/ 下
      */
     private static void onRegisterEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Ghaslime.ENTITY.get(), GhaslimeRenderer::new);
+        event.registerEntityRenderer(Ghaslime.HATCHLING.get(), GhaslimeRenderer::new);
+        event.registerEntityRenderer(Ghaslime.FIREBALL.get(), context -> new ThrownItemRenderer<>(context, 1.0F, true));
+        event.registerEntityRenderer(Experiment115Pillar.SHOT.get(), Experiment115ShotRenderer::new);
         event.registerEntityRenderer(Experiment052.CARMINITE_BALL.get(), ThrownItemRenderer::new);
         // 西瓜炮与南瓜炮的炮弹：一格大的方块，三个轴的初始旋转由实体同步，见 FruitProjectileRenderer
         event.registerEntityRenderer(Weapons.MELON_PROJECTILE.get(), FruitProjectileRenderer::new);
@@ -648,6 +680,7 @@ public final class DdtClient {
         event.registerSpriteSet(ModParticles.PRISM_TRACE.get(), PrismTraceParticle.Provider::new);
         // 雨天的水花：贴图借原版 rain，颜色固定成传送门流体的色相，见 PortalRainParticle
         event.registerSpriteSet(ModParticles.PORTAL_RAIN.get(), PortalRainParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.WHITE_LAND_SPLASH.get(), PortalRainParticle.Provider::new);
         event.registerSpriteSet(ModParticles.PORTAL_WATERFALL_DUST.get(), PortalWaterfallDustParticle.Provider::new);
     }
 

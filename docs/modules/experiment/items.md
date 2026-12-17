@@ -45,10 +45,12 @@
 方块贴图为 `textures/block/experiment_012.png`，边带取 5 至 11 行，顶面取 1 至 5 行。
 物品图标独立使用 `textures/item/experiment_012.png`。
 
-## 019：植物
+## 019：血橙树苗
 
-`block/Experiment019Block` 继承 `BushBlock`，只能立于 `#minecraft:dirt` 或耕地上。
+`block/Experiment019Block` 继承 `SaplingBlock`，只能立于 `#minecraft:dirt` 或耕地上。
 支撑消失时植物掉落自身。
+树苗可以自然生长，也可以使用骨粉催长，盆栽形态保持不变。
+挖掘结果的血橙树叶可获得试验物品008，原处保留普通血橙树叶。
 模型使用 `minecraft:block/cross` 与 `minecraft:cutout`，贴图引用 `item/experiment_019`。
 物品模型使用 `item/generated`。
 模组方块的透明裁剪由模型 `render_type` 指定，不依赖已废弃的植物渲染层注册方式。

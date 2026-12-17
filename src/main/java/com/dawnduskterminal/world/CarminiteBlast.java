@@ -1,6 +1,7 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.entity.CarminiteFireball;
 import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
 import com.dawnduskterminal.modules.machine.block.CarminiteFireBlock;
@@ -144,6 +145,11 @@ public final class CarminiteBlast {
      * <p>音效只有这一处会放，正常那声原版爆炸响不再出现（粒子与音效都换成了本模组的）
      */
     public static void large(ServerLevel level, double x, double y, double z) {
+        large(level, x, y, z, null);
+    }
+
+    public static void large(
+            ServerLevel level, double x, double y, double z, @Nullable net.minecraft.world.entity.LivingEntity owner) {
         // 这一圈还得管住附近的同类方块：把「正在连锁」的旗子立起来，Detonate 事件里把它们
         // 从破坏名单里摘出来、直接排到下一 tick 引爆（见 protectArmedBlocks）
         chainingNeighbours = true;
@@ -151,7 +157,7 @@ public final class CarminiteBlast {
             explode(
                     level,
                     null,
-                    null,
+                    owner == null ? null : level.damageSources().explosion(owner, owner),
                     null,
                     x,
                     y,
@@ -165,6 +171,25 @@ public final class CarminiteBlast {
         // 每次爆炸都把附近刷成同一片森林，这是设定里「砷铅铁把周围同化」的表现
         spreadBiome(level, x, y, z, POWER);
         // 两层粒子：先铺一圈逆时针旋臂（这一套原本就有的），再按威力撒一遍球形范围的
+        blastEffects(level, x, y, z);
+    }
+
+    public static void fireball(ServerLevel level, CarminiteFireball shot, double x, double y, double z) {
+        explode(
+                level,
+                shot,
+                null,
+                null,
+                x,
+                y,
+                z,
+                CarminiteFireball.DAMAGE_POWER,
+                Level.ExplosionInteraction.MOB,
+                ModSounds.EXPERIMENT_052_EXPLODE);
+        blastEffects(level, x, y, z);
+    }
+
+    private static void blastEffects(ServerLevel level, double x, double y, double z) {
         ring(level, x, y, z, RING_POINTS, RING_TURNS, RING_SPEED_INNER, RING_SPEED_OUTER, RING_SPEED_Y);
         spray(level, x, y, z, POWER);
         flash(level, x, y, z);
@@ -384,7 +409,11 @@ public final class CarminiteBlast {
         int maxY = Math.min(level.getMaxBuildHeight() - 1, Mth.floor(y) + radius);
         BlockPos from = BlockPos.containing(x - radius, minY, z - radius);
         BlockPos to = BlockPos.containing(x + radius, maxY, z + radius);
-        FillBiomeCommand.fill(level, from, to, biome.get());
+        FillBiomeCommand.fill(level, from, to, biome.get(), CarminiteBlast::canSpreadInto, ignored -> {});
+    }
+
+    public static boolean canSpreadInto(Holder<Biome> current) {
+        return !ChronoRain.isWhiteLand(current);
     }
 
     /** 按威力补火：团数、撒开半径、往下找的格数都随威力涨 */

@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "dawnduskterminal:block/lichen_tuft_0"
+      },
+      {
+        "model": "dawnduskterminal:block/lichen_tuft_1"
+      },
+      {
+        "model": "dawnduskterminal:block/lichen_tuft_2"
+      }
+    ]
+  }
+}

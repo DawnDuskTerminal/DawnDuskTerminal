@@ -13,8 +13,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -558,6 +560,18 @@ public final class Experiment052Tests {
                     sprite.startsWith("minecraft:generic_"),
                     "ember sprite #" + i + " must be a vanilla dust sprite, got " + sprite);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void spreadPreservesBothWhiteLandBiomes(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (String id : List.of("white_land", "polar_dawn_far_dry_high_ridge")) {
+            var key = ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id(id));
+            helper.assertFalse(CarminiteBlast.canSpreadInto(biomes.getHolderOrThrow(key)), "群系扩散不得覆盖 " + id);
+        }
+        var forest = ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("forest"));
+        helper.assertTrue(CarminiteBlast.canSpreadInto(biomes.getHolderOrThrow(forest)), "普通森林应当允许群系扩散。");
         helper.succeed();
     }
 

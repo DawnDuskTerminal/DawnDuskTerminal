@@ -1,0 +1,7 @@
+{
+  "parent": "dawnduskterminal:block/lichen_tuft_0",
+  "textures": {
+    "cross": "dawnduskterminal:block/lichen_tuft_2",
+    "particle": "#cross"
+  }
+}

@@ -41,6 +41,8 @@ public final class ChronoRainTextures {
     public static final ResourceLocation RAIN = DawnDuskTerminal.id("textures/environment/chrono_rain.png");
 
     /** 原版雨丝贴图的路径，照抄 {@code LevelRenderer.RAIN_LOCATION} */
+    public static final ResourceLocation TEARS = DawnDuskTerminal.id("textures/environment/white_land_rain.png");
+
     private static final ResourceLocation VANILLA_RAIN =
             ResourceLocation.withDefaultNamespace("textures/environment/rain.png");
 

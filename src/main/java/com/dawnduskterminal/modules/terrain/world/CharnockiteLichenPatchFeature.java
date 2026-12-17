@@ -2,6 +2,7 @@ package com.dawnduskterminal.modules.terrain.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
+import com.dawnduskterminal.modules.terrain.content.LichenTuft;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.registry.ModDimensions;
 import net.minecraft.core.BlockPos;
@@ -62,7 +63,12 @@ public final class CharnockiteLichenPatchFeature extends Feature<NoneFeatureConf
                     floor.set(worldX, y, worldZ);
                     above.set(worldX, y + 1, worldZ);
                     if (isExposedFloor(level, floor, above, stone)) {
-                        placed |= level.setBlock(floor, lichen, Block.UPDATE_CLIENTS);
+                        if (level.setBlock(floor, lichen, Block.UPDATE_CLIENTS)) {
+                            placed = true;
+                            if (random.nextInt(8) == 0 && level.getBiome(above).is(DEEP_DARK)) {
+                                level.setBlock(above, LichenTuft.BLOCK.get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                            }
+                        }
                         break;
                     }
                 }

@@ -587,8 +587,14 @@ public final class ForestRangerEntity extends Monster implements Merchant, Ownab
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (tickCount % 20 == 0 && !inCombat && getTarget() == null && hurtTime == 0 && getHealth() < getMaxHealth())
+        if (tickCount % 20 == 0
+                && hired()
+                && !inCombat
+                && getTarget() == null
+                && hurtTime == 0
+                && getHealth() < getMaxHealth()) {
             heal(1);
+        }
         if (this.customer != null && !this.canTradeWith(this.customer)) {
             this.closeTrade();
         }

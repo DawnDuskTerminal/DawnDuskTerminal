@@ -19,12 +19,31 @@ public final class GhastVoice {
      */
     public static final float VOLUME = 5.0F;
 
+    /**
+     * 恶魂史莱姆两个形态的音量，取恶果常驻音的 {@link GhastFruityEntity#VOICE_VOLUME}（24 格）
+     *
+     * <p>史莱姆本体的常驻音、受伤、死亡走 {@code Slime#getSoundVolume()}（0.4 × 体型），本来就短；
+     * 过长的是继承恶魂的那几路：蓄力与喷吐走 {@link #VOLUME} 的 80 格，
+     * 小形态的常驻音、受伤、死亡继承 {@code Ghast} 的 5，也是 80 格。
+     * 史莱姆不是四格见方的恶魂，这几声一律按恶果的常驻音收。
+     */
+    public static final float SLIME_VOLUME = GhastFruityEntity.VOICE_VOLUME;
+
+    /** 该实体播那一声时的音量：恶魂史莱姆两个形态收窄，其余恶魂系不变 */
+    public static float volumeFor(LivingEntity entity) {
+        return entity instanceof GhaslimeEntity || entity instanceof GhaslimeHatchling ? SLIME_VOLUME : VOLUME;
+    }
+
     public static void playVoice(LivingEntity ghast, SoundEvent sound) {
+        playVoice(ghast, sound, volumeFor(ghast));
+    }
+
+    public static void playVoice(LivingEntity ghast, SoundEvent sound, float volume) {
         if (ghast.isSilent()) {
             return;
         }
         ghast.level()
-                .playSound(null, ghast.getX(), ghast.getY(), ghast.getZ(), sound, SoundSource.HOSTILE, VOLUME, 1.0F);
+                .playSound(null, ghast.getX(), ghast.getY(), ghast.getZ(), sound, SoundSource.HOSTILE, volume, 1.0F);
     }
 
     private GhastVoice() {}

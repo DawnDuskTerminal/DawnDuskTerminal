@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "dawnduskterminal:block/jupitrooms_stem"
+    },
+    "axis=x": {
+      "model": "dawnduskterminal:block/jupitrooms_stem_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "dawnduskterminal:block/jupitrooms_stem_horizontal",
+      "x": 90
+    }
+  }
+}

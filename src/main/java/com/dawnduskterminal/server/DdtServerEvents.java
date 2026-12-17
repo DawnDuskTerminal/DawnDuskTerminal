@@ -156,6 +156,7 @@ public final class DdtServerEvents {
         BeetrootProcess.tickAll();
         Experiment076Reaction.tickAll();
         StringSpawner.tick(event.getServer());
+        ChronoRain.tickPlayerTears(event.getServer());
         SurfaceAnomalySpawner.tick(event.getServer());
     }
 

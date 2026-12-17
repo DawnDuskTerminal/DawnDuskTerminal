@@ -2,6 +2,9 @@ package com.dawnduskterminal.geckolib3.core;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.animation.PhysicsManager;
+import com.dawnduskterminal.client.animation.FrameMotion;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import com.dawnduskterminal.geckolib3.core.builder.Animation;
 import com.dawnduskterminal.geckolib3.core.controller.AnimationController;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
@@ -26,6 +29,11 @@ public abstract class AnimatableEntity<E extends Entity> {
 
     protected final E entity;
     protected final PhysicsManager physicsManager;
+    private final FrameMotion frameMotion = new FrameMotion();
+
+    public FrameMotion frameMotion() {
+        return frameMotion;
+    }
 
     private AnimatedGeoModel currentModel;
     private double seekTime;
@@ -83,6 +91,10 @@ public abstract class AnimatableEntity<E extends Entity> {
             return false;
         }
 
+        float partial = animationEvent.getPartialTick();
+        float yaw = entity instanceof LivingEntity living
+                ? Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot) : 0;
+        frameMotion.sample(seekTime, entity.getPosition(partial), yaw);
         getPhysicsManager().update((float) this.seekTime);
         this.animationProcessor.tickAnimation(this.seekTime, animationEvent, ctx);
         return true;

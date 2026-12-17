@@ -1,0 +1,80 @@
+{
+  "variants": {
+    "half=lower": [
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_lower_0",
+        "weight": 1
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_lower_1",
+        "weight": 4
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_lower_2",
+        "weight": 2
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_lower_3",
+        "weight": 4
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_lower_4",
+        "weight": 2
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_lower_5",
+        "weight": 5
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_lower_6",
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_lower_7",
+        "weight": 2
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_lower_8",
+        "weight": 1
+      }
+    ],
+    "half=upper": [
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_upper_0",
+        "weight": 1
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_upper_1",
+        "weight": 4
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_upper_2",
+        "weight": 2
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_upper_3",
+        "weight": 4
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_upper_4",
+        "weight": 2
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_upper_5",
+        "weight": 5
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_upper_6",
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_upper_7",
+        "weight": 2
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tall_tuft_upper_8",
+        "weight": 1
+      }
+    ]
+  }
+}

@@ -33,9 +33,16 @@ public final class ModTerrain {
 
     public static void register(IEventBus bus) {
         RosyGround.touch();
+        WhiteLand.touch();
+        Jupitrooms.touch();
+        BloodOrange.touch();
         TerrainStones.touch();
         Sands.touch();
         Lichen.touch();
+        LichenTuft.touch();
+        CharnockitePebbles.touch();
+        Cycad.touch();
+        SteeleafOre.touch();
         CanopyFrost.touch();
         ChaosStone.touch();
         BlazingBlock.touch();

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "render_type": "cutout",
+  "textures": {
+    "cross": "dawnduskterminal:block/charnockite_pebbles_7"
+  }
+}

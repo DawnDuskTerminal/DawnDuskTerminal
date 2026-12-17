@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "dawnduskterminal:block/white_land_tall_tuft_lower_3"
+  },
+  "render_type": "minecraft:cutout"
+}

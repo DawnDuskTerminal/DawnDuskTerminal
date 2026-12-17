@@ -47,6 +47,10 @@ public final class GhastShootGoal<T extends Ghast> extends Goal {
     /** 64 格 */
     private static final double MAX_RANGE_SQR = 4096.0D;
 
+    static double rangeSqr(Ghast ghast) {
+        return ghast instanceof GhasbigailEntity ? 124.0 * 124.0 : MAX_RANGE_SQR;
+    }
+
     private final T ghast;
     private final Predicate<T> ready;
     private final Muzzle<T> muzzle;
@@ -93,7 +97,7 @@ public final class GhastShootGoal<T extends Ghast> extends Goal {
         if (target == null) {
             return;
         }
-        if (target.distanceToSqr(this.ghast) < MAX_RANGE_SQR && this.ghast.hasLineOfSight(target)) {
+        if (target.distanceToSqr(this.ghast) < rangeSqr(ghast) && this.ghast.hasLineOfSight(target)) {
             this.chargeTime++;
             if (this.chargeTime == CHARGING_FROM) {
                 GhastVoice.playVoice(this.ghast, ModSounds.GHAST_UNIVERSAL_CHARGE.get());

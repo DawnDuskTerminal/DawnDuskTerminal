@@ -3,8 +3,11 @@ package com.dawnduskterminal.modules.creature.registry;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.AnomalySurface;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.content.Ghasbigail;
+import com.dawnduskterminal.modules.creature.content.Ghaslime;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
@@ -86,7 +89,10 @@ public final class ModCreatures {
         TowerGhast.touch();
         Strings.touch();
         GhastFruity.touch();
+        Ghaslime.touch();
         GhastElite.touch();
+        Ghayelliupiter.touch();
+        Ghasbigail.touch();
         LivingArmor.touch();
         VirtualImage.touch();
         SurfaceAnomaly.touch();
@@ -106,7 +112,10 @@ public final class ModCreatures {
         TowerGhast.attributes(event);
         Strings.attributes(event);
         GhastFruity.attributes(event);
+        Ghaslime.attributes(event);
         GhastElite.attributes(event);
+        Ghayelliupiter.attributes(event);
+        Ghasbigail.attributes(event);
         LivingArmor.attributes(event);
         VirtualImage.attributes(event);
     }
@@ -115,7 +124,9 @@ public final class ModCreatures {
     private static void onRegisterSpawnPlacements(RegisterSpawnPlacementsEvent event) {
         ForestRanger.spawnPlacements(event);
         GhastFruity.spawnPlacements(event);
+        Ghaslime.spawnPlacements(event);
         GhastElite.spawnPlacements(event);
+        Ghayelliupiter.spawnPlacements(event);
         LivingArmor.spawnPlacements(event);
         VirtualImage.spawnPlacements(event);
     }

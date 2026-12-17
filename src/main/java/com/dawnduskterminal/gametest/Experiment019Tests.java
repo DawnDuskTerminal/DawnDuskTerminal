@@ -1,20 +1,27 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.modules.experiment.content.Experiment008;
 import com.dawnduskterminal.modules.experiment.content.Experiment019;
+import com.dawnduskterminal.modules.terrain.block.BloodOrangeLeavesBlock;
+import com.dawnduskterminal.modules.terrain.content.BloodOrange;
+import com.dawnduskterminal.modules.terrain.content.Jupitrooms;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -41,6 +48,49 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public final class Experiment019Tests {
     private static final String BLOCK_ID = "dawnduskterminal:experiment_019";
+
+    @GameTest(template = "ddt_empty")
+    public static void plantedBloodOrangeGrows(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(7, 2, 7));
+        var seedling = Experiment019.BLOCK.get();
+        level.setBlockAndUpdate(pos.below(), Blocks.DIRT.defaultBlockState());
+        var ready = seedling.defaultBlockState().setValue(SaplingBlock.STAGE, 1);
+        level.setBlockAndUpdate(pos, ready);
+        seedling.advanceTree(level, pos, ready, RandomSource.create(19));
+        helper.assertTrue(level.getBlockState(pos).is(Jupitrooms.STEM.get()), "试验物品019应当长成血橙树。");
+        int bare = 0, ripe = 0;
+        for (var p : BlockPos.betweenClosed(pos.offset(-2, 1, -2), pos.offset(2, 6, 2))) {
+            var state = level.getBlockState(p);
+            if (!state.is(BloodOrange.LEAVES.get())) continue;
+            if (state.getValue(BloodOrangeLeavesBlock.FRUIT)) ripe++;
+            else bare++;
+        }
+        helper.assertTrue(ripe > 0 && bare > 0, "固定种子下的血橙树应当同时具有普通树叶与结果树叶。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void harvestLeavesFoliageInPlace(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(6, 3, 6));
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var leaves = BloodOrange.LEAVES.get();
+        var bare = leaves.defaultBlockState().setValue(BloodOrangeLeavesBlock.PERSISTENT, true);
+        var ripe = bare.setValue(BloodOrangeLeavesBlock.FRUIT, true);
+        level.setBlockAndUpdate(pos, ripe);
+        var drops = Block.getDrops(ripe, level, pos, null, player, new ItemStack(Items.SHEARS));
+        helper.assertTrue(
+                drops.size() == 1
+                        && drops.getFirst().is(Experiment008.ITEM.get())
+                        && drops.getFirst().getCount() == 1,
+                "首次采摘只能掉落一枚试验物品008。");
+        leaves.onDestroyedByPlayer(ripe, level, pos, player, true, ripe.getFluidState());
+        helper.assertTrue(level.getBlockState(pos).equals(bare), "采摘后应当保留普通树叶及原有属性。");
+        leaves.onDestroyedByPlayer(bare, level, pos, player, true, bare.getFluidState());
+        helper.assertTrue(level.isEmptyBlock(pos), "第二次挖掘应当移除树叶。");
+        helper.succeed();
+    }
 
     @GameTest(template = "ddt_empty")
     public static void itemPlacesThePlantBlock(GameTestHelper helper) {

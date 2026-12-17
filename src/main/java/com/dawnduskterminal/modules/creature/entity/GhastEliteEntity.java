@@ -25,13 +25,11 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import twilightforest.entity.monster.CarminiteGhastling;
 import twilightforest.init.TFEntities;
 
@@ -47,7 +45,7 @@ import java.util.ListIterator;
  * 以漂浮方式移动，按原版恶魂的节奏发射火球。在此之上另有下列两套专属机制。
  *
  * <ul>
- *   <li>常驻：每 tick 生成一颗 {@link GhastEliteTear}，实际命中玩家时造成 3 点泪滴伤害。
+ *   <li>常驻：每 tick 生成一颗 {@link GhastEliteTear}，落点两格内造成 3 点泪滴伤害。
  *       受控粒子向 512 格以内的玩家显示同一射弹，不依赖实体追踪距离。
  *   <li>一次性：第一次取得索敌对象时，于本体正下方水平半径 {@value #MINION_SPAWN_RADIUS} 格的方形区域内
  *       依次召出 {@value #MINION_COUNT} 只 {@code twilightforest:carminite_ghastling}，并将该目标共享给它们。
@@ -88,14 +86,6 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
 
     /** 嘴部相对本体脚部的竖直高度：{@code 31/16 = 1.9375} 格 */
     private static final double MOUTH_HEIGHT = 31.0D / 16.0D;
-
-    /**
-     * 拨出的火球相对本体中心的偏移距离
-     *
-     * <p>本体碰撞箱为 8 格见方，其半对角线约 6.93 格；取 7.5 格可保证任何方向均在碰撞箱之外，
-     * 否则下一 tick 火球将再次撞击本体，形成无限反弹。
-     */
-    private static final double DEFLECT_ORIGIN = 7.5D;
 
     /** 一次召唤的迷你恶魂数量 */
     private static final int MINION_COUNT = 6;
@@ -394,23 +384,6 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
                 elite.getX() + forward.x * MOUTH_FORWARD,
                 elite.getY() + MOUTH_HEIGHT,
                 elite.getZ() + forward.z * MOUTH_FORWARD);
-    }
-
-    /**
-     * 改变撞击本体的火球的飞行方向
-     *
-     * <p>存在索敌对象时打向该对象的眼睛，否则沿来路折返；火球的所有者改为执行改向的本体，
-     * 因此后续命中均计为本体的攻击。改向实现见 {@link GhastDeflect#deflect}，并播放一声
-     * {@code ghast_universal_deflect}。
-     */
-    public void deflectFireball(LargeFireball fireball) {
-        GhastDeflect.deflect(this, fireball, DEFLECT_ORIGIN);
-        GhastVoice.playVoice(this, ModSounds.GHAST_UNIVERSAL_DEFLECT.get());
-    }
-
-    /** 撞击落在大恶魂身上时取消撞击并改向，实现见 {@link GhastDeflect#handleImpact} */
-    public static void onProjectileImpact(ProjectileImpactEvent event) {
-        GhastDeflect.handleImpact(event, GhastEliteEntity.class, GhastEliteEntity::deflectFireball);
     }
 
     /** 保留原泪粒子的生成频率及本体下半部的生成区域。 */

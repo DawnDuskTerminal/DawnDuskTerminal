@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "dawnduskterminal:savanna",
+    "dawnduskterminal:savanna_plateau",
+    "dawnduskterminal:windswept_savanna",
+    "dawnduskterminal:wooded_badlands"
+  ]
+}

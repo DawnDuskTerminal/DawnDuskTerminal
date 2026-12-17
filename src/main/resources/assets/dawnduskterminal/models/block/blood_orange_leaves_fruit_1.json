@@ -1,0 +1,9 @@
+{
+  "parent": "dawnduskterminal:block/blood_orange_leaves_fruit",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "#leaf",
+    "leaf": "dawnduskterminal:block/blood_orange_leaves_canopy_1",
+    "fruit": "dawnduskterminal:block/blood_orange_leaves_fruit_1"
+  }
+}

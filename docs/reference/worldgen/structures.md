@@ -8,7 +8,7 @@
 
 - 原版：废弃传送门、沉船、前哨站、沙漠神殿、雪屋；
 - 暮色森林：树洞、倒下空心木、蘑菇城堡、营地、树篱迷宫、空心矿山；
-- 晨昏线新增：废弃矿井、挖矿小屋和[月木巨树](plants.md#月木)。
+- 晨昏线新增：废弃矿井、挖矿小屋、塔木装饰门和[月木巨树](plants.md#月木)。
 
 `StructureExclusionMixin` 负责排除不在白名单之内的结构。
 
@@ -60,6 +60,23 @@
 刻意偏离原版的地方：y 带限制在 `-64 ~ -10`、战利品表换成 `dawnduskterminal:chests/chrono_mineshaft`、
 箱车挪到铺完地板之后、群系名单用整张调色板、`wood` 记在 NBT 上、
 `MineShaftPiece` 的构造函数可见性放开给测试用。
+
+### 塔木装饰门
+
+结构 `dawnduskterminal:towerwood_deco_gate` 使用类型 `dawnduskterminal:towerwood_deco_gate`。
+它只包含一份整体模板 `data/dawnduskterminal/structure/towerwood_deco_gate.nbt`，尺寸为 19×13×5。
+
+生成群系为 `dawnduskterminal:old_growth_birch_forest`，结构集使用 `random_spread`，
+间距 32、间隔 8、盐 8417217。
+落点为区块中心的 `WORLD_SURFACE_WG` 高度；该高度与 `OCEAN_FLOOR_WG` 不一致时跳过，
+以免把门放在水面以下。
+门的方向由结构随机数从四个水平旋转中选取，落点按旋转后的包围盒水平居中。
+高度只取地表高度，不额外铺设地形。
+
+模板 `y=0..5` 的空气存为 `minecraft:structure_void`，放置时由 `BandProcessor` 跳过，
+因此门的下半段不会挖去原有地形与植被。
+`y=6..12` 的空气保持为 `minecraft:air`，仍会清空上方空间。
+结构与模板由 `StructureTemplateTests.towerwoodDecoGateSkipsLowerAir` 检查。
 
 ### 高大暮色橡树
 

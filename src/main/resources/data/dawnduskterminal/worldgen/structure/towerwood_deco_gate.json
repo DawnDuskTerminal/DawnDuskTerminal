@@ -1,0 +1,7 @@
+{
+  "type": "dawnduskterminal:towerwood_deco_gate",
+  "biomes": "#dawnduskterminal:has_structure/towerwood_deco_gate",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

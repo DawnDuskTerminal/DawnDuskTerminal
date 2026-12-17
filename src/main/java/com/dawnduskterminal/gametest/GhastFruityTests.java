@@ -226,7 +226,7 @@ public final class GhastFruityTests {
                 "the experiment 052 variant must hold dawnduskterminal:experiment_052, got "
                         + GhastFruityEntity.HeldBlock.EXPERIMENT_052.block());
         helper.assertTrue(
-                GhastFruityEntity.HeldBlock.EXPERIMENT_052.ordinal() == GhastFruityEntity.HeldBlock.values().length - 1,
+                GhastFruityEntity.HeldBlock.EXPERIMENT_052.ordinal() == 4,
                 "a new variant must be appended last, or old saves lose their held block");
         helper.assertTrue(
                 GhastFruityEntity.KAMIKAZE_FUSE_TICKS == Experiment052Block.FUSE_TICKS,
@@ -597,7 +597,7 @@ public final class GhastFruityTests {
 
         LargeFireball fireball = incomingFireball(level, ghast);
         ProjectileImpactEvent event = new ProjectileImpactEvent(fireball, new EntityHitResult(ghast, ghast.position()));
-        GhastFruityEntity.onProjectileImpact(event);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
 
         helper.assertTrue(
                 event.isCanceled(), "the impact must be cancelled, otherwise the fireball explodes on contact");
@@ -621,7 +621,7 @@ public final class GhastFruityTests {
 
         LargeFireball fireball = incomingFireball(level, ghast);
         ProjectileImpactEvent event = new ProjectileImpactEvent(fireball, new EntityHitResult(ghast, ghast.position()));
-        GhastFruityEntity.onProjectileImpact(event);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
 
         Vec3 aim = pig.getEyePosition().subtract(ghast.getEyePosition()).normalize();
         Vec3 movement = fireball.getDeltaMovement().normalize();

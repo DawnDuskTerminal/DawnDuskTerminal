@@ -1,5 +1,7 @@
 package com.dawnduskterminal.modules.machine.world;
 
+import com.dawnduskterminal.modules.creature.entity.DroneFields;
+import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity.HeldBlock;
 import com.dawnduskterminal.modules.machine.block.AntibuilderType2Block;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
@@ -79,7 +81,7 @@ public final class AntibuilderType2Field {
     /** 这个维度里有没有正在工作的机器；热路径上的第一道闸，没有场的地方只花一次查表 */
     public static boolean active(Level level) {
         Map<Long, Set<BlockPos>> buckets = CENTRES.get(level.dimension());
-        return buckets != null && !buckets.isEmpty();
+        return DroneFields.active(level) || buckets != null && !buckets.isEmpty();
     }
 
     /** 登记一个场心：方块实体装载、方块刚摆下时各来一次，重复登记没有额外代价（就是个集合） */
@@ -136,6 +138,7 @@ public final class AntibuilderType2Field {
      * 核之前先问 {@code ChunkSource#hasChunk}，不会为了找方块把区块读进来
      */
     public static boolean covers(Level level, BlockPos at) {
+        if (DroneFields.covers(level, at, HeldBlock.ANTI_BUILDER, AntibuilderType2Block.MAX_RADIUS, null)) return true;
         Map<Long, Set<BlockPos>> buckets = CENTRES.get(level.dimension());
         if (buckets == null || buckets.isEmpty()) {
             return false;

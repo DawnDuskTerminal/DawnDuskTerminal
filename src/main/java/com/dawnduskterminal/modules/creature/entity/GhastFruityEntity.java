@@ -2,8 +2,11 @@ package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.experiment.content.Experiment065;
 import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
+import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
+import com.dawnduskterminal.modules.machine.content.DroneBuilt;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
@@ -44,12 +47,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import org.jetbrains.annotations.Nullable;
 import twilightforest.init.TFBlocks;
 
 import java.util.EnumSet;
+import java.util.UUID;
 
 /**
  * 「恶果」：飘在原维度白桦林里的恶魂变体，行为照抄原版恶魂，只有挨火球这一条不同
@@ -69,19 +72,11 @@ import java.util.EnumSet;
  *
  * <h2>被打中时：火球不炸，而是被拨走</h2>
  * 原版火球撞到生物时先 {@code onHitEntity} 打 6 点伤害，再无条件在自身位置爆炸并消失。
- * 想「把这一发拨走」必须赶在爆炸之前让撞击根本不发生 —— 见 {@link #onProjectileImpact}：
+ * 想「把这一发拨走」必须赶在爆炸之前让撞击根本不发生 —— 见 {@link GhastDeflect#onProjectileImpact}：
  * 取消 {@code ProjectileImpactEvent}，然后把火球挪到恶果身外、按当前索敌重新给方向。
  * 若此时没有索敌，就沿来路原样弹回去
  */
 public class GhastFruityEntity extends Ghast {
-    /**
-     * 拨出去的火球出现在恶果身外多远
-     *
-     * <p>碰撞箱照几何里的 {@code Root_spin_M}：24 单位见方，即 1.5 格，半对角线约 1.30 格。
-     * 取 2 格才能保证任何方向（含正下方）都落在箱外，否则下一 tick 火球又会撞上恶果自己，
-     * 形成无限反弹
-     */
-    private static final double DEFLECT_ORIGIN = 2.0D;
 
     /**
      * 火球出膛的位置：脸前多远
@@ -136,7 +131,14 @@ public class GhastFruityEntity extends Ghast {
          * <p>没有近战也没有远程，只有一次爆炸（{@link Experiment052Block#detonateAt}）；
          * 自己不进死亡流程，因此不掉任何东西
          */
-        EXPERIMENT_052(Experiment052.BLOCK);
+        EXPERIMENT_052(Experiment052.BLOCK),
+        FIELD_065(Experiment065.BLOCK),
+        ANTI_BUILDER(AntibuilderType2.BLOCK),
+        BUILDER(TFBlocks.CARMINITE_BUILDER);
+
+        public boolean droneOnly() {
+            return this == FIELD_065 || this == ANTI_BUILDER || this == BUILDER;
+        }
 
         @Nullable
         private final DeferredBlock<?> block;
@@ -162,6 +164,7 @@ public class GhastFruityEntity extends Ghast {
                 return null;
             }
             for (HeldBlock block : values()) {
+                if (block.droneOnly()) continue;
                 Block held = block.block();
                 if (held != null && stack.is(held.asItem())) {
                     return block;
@@ -230,6 +233,95 @@ public class GhastFruityEntity extends Ghast {
     public static final float VOICE_VOLUME = 1.5F;
 
     /** 052 变体剩下的引信 tick；{@code -1} 表示没点着。只在服务端有意义 */
+    private UUID carrierId;
+
+    private int missingCarrierTicks;
+
+    private int drawArm = -1;
+    private int drawTime;
+
+    boolean isCarrierDrone() {
+        return carrierId != null;
+    }
+
+    boolean drawing() {
+        return drawArm >= 0;
+    }
+
+    void bindCarrier(GhayelliupiterEntity carrier, int arm) {
+        drawArm = arm;
+        setNoAi(true);
+        carrierId = carrier.getUUID();
+        setPersistenceRequired();
+    }
+
+    private void tickDrone(ServerLevel level) {
+        if (!(level.getEntity(carrierId) instanceof GhayelliupiterEntity mother)
+                || !mother.isAlive()
+                || !mother.owns(getUUID())) {
+            if (++missingCarrierTicks > 100) discard();
+            return;
+        }
+        missingCarrierTicks = 0;
+        if (drawing()) {
+            Vec3 p = mother.armPoint(drawArm, ++drawTime);
+            setPos(p.x, p.y - getBbHeight() / 2, p.z);
+            setDeltaMovement(Vec3.ZERO);
+            if (drawTime == GhayelliupiterEntity.DRAW_TICKS) {
+                setDeltaMovement(p.subtract(mother.armPoint(drawArm, drawTime - 1)));
+                drawArm = -1;
+                setNoAi(false);
+                setTarget(mother.getTarget());
+            }
+            return;
+        }
+        if (getTarget() != null && (!getTarget().isAlive() || !canAttack(getTarget()))) setTarget(null);
+        Vec3 home = mother.position();
+        Vec3 fromHome = position().subtract(home);
+        if (this instanceof GhasbigailEntity || getTarget() == null && !isIgnited()) {
+            if (fromHome.lengthSqr() > 20 * 20) {
+                moveControl.setWantedPosition(home.x, home.y - 3, home.z, 1);
+                if (isBlockVariant())
+                    setDeltaMovement(getDeltaMovement()
+                            .scale(.8)
+                            .subtract(fromHome.normalize().scale(.14)));
+                if (fromHome.lengthSqr() > 24 * 24)
+                    setDeltaMovement(fromHome.normalize().scale(-.6));
+            }
+            return;
+        }
+        HeldBlock held = getHeldBlock();
+        LivingEntity target = getTarget();
+        if (!held.droneOnly() || target == null || !target.isAlive()) return;
+        if (tickCount % 10 == 0) {
+            Vec3 point;
+            if (held == HeldBlock.BUILDER) {
+                point = home.lerp(target.position(), .15 + .2 * random.nextDouble())
+                        .add(random.nextDouble() * 6 - 3, random.nextDouble() * 4 - 2, random.nextDouble() * 6 - 3);
+                BlockPos below = blockPosition().below();
+                if (level.isEmptyBlock(below) && net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, this)) {
+                    level.setBlockAndUpdate(below, DroneBuilt.BLOCK.get().defaultBlockState());
+                }
+            } else {
+                double angle = Math.atan2(getZ() - target.getZ(), getX() - target.getX()) + .55;
+                point = target.position().add(5 * Math.cos(angle), 3, 5 * Math.sin(angle));
+            }
+            moveControl.setWantedPosition(point.x, point.y, point.z, 1);
+        }
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide && getHeldBlock().droneOnly()) DroneFields.add(this);
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        if (!level().isClientSide) DroneFields.remove(this);
+        super.onRemovedFromLevel();
+    }
+
     private int fuse = -1;
 
     public GhastFruityEntity(EntityType<? extends GhastFruityEntity> type, Level level) {
@@ -280,7 +372,7 @@ public class GhastFruityEntity extends Ghast {
      */
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (player.isCreative()) {
+        if (player.isCreative() && carrierId == null && !(this instanceof GhasbigailEntity)) {
             HeldBlock target = HeldBlock.fromItem(player.getItemInHand(hand));
             if (target != null) {
                 if (!this.level().isClientSide() && this.getHeldBlock() != target && !this.isIgnited()) {
@@ -324,7 +416,12 @@ public class GhastFruityEntity extends Ghast {
 
     /** 落点附近还放不放得下；口径见 {@link LocalSpawnLimit} */
     public static boolean hasNaturalSpawnRoom(ServerLevel level, BlockPos pos) {
-        return LocalSpawnLimit.hasRoom(level, pos, GhastFruityEntity.class, NATURAL_CAP, fruity -> true);
+        return LocalSpawnLimit.hasRoom(
+                level,
+                pos,
+                GhastFruityEntity.class,
+                NATURAL_CAP,
+                fruity -> fruity.carrierId == null && !(fruity instanceof GhasbigailEntity));
     }
 
     @Override
@@ -366,13 +463,14 @@ public class GhastFruityEntity extends Ghast {
      * 所以「谁打我我就打谁」这一条只能自己写：{@code super.hurt} 真的扣到血之后把攻击者设成目标，
      * 不看索敌距离。于是从 24 格以外射来的箭、丢来的药水同样会引来一发火球；
      * 火球打在身上不会走到这里（撞击在更早的 {@code ProjectileImpactEvent} 里被拨走了），
-     * 火球的「还手」由 {@link #deflectFireball} 负责
+     * 火球的「还手」由 {@link GhastDeflect#onProjectileImpact} 负责
      *
      * <p>持有重现方块的那一只另有四成概率把整次伤害吞掉：不扣血、没有击退与受击音，
      * 放一片红石粒子，并给自己 5 秒「没有粒子」的隐身（{@code visible=false}）
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (GhastKin.blocksDamage(this, source)) return false;
         if (amount > 0.0F
                 && !this.level().isClientSide()
                 && this.getHeldBlock() == HeldBlock.REAPPEARING_BLOCK
@@ -439,8 +537,9 @@ public class GhastFruityEntity extends Ghast {
 
     private void refreshHeldMoveControl() {
         if (!this.level().isClientSide()) {
-            this.moveControl =
-                    this.isBlockVariant() ? new LowFlightMoveControl(this) : new RandomFloatMoveControl(this);
+            this.moveControl = this.isBlockVariant() && !getHeldBlock().droneOnly()
+                    ? new LowFlightMoveControl(this)
+                    : new RandomFloatMoveControl(this);
         }
     }
 
@@ -494,12 +593,17 @@ public class GhastFruityEntity extends Ghast {
         double y = this.getY() + this.getBbHeight() * 0.5D;
         double z = this.getZ();
         this.discard();
-        Experiment052Block.detonateAt(level, x, y, z);
+        Experiment052Block.detonateAt(level, x, y, z, this);
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (carrierId != null) tag.putUUID("Carrier", carrierId);
+        if (drawing()) {
+            tag.putInt("DrawArm", drawArm);
+            tag.putInt("DrawTime", drawTime);
+        }
         tag.putByte("HeldBlock", (byte) this.getHeldBlock().ordinal());
         tag.putBoolean("Ignited", this.isIgnited());
     }
@@ -507,6 +611,11 @@ public class GhastFruityEntity extends Ghast {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.hasUUID("Carrier")) carrierId = tag.getUUID("Carrier");
+        if (tag.contains("DrawArm")) {
+            drawArm = Mth.clamp(tag.getInt("DrawArm"), 0, 3);
+            drawTime = Mth.clamp(tag.getInt("DrawTime"), 0, GhayelliupiterEntity.DRAW_TICKS - 1);
+        }
         if (tag.contains("HeldBlock")) {
             int id = tag.getByte("HeldBlock");
             this.setHeldBlock(id > 0 && id < HELD_BLOCKS.length ? HELD_BLOCKS[id] : HeldBlock.NONE);
@@ -525,6 +634,7 @@ public class GhastFruityEntity extends Ghast {
         if (!this.level().isClientSide()) {
             this.entityData.set(DATA_FACE, (byte) this.currentFace().ordinal());
             this.aimAtTarget();
+            if (carrierId != null) tickDrone((ServerLevel) level());
             if (this.fuse > 0 && --this.fuse <= 0) {
                 this.selfDestruct();
             }
@@ -540,7 +650,7 @@ public class GhastFruityEntity extends Ghast {
      */
     private void aimAtTarget() {
         LivingEntity target = this.getTarget();
-        if (target == null || target.distanceToSqr(this) >= 4096.0D) {
+        if (target == null || target.distanceToSqr(this) >= GhastShootGoal.rangeSqr(this)) {
             return;
         }
         Vec3 direction = target.getEyePosition().subtract(this.getEyePosition());
@@ -596,39 +706,20 @@ public class GhastFruityEntity extends Ghast {
     }
 
     /**
-     * 拨开一发砸在自己身上的恶魂火球
-     *
-     * <p>有索敌就朝着索敌对象（眼睛高度）打回去；没有索敌就沿来路原样弹回，速度不去动它。
-     * 两种做法都把火球的所有者改成恶果自己，于是这一发往后打中谁，都算恶果的攻击
-     *
-     * <p>改向本身在 {@link GhastDeflect}，这里只交出本体的 {@link #DEFLECT_ORIGIN} 并补一声
-     */
-    public void deflectFireball(LargeFireball fireball) {
-        GhastDeflect.deflect(this, fireball, DEFLECT_ORIGIN);
-        this.playVoice(ModSounds.GHAST_UNIVERSAL_DEFLECT.get());
-    }
-
-    /** 撞击落在恶果身上时把火球接住，见 {@link GhastDeflect#handleImpact} */
-    public static void onProjectileImpact(ProjectileImpactEvent event) {
-        GhastDeflect.handleImpact(event, GhastFruityEntity.class, GhastFruityEntity::deflectFireball);
-    }
-
-    /**
      * 火球出膛的位置：脸的朝向前方 {@link #MOUTH_FORWARD} 格、高度取脸的中心 {@link #MOUTH_HEIGHT}
      *
      * <p>抽成静态方法是为了能直接测：出膛点写错时实机表现是「球在离身体几格远的半空里凭空出现」，
      * 光看代码很难发现
      */
     public static Vec3 mouthPosition(GhastFruityEntity ghast) {
+        if (ghast instanceof GhasbigailEntity) {
+            return ghast.position().add(new Vec3(0, 1.25, 1.35).yRot((float) -Math.toRadians(ghast.getYRot())));
+        }
         Vec3 view = ghast.getViewVector(1.0F);
         return new Vec3(
                 ghast.getX() + view.x * MOUTH_FORWARD,
                 ghast.getY() + MOUTH_HEIGHT,
                 ghast.getZ() + view.z * MOUTH_FORWARD);
-    }
-
-    private void playVoice(SoundEvent sound) {
-        GhastVoice.playVoice(this, sound);
     }
 
     /** 原版 {@code Ghast.RandomFloatAroundGoal}：每 16 格内的一个随机点为下一段路的终点 */

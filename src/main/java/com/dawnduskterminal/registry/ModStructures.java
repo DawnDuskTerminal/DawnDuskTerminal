@@ -5,6 +5,7 @@ import com.dawnduskterminal.structure.ChronoMineshaftPieces;
 import com.dawnduskterminal.structure.ChronoMineshaftStructure;
 import com.dawnduskterminal.structure.LunarTreeStructure;
 import com.dawnduskterminal.structure.MiningHutStructure;
+import com.dawnduskterminal.structure.TowerwoodDecoGateStructure;
 import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
 import com.dawnduskterminal.world.structure.TwilightOakTreehousePiece;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +30,10 @@ public final class ModStructures {
 
     public static final DeferredHolder<StructureType<?>, StructureType<?>> MINING_HUT = STRUCTURE_TYPES.register(
             "mining_hut", () -> (StructureType<MiningHutStructure>) () -> MiningHutStructure.CODEC);
+
+    public static final DeferredHolder<StructureType<?>, StructureType<?>> TOWERWOOD_DECO_GATE =
+            STRUCTURE_TYPES.register(TowerwoodDecoGateStructure.ID, () ->
+                    (StructureType<TowerwoodDecoGateStructure>) () -> TowerwoodDecoGateStructure.CODEC);
 
     public static final DeferredHolder<StructureType<?>, StructureType<?>> MINESHAFT = STRUCTURE_TYPES.register(
             "mineshaft", () -> (StructureType<ChronoMineshaftStructure>) () -> ChronoMineshaftStructure.CODEC);

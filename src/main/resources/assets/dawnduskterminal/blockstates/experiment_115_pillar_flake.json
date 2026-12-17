@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "dawnduskterminal:block/experiment_115_pillar_flake"
+      },
+      {
+        "model": "dawnduskterminal:block/experiment_115_pillar_flake_90"
+      },
+      {
+        "model": "dawnduskterminal:block/experiment_115_pillar_flake_180"
+      },
+      {
+        "model": "dawnduskterminal:block/experiment_115_pillar_flake_270"
+      }
+    ]
+  }
+}

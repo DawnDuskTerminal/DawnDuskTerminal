@@ -41,7 +41,7 @@ import net.minecraft.world.level.Level;
  *
  * @see com.dawnduskterminal.modules.creature.client.TowerGhastRenderer
  */
-public class TowerGhastEntity extends PathfinderMob implements YsmPackUser {
+public class TowerGhastEntity extends PathfinderMob implements YsmPackUser, GhastKin.Member {
     /** 手动动作的按钮键，见模型包 {@code ysm.json} 的 {@code properties.extra_animation} */
     private static final EntityDataAccessor<String> DATA_ACTION =
             SynchedEntityData.defineId(TowerGhastEntity.class, EntityDataSerializers.STRING);

@@ -211,7 +211,7 @@ public class LivingArmorEntity extends Monster {
                 this.shieldDownTicks--;
             }
             this.updateShield();
-            if (this.isBlocking() && this.isSprintCharging()) {
+            if (this.isGuarding() && this.isSprintCharging()) {
                 this.setSprintCharging(false);
             }
             if (this.getTarget() == null && !this.isWounded()) {
@@ -389,6 +389,16 @@ public class LivingArmorEntity extends Monster {
     }
 
     /**
+     * 实际上是否举着盾：与 {@link #updateShield()} 共用同一个判据
+     *
+     * <p>{@link #isBlocking()} 只表示「副手有盾且不在出手窗口」，挡伤判定一直用它。
+     * 移速与疾跑必须跟着真正举起来的状态走，否则持盾骑士会全程按举盾速度走，也永远不能疾跑。
+     */
+    private boolean isGuarding() {
+        return this.shouldRaiseShield();
+    }
+
+    /**
      * 该不该举着盾：只在两种时候举，别的时候一律收着
      *
      * <ol>
@@ -462,12 +472,14 @@ public class LivingArmorEntity extends Monster {
      *
      * <p>{@code MoveControl} 每 tick 按移动速度属性设好 {@code speed}，这里在它之上再乘一层，
      * 于是 {@code travel} 拿到的就是被砍掉八成之后的值，与玩家举盾时的输入缩放等价。
-     * 不能用属性修饰符做这件事：实测属性 0.3 → 4.73 格每秒，属性 0.06 只剩 0.05 格每秒
+     * 不能用属性修饰符做这件事：实测属性 0.3 → 4.73 格每秒，属性 0.06 只剩 0.05 格每秒。
+     * 这里看的是真正举盾的状态，不是 {@link #isBlocking()}：副手有盾就一直算挡着，
+     * 拿挡伤判定算移速会让持盾骑士永远走不动。
      */
     @Override
     public float getSpeed() {
         float base = super.getSpeed();
-        return this.isBlocking() ? base * GUARD_SPEED_FACTOR : base;
+        return this.isGuarding() ? base * GUARD_SPEED_FACTOR : base;
     }
 
     /**
@@ -709,7 +721,7 @@ public class LivingArmorEntity extends Monster {
      */
     public void setSprintCharging(boolean sprinting) {
         // 举着盾不给疾跑：原版玩家开始疾跑的条件里有 !isUsingItem()（LocalPlayer 730 行）
-        boolean effective = sprinting && !this.isBlocking();
+        boolean effective = sprinting && !this.isGuarding();
         if (this.sprintCharging == effective) {
             return;
         }

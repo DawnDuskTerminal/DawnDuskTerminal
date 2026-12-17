@@ -62,6 +62,8 @@ public final class GhastEliteTear extends Projectile {
     private int power;
     private int piercing;
     private final Set<UUID> pierced = new HashSet<>();
+    private static final double RAIN_SPEED = 2.0D;
+    private boolean eliteRain;
     private double rainTargetY = Double.NaN;
 
     public boolean isRain() {
@@ -82,7 +84,7 @@ public final class GhastEliteTear extends Projectile {
         double tilt = random.nextDouble() * Math.toRadians(20);
         Vec3 velocity = new Vec3(
                         Math.sin(tilt) * Math.cos(heading), -Math.cos(tilt), Math.sin(tilt) * Math.sin(heading))
-                .scale(2);
+                .scale(RAIN_SPEED);
         GhastEliteTear tear = new GhastEliteTear(GhastElite.GHAST_ELITE_TEAR.get(), level);
         tear.rainTargetY = target.y;
         tear.power = power;
@@ -104,24 +106,25 @@ public final class GhastEliteTear extends Projectile {
         this.lifetime = MIN_LIFETIME + this.random.nextInt(40);
     }
 
-    public static void spawn(ServerLevel level, GhastEliteEntity owner, Vec3 position) {
+    public static void spawnWeather(ServerLevel level, Vec3 position) {
         GhastEliteTear tear = new GhastEliteTear(GhastElite.GHAST_ELITE_TEAR.get(), level);
+        tear.rainTargetY = position.y;
+        tear.setPos(position);
+        tear.setDeltaMovement(0, -RAIN_SPEED, 0);
+        if (level.addFreshEntity(tear)) tear.sendVisual(GhastEliteTearPayload.STATE);
+    }
+
+    public static void spawn(ServerLevel level, net.minecraft.world.entity.Mob owner, Vec3 position) {
+        GhastEliteTear tear = new GhastEliteTear(GhastElite.GHAST_ELITE_TEAR.get(), level);
+        tear.eliteRain = true;
+        LivingEntity target = owner.getTarget();
+        tear.rainTargetY = target != null && target.isAlive() ? target.getY() : position.y;
         tear.setOwner(owner);
         tear.setPos(position);
-        tear.setDeltaMovement(randomVelocity(level.random));
+        tear.setDeltaMovement(0, -RAIN_SPEED, 0);
         if (level.addFreshEntity(tear)) {
             tear.sendVisual(GhastEliteTearPayload.STATE);
         }
-    }
-
-    /** 与原版 Particle 的随机初速度分布一致，不叠加召唤者的运动。 */
-    private static Vec3 randomVelocity(RandomSource random) {
-        Vec3 direction = new Vec3(
-                (random.nextDouble() * 2.0D - 1.0D) * 0.4F,
-                (random.nextDouble() * 2.0D - 1.0D) * 0.4F,
-                (random.nextDouble() * 2.0D - 1.0D) * 0.4F);
-        double speed = (random.nextDouble() + random.nextDouble() + 1.0D) * 0.15F;
-        return direction.normalize().scale(speed * 0.4F).add(0.0D, 0.1F, 0.0D);
     }
 
     public static Vec3 fallingVelocity(Vec3 velocity) {
@@ -169,7 +172,7 @@ public final class GhastEliteTear extends Projectile {
             if (this.isRain()
                     && hit instanceof EntityHitResult entityHit
                     && hit.getLocation().y > this.rainTargetY
-                    && this.pierced.size() < this.piercing) {
+                    && (eliteRain || this.pierced.size() < this.piercing)) {
                 this.onHitEntity(entityHit);
                 this.pierced.add(entityHit.getEntity().getUUID());
                 hit = this.sweep(velocity, swept, blocks);
@@ -202,10 +205,12 @@ public final class GhastEliteTear extends Projectile {
         HitResult nearest = null;
         double distance = Double.POSITIVE_INFINITY;
         CollisionContext context = CollisionContext.of(this);
-        if (!this.isRain() || end.y <= this.rainTargetY) {
-            Vec3 blockStart = this.isRain() && start.y > this.rainTargetY
-                    ? start.lerp(end, (this.rainTargetY - start.y) / velocity.y)
-                    : start;
+        // 高度限制只裁剪方块检测，实体沿完整路径判定穿透伤害。
+        boolean above = isRain() && end.y > rainTargetY;
+        Vec3 blockStart = isRain() && !above && start.y > rainTargetY
+                ? start.lerp(end, (rainTargetY - start.y) / velocity.y)
+                : start;
+        if (!above) {
             for (BlockPos pos : BlockPos.betweenClosed(
                     BlockPos.containing(blocks.minX, blocks.minY, blocks.minZ),
                     BlockPos.containing(blocks.maxX, blocks.maxY, blocks.maxZ))) {
@@ -302,7 +307,8 @@ public final class GhastEliteTear extends Projectile {
             return false;
         }
         if (entity == this.getOwner()
-                || (!this.isRain()
+                || (GhastKin.isFamilyShot(this) && GhastKin.isGhastFamily(entity))
+                || ((!this.isRain() || eliteRain)
                         && (entity instanceof CarminiteGhastling
                                 || entity.getPersistentData().getBoolean(GhastEliteEntity.MINION_TAG)))) {
             return false;
@@ -331,7 +337,7 @@ public final class GhastEliteTear extends Projectile {
                 TFDamageTypes.GHAST_TEAR,
                 this,
                 getOwner(),
-                isRain() ? EntityType.PLAYER : TFEntities.UR_GHAST.get());
+                isRain() && !eliteRain ? EntityType.PLAYER : TFEntities.UR_GHAST.get());
     }
 
     private void rainImpact(ServerLevel level, HitResult hit) {
@@ -402,6 +408,7 @@ public final class GhastEliteTear extends Projectile {
             this.pierced.forEach(id -> hitEntities.add(NbtUtils.createUUID(id)));
             tag.put("Pierced", hitEntities);
         }
+        if (eliteRain) tag.putBoolean("EliteRain", true);
         if (this.isRain()) tag.putDouble("RainTargetY", rainTargetY);
         tag.putInt("Age", this.age);
         tag.putInt("Lifetime", this.lifetime);
@@ -414,6 +421,7 @@ public final class GhastEliteTear extends Projectile {
         this.piercing = tag.getInt("Piercing");
         this.pierced.clear();
         tag.getList("Pierced", 11).forEach(id -> this.pierced.add(NbtUtils.loadUUID(id)));
+        this.eliteRain = tag.getBoolean("EliteRain");
         this.rainTargetY = tag.contains("RainTargetY") ? tag.getDouble("RainTargetY") : Double.NaN;
         this.setBoundingBox(makeBoundingBox());
         this.lifetime = Mth.clamp(tag.getInt("Lifetime"), MIN_LIFETIME, MAX_LIFETIME);

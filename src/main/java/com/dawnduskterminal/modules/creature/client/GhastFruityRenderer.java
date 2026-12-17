@@ -7,7 +7,9 @@ import com.dawnduskterminal.client.animation.YsmEntityRenderer;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.geckolib3.core.molang.context.AnimationContext;
 import com.dawnduskterminal.geckolib3.core.processor.IBone;
+import com.dawnduskterminal.modules.creature.content.Ghasbigail;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.entity.GhasbigailEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
 import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
@@ -51,6 +53,7 @@ public final class GhastFruityRenderer {
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(GhastFruity.GHASTFRUITY.get(), Renderer::new);
+        event.registerEntityRenderer(Ghasbigail.DRONE.get(), Renderer::new);
     }
 
     private static final class Renderer extends YsmEntityRenderer<GhastFruityEntity, Animatable> {
@@ -133,11 +136,16 @@ public final class GhastFruityRenderer {
 
     private static final class Animatable extends YsmAnimatable<GhastFruityEntity> {
         private Animatable(GhastFruityEntity entity) {
-            super(entity, MODEL, ANIMATIONS, TEXTURE);
+            super(
+                    entity,
+                    MODEL,
+                    ANIMATIONS,
+                    entity instanceof GhasbigailEntity ? YsmAssets.texture(Ghasbigail.ID) : TEXTURE);
         }
 
         @Override
         public ResourceLocation getModelLocation() {
+            if (entity instanceof GhasbigailEntity) return YsmAssets.geometry(Ghasbigail.ID);
             return this.entity.isBlockVariant() ? MODEL_HELD : MODEL;
         }
 

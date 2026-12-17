@@ -65,6 +65,21 @@ public final class ChronoRainTests {
      */
     @GameTest(template = "ddt_empty", batch = "chrono_rain")
     public static void rainTexturesCarryPortalHue(GameTestHelper helper) {
+        for (int i = 0; i < 4; i++) {
+            var splash =
+                    readImage(helper, "/assets/dawnduskterminal/textures/particle/white_land_splash_" + i + ".png");
+            var original = readImage(helper, "/assets/dawnduskterminal/textures/particle/chrono_splash_" + i + ".png");
+            for (int y = 0; y < splash.getHeight(); y++)
+                for (int x = 0; x < splash.getWidth(); x++) {
+                    int pixel = splash.getRGB(x, y);
+                    helper.assertTrue(
+                            (pixel >>> 24) == (original.getRGB(x, y) >>> 24)
+                                    && ((pixel >>> 24) == 0 || (pixel & 0xFFFFFF) == 0xFFFFFF),
+                            "白地雨水花应当保留透明度并使用白色。");
+                }
+        }
+        BufferedImage tears = readImage(helper, "/assets/dawnduskterminal/textures/environment/white_land_rain.png");
+        helper.assertTrue(tears.getWidth() == 64 && tears.getHeight() == 256, "白地雨图应当与原版雨图分辨率相同。");
         double portalHue = hueDegrees(ChronoPlantTints.PURPLE);
         for (String path : new String[] {
             "/assets/dawnduskterminal/textures/environment/chrono_rain.png",

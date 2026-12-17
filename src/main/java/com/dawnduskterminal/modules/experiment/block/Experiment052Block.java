@@ -118,15 +118,29 @@ public class Experiment052Block extends Block {
      * <p>射弹排在爆炸之后：先炸掉方块，碎片才不会被自己的爆炸推歪
      */
     public static void detonateAt(ServerLevel level, double x, double y, double z) {
-        CarminiteBlast.large(level, x, y, z);
-        launchShrapnel(level, x, y, z);
+        detonateAt(level, x, y, z, null);
+    }
+
+    public static void detonateAt(
+            ServerLevel level,
+            double x,
+            double y,
+            double z,
+            @javax.annotation.Nullable net.minecraft.world.entity.LivingEntity owner) {
+        CarminiteBlast.large(level, x, y, z, owner);
+        launchShrapnel(level, x, y, z, owner);
     }
 
     /** 0~15 个射弹，初速方向与快慢都由实体自己摇 */
-    private static void launchShrapnel(ServerLevel level, double x, double y, double z) {
+    private static void launchShrapnel(
+            ServerLevel level,
+            double x,
+            double y,
+            double z,
+            @javax.annotation.Nullable net.minecraft.world.entity.LivingEntity owner) {
         int count = Mth.nextInt(level.getRandom(), 0, MAX_SHRAPNEL);
         for (int i = 0; i < count; i++) {
-            CarminiteShrapnelEntity.launch(level, x, y, z);
+            CarminiteShrapnelEntity.launch(level, x, y, z, owner);
         }
     }
 }

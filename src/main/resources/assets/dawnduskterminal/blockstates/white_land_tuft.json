@@ -1,0 +1,42 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "dawnduskterminal:block/white_land_tuft_0",
+        "weight": 1
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tuft_1",
+        "weight": 4
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tuft_2",
+        "weight": 2
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tuft_3",
+        "weight": 4
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tuft_4",
+        "weight": 2
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tuft_5",
+        "weight": 5
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tuft_6",
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tuft_7",
+        "weight": 2
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_tuft_8",
+        "weight": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "parent": "dawnduskterminal:block/experiment_115_pillar_flake",
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        0.35,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#flake",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#flake",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

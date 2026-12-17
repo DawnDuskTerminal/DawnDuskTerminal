@@ -1,0 +1,6 @@
+{
+  "parent": "dawnduskterminal:block/white_land_grass",
+  "textures": {
+    "top": "dawnduskterminal:block/white_land_grass_clean"
+  }
+}

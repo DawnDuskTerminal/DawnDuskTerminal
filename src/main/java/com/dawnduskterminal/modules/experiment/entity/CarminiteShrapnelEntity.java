@@ -68,8 +68,14 @@ public class CarminiteShrapnelEntity extends ThrowableProjectile {
     }
 
     /** 从爆炸中心甩出去：方向与快慢都随机，竖向至少带一点向上的分量 */
-    public static void launch(Level level, double x, double y, double z) {
+    public static void launch(
+            Level level, double x, double y, double z, @javax.annotation.Nullable LivingEntity owner) {
         CarminiteShrapnelEntity shrapnel = new CarminiteShrapnelEntity(Experiment052.CARMINITE_SHRAPNEL.get(), level);
+        if (owner != null) {
+            shrapnel.setOwner(owner);
+            if (com.dawnduskterminal.modules.creature.entity.GhastKin.isGhastFamily(owner))
+                com.dawnduskterminal.modules.creature.entity.GhastKin.markShot(shrapnel);
+        }
         shrapnel.setPos(x, y, z);
         shrapnel.shoot(
                 Mth.nextDouble(level.getRandom(), -1.0D, 1.0D),

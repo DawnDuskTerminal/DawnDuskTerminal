@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "dawnduskterminal:steeleaf",
+  "ingredients": [
+    {
+      "item": "dawnduskterminal:cycad_leaf"
+    },
+    {
+      "item": "dawnduskterminal:steeleaf_fragment"
+    }
+  ],
+  "result": {
+    "id": "twilightforest:steeleaf_ingot",
+    "count": 1
+  }
+}

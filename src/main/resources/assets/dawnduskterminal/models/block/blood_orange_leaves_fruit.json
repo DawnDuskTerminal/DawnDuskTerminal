@@ -1,0 +1,93 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "#leaf",
+    "leaf": "dawnduskterminal:block/blood_orange_leaves_canopy",
+    "fruit": "dawnduskterminal:block/blood_orange_leaves_fruit"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#leaf",
+          "cullface": "up",
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#leaf",
+          "cullface": "down",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#leaf",
+          "cullface": "north",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#leaf",
+          "cullface": "south",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#leaf",
+          "cullface": "west",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#leaf",
+          "cullface": "east",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#fruit",
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#fruit",
+          "cullface": "down"
+        },
+        "north": {
+          "texture": "#fruit",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#fruit",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#fruit",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#fruit",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

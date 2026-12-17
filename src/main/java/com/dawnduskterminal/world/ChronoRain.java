@@ -1,11 +1,17 @@
 package com.dawnduskterminal.world;
 
+import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModEffects;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.FlyingMob;
@@ -13,6 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
@@ -67,6 +74,66 @@ public final class ChronoRain {
      */
     public static final int DAMAGE_INTERVAL_TICKS = 40;
 
+    private static final ResourceKey<Biome> WHITE_LAND =
+            ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("white_land"));
+    private static final ResourceKey<Biome> WHITE_GROVE =
+            ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("polar_dawn_far_dry_high_ridge"));
+
+    public enum Weather {
+        NONE,
+        PORTAL_RAIN,
+        SNOW,
+        TEARS
+    }
+
+    /** 白地由独立的泪雨系统处理，不启用原版群系降水。 */
+    public static Weather weatherAt(LevelReader level, BlockPos pos) {
+        var biome = level.getBiome(pos);
+        if (isWhiteLand(biome)) return Weather.TEARS;
+        return switch (biome.value().getPrecipitationAt(pos)) {
+            case RAIN -> Weather.PORTAL_RAIN;
+            case SNOW -> Weather.SNOW;
+            case NONE -> Weather.NONE;
+        };
+    }
+
+    public static boolean isWhiteLand(Holder<Biome> biome) {
+        return biome.is(WHITE_LAND) || biome.is(WHITE_GROVE);
+    }
+
+    /** 每个参与区块刻的区块每刻发起一次泪滴尝试的倒数概率，用于铺开玩家周围的雨幕。 */
+    private static final int CHUNK_TEAR_CHANCE = 256;
+
+    /** 每个参与区块刻的区块独立抽取一次，不按附近玩家数重复计数。 */
+    public static void tickChunkTears(ServerLevel level, ChunkPos chunk) {
+        if (!isRainy(level) || level.random.nextInt(CHUNK_TEAR_CHANCE) != 0) return;
+        tryTear(level, chunk.getBlockAt(level.random.nextInt(16), 0, level.random.nextInt(16)));
+    }
+
+    /** 每名非旁观玩家每半秒获得一次额外的近距离尝试。 */
+    public static void tickPlayerTears(MinecraftServer server) {
+        ServerLevel level = server.getLevel(ModDimensions.CHRONO);
+        if (level == null || !isRainy(level) || level.getGameTime() % 10 != 0) return;
+        for (var player : level.players()) {
+            if (player.isSpectator()) continue;
+            tryTear(
+                    level,
+                    player.blockPosition()
+                            .offset(
+                                    level.random.nextIntBetweenInclusive(-6, 6),
+                                    0,
+                                    level.random.nextIntBetweenInclusive(-6, 6)));
+        }
+    }
+
+    private static void tryTear(ServerLevel level, BlockPos column) {
+        if (!level.hasChunkAt(column) || !level.isPositionEntityTicking(column)) return;
+        var surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
+        if (surface.getY() <= level.getMinBuildHeight() || weatherAt(level, surface) != Weather.TEARS) return;
+        int y = Math.min(level.getMaxBuildHeight() - 1, surface.getY() + level.random.nextIntBetweenInclusive(32, 56));
+        if (y > surface.getY()) GhastEliteTear.spawnWeather(level, new Vec3(column.getX() + .5, y, column.getZ() + .5));
+    }
+
     private ChronoRain() {}
 
     /** 这个维度此刻正在下雨 */
@@ -92,14 +159,13 @@ public final class ChronoRain {
         return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).getY() <= pos.getY();
     }
 
-    /** 这一格所在群系落的是雨：不是雪，也不是没有降水。同样只读传入的 {@link LevelReader} */
+    /** 普通传送门雨决定弦的活动、淋雨伤害、避雨与刷怪抑制。 */
     public static boolean rainsAt(LevelReader level, BlockPos pos) {
-        return level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.RAIN;
+        return weatherAt(level, pos) == Weather.PORTAL_RAIN;
     }
 
-    /** 根据群系及当前位置的温度判断降水类型是否为雪。 */
     public static boolean snowsAt(LevelReader level, BlockPos pos) {
-        return level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.SNOW;
+        return weatherAt(level, pos) == Weather.SNOW;
     }
 
     /**

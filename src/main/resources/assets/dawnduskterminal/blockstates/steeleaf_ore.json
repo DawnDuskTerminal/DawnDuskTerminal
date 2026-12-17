@@ -1,0 +1,204 @@
+{
+  "variants": {
+    "grass=false,snowy=false": [
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_0",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_0",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_0",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_0",
+        "y": 270
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_1",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_1",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_1",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_1",
+        "y": 270
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_2",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_2",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_2",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_2",
+        "y": 270
+      }
+    ],
+    "grass=false,snowy=true": [
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_0",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_0",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_0",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_0",
+        "y": 270
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_1",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_1",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_1",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_1",
+        "y": 270
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_2",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_2",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_2",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_2",
+        "y": 270
+      }
+    ],
+    "grass=true,snowy=false": [
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_0",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_0",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_0",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_0",
+        "y": 270
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_1",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_1",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_1",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_1",
+        "y": 270
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_2",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_2",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_2",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_grass_2",
+        "y": 270
+      }
+    ],
+    "grass=true,snowy=true": [
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_0",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_0",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_0",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_0",
+        "y": 270
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_1",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_1",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_1",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_1",
+        "y": 270
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_2",
+        "y": 0
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_2",
+        "y": 90
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_2",
+        "y": 180
+      },
+      {
+        "model": "dawnduskterminal:block/steeleaf_ore_snow_2",
+        "y": 270
+      }
+    ]
+  }
+}

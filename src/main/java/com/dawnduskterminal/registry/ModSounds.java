@@ -69,6 +69,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> GHAST_UNIVERSAL_AMBIENT =
             register("ghast_universal_ambient");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> GHAYELLIUPITER_AMBIENT =
+            register("ghayelliupiter_ambient");
+
     public static final DeferredHolder<SoundEvent, SoundEvent> GHAST_UNIVERSAL_HURT = register("ghast_universal_hurt");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> GHAST_UNIVERSAL_DEATH =

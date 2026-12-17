@@ -126,10 +126,22 @@
 | 模组 ID | 显示名 | 位置 | 说明 |
 |---|---|---|---|
 | `floatrees` | 天门 | 全维度 | 不经过替换表，采样深度低于 -1.6 时直接返回，早于 delegate |
-| `white_land` | 白地 | 高温，热端最平坦的原型（沙漠） | 裸地，地表 `siltstone`，恶魂支线 T2 |
+| `white_land` | 白地 | 高温，热端最平坦的原型（沙漠） | 白地草方块，恶魂支线 T2 |
 | `blue_desert` | 蓝色沙漠 | 低温，冷端最平坦的原型（雪原） | `road_sand`，无霜片，有仙灵石竹与月木 |
 
 白地的 `temperature` 为 2.0，蓝沙沙漠为 −1.2。
+白地与白地树林在降雨时使用恶魂之泪雨图。
+每个执行区块刻的区块每刻有 1/1024 的概率随机选择一列尝试落泪。
+每名非旁观玩家每半秒额外获得一次尝试，横纵坐标各偏移至多 6 格。
+泪滴在地表或屋顶上方 32 至 56 格生成。
+仅在正在进行实体刻的白地地表上空生成泪滴，泪滴受屋顶遮挡。
+白地的史莱姆区块可自然生成恶魂史莱姆（Ghaslime），每次尝试额外进行一次 1/12 的概率判定。
+自然生成的个体为大型或中型，生命值分别为 48 点和 12 点。
+中型个体分裂后生成独立的恶魂幼体（`ghaslime_hatchling`），生命值为 3 点。
+幼体沿用原版恶魂的飞行、转向和摔落判定。
+仅小型个体死亡时掉落一枚砷铅铁球。
+各体型均会避让流体，落地时产生高塔恶魂皮方块粒子。
+各体型均可发射砷铅铁火球，允许生物破坏地形时，爆炸会在附近留下砷铅铁火焰。
 极夜侧留在 −1 以下，是极寒缺氧判据的取值来源；该字段只影响降水类型与冻结积雪，不参与选点。
 
 极昼平原（`polar_dawn`）与极夜平原（`polar_dusk`）是被拆分的对象，已删除，见下一节。
@@ -147,7 +159,7 @@
 | 侵蚀 | `low` / `high` | 侵蚀值低 / 高 |
 | \|怪异度\| | `valley` / `ridge` | 谷地（≤ 切点）/ 山脊（> 切点） |
 
-例如 `polar_dawn_far_dry_high_valley` 是"内陆、干燥、高侵蚀、谷地"那一格，
+例如白地（`white_land`）是"内陆、干燥、高侵蚀、谷地"那一格，
 `polar_dusk_near_wet_low_ridge` 是"近海、湿润、低侵蚀、山脊"那一格。
 16 格按这四条轴各自二分切开，切点见 `PolarBandLayout`；
 新增群系复用 `tools/templates/` 的昼夜内容模板，气候格子由布局给出。
@@ -167,8 +179,8 @@
 | 7 | `polar_dawn_near_wet_high_ridge` | `polar_dusk_near_wet_high_ridge` | 淡蓝 / 粉 |
 | 8 | `polar_dawn_far_dry_low_valley` | `blue_desert` | 黄绿 / `road_sand`（原样） |
 | 9 | `polar_dawn_far_dry_low_ridge` | `polar_dusk_far_dry_low_ridge` | 粉 / 黑 |
-| 10 | `white_land` | `polar_dusk_far_dry_high_valley` | `siltstone`（原样）/ 绿 |
-| 11 | `polar_dawn_far_dry_high_ridge` | `polar_dusk_far_dry_high_ridge` | 浅灰 / 橙 |
+| 10 | `white_land` | `polar_dusk_far_dry_high_valley` | 白地草方块 / 绿 |
+| 11 | `polar_dawn_far_dry_high_ridge` | `polar_dusk_far_dry_high_ridge` | 白地树林 / 橙 |
 | 12 | `polar_dawn_far_wet_low_valley` | `polar_dusk_far_wet_low_valley` | 青 / 黄 |
 | 13 | `polar_dawn_far_wet_low_ridge` | `polar_dusk_far_wet_low_ridge` | 紫 / 红 |
 | 14 | `polar_dawn_far_wet_high_valley` | `polar_dusk_far_wet_high_valley` | 蓝 / 棕 |

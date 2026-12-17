@@ -48,7 +48,6 @@ BIOMES = [
     ("dawn", "polar_dawn_near_wet_high_ridge", "desert", "极昼 近海·湿润·高侵蚀·山脊", "Polar Day Near Wet High Ridge", "light_blue_concrete_powder"),
     ("dawn", "polar_dawn_far_dry_low_valley", "desert", "极昼 内陆·干燥·低侵蚀·谷地", "Polar Day Far Dry Low Valley", "lime_concrete_powder"),
     ("dawn", "polar_dawn_far_dry_low_ridge", "desert", "极昼 内陆·干燥·低侵蚀·山脊", "Polar Day Far Dry Low Ridge", "pink_concrete_powder"),
-    ("dawn", "polar_dawn_far_dry_high_ridge", "desert", "极昼 内陆·干燥·高侵蚀·山脊", "Polar Day Far Dry High Ridge", "light_gray_concrete_powder"),
     ("dawn", "polar_dawn_far_wet_low_valley", "desert", "极昼 内陆·湿润·低侵蚀·谷地", "Polar Day Far Wet Low Valley", "cyan_concrete_powder"),
     ("dawn", "polar_dawn_far_wet_low_ridge", "desert", "极昼 内陆·湿润·低侵蚀·山脊", "Polar Day Far Wet Low Ridge", "purple_concrete_powder"),
     ("dawn", "polar_dawn_far_wet_high_valley", "desert", "极昼 内陆·湿润·高侵蚀·谷地", "Polar Day Far Wet High Valley", "blue_concrete_powder"),
@@ -108,13 +107,14 @@ def anchor_pattern() -> re.Pattern:
         r"[ ]*\"if_true\": \{\n"
         r"[ ]*\"type\": \"minecraft:biome\",\n"
         r"[ ]*\"biome_is\": \[\n"
+        r'[ ]*"dawnduskterminal:polar_dawn_far_dry_high_ridge",\n'
         rf"[ ]*\"{MOD}:{ANCHOR_BIOME}\"\n"
         r"[ ]*\],?\n"
         r"[ ]*\},\n"
         r"[ ]*\"then_run\": \{\n"
         r"[ ]*\"type\": \"minecraft:block\",\n"
         r"[ ]*\"result_state\": \{\n"
-        r"[ ]*\"Name\": \"dawnduskterminal:siltstone\"\n"
+        r"[ ]*\"Name\": \"dawnduskterminal:(?:white_land_grass|rosy_dirt)\"\n"
         r"[ ]*\}\n"
         r"[ ]*\}\n"
         r"[ ]*\}(?P<comma>,?)"

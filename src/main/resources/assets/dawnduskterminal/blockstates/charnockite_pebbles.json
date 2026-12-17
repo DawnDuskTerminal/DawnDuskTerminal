@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "dawnduskterminal:block/charnockite_pebbles_0"
+      },
+      {
+        "model": "dawnduskterminal:block/charnockite_pebbles_1"
+      },
+      {
+        "model": "dawnduskterminal:block/charnockite_pebbles_2"
+      },
+      {
+        "model": "dawnduskterminal:block/charnockite_pebbles_3"
+      },
+      {
+        "model": "dawnduskterminal:block/charnockite_pebbles_4"
+      },
+      {
+        "model": "dawnduskterminal:block/charnockite_pebbles_5"
+      },
+      {
+        "model": "dawnduskterminal:block/charnockite_pebbles_6"
+      },
+      {
+        "model": "dawnduskterminal:block/charnockite_pebbles_7"
+      }
+    ]
+  }
+}

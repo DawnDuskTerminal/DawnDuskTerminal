@@ -10,8 +10,8 @@
   "downfall": 0.0,
   "effects": {
     "fog_color": 16774116,
-    "foliage_color": 14209732,
-    "grass_color": 14209732,
+    "foliage_color": 13785135,
+    "grass_color": 12732970,
     "mood_sound": {
       "block_search_extent": 8,
       "offset": 2.0,
@@ -73,10 +73,8 @@
       "dawnduskterminal:spring_lava"
     ],
     [
-      "dawnduskterminal:mimic",
-      "dawnduskterminal:brown_mushroom_normal",
-      "dawnduskterminal:red_mushroom_normal",
-      "dawnduskterminal:patch_pumpkin"
+      "dawnduskterminal:jupitrooms",
+      "dawnduskterminal:white_land"
     ],
     [
       "dawnduskterminal:freeze_top_layer"
@@ -96,7 +94,15 @@
     "axolotls": [],
     "creature": [],
     "misc": [],
-    "monster": [],
+    "monster": [
+        { "type": "dawnduskterminal:ghayelliupiter", "minCount": 1, "maxCount": 1, "weight": 1 },
+      {
+        "type": "dawnduskterminal:ghaslime",
+        "minCount": 1,
+        "maxCount": 1,
+        "weight": 2
+      }
+    ],
     "underground_water_creature": [],
     "water_ambient": [],
     "water_creature": []

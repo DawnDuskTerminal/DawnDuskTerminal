@@ -1,5 +1,7 @@
 package com.dawnduskterminal.modules.experiment.world;
 
+import com.dawnduskterminal.modules.creature.entity.DroneFields;
+import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity.HeldBlock;
 import com.dawnduskterminal.modules.experiment.content.Experiment065;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -57,7 +59,9 @@ public final class Experiment065Field {
         if (!(attacker.level() instanceof ServerLevel level)) {
             return;
         }
-        if (FIELD.covers(level, attacker.blockPosition())) {
+        if (FIELD.covers(level, attacker.blockPosition())
+                || DroneFields.covers(
+                        level, attacker.blockPosition(), HeldBlock.FIELD_065, CubeField.RADIUS, event.getEntity())) {
             event.setCanceled(true);
         }
     }

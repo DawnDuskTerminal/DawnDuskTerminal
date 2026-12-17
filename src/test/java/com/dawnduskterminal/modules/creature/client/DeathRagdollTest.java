@@ -64,7 +64,7 @@ public final class DeathRagdollTest {
             out.add(-100, -1, -100, 100, 0, 100, .8, 0);
             out.add(16, 0, -100, 17, 80, 100, .8, 0);
         };
-        var body = new DeathRagdoll(world, rig, height, 73, new Vec3(0, 12, 0), velocity);
+        var body = new DeathRagdoll(world, rig, height, 73, new Vec3(0, count == 35 ? 25 : 12, 0), velocity);
         if (body.island.bodies.length != count || body.island.joints.length != (rig.ring ? count : count - 1))
             throw new AssertionError("骨架拓扑异常");
         double mass = 0;
@@ -84,11 +84,36 @@ public final class DeathRagdollTest {
         }
     }
 
+    private static void checkDrift() {
+        var world = new com.dawnduskterminal.frostfleee.physics.PhysicsWorld();
+        world.colliders = (x, y, z, a, b, c, out) -> {};
+        var body = new DeathRagdoll(world, RagdollRig.carrier(7), 7, 0, new Vec3(0, 60, 0), new Vec3(.3, 0, 0));
+        double start = body.center().y;
+        for (int tick = 0; tick < 100; tick++) DeathRagdoll.advance(world);
+        double drop = start - body.center().y;
+        if (body.island.failed || drop < 6 || drop > 20 || body.center().x < 2 || body.center().x > 12)
+            throw new AssertionError("恶魂残骸应当保留惯性并缓慢坠落。" + body.center());
+        System.out.println("Carrier drift: " + body.center() + ", drop=" + drop);
+    }
+
+    private static void checkFrameMotion() {
+        var motion = new com.dawnduskterminal.client.animation.FrameMotion();
+        for (int frame = 0; frame < 360; frame++) {
+            motion.sample(frame / 3.0, new Vec3(frame * .08, 0, 0), frame == 0 ? 179 : -179);
+            if (frame > 0 && (Math.abs(motion.delta().x - .08) > 1e-7 || Math.abs(motion.bodyYaw() - 181) > 1e-4))
+                throw new AssertionError("相邻动画帧的位移和偏航应当连续。");
+        }
+        if (Math.abs(motion.groundSpeed() - 4.8) > 1e-5) throw new AssertionError("匀速飞行的速度采样错误。");
+    }
+
     public static void main(String[] args) throws Exception {
+        checkFrameMotion();
+        checkDrift();
         checkRig(RagdollRig.humanoid(1.8, true, true), 10, 1.8);
         checkRig(RagdollRig.humanoid(1.8, false, true), 10, 1.8);
         checkRig(RagdollRig.humanoid(1.8, false, false), 6, 1.8);
         checkRig(RagdollRig.ghast(true, 8), 22, 8);
+        checkRig(RagdollRig.carrier(7), 35, 7);
         checkRig(RagdollRig.ghast(false, 1.5), 19, 1.5);
         checkRig(RagdollRig.string(false, 1), 8, 1.8);
         checkRig(RagdollRig.string(true, 1), 12, 4.4);

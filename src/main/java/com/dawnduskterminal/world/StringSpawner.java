@@ -78,7 +78,7 @@ public final class StringSpawner {
             for (ServerPlayer player : level.players()) {
                 if (!player.isSpectator()) {
                     trySpawnAround(level, player);
-                    if (raining) {
+                    if (raining && !ChronoRain.isWhiteLand(level.getBiome(player.blockPosition()))) {
                         trySpawnFlyerAround(level, player);
                     }
                 }
@@ -101,6 +101,7 @@ public final class StringSpawner {
                 continue;
             }
             BlockPos fluidPos = new BlockPos(x, surfaceY - 1, z);
+            if (ChronoRain.isWhiteLand(level.getBiome(fluidPos.above()))) continue;
             FluidState fluid = level.getFluidState(fluidPos);
             if (!StringEntity.isPortalFluid(fluid)) {
                 continue;

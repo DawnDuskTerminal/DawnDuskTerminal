@@ -2,6 +2,7 @@ package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.modules.portal.client.PortalRainParticle;
 import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.world.ChronoRain;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
@@ -16,7 +17,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -93,15 +93,15 @@ public final class ChronoDimensionEffects extends DimensionSpecialEffects.Overwo
                     || surface.getY() < center.getY() - 10) {
                 continue;
             }
-            Biome biome = level.getBiome(surface).value();
-            if (biome.getPrecipitationAt(surface) != Biome.Precipitation.RAIN) {
+            var weather = ChronoRain.weatherAt(level, surface);
+            if (weather != ChronoRain.Weather.PORTAL_RAIN && weather != ChronoRain.Weather.TEARS) {
                 continue;
             }
             last = surface.below();
             if (status == ParticleStatus.MINIMAL) {
                 break;
             }
-            splat(level, last, random);
+            splat(level, last, random, weather == ChronoRain.Weather.TEARS);
         }
         if (last != null && random.nextInt(3) < this.rainSoundTime++) {
             this.rainSoundTime = 0;
@@ -117,7 +117,7 @@ public final class ChronoDimensionEffects extends DimensionSpecialEffects.Overwo
     }
 
     /** 一格水花：落点高度按碰撞箱与液面取高的那个，与原版一致 */
-    private static void splat(ClientLevel level, BlockPos ground, RandomSource random) {
+    private static void splat(ClientLevel level, BlockPos ground, RandomSource random, boolean tears) {
         double x = random.nextDouble();
         double z = random.nextDouble();
         BlockState state = level.getBlockState(ground);
@@ -126,7 +126,7 @@ public final class ChronoDimensionEffects extends DimensionSpecialEffects.Overwo
         double height = Math.max(shape.max(Direction.Axis.Y, x, z), fluid.getHeight(level, ground));
         ParticleOptions particle =
                 !fluid.is(FluidTags.LAVA) && !state.is(Blocks.MAGMA_BLOCK) && !CampfireBlock.isLitCampfire(state)
-                        ? ModParticles.PORTAL_RAIN.get()
+                        ? (tears ? ModParticles.WHITE_LAND_SPLASH.get() : ModParticles.PORTAL_RAIN.get())
                         : ParticleTypes.SMOKE;
         level.addParticle(
                 particle,

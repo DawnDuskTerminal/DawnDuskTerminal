@@ -2,6 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
+import com.dawnduskterminal.modules.terrain.content.LichenTuft;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -92,6 +93,11 @@ public final class CharnockiteLichenTests {
         BlockPos absolutePos = helper.absolutePos(pos);
         helper.assertTrue(
                 lichen.getLightEmission(level, absolutePos) == 4, "charnockite lichen must emit light level 4");
+        BlockState tuft = LichenTuft.BLOCK.get().defaultBlockState();
+        helper.setBlock(pos, lichen);
+        helper.assertTrue(tuft.canSurvive(level, absolutePos.above()), "lichen tufts must grow on lichen");
+        helper.assertTrue(
+                tuft.getLightEmission(level, absolutePos.above()) == 4, "lichen tufts must emit light level 4");
         helper.succeed();
     }
 

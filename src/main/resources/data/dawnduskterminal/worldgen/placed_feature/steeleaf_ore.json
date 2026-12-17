@@ -1,0 +1,9 @@
+{
+  "feature": "dawnduskterminal:steeleaf_ore",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 12
+    }
+  ]
+}

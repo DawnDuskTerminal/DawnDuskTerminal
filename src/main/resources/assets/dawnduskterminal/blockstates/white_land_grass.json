@@ -1,0 +1,66 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "dawnduskterminal:block/white_land_grass",
+        "y": 0,
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass",
+        "y": 90,
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass",
+        "y": 180,
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass",
+        "y": 270,
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass_clean",
+        "y": 0,
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass_clean",
+        "y": 90,
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass_clean",
+        "y": 180,
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass_clean",
+        "y": 270,
+        "weight": 3
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass_blood",
+        "y": 0,
+        "weight": 1
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass_blood",
+        "y": 90,
+        "weight": 1
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass_blood",
+        "y": 180,
+        "weight": 1
+      },
+      {
+        "model": "dawnduskterminal:block/white_land_grass_blood",
+        "y": 270,
+        "weight": 1
+      }
+    ]
+  }
+}

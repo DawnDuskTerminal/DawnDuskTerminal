@@ -30,6 +30,8 @@
     "ChronoBottomFluidMixin",
     "ChronoNoiseChunkMixin",
     "ChronoSnowAccumulationMixin",
+    "CarminiteFireballExplosionMixin",
+    "WhiteLandRainMixin",
     "FeatureSorterMixin",
     "LightEngineSkyLightMixin",
     "MonsterSpawnLightMixin",

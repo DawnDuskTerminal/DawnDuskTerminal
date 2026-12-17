@@ -539,9 +539,10 @@ public class StringEntity extends PathfinderMob implements Enemy {
         }
         Level level = this.level();
         boolean raining = ChronoRain.isRainy(level);
-        boolean rainsHere = ChronoRain.rainsAt(level, this.blockPosition());
-        boolean snowsHere = raining && ChronoRain.snowsAt(level, this.blockPosition());
-        if (weatherHolds(this.rainSpawned, raining, rainsHere, snowsHere)) {
+        var weather = ChronoRain.weatherAt(level, blockPosition());
+        boolean rainsHere = weather == ChronoRain.Weather.PORTAL_RAIN;
+        boolean specialWeather = raining && (weather == ChronoRain.Weather.SNOW || weather == ChronoRain.Weather.TEARS);
+        if (weatherHolds(this.rainSpawned, raining, rainsHere, specialWeather)) {
             this.clearTicks = 0;
             return;
         }
@@ -556,12 +557,13 @@ public class StringEntity extends PathfinderMob implements Enemy {
         this.vanish();
     }
 
-    /** 雨天生成的飞行型依赖当前降雨，其余飞行型仅在落雪处开始消散计时。 */
-    public static boolean weatherHolds(boolean rainSpawned, boolean raining, boolean rainsHere, boolean snowsHere) {
+    /** 雨天生成的飞行型依赖当前降雨，其余飞行型在降雪或白地泪雨中开始消散计时。 */
+    public static boolean weatherHolds(
+            boolean rainSpawned, boolean raining, boolean rainsHere, boolean specialWeather) {
         if (rainSpawned) {
             return raining && rainsHere;
         }
-        return !snowsHere;
+        return !specialWeather;
     }
 
     /** 消散：与分裂同一套传送粒子，不走死亡流程 */

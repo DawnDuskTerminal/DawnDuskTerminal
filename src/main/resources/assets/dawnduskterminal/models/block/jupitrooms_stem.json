@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "dawnduskterminal:block/jupitrooms_stem_top",
+    "side": "dawnduskterminal:block/jupitrooms_stem"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "fruit=true": [
+      {
+        "model": "dawnduskterminal:block/blood_orange_leaves_fruit"
+      },
+      {
+        "model": "dawnduskterminal:block/blood_orange_leaves_fruit_1"
+      },
+      {
+        "model": "dawnduskterminal:block/blood_orange_leaves_fruit_2"
+      }
+    ],
+    "fruit=false": [
+      {
+        "model": "dawnduskterminal:block/blood_orange_leaves"
+      },
+      {
+        "model": "dawnduskterminal:block/blood_orange_leaves_1"
+      },
+      {
+        "model": "dawnduskterminal:block/blood_orange_leaves_2"
+      }
+    ]
+  }
+}

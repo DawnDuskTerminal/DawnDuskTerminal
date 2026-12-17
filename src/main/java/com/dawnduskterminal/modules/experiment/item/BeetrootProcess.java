@@ -1,9 +1,9 @@
 package com.dawnduskterminal.modules.experiment.item;
 
-import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.network.Experiment055RayPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
 import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.world.CarminiteBlast;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
@@ -72,8 +72,7 @@ public final class BeetrootProcess {
     /** 射线包发多远：与 {@code sendParticles} 的可见距离同一个数，超过这个距离的玩家收不到粒子也无所谓 */
     public static final double RAY_RADIUS = 32.0D;
     /** 刷成的群系：与 052 那颗方雷炸完之后刷的是同一个 */
-    public static final ResourceKey<Biome> TARGET_BIOME =
-            ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("old_growth_birch_forest"));
+    public static final ResourceKey<Biome> TARGET_BIOME = CarminiteBlast.BLAST_BIOME;
 
     private static final List<BeetrootProcess> ACTIVE = new ArrayList<>();
 
@@ -313,7 +312,7 @@ public final class BeetrootProcess {
                             double dx = QuartPos.toBlock(quartX) + 2 - centreX;
                             double dy = QuartPos.toBlock(quartY) + 2 - centreY;
                             double dz = QuartPos.toBlock(quartZ) + 2 - centreZ;
-                            if (dx * dx + dy * dy + dz * dz > radiusSqr) {
+                            if (dx * dx + dy * dy + dz * dz > radiusSqr || !CarminiteBlast.canSpreadInto(current)) {
                                 return current;
                             }
                             int unitY = QuartPos.toBlock(quartY) + 2;

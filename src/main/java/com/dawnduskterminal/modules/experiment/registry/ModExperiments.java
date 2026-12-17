@@ -115,6 +115,7 @@ import com.dawnduskterminal.modules.experiment.content.Experiment111;
 import com.dawnduskterminal.modules.experiment.content.Experiment112;
 import com.dawnduskterminal.modules.experiment.content.Experiment113;
 import com.dawnduskterminal.modules.experiment.content.Experiment114;
+import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.Entity;
@@ -272,6 +273,7 @@ public final class ModExperiments {
         Experiment112.touch();
         Experiment113.touch();
         Experiment114.touch();
+        Experiment115Pillar.touch();
         ExpowheelFleshbook.touch();
         BLOCKS.register(bus);
         ITEMS.register(bus);

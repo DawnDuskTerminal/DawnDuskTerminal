@@ -80,7 +80,7 @@ public class MountedTowerWoodModel extends BakedModelWrapper<BakedModel> {
         return out;
     }
 
-    private static BakedQuad remap(BakedQuad quad, int index) {
+    static BakedQuad remap(BakedQuad quad, int index) {
         int col = index % SHEET_SIZE;
         int row = index / SHEET_SIZE;
         var sprite = quad.getSprite();

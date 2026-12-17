@@ -1,6 +1,7 @@
 package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.world.ChronoRain;
 import com.dawnduskterminal.world.ChronoSnowPalette;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -17,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -70,9 +70,40 @@ public final class ChronoWeatherRenderer {
         RenderSystem.setShader(GameRenderer::getParticleShader);
         int radius = Minecraft.useFancyGraphics() ? 10 : 5;
         try {
-            pass(level, ticks, partialTick, rainLevel, radius, camX, camY, camZ, ChronoRainTextures.RAIN, false);
+            pass(
+                    level,
+                    ticks,
+                    partialTick,
+                    rainLevel,
+                    radius,
+                    camX,
+                    camY,
+                    camZ,
+                    ChronoRainTextures.RAIN,
+                    ChronoRain.Weather.PORTAL_RAIN);
+            pass(
+                    level,
+                    ticks,
+                    partialTick,
+                    rainLevel,
+                    radius,
+                    camX,
+                    camY,
+                    camZ,
+                    ChronoRainTextures.TEARS,
+                    ChronoRain.Weather.TEARS);
             for (ChronoSnowPalette.Variant variant : ChronoSnowPalette.VARIANTS) {
-                pass(level, ticks, partialTick, rainLevel, radius, camX, camY, camZ, variant.texture(), true);
+                pass(
+                        level,
+                        ticks,
+                        partialTick,
+                        rainLevel,
+                        radius,
+                        camX,
+                        camY,
+                        camZ,
+                        variant.texture(),
+                        ChronoRain.Weather.SNOW);
             }
         } finally {
             RenderSystem.enableCull();
@@ -85,8 +116,8 @@ public final class ChronoWeatherRenderer {
     /**
      * 画一趟：只收本趟贴图对应的列
      *
-     * @param texture 本趟要用的贴图；{@code snow} 为真时用它比对每列的抽取结果
-     * @param snow    true 画雪，false 画雨
+     * @param texture 当前降水使用的贴图。
+     * @param weather 当前绘制的降水类型。
      */
     private static void pass(
             ClientLevel level,
@@ -98,7 +129,7 @@ public final class ChronoWeatherRenderer {
             double camY,
             double camZ,
             ResourceLocation texture,
-            boolean snow) {
+            ChronoRain.Weather weather) {
         int x0 = Mth.floor(camX);
         int y0 = Mth.floor(camY);
         int z0 = Mth.floor(camZ);
@@ -112,11 +143,6 @@ public final class ChronoWeatherRenderer {
                 int index = (z - z0 + 16) * 32 + x - x0 + 16;
                 float jitterX = RAIN_SIZE_X[index] * 0.5F;
                 float jitterZ = RAIN_SIZE_Z[index] * 0.5F;
-                pos.set(x, camY, z);
-                Biome biome = level.getBiome(pos).value();
-                if (!biome.hasPrecipitation()) {
-                    continue;
-                }
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 int lower = y0 - radius;
                 if (lower < surface) {
@@ -135,12 +161,8 @@ public final class ChronoWeatherRenderer {
                 }
                 RandomSource random = RandomSource.create((x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761));
                 pos.set(x, lower, z);
-                Biome.Precipitation precipitation = biome.getPrecipitationAt(pos);
-                if (snow) {
-                    if (precipitation != Biome.Precipitation.SNOW) {
-                        continue;
-                    }
-                    // 抽色先于其余随机量：每列的种子固定，跨趟抽到的颜色因此一致
+                if (ChronoRain.weatherAt(level, pos) != weather) continue;
+                if (weather == ChronoRain.Weather.SNOW) {
                     if (!ChronoSnowPalette.pick(random).equals(texture)) {
                         continue;
                     }
@@ -192,9 +214,6 @@ public final class ChronoWeatherRenderer {
                             .setColor(1.0F, 1.0F, 1.0F, alpha)
                             .setUv2(block, sky);
                 } else {
-                    if (precipitation != Biome.Precipitation.RAIN) {
-                        continue;
-                    }
                     if (buffer == null) {
                         buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
                     }
@@ -255,6 +274,7 @@ public final class ChronoWeatherRenderer {
         if (cached == null) {
             var resources = Minecraft.getInstance().getResourceManager();
             boolean all = resources.getResource(ChronoRainTextures.RAIN).isPresent();
+            all &= resources.getResource(ChronoRainTextures.TEARS).isPresent();
             for (ChronoSnowPalette.Variant variant : ChronoSnowPalette.VARIANTS) {
                 all &= resources.getResource(variant.texture()).isPresent();
             }

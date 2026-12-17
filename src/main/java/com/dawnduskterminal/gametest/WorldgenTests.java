@@ -1561,8 +1561,8 @@ public final class WorldgenTests {
         Set<String> expected = new java.util.TreeSet<>();
         expected.add(MOD_ID + ":blue_desert");
         for (PolarBandMember member : POLAR_BAND_MEMBERS) {
-            // 白地不铺混凝土标记（地表就是设计好的粉砂岩），因而不在名单里
-            if (!member.id().startsWith("polar_")) {
+            // 白地与白地树林使用正式地表，均不属于占位群系。
+            if (!member.id().startsWith("polar_") || member.id().equals("polar_dawn_far_dry_high_ridge")) {
                 continue;
             }
             expected.add(MOD_ID + ":" + member.id());

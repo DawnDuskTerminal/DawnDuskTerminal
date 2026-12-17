@@ -8,6 +8,7 @@ import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
+import com.dawnduskterminal.modules.creature.entity.GhayelliupiterEntity;
 import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
 import com.dawnduskterminal.modules.creature.entity.StringEntity;
 import com.dawnduskterminal.modules.creature.entity.TowerGhastEntity;
@@ -17,6 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
@@ -57,6 +59,7 @@ public final class DeathRagdoll {
     private float partial;
     private AnimatedGeoModel skeleton;
     private final Quaternionf[] previous;
+    private final int[] parents;
     private Vec3 last;
     private final Vec3[] nodes;
 
@@ -68,6 +71,8 @@ public final class DeathRagdoll {
         rootY = rig.parts.getFirst().y;
         island = world.add(rig.spawn(origin, velocity, yaw));
         previous = new Quaternionf[island.bodies.length];
+        parents = new int[previous.length];
+        if (!rig.ring) for (int i = 1; i < parents.length; i++) parents[i] = rig.parts.indexOf(island.joints[i - 1].a);
         for (int i = 0; i < previous.length; i++) previous[i] = new Quaternionf();
         nodes = rig.ring ? new Vec3[previous.length] : null;
         snapshot();
@@ -87,13 +92,11 @@ public final class DeathRagdoll {
         double h = mob.getBbHeight();
         RagdollRig rig = switch (mob) {
             case StringEntity string -> RagdollRig.string(string.isLargeVariant(), string.getRenderScale());
+            case TowerGhastEntity tower -> RagdollRig.humanoid(h, false, true).floating();
+            case GhayelliupiterEntity mother -> RagdollRig.carrier(h);
             case GhastEliteEntity elite -> RagdollRig.ghast(true, h);
             case GhastFruityEntity fruity -> RagdollRig.ghast(false, h);
-            default ->
-                RagdollRig.humanoid(
-                        h,
-                        mob instanceof ForestRangerEntity,
-                        mob instanceof ForestRangerEntity || mob instanceof TowerGhastEntity);
+            default -> RagdollRig.humanoid(h, mob instanceof ForestRangerEntity, mob instanceof ForestRangerEntity);
         };
         return new DeathRagdoll(
                 worlds.computeIfAbsent(mob.level(), DeathRagdoll::createWorld), rig, h, mob.yBodyRot, origin, velocity);
@@ -116,6 +119,7 @@ public final class DeathRagdoll {
 
     private static boolean supported(Mob mob) {
         return mob instanceof StringEntity
+                || mob instanceof GhayelliupiterEntity
                 || mob instanceof GhastEliteEntity
                 || mob instanceof GhastFruityEntity
                 || mob instanceof ForestRangerEntity
@@ -156,7 +160,7 @@ public final class DeathRagdoll {
     }
 
     boolean expired() {
-        return ++age >= LIFETIME || island.failed;
+        return ++age >= (rig.floating && !island.asleep ? LIFETIME * 3 : LIFETIME) || island.failed;
     }
 
     public static void tick(LevelTickEvent.Post event) {
@@ -176,6 +180,20 @@ public final class DeathRagdoll {
             var entry = it.next();
             DeathRagdoll body = entry.getValue();
             if (body.world != world) continue;
+            if (body.rig.floating && !body.island.asleep && !body.island.failed) {
+                Body head = body.island.bodies[0];
+                for (int i = 0; i < Math.ceil(head.hx); i++) {
+                    var random = level.random;
+                    level.addParticle(
+                            DustParticleOptions.REDSTONE,
+                            head.x + (random.nextDouble() - .5) * head.hx * 1.6,
+                            head.y + head.hy * .65,
+                            head.z + (random.nextDouble() - .5) * head.hz * 1.6,
+                            -head.vx * .01,
+                            .06,
+                            -head.vz * .01);
+                }
+            }
             if (!body.expired()) continue;
             it.remove();
             world.remove(body.island);
@@ -283,7 +301,7 @@ public final class DeathRagdoll {
     }
 
     private Vector3f local(int index) {
-        int parent = island.joints[index - 1].a == island.bodies[0] ? 0 : index - 1;
+        int parent = parents[index];
         return rotation(parent).invert().mul(rotation(index)).getEulerAnglesZYX(new Vector3f());
     }
 

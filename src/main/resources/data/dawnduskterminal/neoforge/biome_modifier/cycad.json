@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#dawnduskterminal:has_cycad",
+  "features": [
+    "dawnduskterminal:cycad"
+  ],
+  "step": "vegetal_decoration"
+}

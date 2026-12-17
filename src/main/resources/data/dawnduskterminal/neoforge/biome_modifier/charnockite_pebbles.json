@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#dawnduskterminal:palette_biomes",
+  "features": [
+    "dawnduskterminal:charnockite_pebbles"
+  ],
+  "step": "vegetal_decoration"
+}

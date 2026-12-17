@@ -327,6 +327,14 @@ public final class ForestRangerTests {
         var ranger = spawnRanger(helper);
         ranger.setHealth(20);
         ranger.tickCount = 20;
+        ranger.aiStep();
+        helper.assertTrue(ranger.getHealth() == 20, "未受雇的游侠不应自行恢复生命值。");
+        var tag = ranger.saveWithoutId(new CompoundTag());
+        var contract = new CompoundTag();
+        contract.putUUID("Owner", UUID.randomUUID());
+        contract.putLong("Expires", helper.getLevel().getGameTime() + 24000L);
+        tag.put("RangerContract", contract);
+        ranger.load(tag);
         ranger.onEnterCombat();
         ranger.aiStep();
         helper.assertTrue(ranger.getHealth() == 20, "战斗期间不应自行恢复生命值。");
@@ -334,6 +342,16 @@ public final class ForestRangerTests {
         ranger.tickCount = 40;
         ranger.aiStep();
         helper.assertTrue(ranger.getHealth() == 21, "脱战后应恢复生命值。");
+        contract.putLong("Expires", helper.getLevel().getGameTime());
+        ranger.load(tag);
+        ranger.tickCount = 60;
+        ranger.aiStep();
+        helper.assertTrue(ranger.getHealth() == 20, "雇佣期满后不应自行恢复生命值。");
+        contract.putBoolean("Permanent", true);
+        ranger.load(tag);
+        ranger.tickCount = 80;
+        ranger.aiStep();
+        helper.assertTrue(ranger.getHealth() == 21, "永久驯服的游侠应自行恢复生命值。");
         helper.succeed();
     }
 

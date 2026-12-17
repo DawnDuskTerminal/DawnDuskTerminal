@@ -364,8 +364,17 @@ public final class LivingArmorTests {
 
         armor.setSpeed(walk);
         armor.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(TFItems.KNIGHTMETAL_SHIELD.get()));
-        helper.assertTrue(armor.isBlocking(), "sanity: carrying the shield must count as guarding");
-        armor.tick();
+        helper.assertTrue(armor.isBlocking(), "sanity: carrying the shield must count as blocking");
+        helper.assertTrue(armor.isSprintCharging(), "carrying a lowered shield must not cancel sprinting");
+        helper.assertTrue(
+                Math.abs(armor.getSpeed() - walk) < 1.0E-6F,
+                "carrying a lowered shield must not slow movement, got " + armor.getSpeed() + " from " + walk);
+
+        LivingArmorEntity bait = spawnImmobile(helper.getLevel(), helper.absolutePos(new BlockPos(3, 4, 5)));
+        armor.setTarget(bait);
+        armor.setYRot(0.0F);
+        armor.setYHeadRot(0.0F);
+        armor.setSprintCharging(true);
         helper.assertFalse(armor.isSprintCharging(), "a guarding suit must not be sprint-charging");
         helper.assertTrue(
                 Math.abs(armor.getSpeed() - walk * LivingArmorEntity.GUARD_SPEED_FACTOR) < 1.0E-6F,
@@ -382,6 +391,7 @@ public final class LivingArmorTests {
                 Math.abs(armor.getSpeed() - walk) < 1.0E-6F,
                 "the guard slowdown must be gone while swinging, got " + armor.getSpeed());
 
+        bait.discard();
         armor.discard();
         helper.succeed();
     }
@@ -438,6 +448,10 @@ public final class LivingArmorTests {
         bait.setInvulnerable(true);
         level.addFreshEntity(bait);
         mob.setTarget(bait);
+        if (shield) {
+            // 距离远的时候不会自动举盾；先挨一下，靠 shieldHoldTicks 把举盾状态维持到量完
+            mob.hurt(level.damageSources().mobAttack(bait), 1.0F);
+        }
 
         double start = mob.getX();
         for (int i = 0; i < 40; i++) {

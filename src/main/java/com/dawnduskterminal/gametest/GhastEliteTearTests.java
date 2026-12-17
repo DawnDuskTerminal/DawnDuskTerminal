@@ -606,6 +606,46 @@ public final class GhastEliteTearTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty", batch = "ghast_tears")
+    public static void eliteRainCrossesRoofAndEntities(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var owner = helper.spawnWithNoFreeWill(GhastElite.GHAST_ELITE.get(), 8, 10, 8);
+        var direct = player(helper, GameType.SURVIVAL, 8.5, 3, 8.5);
+        var above = player(helper, GameType.SURVIVAL, 8.5, 8, 8.5);
+        var nearby = player(helper, GameType.SURVIVAL, 10.1, 3, 8.5);
+        var outside = player(helper, GameType.SURVIVAL, 11.5, 3, 8.5);
+        var minion = player(helper, GameType.SURVIVAL, 8.5, 3, 10);
+        minion.getPersistentData().putBoolean(GhastEliteEntity.MINION_TAG, true);
+        helper.setBlock(8, 6, 8, Blocks.STONE);
+        helper.setBlock(8, 2, 8, Blocks.STONE);
+        var origin = helper.absoluteVec(new Vec3(8.5, 11.5, 8.5));
+        owner.setTarget(direct);
+        GhastEliteTear.spawn(level, owner, origin);
+        owner.setTarget(above);
+        var shot = level.getEntitiesOfClass(GhastEliteTear.class, new AABB(origin, origin).inflate(1))
+                .getFirst();
+        helper.assertTrue(shot.getDeltaMovement().equals(new Vec3(0, -2, 0)), "大恶魂泪滴应当每刻下降两格。");
+        shot.tick();
+        helper.assertTrue(above.getHealth() == 17 && direct.getHealth() == 20, "高处实体应在穿透时立即受到三点伤害。");
+        shot.load(shot.saveWithoutId(new CompoundTag()));
+        for (int i = 1; i < 4; i++) shot.tick();
+        helper.assertTrue(
+                !shot.isRemoved() && above.getHealth() == 17 && direct.getHealth() == 17 && nearby.getHealth() == 20,
+                "泪滴应穿过屋顶，读档后不得重复伤害已穿透的实体。");
+        shot.tick();
+        helper.assertTrue(shot.isRemoved() && Math.abs(shot.getY() - direct.getY()) < 1e-6, "泪滴应在发射时记录的目标高度破碎。");
+        helper.assertTrue(
+                direct.getHealth() == 17
+                        && nearby.getHealth() == 17
+                        && outside.getHealth() == 20
+                        && minion.getHealth() == 20,
+                "落点范围、伤害或小鬼豁免错误。");
+        helper.assertTrue(direct.getLastDamageSource().getEntity() == owner, "泪滴伤害应归属大恶魂。");
+        owner.discard();
+        for (var player : List.of(direct, above, nearby, outside, minion)) player.discard();
+        helper.succeed();
+    }
+
     private static Player player(GameTestHelper helper, GameType mode, double x, double y, double z) {
         Player player = helper.makeMockPlayer(mode);
         player.setPos(helper.absoluteVec(new Vec3(x, y, z)));

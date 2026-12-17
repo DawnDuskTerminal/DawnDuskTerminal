@@ -59,8 +59,8 @@
 
 按这个布局接线的实体：大恶魂、恶果（普通与持块两套几何）、弦（小型与大型两套几何加两条动画）、
 森林游侠（三种外观）、博览轮、试验 057 飞刃与虚像。
-另外 `geo/ghasbigail.geo.json` 与 `geo/ghayelliupiter.geo.json`
-是尚无敌事实体的备用模型，同样按原名原样放着。
+Ghayelliupiter 使用两段并行物理动画和四段独立的触须动作。
+Ghasbigail 与恶果共用 `ghast_universal` 动画。
 
 虚像是唯一不按上表放贴图的实体：它直接用流体方块的 `textures/block/portal_fluid_flow.png`。
 那是一张 32×1024 的 32 帧动画竖条，几何的 `texture_width/height` 写单帧 32×32，

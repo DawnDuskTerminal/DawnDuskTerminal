@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dawnduskterminal:block/white_land_tuft_1"
+  }
+}

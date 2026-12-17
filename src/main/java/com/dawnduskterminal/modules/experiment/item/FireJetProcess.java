@@ -4,6 +4,8 @@ import com.dawnduskterminal.modules.creature.entity.GhastKin;
 import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
 import com.dawnduskterminal.modules.experiment.particle.JetFlameParticleOptions;
+import com.dawnduskterminal.modules.machine.block.CarminiteFireBlock;
+import com.dawnduskterminal.modules.machine.content.CarminiteFire;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -336,7 +339,14 @@ public final class FireJetProcess {
                 this.hurtLanded++;
             }
 
-            target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), FIRE_TICKS + 20 * this.flameBonus));
+            if (GhastKin.usesCarminiteFire(this.owner)) {
+                var at = target.blockPosition();
+                if (EventHooks.canEntityGrief(level, this.owner) && CarminiteFireBlock.canSurviveAt(level, at))
+                    level.setBlockAndUpdate(at, CarminiteFire.BLOCK.get().defaultBlockState());
+            } else {
+                target.setRemainingFireTicks(
+                        Math.max(target.getRemainingFireTicks(), FIRE_TICKS + 20 * this.flameBonus));
+            }
         }
     }
 

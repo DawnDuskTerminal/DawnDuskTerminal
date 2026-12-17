@@ -1,4 +1,13 @@
 {
+  "ghayelliupiter_ambient": {
+    "subtitle": "subtitles.dawnduskterminal.ghayelliupiter_ambient",
+    "sounds": [
+      {
+        "name": "dawnduskterminal:ghayelliupiter_ambient",
+        "attenuation_distance": 100
+      }
+    ]
+  },
   "portal_open": {
     "subtitle": "subtitles.dawnduskterminal.portal_open",
     "sounds": [

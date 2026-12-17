@@ -33,6 +33,7 @@ public final class Experiment019 {
             Experiment019Block::new,
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.PLANT)
+                    .randomTicks()
                     .noCollission()
                     .instabreak()
                     .sound(SoundType.GRASS)

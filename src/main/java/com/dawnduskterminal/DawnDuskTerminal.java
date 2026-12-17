@@ -6,8 +6,9 @@ import com.dawnduskterminal.command.DdtCommands;
 import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.debug.ChunkLoadProgress;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
-import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
+import com.dawnduskterminal.modules.creature.entity.GhaslimeEntity;
+import com.dawnduskterminal.modules.creature.entity.GhastDeflect;
+import com.dawnduskterminal.modules.creature.entity.GhastKin;
 import com.dawnduskterminal.modules.creature.entity.RangerFlightBreaker;
 import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
@@ -161,9 +162,10 @@ public final class DawnDuskTerminal {
         // 试验物品 052 的连锁：主爆炸进行中把范围内的同类方块从破坏名单里摘出来、排到下一 tick 引爆
         NeoForge.EVENT_BUS.addListener(CarminiteBlast::protectArmedBlocks);
         NeoForge.EVENT_BUS.addListener(DdtCommands::register);
-        // 恶果接火球：撞击被取消之后火球还活着，改向由实体自己算，见 GhastFruityEntity#onProjectileImpact
-        NeoForge.EVENT_BUS.addListener(GhastFruityEntity::onProjectileImpact);
-        NeoForge.EVENT_BUS.addListener(GhastEliteEntity::onProjectileImpact);
+        NeoForge.EVENT_BUS.addListener(GhastKin::onJoin);
+        NeoForge.EVENT_BUS.addListener(GhastKin::onInvulnerability);
+        NeoForge.EVENT_BUS.addListener(GhastDeflect::onProjectileImpact);
+        NeoForge.EVENT_BUS.addListener(GhaslimeEntity::onSplit);
         // 黑森林腹地的生成落点与恶魂名额由 DarkForestSpawns 判定。
         NeoForge.EVENT_BUS.addListener(DarkForestSpawns::onPositionCheck);
         // 雨天压制露天生长的生物：露天判定与淋雨伤害共用 ChronoRain 那一套，见 ChronoRainSpawns

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "dawnduskterminal:block/white_land_log"
+    },
+    "axis=x": {
+      "model": "dawnduskterminal:block/white_land_log_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "dawnduskterminal:block/white_land_log_horizontal",
+      "x": 90
+    }
+  }
+}

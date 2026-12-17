@@ -8,11 +8,14 @@ public class FirstOrder implements IPhysics {
     public FirstOrder(float input, float response) {
         this.input = input;
         this.response = response;
+        this.lastSimulation = input;
     }
 
     @Override
     public void update(float timeStep) {
-        lastSimulation = (1 - timeStep / response) * lastSimulation + timeStep / response * input;
+        // 对一阶响应作精确积分，避免长帧或恢复渲染时越过目标并反向发散。
+        float weight = response > 0 ? (float) -Math.expm1(-timeStep / response) : 1;
+        lastSimulation += (input - lastSimulation) * weight;
     }
 
     @Override

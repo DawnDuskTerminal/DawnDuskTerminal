@@ -19,6 +19,18 @@ final class RagdollRig {
     final Map<String, Integer> names = new HashMap<>();
     final double scale;
 
+    boolean floating;
+
+    RagdollRig floating() {
+        floating = true;
+        for (Body part : parts) {
+            part.gravityScale = .09;
+            part.linearDrag = .9;
+            part.angularDrag = 1.4;
+        }
+        return this;
+    }
+
     private RagdollRig(double scale) {
         this.scale = scale;
     }
@@ -122,6 +134,38 @@ final class RagdollRig {
         return rig;
     }
 
+    static RagdollRig carrier(double height) {
+        RagdollRig rig = new RagdollRig(height / 7);
+        Body head = rig.part("head", 0, 3.5, 0, 4, 3.5, 4, 600);
+        for (String suffix : List.of("fl", "fr", "bl", "br")) {
+            int x = suffix.endsWith("l") ? -1 : 1;
+            int z = suffix.startsWith("f") ? -1 : 1;
+            rig.segments(head, "arm" + suffix, 3 * x, 0, 3 * z, .5, 56, 44, 44);
+        }
+        Body trunk = rig.segments(head, "trunk2", 0, 0, 0, 1.75, 52);
+        Body stem = rig.segments(trunk, "trunk3", 0, -3.25, 0, .75, 64);
+        rig.segments(stem, "legfl", -1, -3.25, -1, .5, 44, 44, 44, 44);
+        rig.segments(stem, "legfr", 1, -3.25, -1, .5, 48, 48, 48, 48);
+        rig.segments(stem, "legbl", -1, -3.25, 1, .5, 52, 52, 56, 52);
+        rig.segments(stem, "legbr", 1, -3.25, 1, .5, 60, 60, 60, 60);
+        rig.segments(stem, "legm", 0, -7.25, 0, .5, 60, 60, 60, 60);
+        return rig.floating();
+    }
+
+    private Body segments(Body parent, String base, double x, double y, double z, double radius, int... lengths) {
+        for (int i = 0; i < lengths.length; i++) {
+            double half = lengths[i] / 32.0;
+            Body part = part(i == 0 ? base : base + (i + 1), x, y - half, z, radius, half, radius, 12 * radius);
+            ball(parent, part, x, y, z, false)
+                    .swing(-1.3, 1.3, -1.3, 1.3)
+                    .twist(-.6, .6)
+                    .damping(3);
+            parent = part;
+            y -= 2 * half;
+        }
+        return parent;
+    }
+
     static RagdollRig ghast(boolean elite, double height) {
         RagdollRig rig = new RagdollRig(height / (elite ? 8 : 1.5));
         double h = elite ? 4 : .75;
@@ -160,7 +204,7 @@ final class RagdollRig {
             rig.chain(head, 0, 5.5 / 16, -1.5 / 16, "ribbon", 17);
             rig.chain(head, 0, -9.0 / 16, -1.5 / 16, "ribbon", 21);
         }
-        return rig;
+        return rig.floating();
     }
 
     private void chain(Body parent, double x, double z, double y, String base, int first) {
@@ -186,7 +230,9 @@ final class RagdollRig {
         Vec3 away = velocity.horizontalDistanceSqr() > .0001
                 ? new Vec3(velocity.x, 0, velocity.z).normalize()
                 : Vec3.directionFromRotation(0, yaw + 24);
-        double spin = Math.min(6, 2.6 + velocity.horizontalDistance() * 4);
+        double spin = floating
+                ? Math.min(.9, .35 + velocity.horizontalDistance())
+                : Math.min(6, 2.6 + velocity.horizontalDistance() * 4);
         for (Body b : parts) {
             Vector3d p = q.transform(new Vector3d(b.x, b.y, b.z));
             Quaterniond initial = q.mul(new Quaterniond(b.qx, b.qy, b.qz, b.qw), new Quaterniond());
@@ -196,7 +242,7 @@ final class RagdollRig {
                     .spin(away.z * spin, 0, -away.x * spin);
         }
         // 上下部位受到等大反向冲量，提供翻倒力矩且不改变质心的击退速度。
-        if (names.containsKey("leftleg")) {
+        if (!floating && names.containsKey("leftleg")) {
             Body torso = parts.getFirst();
             double impulse = 26 * scale;
             torso.applyImpulse(away.x * impulse, 0, away.z * impulse, torso.x, torso.y, torso.z);

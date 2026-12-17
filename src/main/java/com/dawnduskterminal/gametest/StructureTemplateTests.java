@@ -7,6 +7,7 @@ import com.dawnduskterminal.structure.MiningHutPlacer;
 import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.structure.MiningHutTemplateCatalog;
 import com.dawnduskterminal.structure.StructureExclusions;
+import com.dawnduskterminal.structure.TowerwoodDecoGateStructure;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -156,6 +157,57 @@ public final class StructureTemplateTests {
         StructureTemplate notch = manager.get(id).orElseThrow();
         Vec3i size = notch.getSize();
         helper.assertTrue(size.equals(new Vec3i(1, 7, 1)), "结构件 " + NOTCH + " 应为 1×7×1（凹口那一列，楼面到女儿墙顶），实际 " + size);
+        helper.succeed();
+    }
+
+    /** 塔木装饰门的下半段空气必须存成结构空位，上半段仍是空气。 */
+    @GameTest(template = "ddt_empty")
+    public static void towerwoodDecoGateSkipsLowerAir(GameTestHelper helper) {
+        StructureTemplateManager manager = helper.getLevel().getStructureManager();
+        ResourceLocation id = DawnDuskTerminal.id(TowerwoodDecoGateStructure.ID);
+        StructureTemplate gate = manager.get(id).orElseThrow();
+        helper.assertTrue(
+                gate.getSize().equals(new Vec3i(19, 13, 5)), "结构模板 " + id + " 应为 19×13×5，实际 " + gate.getSize());
+        StructurePlaceSettings settings = new StructurePlaceSettings();
+        var voids = gate.filterBlocks(BlockPos.ZERO, settings, Blocks.STRUCTURE_VOID);
+        helper.assertTrue(voids.size() == 538, "下半段的结构空位应为 538 格，实际 " + voids.size());
+        for (var info : voids) {
+            helper.assertTrue(info.pos().getY() <= 5, "结构空位只应出现在 y=0..5，实际 " + info.pos());
+        }
+        var air = gate.filterBlocks(BlockPos.ZERO, settings, Blocks.AIR);
+        helper.assertTrue(air.size() == 497, "上半段的空气应为 497 格，实际 " + air.size());
+        for (var info : air) {
+            helper.assertTrue(info.pos().getY() >= 6, "空气只应出现在 y=6..12，实际 " + info.pos());
+        }
+        var structure = helper.getLevel()
+                .registryAccess()
+                .registryOrThrow(Registries.STRUCTURE)
+                .get(id);
+        helper.assertTrue(
+                structure instanceof TowerwoodDecoGateStructure, "结构 " + id + " 应当是 TowerwoodDecoGateStructure");
+        helper.assertTrue(StructureExclusions.isAllowed(id), "结构 " + id + " 必须在 StructureExclusions 的白名单里");
+        helper.assertTrue(
+                structure.biomes().size() == 1
+                        && structure.biomes().get(0).is(DawnDuskTerminal.id("old_growth_birch_forest")),
+                "塔木装饰门只能在原始白桦树林生成");
+        try (InputStream in = StructureTemplateTests.class.getResourceAsStream(
+                "/data/dawnduskterminal/structure/towerwood_deco_gate.nbt")) {
+            helper.assertTrue(in != null, "找不到塔木装饰门模板资源");
+            CompoundTag root = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+            ListTag entities = root.getList("entities", Tag.TAG_COMPOUND);
+            helper.assertTrue(entities.size() == 16, "塔木装饰门应当带 16 个物品展示框，实际 " + entities.size());
+            for (int i = 0; i < entities.size(); i++) {
+                CompoundTag nbt = entities.getCompound(i).getCompound("nbt");
+                helper.assertTrue(
+                        nbt.getString("id").equals("minecraft:item_frame"),
+                        "塔木装饰门的实体应当是物品展示框，实际 " + nbt.getString("id"));
+                for (String key : List.of("UUID", "neoforge:attachments", "Pos", "TileX", "TileY", "TileZ")) {
+                    helper.assertFalse(nbt.contains(key), "塔木装饰门模板保留存档专属字段：" + key);
+                }
+            }
+        } catch (IOException error) {
+            throw new AssertionError("塔木装饰门模板读不出来", error);
+        }
         helper.succeed();
     }
 

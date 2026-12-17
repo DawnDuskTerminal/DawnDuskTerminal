@@ -214,6 +214,13 @@ TouhouLittleMaid（MIT），说明及与上游的差异见 `docs/development/ysm
 
 ## 代码约定
 
+新增恶魂系生物必须复用 `GhastKin` 的同族免伤与 `GhastDeflect` 的射弹反射机制。
+继承原版 `Ghast` 的生物自动加入同族，使用其他基类的恶魂须实现 `GhastKin.Member`。
+射弹加入世界前应当设置发射者，撞击时须经过 NeoForge 的 `ProjectileImpactEvent`。
+自定义伤害与爆炸须保留来源，以便识别同族。
+泪滴直接穿过同族，其他同族攻击射弹统一反射，不得为每种恶魂重复注册反射监听器。
+新增恶魂时须扩充 `GhastKinTests` 的交叉测试。
+
 每个注册类别对应一个 `ModXxx` 类，并使用 `DeferredRegister`。
 模块内的注册类放在 `modules/<模块>/registry/`，跨模块共享的留在 `registry/`。
 

@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "dawnduskterminal:canopy_frost_block"
+    "dawnduskterminal:steeleaf_ore",
+    "dawnduskterminal:canopy_frost_block",
+    "dawnduskterminal:white_land_grass"
   ]
 }
