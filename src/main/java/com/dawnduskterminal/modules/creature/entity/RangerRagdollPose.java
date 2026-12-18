@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import twilightforest.init.TFItems;
 
@@ -98,6 +99,60 @@ final class RangerRagdollPose {
         double dx = ranger.getX() - ranger.xOld;
         double dz = ranger.getZ() - ranger.zOld;
         return dx * dx + dz * dz > 0.05 * 0.05 ? Action.WALK : null;
+    }
+
+    /** 虚像按模型的每秒一步周期取样，活体盔甲按原版人形步幅取样。致命伤写入的步幅不参与估算。 */
+    static RangerRagdollPose captureHumanoid(Mob source, RagdollSkeleton skeleton) {
+        if (source instanceof ForestRangerEntity ranger) return capture(ranger);
+        if (!(skeleton == RagdollSkeleton.LIVING_ARMOR
+                        || skeleton == RagdollSkeleton.TOWER_GHAST
+                        || source instanceof VirtualImageEntity)
+                || source.tickCount == 0
+                || source.isPassenger()
+                || source.isSleeping()
+                || source.isNoAi()) return BIND;
+        double speed = Math.hypot(source.getX() - source.xOld, source.getZ() - source.zOld);
+        if (!Double.isFinite(speed) || speed > 0.6) return BIND;
+        var pose = new RangerRagdollPose();
+        float stride = (float) Math.min(1, speed * 4);
+        float phase = source.walkAnimation.position();
+        if (!Float.isFinite(phase)) return BIND;
+        for (int sample = 0; sample < 2; sample++) {
+            float angle;
+            float attack = source.getAttackAnim(sample);
+            if (!Float.isFinite(attack)) return BIND;
+            if (source instanceof VirtualImageEntity image) {
+                if (image.swingingArm == InteractionHand.OFF_HAND) attack = 0;
+                if (image.getReplayUsedHand() == InteractionHand.MAIN_HAND) attack = Math.max(0.55f, attack);
+                angle = Mth.cos((source.tickCount + sample - 1) * Mth.TWO_PI / 20)
+                        * Mth.PI
+                        / 4
+                        * (float) Math.min(1, speed * 5);
+            } else if (skeleton == RagdollSkeleton.TOWER_GHAST) {
+                // YSM 的 walk 片段以一秒为周期，两腿的俯仰相位相差 60 度。
+                float time = (source.tickCount + sample - 1) * Mth.TWO_PI / 20;
+                pose.limb(Segment.LEFT_THIGH, 3 * Mth.cos(time) * Mth.DEG_TO_RAD * stride, sample);
+                pose.limb(
+                        Segment.RIGHT_THIGH,
+                        (-13 + 3 * Mth.cos(time + 60 * Mth.DEG_TO_RAD)) * Mth.DEG_TO_RAD * stride,
+                        sample);
+                continue;
+            } else {
+                angle = -Mth.cos((phase - (1 - sample) * stride) * 0.6662f) * stride;
+            }
+            pose.limb(Segment.LEFT_ARM, -angle, sample);
+            pose.limb(Segment.RIGHT_ARM, angle + 105 * Mth.DEG_TO_RAD * attack, sample);
+            pose.limb(Segment.LEFT_THIGH, angle, sample);
+            pose.limb(Segment.RIGHT_THIGH, -angle, sample);
+        }
+        return pose;
+    }
+
+    private void limb(Segment part, float angle, int sample) {
+        int index = SKELETON.index(part);
+        float next = clamp(part, angle);
+        if (sample == 1) rates[index] = angularRate(next - pitch[index]);
+        pitch[index] = next;
     }
 
     static RangerRagdollPose capture(ForestRangerEntity ranger) {

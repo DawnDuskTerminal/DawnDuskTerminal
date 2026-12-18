@@ -1,5 +1,6 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.content.RangerCorpse;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EndRodBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -384,6 +386,41 @@ public final class RangerCorpseTests {
         });
     }
 
+    static void checkMarkedTarget(GameTestHelper helper) {
+        setFloor(helper, 1, Blocks.STONE);
+        var source = dropRanger(helper, 7.5, 2.05, 8.2, 180);
+        whenSleeping(helper, source, target -> {
+            helper.assertTrue(
+                    !target.hadCorpseContact() && RagdollPhysicsWorld.ownsJoltRig(target), "目标应为未接触的 Jolt 遗体。");
+            var first = dropAbove(helper, target);
+            helper.runAfterDelay(30, () -> {
+                var impact = corpseFor(helper, first);
+                helper.assertTrue(target.hadCorpseContact() && impact.hadCorpseContact(), "首次撞击应标记双方。");
+                impact.discard();
+                whenSleeping(helper, source, marked -> {
+                    helper.assertTrue(marked == target && marked.hadCorpseContact(), "目标应保留首次接触标记。");
+                    var next = dropAbove(helper, marked);
+                    helper.runAfterDelay(1, () -> {
+                        var fresh = corpseFor(helper, next);
+                        helper.assertTrue(
+                                !fresh.hadCorpseContact() && RagdollPhysicsWorld.ownsJoltRig(fresh), "新遗体应尚未接触。");
+                        helper.runAfterDelay(29, () -> {
+                            helper.assertTrue(fresh.hadCorpseContact(), "新遗体与已标记目标相撞后应获得标记。");
+                            fresh.discard();
+                            marked.discard();
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    private static ForestRangerEntity dropAbove(GameTestHelper helper, RagdollCorpseEntity target) {
+        Vec3 drop = helper.relativeVec(target.currentPose().root()).add(0.20, 2.5, 0.15);
+        return dropRanger(helper, drop.x, drop.y, drop.z, 180);
+    }
+
     @GameTest(template = "ddt_empty", batch = "ragdoll_impact", timeoutTicks = 240)
     public static void newCorpseMovesSleepingCorpse(GameTestHelper helper) {
         setFloor(helper, 1, Blocks.STONE);
@@ -445,11 +482,65 @@ public final class RangerCorpseTests {
 
     @GameTest(template = "ddt_empty", batch = "ragdoll_expiry", timeoutTicks = 540)
     public static void sleepingUpperCorpseFallsWhenLowerCorpseExpires(GameTestHelper helper) {
+        expiryOnSupport(helper, false);
+    }
+
+    @GameTest(template = "ddt_empty", batch = "ragdoll_wide_expiry", timeoutTicks = 540)
+    public static void sleepingUpperCorpseFallsOnWideSupport(GameTestHelper helper) {
+        expiryOnSupport(helper, true);
+    }
+
+    private static void expiryOnSupport(GameTestHelper helper, boolean wide) {
         prepareStack(helper);
+        var support = new BlockPos(7, 2, 7);
+        // 六层积雪的实体碰撞面高 10/16 格，与横向末地烛相同。上层仍须与支撑面相隔半格以上。
+        if (wide) helper.setBlock(support, Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 6));
+        var absolute = helper.absolutePos(support);
+        var shape = helper.getBlockState(support).getCollisionShape(helper.getLevel(), absolute);
+        helper.assertTrue(shape.max(Direction.Axis.Y) == 10.0 / 16, "支面高度不符。");
         // 相反朝向的两具尸体在一格竖井内形成两层，验证期间不改变地形。
         ForestRangerEntity lowerSource = dropRanger(helper, 7.5, 2.67, 7.30, 180);
+        int[] first = {-1, -1}, off = {-1, -1};
+        for (int tick = 1; tick < 100; tick++) {
+            int step = tick;
+            helper.runAtTickTime(tick, () -> {
+                var lower = corpseFor(helper, lowerSource);
+                for (int i = 0; i < 2; i++) {
+                    Segment shin = i == 0 ? Segment.LEFT_SHIN : Segment.RIGHT_SHIN;
+                    if (first[i] == -1 && RagdollPhysicsWorld.touchesBlock(lower, shin, absolute)) first[i] = step;
+                    // 小腿滑出顶面后仍可能接触支杆侧面，不能把侧面接触记作未滑出。
+                    if (first[i] >= 0
+                            && off[i] < 0
+                            && lower.collisionShapes()
+                                            .get(lower.skeleton().index(shin))
+                                            .bounds()
+                                            .minY
+                                    < absolute.getY() + 0.60) {
+                        off[i] = step;
+                    }
+                }
+            });
+        }
         helper.runAtTickTime(100, () -> {
+            var lower = corpseFor(helper, lowerSource);
+            DawnDuskTerminal.LOGGER.info(
+                    "RIG_SHAFT jolt={} wide={} contact={}/{} slip={}/{} lower={} bounds={} sleeping={}",
+                    RagdollPhysicsWorld.ownsJoltRig(lower),
+                    wide,
+                    first[0],
+                    first[1],
+                    off[0],
+                    off[1],
+                    helper.relativeVec(lower.currentPose().root()),
+                    RagdollPhysicsWorld.physicsBounds(lower),
+                    RagdollPhysicsWorld.isSleeping(lower));
             ForestRangerEntity upperSource = dropRanger(helper, 7.5, 3.60, 7.50, 0);
+            helper.runAfterDelay(
+                    1,
+                    () -> DawnDuskTerminal.LOGGER.info(
+                            "RIG_SHAFT upper={}",
+                            helper.relativeVec(
+                                    corpseFor(helper, upperSource).currentPose().root())));
             helper.runAtTickTime(
                     RagdollCorpseEntity.LIFE_TICKS - 20,
                     () -> verifyExpiry(helper, corpseFor(helper, lowerSource), corpseFor(helper, upperSource)));
@@ -472,6 +563,7 @@ public final class RangerCorpseTests {
         helper.runAtTickTime(expiryTick + 25, () -> {
             helper.assertTrue(!upper.isRemoved(), "下层尸体到期后，上层尸体应继续存留");
             double fall = before.y - upper.currentPose().root().y;
+            DawnDuskTerminal.LOGGER.info("RIG_SHAFT expiryDrop={}", fall);
             helper.assertTrue(fall >= 0.50, "下层尸体到期后 25 刻内，上层躯干应至少下降 0.50 格，实际：" + fall);
             helper.succeed();
             upper.discard();
@@ -491,7 +583,8 @@ public final class RangerCorpseTests {
                 lower.hadCorpseContact()
                         && upper.hadCorpseContact()
                         && upper.currentPose().root().y - lower.currentPose().root().y >= 0.50,
-                "两具尸体必须已接触，且上层躯干应位于下层躯干上方至少 0.50 格");
+                "两具尸体必须已接触，且上层躯干应位于下层躯干上方至少 0.50 格：" + lower.currentPose().root() + "，"
+                        + upper.currentPose().root() + "，接触：" + upper.hadCorpseContact());
         assertUpperCannotRestOnTerrain(helper, upper);
     }
 
@@ -501,7 +594,9 @@ public final class RangerCorpseTests {
         AABB bounds = RagdollPhysicsWorld.physicsBounds(upper);
         double margin = 0.02;
         double rodTop = shaft.minY + 10.0 / 16;
-        helper.assertTrue(bounds.minY > rodTop + 0.50 && bounds.maxY < shaft.maxY - margin, "上层尸体不得接触支杆、井底或井口的水平面");
+        helper.assertTrue(
+                bounds.minY > rodTop + 0.50 && bounds.maxY < shaft.maxY - margin,
+                "上层尸体不得接触支杆、井底或井口的水平面：" + bounds + "，井：" + shaft);
         // 接触摩擦系数小于 1；单侧或相邻的竖壁不能独自提供水平平衡与竖向支撑。
         helper.assertTrue(
                 (bounds.minX > shaft.minX + margin || bounds.maxX < shaft.maxX - margin)
@@ -775,6 +870,12 @@ public final class RangerCorpseTests {
                 level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
                 whenSleeping(helper, source, settled -> {
                     var pose = settled.currentPose();
+                    DawnDuskTerminal.LOGGER.info(
+                            "RIG_SLOW still={} initial={} player={} motion={}",
+                            pose.still(),
+                            helper.relativeVec(initial.root()),
+                            helper.relativeVec(player.position()),
+                            pose.root().subtract(initial.root()));
                     helper.assertTrue(pose.still() && pose.root().x > initial.root().x, "轻推后再次休眠时应同步实际位移");
                     helper.runAfterDelay(25, () -> {
                         helper.assertTrue(settled.currentPose() == pose, "持续休眠时不得重复更新姿态");

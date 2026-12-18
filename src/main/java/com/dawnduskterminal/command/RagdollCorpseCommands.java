@@ -1,15 +1,25 @@
 package com.dawnduskterminal.command;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
+import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld.SpawnOutcome;
+import com.dawnduskterminal.modules.creature.entity.RagdollSettings;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.creature.network.RagdollClients;
+import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -18,6 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -56,8 +67,19 @@ public final class RagdollCorpseCommands {
 
     private RagdollCorpseCommands() {}
 
+    public static void requireCompatible(MinecraftServer server, RagdollBackend backend, RagdollSettings.Mode mode) {
+        for (var queue : QUEUES.values()) {
+            for (var request : queue) {
+                if (request.level.getServer() == server && !request.decision.matches(backend, mode)) {
+                    throw new IllegalStateException("queued server corpses require mutual collision");
+                }
+            }
+        }
+    }
+
     private static final class SpawnRequest {
         final ServerLevel level;
+        final RagdollSettings.Decision decision;
         final ResourceLocation entityId;
         final RagdollSkeleton skeleton;
         final Vec3 origin;
@@ -77,6 +99,7 @@ public final class RagdollCorpseCommands {
                 int total,
                 CommandSourceStack source) {
             this.level = level;
+            decision = RagdollSettings.get(level.getServer()).direct(level.getServer(), skeleton);
             this.entityId = entityId;
             this.skeleton = skeleton;
             this.origin = origin;
@@ -103,10 +126,20 @@ public final class RagdollCorpseCommands {
                         .then(Commands.argument("entity", ResourceLocationArgument.id())
                                 .suggests(RagdollCorpseCommands::suggestCreatures)
                                 .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
-                                        .executes(ctx -> spawn(
-                                                ctx,
-                                                ResourceLocationArgument.getId(ctx, "entity"),
-                                                IntegerArgumentType.getInteger(ctx, "count"))))))
+                                        .executes(ctx -> spawn(ctx, null))
+                                        .then(Commands.argument("size", StringArgumentType.word())
+                                                .suggests((ctx, builder) -> {
+                                                    var registry = ctx.getSource()
+                                                            .registryAccess()
+                                                            .registryOrThrow(Registries.ENTITY_TYPE);
+                                                    var id = ResourceLocationArgument.getId(ctx, "entity");
+                                                    if (ragdollSkeletonOf(registry, id) == RagdollSkeleton.STRING_SMALL
+                                                            && "large".startsWith(builder.getRemaining()))
+                                                        builder.suggest("large");
+                                                    return builder.buildFuture();
+                                                })
+                                                .executes(ctx ->
+                                                        spawn(ctx, StringArgumentType.getString(ctx, "size")))))))
                 .then(Commands.literal("lifetime")
                         .then(Commands.argument(
                                         "seconds",
@@ -114,6 +147,41 @@ public final class RagdollCorpseCommands {
                                                 RagdollPhysicsWorld.NO_EXPIRY_SECONDS,
                                                 RagdollPhysicsWorld.MAX_LIFETIME_SECONDS))
                                 .executes(ctx -> lifetime(ctx, IntegerArgumentType.getInteger(ctx, "seconds")))))
+                .then(Commands.literal("drag")
+                        .then(Commands.argument("target", EntityArgument.entity())
+                                .then(Commands.argument("segment", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> {
+                                            if (EntityArgument.getEntity(ctx, "target")
+                                                    instanceof RagdollCorpseEntity target) {
+                                                var skeleton = target.skeleton();
+                                                for (int i = 0; i < skeleton.size(); i++) {
+                                                    String name =
+                                                            skeleton.segment(i).name();
+                                                    if (name.startsWith(builder.getRemaining())) builder.suggest(name);
+                                                }
+                                            }
+                                            return builder.buildFuture();
+                                        })
+                                        .executes(ctx -> drag(
+                                                ctx,
+                                                EntityArgument.getEntity(ctx, "target"),
+                                                StringArgumentType.getString(ctx, "segment"))))))
+                .then(Commands.literal("release").executes(ctx -> {
+                    requireDragOwner(ctx.getSource());
+                    if (!RagdollPhysicsWorld.release(ctx.getSource().getPlayerOrException())) {
+                        replyFailure(ctx.getSource(), "no active drag");
+                        return 0;
+                    }
+                    replySuccess(ctx.getSource(), "released corpse");
+                    return 1;
+                }))
+                .then(Commands.literal("persist")
+                        .then(Commands.argument("target", EntityArgument.entity())
+                                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                        .executes(ctx -> persist(
+                                                ctx,
+                                                EntityArgument.getEntity(ctx, "target"),
+                                                BoolArgumentType.getBool(ctx, "enabled"))))))
                 .then(Commands.literal("clear").executes(RagdollCorpseCommands::clear))
                 .then(Commands.literal("count").executes(RagdollCorpseCommands::count))
                 .build();
@@ -137,7 +205,9 @@ public final class RagdollCorpseCommands {
         return type == null ? null : RagdollPhysicsWorld.skeletonOfType(type);
     }
 
-    private static int spawn(CommandContext<CommandSourceStack> ctx, ResourceLocation id, int quantity) {
+    private static int spawn(CommandContext<CommandSourceStack> ctx, String size) {
+        ResourceLocation id = ResourceLocationArgument.getId(ctx, "entity");
+        int quantity = IntegerArgumentType.getInteger(ctx, "count");
         CommandSourceStack source = ctx.getSource();
         ServerLevel level = source.getLevel();
         Registry<EntityType<?>> registry = source.getServer().registryAccess().registryOrThrow(Registries.ENTITY_TYPE);
@@ -152,6 +222,13 @@ public final class RagdollCorpseCommands {
                     source, "unsupported corpse creature: " + id + " (supported: " + supportedNames(registry) + ")");
             return 0;
         }
+        if (size != null) {
+            if (type != Strings.STRING.get() || !size.equals("large")) {
+                replyFailure(source, "only string accepts the optional size large");
+                return 0;
+            }
+            skeleton = RagdollSkeleton.STRING_LARGE;
+        }
         int pending = pendingCount(level);
         if (pending + quantity > MAX_PENDING) {
             replyFailure(
@@ -165,10 +242,21 @@ public final class RagdollCorpseCommands {
             replyFailure(source, "spawn position is not in a loaded entity-ticking chunk");
             return 0;
         }
-        double clearance = skeleton.reach() > 4.0 ? skeleton.spawn().above() + 1.0 : 0.0;
+        // 这些体型的绑定姿态延伸至脚底以下，投放时须为整条肢链预留空间。
+        double clearance = 0;
+        if (skeleton == RagdollSkeleton.GHAST_ELITE)
+            clearance = skeleton.spawn().above() + 1.0;
+        if (skeleton == RagdollSkeleton.GHAYELLIUPITER) clearance = 23;
+        if (skeleton == RagdollSkeleton.GHASBIGAIL) clearance = 3;
         Vec3 base = origin.add(0, clearance, 0);
         float bodyRot = source.getEntity() == null ? 0.0F : source.getEntity().getYRot();
-        SpawnRequest request = new SpawnRequest(level, id, skeleton, base, bodyRot, quantity, source);
+        SpawnRequest request;
+        try {
+            request = new SpawnRequest(level, id, skeleton, base, bodyRot, quantity, source);
+        } catch (IllegalStateException unavailable) {
+            replyFailure(source, unavailable.getMessage());
+            return 0;
+        }
         QUEUES.computeIfAbsent(level, ignored -> new ArrayDeque<>()).addLast(request);
         String message =
                 "queued " + quantity + " " + id + " corpse(s); spawning one per tick, use /ddt corpse clear to cancel";
@@ -203,7 +291,45 @@ public final class RagdollCorpseCommands {
         }
         String description =
                 seconds == RagdollPhysicsWorld.NO_EXPIRY_SECONDS ? "never expires naturally" : seconds + "s";
-        replySuccess(source, "corpse lifetime set to " + description + " for existing and future corpses");
+        replySuccess(source, "corpse lifetime set to " + description + " for existing and future session corpses");
+        return 1;
+    }
+
+    private static void requireDragOwner(CommandSourceStack source) throws CommandSyntaxException {
+        // /execute as 会统计正常返回的分支数，越权时必须拒绝该分支，而不能仅返回零。
+        if (source.getPlayer() != null && source.source != source.getPlayer()) {
+            throw new SimpleCommandExceptionType(Component.literal("cannot drag or release for another player"))
+                    .create();
+        }
+    }
+
+    private static int drag(CommandContext<CommandSourceStack> ctx, Entity target, String segment)
+            throws CommandSyntaxException {
+        var source = ctx.getSource();
+        requireDragOwner(source);
+        if (source.getPlayer() == null
+                || !(target instanceof RagdollCorpseEntity corpse)
+                || !RagdollPhysicsWorld.drag(source.getPlayer(), corpse, segment)) {
+            replyFailure(source, "requires a live operator and a valid server corpse segment within 5 blocks");
+            return 0;
+        }
+        replySuccess(source, "dragging " + corpse.getUUID() + " " + segment + "; /ddt corpse release to stop");
+        return 1;
+    }
+
+    private static int persist(CommandContext<CommandSourceStack> ctx, Entity target, boolean enabled) {
+        var source = ctx.getSource();
+        if (!(target instanceof RagdollCorpseEntity corpse)) {
+            replyFailure(source, "target must be a server corpse");
+            return 0;
+        }
+        try {
+            RagdollPhysicsWorld.setPersistent(corpse, enabled);
+        } catch (IllegalStateException failure) {
+            replyFailure(source, failure.getMessage());
+            return 0;
+        }
+        replySuccess(source, "corpse " + corpse.getUUID() + " persistent=" + enabled);
         return 1;
     }
 
@@ -222,10 +348,13 @@ public final class RagdollCorpseCommands {
             }
         }
         QUEUES.clear();
-        int removed = RagdollPhysicsWorld.clearAll();
+        RagdollClients.clear(ctx.getSource().getServer());
+        int saved = RagdollPhysicsWorld.savedCount(ctx.getSource().getServer());
+        int removed = RagdollPhysicsWorld.clearAll(ctx.getSource().getServer());
         replySuccess(
                 ctx.getSource(),
-                "cleared " + removed + " corpse(s) across all dimensions; cancelled " + cancelled + " queued spawn(s)");
+                "cleared " + removed + " corpse(s) across all dimensions; deleted " + saved
+                        + " saved record(s); cancelled " + cancelled + " queued spawn(s)");
         return 1;
     }
 
@@ -238,7 +367,9 @@ public final class RagdollCorpseCommands {
                 .append(" queued=")
                 .append(queued)
                 .append(" lifetime=")
-                .append(lifetimeDescription());
+                .append(lifetimeDescription())
+                .append(" saved=")
+                .append(RagdollPhysicsWorld.savedCount(server));
         List<ServerLevel> levels = new ArrayList<>();
         server.getAllLevels().forEach(levels::add);
         levels.sort(Comparator.comparing(level -> level.dimension().location().toString()));
@@ -279,7 +410,12 @@ public final class RagdollCorpseCommands {
         }
         Vec3 candidate = spreadPoint(request.origin, request.skeleton, request.attempted);
         SpawnOutcome outcome = RagdollPhysicsWorld.spawnDirect(
-                level, request.skeleton, candidate, request.bodyRot, armorFor(request.skeleton));
+                request.level,
+                request.decision,
+                request.skeleton,
+                candidate,
+                request.bodyRot,
+                armorFor(request.skeleton));
         request.attempted++;
         if (outcome == SpawnOutcome.SPAWNED) {
             request.spawned++;

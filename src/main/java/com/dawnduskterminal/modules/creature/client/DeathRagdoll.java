@@ -1,114 +1,161 @@
 package com.dawnduskterminal.modules.creature.client;
 
-import com.dawnduskterminal.frostfleee.physics.Body;
-import com.dawnduskterminal.frostfleee.physics.Island;
-import com.dawnduskterminal.frostfleee.physics.PhysicsWorld;
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoBone;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
-import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
-import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
-import com.dawnduskterminal.modules.creature.entity.GhayelliupiterEntity;
+import com.dawnduskterminal.modules.creature.entity.HumanoidAppearance;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
-import com.dawnduskterminal.modules.creature.entity.StringEntity;
-import com.dawnduskterminal.modules.creature.entity.TowerGhastEntity;
+import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
+import com.dawnduskterminal.modules.creature.network.RagdollClients;
+import com.dawnduskterminal.modules.creature.network.RagdollClients.Result;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 public final class DeathRagdoll {
     private static class Compatibility {
-        private static final boolean ENABLED = ModList.get().getMods().stream().noneMatch(mod -> {
-            String id = mod.getModId();
-            return id.contains("ragdoll") || id.equals("physicsmod") || id.equals("physics_mod");
-        });
+        private static final String CONFLICT = ModList.get().getMods().stream()
+                .map(mod -> mod.getModId())
+                .filter(DeathRagdoll::conflicts)
+                .findFirst()
+                .orElse(null);
     }
 
     private static final Map<Mob, DeathRagdoll> bodies = new IdentityHashMap<>();
     private static final Map<Mob, Mode> routes = new IdentityHashMap<>();
-    private static final Map<Level, PhysicsWorld> worlds = new IdentityHashMap<>();
-    static final int LIFETIME = 200;
+    private static final Map<Level, UUID> sessions = new IdentityHashMap<>();
+    private RagdollClients.Finished completion;
+
+    static boolean conflicts(String id) {
+        return id.contains("ragdoll") || id.equals("physicsmod") || id.equals("physics_mod");
+    }
+
+    private static final Map<Level, Map<RagdollBackend, LocalRagdollScene>> worlds = new IdentityHashMap<>();
+    static final int LIFETIME = RagdollClients.LOCAL_LIFETIME;
     private static final double INPUT_CORPSE_RANGE = 2.0;
-    private static final double CORPSE_MATCH_RANGE = 32.0;
-    final Island island;
+    final LocalRagdollScene.LocalPose pose;
     private final RagdollRig rig;
-    final PhysicsWorld world;
+    final LocalRagdollScene world;
     private final double height, rootY;
     private final float yaw;
     private boolean receivedPoof;
     private boolean sawDeath;
     private int age;
     private float partial;
+    private RangerDeathPose.LocalSample transition;
+    private float blend;
+    private boolean firstRender = true;
     private AnimatedGeoModel skeleton;
     private final Quaternionf[] previous;
-    private final int[] parents;
     private Vec3 last;
     private final Vec3[] nodes;
 
-    DeathRagdoll(PhysicsWorld world, RagdollRig rig, double height, float yaw, Vec3 origin, Vec3 velocity) {
+    DeathRagdoll(LocalRagdollScene world, RagdollRig rig, double height, float yaw, Vec3 origin, Vec3 velocity) {
         this.world = world;
         this.rig = rig;
         this.yaw = yaw;
         this.height = height;
         rootY = rig.parts.getFirst().y;
-        island = world.add(rig.spawn(origin, velocity, yaw));
-        previous = new Quaternionf[island.bodies.length];
-        parents = new int[previous.length];
-        if (!rig.ring) for (int i = 1; i < parents.length; i++) parents[i] = rig.parts.indexOf(island.joints[i - 1].a);
+        rig.spawn(origin, velocity, yaw);
+        pose = world.add(rig);
+        previous = new Quaternionf[rig.parts.size()];
         for (int i = 0; i < previous.length; i++) previous[i] = new Quaternionf();
         nodes = rig.ring ? new Vec3[previous.length] : null;
         snapshot();
     }
 
-    private static PhysicsWorld createWorld(Level level) {
-        PhysicsWorld world = new PhysicsWorld();
-        world.colliders = (x, y, z, a, b, c, out) -> {
-            for (var shape : level.getBlockCollisions(null, new AABB(x, y, z, a, b, c))) {
-                shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> out.add(x0, y0, z0, x1, y1, z1, .8, 0));
-            }
-        };
-        return world;
+    private static LocalRagdollScene createWorld(Level level, RagdollBackend backend) {
+        return LocalRagdollScene.open(
+                backend,
+                (bounds, out) -> {
+                    for (var shape : level.getBlockCollisions(null, bounds)) {
+                        shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> out.accept(new AABB(x0, y0, z0, x1, y1, z1)));
+                    }
+                },
+                FMLPaths.GAMEDIR.get().resolve("ddt-rapier"));
     }
 
-    private static DeathRagdoll create(Mob mob, Vec3 origin, Vec3 velocity) {
-        double h = mob.getBbHeight();
-        RagdollRig rig = switch (mob) {
-            case StringEntity string -> RagdollRig.string(string.isLargeVariant(), string.getRenderScale());
-            case TowerGhastEntity tower -> RagdollRig.humanoid(h, false, true).floating();
-            case GhayelliupiterEntity mother -> RagdollRig.carrier(h);
-            case GhastEliteEntity elite -> RagdollRig.ghast(true, h);
-            case GhastFruityEntity fruity -> RagdollRig.ghast(false, h);
-            default -> RagdollRig.humanoid(h, mob instanceof ForestRangerEntity, mob instanceof ForestRangerEntity);
-        };
-        return new DeathRagdoll(
-                worlds.computeIfAbsent(mob.level(), DeathRagdoll::createWorld), rig, h, mob.yBodyRot, origin, velocity);
+    private static DeathRagdoll create(LocalRagdollScene world, Mob mob, Vec3 origin, Vec3 velocity) {
+        return new DeathRagdoll(world, RagdollRig.forMob(mob), mob.getBbHeight(), mob.yBodyRot, origin, velocity);
+    }
+
+    public static RagdollClients.Report probe(Level level, RagdollClients.Probe probe) {
+        if (probe.clear()) clear(level);
+        sessions.put(level, probe.session());
+        return new RagdollClients.Report(
+                probe.session(), check(level, RagdollBackend.RAPIER), check(level, RagdollBackend.FROSTFLEEE));
+    }
+
+    private static Result check(Level level, RagdollBackend backend) {
+        if (Compatibility.CONFLICT != null) return Result.CONFLICTING_MOD;
+        try {
+            backend.checkPlatform(System.getProperty("os.name"), System.getProperty("os.arch"));
+        } catch (IllegalStateException unsupported) {
+            return Result.UNSUPPORTED_PLATFORM;
+        }
+        try (var scene = createWorld(level, backend)) {
+            scene.step();
+            return Result.AVAILABLE;
+        } catch (RuntimeException | LinkageError failure) {
+            DawnDuskTerminal.LOGGER.warn("客户端世界 {} 的 {} 初始化检查失败。", level.dimension(), backend, failure);
+            return Result.INITIALIZATION_FAILED;
+        }
+    }
+
+    private void finish(boolean failed) {
+        if (completion == null) return;
+        var done = completion;
+        completion = null;
+        notifyFinished(new RagdollClients.Finished(done.session(), done.ticket(), failed));
+    }
+
+    private static void notifyFinished(RagdollClients.Finished done) {
+        try {
+            if (Minecraft.getInstance().getConnection() != null) {
+                PacketDistributor.sendToServer(done);
+            }
+        } catch (RuntimeException disconnected) {
+            DawnDuskTerminal.LOGGER.warn("会话 {} 的死亡模拟回执发送失败。", done.session(), disconnected);
+        }
+    }
+
+    private void release(boolean failed) {
+        try {
+            pose.close();
+        } catch (RuntimeException | LinkageError failure) {
+            finish(true);
+            throw failure;
+        }
+        finish(failed);
     }
 
     public static void onLeave(EntityLeaveLevelEvent event) {
@@ -117,31 +164,107 @@ public final class DeathRagdoll {
         DeathRagdoll body = bodies.get(mob);
         if (body != null && !body.receivedPoof) {
             bodies.remove(mob);
-            body.world.remove(body.island);
+            try {
+                body.release(false);
+            } catch (RuntimeException | LinkageError failure) {
+                var scenes = worlds.get(event.getLevel());
+                if (scenes != null)
+                    scenes.entrySet().removeIf(entry -> {
+                        if (entry.getValue() != body.world) return false;
+                        DawnDuskTerminal.LOGGER.error(
+                                "客户端世界 {} 的 {} 遗体释放失败。", mob.level().dimension(), entry.getKey(), failure);
+                        fail(event.getLevel(), entry.getKey(), body.world);
+                        return true;
+                    });
+            }
+            releaseEmpty(event.getLevel());
         }
     }
 
     public static void unload(LevelEvent.Unload event) {
         if (!event.getLevel().isClientSide()) return;
-        routes.keySet().removeIf(m -> m.level() == event.getLevel());
-        bodies.keySet().removeIf(m -> m.level() == event.getLevel());
-        worlds.remove(event.getLevel());
+        clear((Level) event.getLevel());
     }
 
-    public static void start(Mob mob, Vec3 origin, Vec3 velocity, Mode mode) {
-        if (!RagdollPhysicsWorld.supported(mob)) return;
-        DeathRagdoll old = bodies.remove(mob);
-        if (old != null) old.world.remove(old.island);
-        routes.put(mob, mode);
-        if (mode == Mode.CLIENT && Compatibility.ENABLED) {
-            DeathRagdoll body = create(mob, origin, velocity);
-            body.sawDeath = mob.isDeadOrDying();
-            bodies.put(mob, body);
+    private static void clear(Level level) {
+        sessions.remove(level);
+        routes.keySet().removeIf(m -> m.level() == level);
+        var scenes = worlds.remove(level);
+        if (scenes == null) return;
+        bodies.values().removeIf(body -> scenes.containsValue(body.world));
+        scenes.forEach((backend, scene) -> close(level, backend, scene));
+    }
+
+    private static void close(Level level, RagdollBackend backend, LocalRagdollScene scene) {
+        try {
+            scene.close();
+        } catch (RuntimeException | LinkageError failure) {
+            DawnDuskTerminal.LOGGER.error("客户端世界 {} 的 {} 释放失败。", level.dimension(), backend, failure);
         }
     }
 
-    static boolean serverCorpse(Mob mob) {
-        return routes.get(mob) == Mode.SERVER;
+    private static void fail(Level level, RagdollBackend backend, LocalRagdollScene scene) {
+        bodies.values().removeIf(body -> {
+            if (body.world != scene) return false;
+            body.finish(true);
+            return true;
+        });
+        close(level, backend, scene);
+    }
+
+    private static void releaseEmpty(Level level) {
+        var scenes = worlds.get(level);
+        if (scenes == null) return;
+        scenes.entrySet().removeIf(entry -> {
+            if (!entry.getValue().empty()) return false;
+            close(level, entry.getKey(), entry.getValue());
+            return true;
+        });
+        if (scenes.isEmpty()) worlds.remove(level);
+    }
+
+    public static void start(Mob mob, DeathMotionPayload payload) {
+        Level level = mob.level();
+        Mode mode = payload.mode();
+        if (mode == Mode.CLIENT && !payload.session().equals(sessions.get(level))) return;
+        if (!RagdollPhysicsWorld.supported(mob) || routes.putIfAbsent(mob, mode) != null) return;
+        if (mode != Mode.CLIENT) return;
+        Vec3 origin = payload.position(), velocity = payload.velocity();
+        RagdollBackend backend = payload.backend();
+        try {
+            backend.requireRoute(mode, RagdollBackend.Kind.of(mob), false);
+            if (Compatibility.CONFLICT != null)
+                throw new IllegalStateException("Conflicting mod: " + Compatibility.CONFLICT);
+            if (!Double.isFinite(origin.lengthSqr())
+                    || !Double.isFinite(velocity.lengthSqr())
+                    || !Float.isFinite(mob.yBodyRot)) {
+                throw new IllegalArgumentException("Nonfinite death motion");
+            }
+            var scenes = worlds.computeIfAbsent(level, ignored -> new EnumMap<>(RagdollBackend.class));
+            if (!scenes.isEmpty() && !scenes.containsKey(backend)) {
+                throw new IllegalStateException("Local corpses require mutual collision");
+            }
+            var world = scenes.computeIfAbsent(backend, engine -> createWorld(level, engine));
+            try {
+                DeathRagdoll body = create(world, mob, origin, velocity);
+                body.completion = new RagdollClients.Finished(payload.session(), payload.ticket(), false);
+                body.sawDeath = mob.isDeadOrDying();
+                bodies.put(mob, body);
+            } catch (LocalPlacement.Occupied rejected) {
+                // 保留路由以去重，但没有可绘制的姿态，不隐藏原模型或抑制白烟。
+                releaseEmpty(level);
+                notifyFinished(new RagdollClients.Finished(payload.session(), payload.ticket(), false));
+            } catch (RuntimeException | LinkageError failure) {
+                // 原生构造中断后不能继续使用可能含有未登记刚体的场景。
+                scenes.remove(backend);
+                fail(level, backend, world);
+                throw failure;
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            DawnDuskTerminal.LOGGER.error("客户端世界 {} 的 {} 死亡模拟启动失败。", level.dimension(), backend, failure);
+            releaseEmpty(level);
+            notifyFinished(new RagdollClients.Finished(payload.session(), payload.ticket(), true));
+        }
     }
 
     // 仅当附近存在已同步姿态的服务端尸体时补发输入，保留模式切换前已有尸体的交互。
@@ -163,24 +286,33 @@ public final class DeathRagdoll {
         return pose != null && pose.source().equals(source);
     }
 
-    static boolean hasServerCorpse(Mob mob, double range) {
-        return hasServerCorpse(mob, range, pose -> true);
-    }
-
-    // 原实体隐藏、白烟抑制与晚加入观察者共用按来源 UUID 匹配实际尸体的判定。
-    static boolean hasServerCorpse(Mob mob, double range, Predicate<Frame> filter) {
+    // 晚加入者可能没有死亡通知。隐藏原模型与抑制白烟均以实际可绘制的同源姿态为准。
+    static boolean hasServerCorpse(Mob mob) {
+        if (routes.getOrDefault(mob, Mode.SERVER) != Mode.SERVER) return false;
+        var kind = RagdollBackend.Kind.of(mob);
+        if (kind == null || kind.serverSkeleton() == null) return false;
+        double range = kind == RagdollBackend.Kind.GHAST_ELITE ? 32 : 24;
         return !mob.level()
                 .getEntitiesOfClass(
                         RagdollCorpseEntity.class, mob.getBoundingBox().inflate(range), corpse -> {
                             Frame pose = corpse.currentPose();
-                            return matchesCorpse(pose, mob.getUUID()) && filter.test(pose);
+                            if (corpse.isRemoved() || !matchesCorpse(pose, mob.getUUID())) return false;
+                            String id = kind.serverSkeleton().id();
+                            if (!id.equals(pose.skeleton().id())) return false;
+                            return switch (kind) {
+                                case FOREST_RANGER, TOWER_GHAST -> RangerCorpseRenderer.hasGeometry(pose);
+                                case GHAST_ELITE, GHAYELLIUPITER, GHASBIGAIL ->
+                                    GhastEliteCorpseRenderer.hasGeometry(pose);
+                                case GHASLIME, GHASLIME_HATCHLING -> true;
+                                case GHAST_FRUITY -> GhastFruityCorpseRenderer.hasGeometry(pose);
+                                case STRING_SMALL, STRING_LARGE, VIRTUAL_IMAGE -> FluidCorpseRenderer.hasGeometry(pose);
+                                case LIVING_ARMOR, ZOMBIE, LOYAL_ZOMBIE -> {
+                                    var appearance = HumanoidAppearance.decode(pose.appearance());
+                                    yield appearance != null && appearance.kind == kind;
+                                }
+                            };
                         })
                 .isEmpty();
-    }
-
-    // 晚于死亡开始追踪的客户端仍可依据实际收到的尸体替换原实体。
-    static boolean mayReplaceOriginal(Mob mob) {
-        return routes.getOrDefault(mob, Mode.SERVER) == Mode.SERVER;
     }
 
     public static boolean active(Mob mob) {
@@ -188,7 +320,7 @@ public final class DeathRagdoll {
     }
 
     public static boolean deferPoof(Mob mob) {
-        if (serverCorpse(mob) || hasServerCorpse(mob, CORPSE_MATCH_RANGE)) return true;
+        if (hasServerCorpse(mob)) return true;
         if (!active(mob)) return false;
         bodyFor(mob).receivedPoof = true;
         return true;
@@ -197,34 +329,40 @@ public final class DeathRagdoll {
     void snapshot() {
         last = center();
         if (nodes != null) for (int i = 0; i < nodes.length; i++) nodes[i] = position(i);
-        for (int i = 0; i < previous.length; i++) read(i, previous[i]);
-    }
-
-    private Quaternionf read(int i, Quaternionf q) {
-        Body b = island.bodies[i];
-        return q.set((float) b.qx, (float) b.qy, (float) b.qz, (float) b.qw);
-    }
-
-    static void advance(PhysicsWorld world) {
-        for (int i = 0; i < 3; i++) world.step();
+        for (int i = 0; i < previous.length; i++) previous[i].set(pose.rotation(i));
     }
 
     boolean expired() {
-        return ++age >= (rig.floating && !island.asleep ? LIFETIME * 3 : LIFETIME) || island.failed;
+        if (pose.failed()) return true;
+        return ++age >= (rig.floating && !pose.sleeping() ? RagdollClients.FLOATING_LIFETIME : LIFETIME);
     }
 
     public static void tick(LevelTickEvent.Post event) {
         Level level = event.getLevel();
         if (!level.isClientSide) return;
-        PhysicsWorld world = worlds.get(level);
-        if (world == null || world.size() == 0) return;
-        world.worldStamp++;
-        for (DeathRagdoll body : bodies.values()) {
-            if (body.world != world) continue;
-            body.snapshot();
-            if (body.island.asleep && body.age % 5 == 0 && world.worldChanged(body.island)) body.island.wake();
+        var scenes = worlds.get(level);
+        if (scenes == null) return;
+        var entries = scenes.entrySet().iterator();
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            var world = entry.getValue();
+            try {
+                tickScene(level, world);
+            } catch (RuntimeException | LinkageError failure) {
+                var backend = entry.getKey();
+                DawnDuskTerminal.LOGGER.error("客户端世界 {} 的 {} 求解失败。", level.dimension(), backend, failure);
+                entries.remove();
+                fail(level, backend, world);
+            }
         }
-        advance(world);
+        releaseEmpty(level);
+    }
+
+    private static void tickScene(Level level, LocalRagdollScene world) {
+        for (DeathRagdoll body : bodies.values()) {
+            if (body.world == world) body.snapshot();
+        }
+        world.step();
         var it = bodies.entrySet().iterator();
         while (it.hasNext()) {
             var entry = it.next();
@@ -236,39 +374,39 @@ public final class DeathRagdoll {
             if (body.sawDeath && mob.isAlive()) {
                 it.remove();
                 routes.remove(mob);
-                world.remove(body.island);
+                body.release(false);
                 continue;
             }
-            if (body.rig.floating && !body.island.asleep && !body.island.failed) {
-                Body head = body.island.bodies[0];
-                for (int i = 0; i < Math.ceil(head.hx); i++) {
-                    var random = level.random;
-                    level.addParticle(
-                            DustParticleOptions.REDSTONE,
-                            head.x + (random.nextDouble() - .5) * head.hx * 1.6,
-                            head.y + head.hy * .65,
-                            head.z + (random.nextDouble() - .5) * head.hz * 1.6,
-                            -head.vx * .01,
-                            .06,
-                            -head.vz * .01);
-                }
+            if (body.rig.floating && !body.pose.failed() && !body.pose.sleeping()) {
+                Vec3 head = body.position(0);
+                RagdollCorpseEntity.floatingParticles(
+                        level, head, head.subtract(body.last), body.rig.parts.getFirst().half);
             }
             if (!body.expired()) continue;
             it.remove();
-            world.remove(body.island);
-            if (body.island.failed) continue;
+            if (body.pose.failed()) {
+                DawnDuskTerminal.LOGGER.error(
+                        "客户端世界 {} 的 {} 姿态无效：{}。",
+                        level.dimension(),
+                        world.getClass().getSimpleName(),
+                        mob.getUUID());
+                body.release(true);
+                continue;
+            }
             var random = level.random;
             for (int i = 0; i < 20; i++) {
-                Body b = body.island.bodies[random.nextInt(body.island.bodies.length)];
+                int index = random.nextInt(body.rig.parts.size());
+                Vec3 p = body.position(index), h = body.rig.parts.get(index).half;
                 level.addParticle(
                         ParticleTypes.POOF,
-                        b.x + random.nextGaussian() * b.hx * .5,
-                        b.y + random.nextDouble() * b.hy,
-                        b.z + random.nextGaussian() * b.hz * .5,
+                        p.x + random.nextGaussian() * h.x * .5,
+                        p.y + random.nextDouble() * h.y,
+                        p.z + random.nextGaussian() * h.z * .5,
                         random.nextGaussian() * .02,
                         random.nextGaussian() * .02,
                         random.nextGaussian() * .02);
             }
+            body.release(false);
         }
     }
     // 服务端移除后仅保留客户端渲染所需的模型与装备，不将实体重新加入世界。
@@ -301,8 +439,7 @@ public final class DeathRagdoll {
     }
 
     private Vec3 position(int i) {
-        Body b = island.bodies[i];
-        return new Vec3(b.x, b.y, b.z);
+        return pose.position(i);
     }
 
     Vec3 center() {
@@ -311,8 +448,7 @@ public final class DeathRagdoll {
             for (int i = 0; i < nodes.length; i++) sum = sum.add(position(i));
             return sum.scale(1.0 / nodes.length);
         }
-        Body b = island.bodies[0];
-        return new Vec3(b.x, b.y, b.z);
+        return position(0);
     }
 
     private static DeathRagdoll bodyFor(Mob mob) {
@@ -320,7 +456,13 @@ public final class DeathRagdoll {
     }
 
     public static AnimatedGeoModel modelFor(Mob mob, AnimatedGeoModel live) {
-        return bodyFor(mob).skeleton(live);
+        var body = bodyFor(mob);
+        var previous = body.skeleton;
+        var model = body.skeleton(live);
+        if (model != previous && RagdollBackend.Kind.of(mob) == RagdollBackend.Kind.TOWER_GHAST) {
+            TowerGhastRenderer.bindCorpse(model);
+        }
+        return model;
     }
 
     AnimatedGeoModel skeleton(AnimatedGeoModel source) {
@@ -343,16 +485,24 @@ public final class DeathRagdoll {
     }
 
     private Quaternionf rotation(int index) {
-        return new Quaternionf(previous[index]).slerp(read(index, new Quaternionf()), partial);
+        Quaternionf target = new Quaternionf(previous[index]).slerp(pose.rotation(index), partial);
+        return transition == null ? target : transition.rotations()[index].slerp(target, blend, target);
     }
 
     public void transform(Mob mob, PoseStack stack) {
+        if (firstRender) {
+            firstRender = false;
+            if (RangerDeathPose.usesRig(mob)) transition = RangerDeathPose.local(mob, rig, center());
+        }
+        if (transition != null && (blend = transition.alpha()) >= 1) transition = null;
         transform(mob.getPosition(partial), stack, partial);
     }
 
     void transform(Vec3 origin, PoseStack stack, float fraction) {
         partial = fraction;
-        Vec3 offset = last.lerp(center(), fraction).subtract(origin);
+        Vec3 root = last.lerp(center(), fraction);
+        if (transition != null) root = transition.root().lerp(root, blend);
+        Vec3 offset = root.subtract(origin);
         stack.translate(offset.x, offset.y, offset.z);
         if (nodes != null) return;
         stack.mulPose(rotation(0));
@@ -360,7 +510,7 @@ public final class DeathRagdoll {
     }
 
     private Vector3f local(int index) {
-        int parent = parents[index];
+        int parent = rig.joints.get(index - 1).a.index;
         return rotation(parent).invert().mul(rotation(index)).getEulerAnglesZYX(new Vector3f());
     }
 

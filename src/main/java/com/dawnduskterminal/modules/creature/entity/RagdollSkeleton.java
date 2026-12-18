@@ -1,7 +1,9 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
+import net.minecraft.world.entity.monster.Slime;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,8 +18,14 @@ import java.util.Map;
  * 数值必须与 {@code client/} 下对应渲染模型的骨点对齐，否则布娃娃的段与画出来的部件会错位。
  */
 public final class RagdollSkeleton {
+    public static final double FLOATING_GRAVITY_SCALE = .09;
+    public static final double FLOATING_LINEAR_DRAG = .9;
+    public static final double FLOATING_ANGULAR_DRAG = 1.4;
+
     /** 单段的碰撞形状与质量。躯干用盒，四肢与头用胶囊。 */
-    public sealed interface Shape permits Box, Capsule {}
+    public sealed interface Shape permits Box, Capsule {
+        double mass();
+    }
 
     /** 盒：质量为整段总质量，三个尺寸为全长，不是半长。 */
     public record Box(double mass, double width, double height, double depth) implements Shape {}
@@ -39,7 +47,11 @@ public final class RagdollSkeleton {
         /** 单轴铰链，两端限位分别取 {@code limit1} 与 {@code limit2}。 */
         HINGE,
         /** 万向节，第一轴限位取 ±{@code limit1}，第二轴限位取 ±{@code limit2}。 */
-        UNIVERSAL
+        UNIVERSAL,
+        /** 下垂分段绕纵轴扭转，两个横向摆动轴共用限位。 */
+        BALL,
+        /** 弦环沿相邻段中心连线扭转，另有两个相同限位的摆动轴。 */
+        RING
     }
 
     /** 万向节的两个轴，取站立姿势下的世界坐标，实现时按尸体朝向旋转。两轴必须互相垂直。 */
@@ -86,6 +98,9 @@ public final class RagdollSkeleton {
 
     /** 大恶魂悬空的触手与腿只靠阻尼停摆，取值按落地后 200 刻内休眠整定。 */
     private static final Damping GHAST_DAMPING = new Damping(0, 4.0);
+
+    /** 恶果飘带质量很小，接触地形时以更强的线性与角阻尼抑制求解器注入的能量。 */
+    private static final Damping FRUITY_DAMPING = new Damping(2.0, 20.0);
 
     /** 森林游侠：十段骨架，数值与 P0-A 起沿用的实现逐项相同。 */
     public static final RagdollSkeleton FOREST_RANGER = new RagdollSkeleton(
@@ -241,6 +256,7 @@ public final class RagdollSkeleton {
      * 超过该间距，手臂与腿在绑定姿势下就互相压住；两者没有关节相连，于是形成永不消退的多点接触。
      * 实测 6 个投放点中有 3 至 4 具尸体在 650 刻内始终无法进入物理休眠，而森林游侠同一组投放点全部在
      * 49 刻内休眠。改为 0.085 后半径之和小于间距，16 次投放（两个落高、多组朝向）全部在 47 至 107 刻内休眠。
+     * 前臂还须避开非相邻的躯干，其轴心至躯干侧面的间隙为 0.3125 − 0.25 = 0.0625 格。
      */
     public static final RagdollSkeleton LIVING_ARMOR = new RagdollSkeleton(
             "living_armor",
@@ -259,7 +275,7 @@ public final class RagdollSkeleton {
                             -0.3125F,
                             0.814F,
                             0,
-                            new Capsule(0.45, 0.085, 0.18, 0),
+                            new Capsule(0.45, 0.0625, 0.18, 0),
                             true),
                     new Bone(Segment.RIGHT_ARM, "rightArm", 0.3125F, 1.188F, 0, new Capsule(0.6, 0.085, 0.18, 0), true),
                     new Bone(
@@ -268,7 +284,7 @@ public final class RagdollSkeleton {
                             0.3125F,
                             0.814F,
                             0,
-                            new Capsule(0.45, 0.085, 0.18, 0),
+                            new Capsule(0.45, 0.0625, 0.18, 0),
                             true),
                     new Bone(
                             Segment.LEFT_THIGH,
@@ -405,7 +421,7 @@ public final class RagdollSkeleton {
      * <p>质量约为躯干 40 千克、两条触手各 3 千克、五条腿各 3.6 千克，整具 64 千克。
      * 体型跨度约 23 格，因此地形收集窗口远大于人形骨架，见 {@link #terrain()}。
      */
-    /** 触手每段：轴向沿 X，因此以 −90° 预置角把胶囊轴从 Y 转到 X。 */
+    /** 沿用现有触手碰撞胶囊，分段中心与铰链排在 X 轴上。 */
     private static final Capsule TENTACLE_1 = new Capsule(0.8, 1.0, 0.75, 0);
 
     private static final Capsule TENTACLE_2 = new Capsule(0.6, 0.98, 0.725, 0);
@@ -421,12 +437,12 @@ public final class RagdollSkeleton {
             true,
             List.of(
                     new Bone(Segment.BODY, "thehead", 0, 4.0F, 0, new Box(6.0, 8.0, 8.0, 8.0), false),
-                    new Bone(Segment.LEFT_TENTACLE_1, "lefttentacle", 5.125F, 3.0F, 0, TENTACLE_1, true),
-                    new Bone(Segment.LEFT_TENTACLE_2, "lefttentacle2", 7.625F, 3.0F, 0, TENTACLE_2, true),
-                    new Bone(Segment.LEFT_TENTACLE_3, "lefttentacle3", 10.125F, 2.95F, 0, TENTACLE_3, true),
-                    new Bone(Segment.RIGHT_TENTACLE_1, "righttentacle", -5.125F, 3.0F, 0, TENTACLE_1, true),
-                    new Bone(Segment.RIGHT_TENTACLE_2, "righttentacle2", -7.625F, 3.0F, 0, TENTACLE_2, true),
-                    new Bone(Segment.RIGHT_TENTACLE_3, "righttentacle3", -10.125F, 2.95F, 0, TENTACLE_3, true),
+                    new Bone(Segment.LEFT_TENTACLE_1, "lefttentacle", -5.125F, 3.0F, 0, TENTACLE_1, true),
+                    new Bone(Segment.LEFT_TENTACLE_2, "lefttentacle2", -7.625F, 3.0F, 0, TENTACLE_2, true),
+                    new Bone(Segment.LEFT_TENTACLE_3, "lefttentacle3", -10.125F, 2.95F, 0, TENTACLE_3, true),
+                    new Bone(Segment.RIGHT_TENTACLE_1, "righttentacle", 5.125F, 3.0F, 0, TENTACLE_1, true),
+                    new Bone(Segment.RIGHT_TENTACLE_2, "righttentacle2", 7.625F, 3.0F, 0, TENTACLE_2, true),
+                    new Bone(Segment.RIGHT_TENTACLE_3, "righttentacle3", 10.125F, 2.95F, 0, TENTACLE_3, true),
                     leg(Segment.LEG_MIDDLE_1, "leg_M", 0, 0, 1),
                     leg(Segment.LEG_MIDDLE_2, "leg_M_2", 0, 0, 2),
                     leg(Segment.LEG_MIDDLE_3, "leg_M_3", 0, 0, 3),
@@ -467,6 +483,7 @@ public final class RagdollSkeleton {
 
     /** 腿每段取模型立方体的边长，中心在所属枢轴下方 1.375 格。 */
     private static Bone leg(Segment segment, String bone, float x, float z, int level) {
+        x = -x; // GeoBuilder 将原始骨点的 X 轴取反。
         return switch (level) {
             case 1 -> new Bone(segment, bone, x, -1.375F, z, new Capsule(0.9, 1.0, 1.25, 0), true);
             case 2 -> new Bone(segment, bone, x, -4.375F, z, new Capsule(0.6, 0.98, 1.25, 0), true);
@@ -475,11 +492,303 @@ public final class RagdollSkeleton {
     }
 
     private static Joint tentacle(Segment parent, Segment child, float x) {
-        return new Joint(parent, child, x, 3.0F, 0, JointKind.HINGE, JointAxes.Z_THEN_Y, -1.5, 1.5);
+        return new Joint(parent, child, -x, 3.0F, 0, JointKind.HINGE, JointAxes.Z_THEN_Y, -1.5, 1.5);
     }
 
     private static Joint legJoint(Segment parent, Segment child, float x, float y, float z) {
-        return new Joint(parent, child, x, y, z, JointKind.HINGE, JointAxes.X_THEN_Y, -1.5, 1.5);
+        return new Joint(parent, child, -x, y, z, JointKind.HINGE, JointAxes.X_THEN_Y, -1.5, 1.5);
+    }
+
+    /**
+     * 恶果：十九段骨架，取几何 {@code geo/ghastfruity.geo.json} 的骨点与客户端 {@code RagdollRig.ghast(false, 1.5)} 的节长。
+     *
+     * <p>主体取 {@code Root_spin_M} 的 24 像素立方体，即 1.5 格见方、中心在脚底上方 0.75 格，质量 32 千克。
+     * 下方六组飘带各三段：首段长 5.25 像素、后两段各长 7.5 像素，宽厚同取 0.26 格，每段质量 0.3 千克。
+     * 锚点取几何骨点，按 GeoBuilder 的约定将 X 轴取反，y 从组锚点向下累计；
+     * 第五、六组在模型里低 1.5 像素，照几何保留。几何中脚底以下另有一块裙摆，不参与碰撞。
+     *
+     * <p>每条飘带与主体之间、相邻两段之间各一个万向节，两轴摆动限位均取 ±1.4 弧度，
+     * 与客户端 {@code RagdollRig} 的 {@code swing(-1.4, 1.4, -1.4, 1.4)} 对应。
+     * 飘带全部是摆动肢并关闭自身互碰，整具协同休眠，阻尼沿用大恶魂的取值。
+     */
+    public static final RagdollSkeleton GHAST_FRUITY = new RagdollSkeleton(
+            "ghast_fruity",
+            new TerrainWindow(2, 3, 2),
+            new TerrainWindow(2, 3, 3),
+            FRUITY_DAMPING,
+            false,
+            true,
+            List.of(
+                    new Bone(Segment.BODY, "Root_spin_M", 0, 0.75F, 0, new Box(32.0, 1.5, 1.5, 1.5), false),
+                    ribbon(Segment.RIBBON_1, "ribbon_1", 0.46875F, -0.1640625F, -0.53125F, 0.328125F),
+                    ribbon(Segment.RIBBON_2, "ribbon_2", 0.46875F, -0.5625F, -0.53125F, 0.46875F),
+                    ribbon(Segment.RIBBON_4, "ribbon_4", 0.46875F, -1.03125F, -0.53125F, 0.46875F),
+                    ribbon(Segment.RIBBON_5, "ribbon_5", -0.46875F, -0.1640625F, -0.46875F, 0.328125F),
+                    ribbon(Segment.RIBBON_6, "ribbon_6", -0.46875F, -0.5625F, -0.46875F, 0.46875F),
+                    ribbon(Segment.RIBBON_8, "ribbon_8", -0.46875F, -1.03125F, -0.46875F, 0.46875F),
+                    ribbon(Segment.RIBBON_9, "ribbon_9", 0.53125F, -0.1640625F, 0.21875F, 0.328125F),
+                    ribbon(Segment.RIBBON_10, "ribbon_10", 0.53125F, -0.5625F, 0.21875F, 0.46875F),
+                    ribbon(Segment.RIBBON_12, "ribbon_12", 0.53125F, -1.03125F, 0.21875F, 0.46875F),
+                    ribbon(Segment.RIBBON_13, "ribbon_13", -0.53125F, -0.1640625F, 0.21875F, 0.328125F),
+                    ribbon(Segment.RIBBON_14, "ribbon_14", -0.53125F, -0.5625F, 0.21875F, 0.46875F),
+                    ribbon(Segment.RIBBON_16, "ribbon_16", -0.53125F, -1.03125F, 0.21875F, 0.46875F),
+                    ribbon(Segment.RIBBON_17, "ribbon_17", 0, -0.2578125F, 0.34375F, 0.328125F),
+                    ribbon(Segment.RIBBON_18, "ribbon_18", 0, -0.65625F, 0.34375F, 0.46875F),
+                    ribbon(Segment.RIBBON_20, "ribbon_20", 0, -1.125F, 0.34375F, 0.46875F),
+                    ribbon(Segment.RIBBON_21, "ribbon_21", 0, -0.2578125F, -0.5625F, 0.328125F),
+                    ribbon(Segment.RIBBON_22, "ribbon_22", 0, -0.65625F, -0.5625F, 0.46875F),
+                    ribbon(Segment.RIBBON_24, "ribbon_24", 0, -1.125F, -0.5625F, 0.46875F)),
+            List.of(
+                    ribbonJoint(Segment.BODY, Segment.RIBBON_1, 0.46875F, 0, -0.53125F),
+                    ribbonJoint(Segment.RIBBON_1, Segment.RIBBON_2, 0.46875F, -0.328125F, -0.53125F),
+                    ribbonJoint(Segment.RIBBON_2, Segment.RIBBON_4, 0.46875F, -0.796875F, -0.53125F),
+                    ribbonJoint(Segment.BODY, Segment.RIBBON_5, -0.46875F, 0, -0.46875F),
+                    ribbonJoint(Segment.RIBBON_5, Segment.RIBBON_6, -0.46875F, -0.328125F, -0.46875F),
+                    ribbonJoint(Segment.RIBBON_6, Segment.RIBBON_8, -0.46875F, -0.796875F, -0.46875F),
+                    ribbonJoint(Segment.BODY, Segment.RIBBON_9, 0.53125F, 0, 0.21875F),
+                    ribbonJoint(Segment.RIBBON_9, Segment.RIBBON_10, 0.53125F, -0.328125F, 0.21875F),
+                    ribbonJoint(Segment.RIBBON_10, Segment.RIBBON_12, 0.53125F, -0.796875F, 0.21875F),
+                    ribbonJoint(Segment.BODY, Segment.RIBBON_13, -0.53125F, 0, 0.21875F),
+                    ribbonJoint(Segment.RIBBON_13, Segment.RIBBON_14, -0.53125F, -0.328125F, 0.21875F),
+                    ribbonJoint(Segment.RIBBON_14, Segment.RIBBON_16, -0.53125F, -0.796875F, 0.21875F),
+                    ribbonJoint(Segment.BODY, Segment.RIBBON_17, 0, -0.09375F, 0.34375F),
+                    ribbonJoint(Segment.RIBBON_17, Segment.RIBBON_18, 0, -0.421875F, 0.34375F),
+                    ribbonJoint(Segment.RIBBON_18, Segment.RIBBON_20, 0, -0.890625F, 0.34375F),
+                    ribbonJoint(Segment.BODY, Segment.RIBBON_21, 0, -0.09375F, -0.5625F),
+                    ribbonJoint(Segment.RIBBON_21, Segment.RIBBON_22, 0, -0.421875F, -0.5625F),
+                    ribbonJoint(Segment.RIBBON_22, Segment.RIBBON_24, 0, -0.890625F, -0.5625F)));
+
+    /** 飘带单段：直径 0.26 格、整段长按客户端 rig，质量 0.3 千克，允许贴地滑动。 */
+    private static Bone ribbon(Segment segment, String bone, float x, float y, float z, float length) {
+        double radius = 0.13;
+        return new Bone(segment, bone, -x, y, z, new Capsule(0.3, radius, length - 2 * radius, 0), true);
+    }
+
+    /** 飘带关节：竖直下垂，沿 X 与 Z 两轴各摆动 ±1.4 弧度。 */
+    private static Joint ribbonJoint(Segment parent, Segment child, float x, float y, float z) {
+        return new Joint(parent, child, -x, y, z, JointKind.UNIVERSAL, JointAxes.X_THEN_Z, 1.4, 1.4);
+    }
+
+    public static final RagdollSkeleton GHAYELLIUPITER = carrier();
+    public static final RagdollSkeleton GHASBIGAIL = drone();
+
+    /** 母体采用原件骨名。坐标已按 GeoBuilder 的约定反转 X 轴，节长以像素计。 */
+    private static RagdollSkeleton carrier() {
+        List<Bone> bones = new ArrayList<>();
+        List<Joint> joints = new ArrayList<>();
+        bones.add(new Bone(Segment.HEAD, "head", 0, 3.5F, 0, new Box(600, 8, 7, 8), false));
+        for (String suffix : List.of("F_L", "F_R", "B_L", "B_R")) {
+            int x = suffix.endsWith("L") ? -3 : 3;
+            int z = suffix.startsWith("F") ? -3 : 3;
+            carrierChain(bones, joints, Segment.HEAD, "arm_" + suffix, x, 0, z, 0.5F, 6, 56, 44, 44);
+        }
+        Segment trunk = carrierChain(bones, joints, Segment.HEAD, "trunk2", 0, 0, 0, 1.75F, 21, 52);
+        // 保留原质量与关节锚点，仅收窄碰撞盒，避免中柱与周围四腿的非相邻分段重叠。
+        Segment stem = carrierChain(bones, joints, trunk, "trunk3", 0, -3.25F, 0, 0.5F, 9, 64);
+        carrierChain(bones, joints, stem, "leg_F_L", -1, -3.25F, -1, 0.5F, 6, 44, 44, 44, 44);
+        carrierChain(bones, joints, stem, "leg_F_R", 1, -3.25F, -1, 0.5F, 6, 48, 48, 48, 48);
+        carrierChain(bones, joints, stem, "leg_B_L", -1, -3.25F, 1, 0.5F, 6, 52, 52, 56, 52);
+        carrierChain(bones, joints, stem, "leg_B_R", 1, -3.25F, 1, 0.5F, 6, 60, 60, 60, 60);
+        carrierChain(bones, joints, stem, "leg_M", 0, -7.25F, 0, 0.5F, 6, 60, 60, 60, 60);
+        return new RagdollSkeleton(
+                "ghayelliupiter",
+                new TerrainWindow(8, 8, 8),
+                new TerrainWindow(8, 24, 9),
+                GHAST_DAMPING,
+                true,
+                true,
+                bones,
+                joints);
+    }
+
+    private static Segment carrierChain(
+            List<Bone> bones,
+            List<Joint> joints,
+            Segment parent,
+            String base,
+            float x,
+            float y,
+            float z,
+            float radius,
+            double mass,
+            int... pixels) {
+        for (int i = 0; i < pixels.length; i++) {
+            String name = i == 0 ? base : base + "_" + (i + 1);
+            Segment child = new Segment(name);
+            float length = pixels[i] / 16F;
+            var shape = new Box(mass, 2 * radius, length, 2 * radius);
+            bones.add(new Bone(child, name, x, y - length / 2, z, shape, true));
+            joints.add(new Joint(parent, child, x, y, z, JointKind.BALL, JointAxes.Y_THEN_Z, 0.6, 1.3));
+            parent = child;
+            y -= length;
+        }
+        return parent;
+    }
+
+    /** 无人机六组飘带以独立几何的枢轴为准，不能按恶果等比放大。 */
+    private static RagdollSkeleton drone() {
+        List<Bone> bones = new ArrayList<>();
+        List<Joint> joints = new ArrayList<>();
+        bones.add(new Bone(Segment.BODY, "Root_spin_M", 0, 1.25F, 0, new Box(32, 2.5, 2.5, 2.5), false));
+        droneRibbon(bones, joints, 1, 14.5F, 1, -14.5F);
+        droneRibbon(bones, joints, 5, -13.5F, 1, -13.5F);
+        droneRibbon(bones, joints, 9, 12.5F, 1, 6.5F);
+        droneRibbon(bones, joints, 13, -12.5F, 1, 6.5F);
+        droneRibbon(bones, joints, 17, 0, -1.5F, 9.5F);
+        droneRibbon(bones, joints, 21, 0, -1.5F, -15);
+        var window = new TerrainWindow(5, 5, 5);
+        return new RagdollSkeleton("ghasbigail", window, window, FRUITY_DAMPING, false, true, bones, joints);
+    }
+
+    private static void droneRibbon(
+            List<Bone> bones, List<Joint> joints, int first, float pixelX, float pixelY, float pixelZ) {
+        float x = -pixelX / 16;
+        float y = pixelY / 16;
+        float z = pixelZ / 16;
+        Segment parent = Segment.BODY;
+        for (int offset : new int[] {0, 1, 3}) {
+            String name = "ribbon_" + (first + offset);
+            Segment child = new Segment(name);
+            float length = (offset == 0 ? 7.75F : 12.5F) / 16;
+            var shape = new Box(0.3, 7.5 / 16, length, 7.5 / 16);
+            bones.add(new Bone(child, name, x, y - length / 2, z, shape, true));
+            joints.add(new Joint(parent, child, x, y, z, JointKind.BALL, JointAxes.Y_THEN_Z, 0.6, 1.4));
+            parent = child;
+            y -= length;
+        }
+    }
+
+    // 尺寸 24 的半对角线为 10.393 格。预留一格后每刻至多扫描 25³ 格，与大恶魂的 25×24×25 格相当。
+    public static final int MAX_SIMULATED_GHASLIME_SIZE = 24;
+    private static final int DEFAULT_GHASLIME_SIZE = 2;
+    private static final float GHASLIME_UNIT_WIDTH = 0.5F;
+    public static final RagdollSkeleton GHASLIME = slimeHead("ghaslime", DEFAULT_GHASLIME_SIZE);
+    public static final RagdollSkeleton GHASLIME_HATCHLING = slimeHead("ghaslime_hatchling", 1);
+
+    private static RagdollSkeleton slimeHead(String id, int size) {
+        // Slime.getDefaultDimensions 将注册宽度和高度同时乘以 getSize()。
+        float width = GHASLIME_UNIT_WIDTH * size;
+        int radius = (int) Math.ceil(Math.sqrt(3) * width / 2) + 1;
+        int horizontal = (int) Math.ceil(Math.sqrt(2) * width / 2) + 3;
+        var head = new Box(8 * width * width * width, width, width, width);
+        return new RagdollSkeleton(
+                id,
+                new TerrainWindow(radius, radius, radius),
+                new TerrainWindow(horizontal, 2, (int) Math.ceil(width) + 1),
+                NO_DAMPING,
+                true,
+                false,
+                List.of(new Bone(Segment.HEAD, "head", 0, width / 2, 0, head, false)),
+                List.of());
+    }
+
+    /** 虚像沿用活体的 15/16 缩放，骨点与模型同样反转 X 轴。盔甲壳跟随所属部位。 */
+    public static final RagdollSkeleton VIRTUAL_IMAGE = virtualImage(1);
+
+    private static RagdollSkeleton virtualImage(float scale) {
+        float u = scale * 0.9375f / 16;
+        var limb = new Capsule(1, 1.75 * u, 8.5 * u, 0);
+        var window = new TerrainWindow(3, 4, 4);
+        return new RagdollSkeleton(
+                "virtual_image",
+                window,
+                window,
+                NO_DAMPING,
+                true,
+                false,
+                List.of(
+                        new Bone(Segment.TORSO, "body", 0, 18 * u, 0, new Box(4, 8 * u, 12 * u, 4 * u), false),
+                        new Bone(Segment.HEAD, "head", 0, 28 * u, 0, new Box(1, 8 * u, 8 * u, 8 * u), false),
+                        new Bone(Segment.LEFT_ARM, "left_arm", -6 * u, 18 * u, 0, limb, true),
+                        new Bone(Segment.RIGHT_ARM, "right_arm", 6 * u, 18 * u, 0, limb, true),
+                        new Bone(Segment.LEFT_THIGH, "left_leg", -2 * u, 6 * u, 0, limb, false),
+                        new Bone(Segment.RIGHT_THIGH, "right_leg", 2 * u, 6 * u, 0, limb, false)),
+                List.of(
+                        virtualJoint(Segment.HEAD, 0, 24 * u),
+                        virtualJoint(Segment.LEFT_ARM, -5 * u, 22 * u),
+                        virtualJoint(Segment.RIGHT_ARM, 5 * u, 22 * u),
+                        virtualJoint(Segment.LEFT_THIGH, -2 * u, 12 * u),
+                        virtualJoint(Segment.RIGHT_THIGH, 2 * u, 12 * u)));
+    }
+
+    private static Joint virtualJoint(Segment part, float x, float y) {
+        return new Joint(Segment.TORSO, part, x, y, 0, JointKind.UNIVERSAL, JointAxes.X_THEN_Y, 0.85, 0.45);
+    }
+
+    public static final RagdollSkeleton STRING_SMALL = ring(false, 1);
+    public static final RagdollSkeleton STRING_LARGE = ring(true, 1);
+
+    /** 每段中心位于多边形的边中点，胶囊两端的球心就是相邻关节。末段与首段共用顶点。 */
+    private static RagdollSkeleton ring(boolean large, float scale) {
+        int count = large ? 12 : 8;
+        double radius = (large ? 2.5 : 1) * scale;
+        double half = (large ? 0.25 : 0.125) * scale;
+        double step = Math.PI * 2 / count;
+        double chord = 2 * radius * Math.sin(step / 2);
+        double apothem = radius * Math.cos(step / 2);
+        List<Bone> bones = new ArrayList<>();
+        List<Joint> joints = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            double angle = (i + 0.5) * step;
+            String name = "segiment_Y_" + (i + 1);
+            var capsule = new Capsule(1, half, chord, -Math.PI / 2 - angle);
+            bones.add(new Bone(
+                    new Segment(name),
+                    name,
+                    (float) (apothem * Math.sin(angle)),
+                    (float) (radius + half + apothem * Math.cos(angle)),
+                    0,
+                    capsule,
+                    false));
+        }
+        for (int i = 0; i < count; i++) {
+            int next = (i + 1) % count;
+            joints.add(new Joint(
+                    bones.get(i).segment(),
+                    bones.get(next).segment(),
+                    (float) (radius * Math.sin(next * step)),
+                    (float) (radius + half + radius * Math.cos(next * step)),
+                    0,
+                    JointKind.RING,
+                    JointAxes.X_THEN_Y,
+                    0.4,
+                    0.62));
+        }
+        int reach = large ? 8 : 4;
+        var window = new TerrainWindow(reach, reach, reach);
+        return new RagdollSkeleton(
+                large ? "string_large" : "string", window, window, NO_DAMPING, true, false, bones, joints);
+    }
+
+    public boolean ring() {
+        return !joints.isEmpty() && joints.getFirst().kind == JointKind.RING;
+    }
+
+    /** 大尺寸仍可无损解码，但不能截断其地形窗口或以较小体型替代。 */
+    public boolean withinTerrainBudget(int appearance) {
+        return !id.equals(GHASLIME.id) || (appearance >= 1 && appearance <= MAX_SIMULATED_GHASLIME_SIZE);
+    }
+
+    int directAppearance() {
+        if (!id.equals(GHASLIME.id)) return 0;
+        var head = (Box) bone(root()).shape();
+        return (int) (head.width() / GHASLIME_UNIT_WIDTH);
+    }
+
+    /** 史莱姆保存原版整数尺寸，弦与虚像保存浮点缩放的位表示。无效外观不得回退到默认体型。 */
+    public RagdollSkeleton forAppearance(int appearance) {
+        if (id.equals(GHASLIME.id)) {
+            if (appearance < 1 || appearance > Slime.MAX_SIZE) return null;
+            return appearance == DEFAULT_GHASLIME_SIZE ? GHASLIME : slimeHead(id, appearance);
+        }
+        if (this == GHAYELLIUPITER || this == GHASBIGAIL || this == GHASLIME_HATCHLING) {
+            return appearance == 0 ? this : null;
+        }
+        if (appearance == 0 || (this != VIRTUAL_IMAGE && !ring())) return this;
+        float scale = Float.intBitsToFloat(appearance);
+        if (!(scale >= 0.85f && scale <= 1.15f)) return null;
+        if (scale == 1) return this;
+        return ring() ? ring(this == STRING_LARGE, scale) : virtualImage(scale);
     }
 
     private final String id;
@@ -523,8 +832,11 @@ public final class RagdollSkeleton {
         this.order = Map.copyOf(order);
         this.joints = List.copyOf(joints);
         double farthest = 0;
+        // 母体与无人机的长链从头部底面垂下，同步偏移以头部中心为原点，而非脚底。
+        double baseY = !joints.isEmpty() && joints.getFirst().kind == JointKind.BALL ? this.bones[root()].y() : 0;
         for (Bone bone : this.bones) {
-            double center = Math.sqrt(bone.x() * bone.x() + bone.y() * bone.y() + bone.z() * bone.z());
+            double y = bone.y() - baseY;
+            double center = Math.sqrt(bone.x() * bone.x() + y * y + bone.z() * bone.z());
             farthest = Math.max(farthest, center + halfExtent(bone.shape()));
         }
         this.reach = farthest;
@@ -540,6 +852,36 @@ public final class RagdollSkeleton {
 
     public String id() {
         return id;
+    }
+
+    // 测试恶魂与游侠共用 0.7 倍的十段 YSM 人形绑定，但存档须区分二者。
+    public static final RagdollSkeleton TOWER_GHAST = new RagdollSkeleton(
+            "tower_ghast",
+            FOREST_RANGER.terrain,
+            FOREST_RANGER.spawn,
+            FOREST_RANGER.limbDamping,
+            FOREST_RANGER.selfCollision,
+            FOREST_RANGER.groupSleep,
+            List.of(FOREST_RANGER.bones),
+            FOREST_RANGER.joints);
+
+    public boolean rangerRig() {
+        return this == FOREST_RANGER || this == TOWER_GHAST;
+    }
+
+    public boolean floating() {
+        return this == GHAST_ELITE
+                || this == GHAST_FRUITY
+                || this == TOWER_GHAST
+                || this == GHAYELLIUPITER
+                || this == GHASBIGAIL
+                || this == GHASLIME_HATCHLING;
+    }
+
+    /** 以质心为轴的初始倾倒角速度，单位为弧度每秒。 */
+    public float fallSpin() {
+        if (floating()) return 0;
+        return rangerRig() || this == LIVING_ARMOR ? 0.7f : 1.6f;
     }
 
     /** 段数以本骨架为准，同步帧的长度与段序都由它校验。 */

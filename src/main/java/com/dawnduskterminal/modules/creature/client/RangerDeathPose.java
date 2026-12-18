@@ -2,11 +2,11 @@ package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.animation.YsmAnimatable;
-import com.dawnduskterminal.geckolib3.geo.IGeoRenderer;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoBone;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.util.RenderUtils;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
@@ -16,9 +16,8 @@ import com.dawnduskterminal.registry.ModAttachments;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -30,6 +29,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -86,9 +86,19 @@ public final class RangerDeathPose {
         }
     }
 
+    static boolean usesRig(Mob mob) {
+        Kind kind = Kind.of(mob);
+        return kind != null && kind.serverSkeleton().rangerRig();
+    }
+
+    private static int appearance(Mob mob) {
+        return mob instanceof ForestRangerEntity ranger ? ranger.getAppearance().ordinal() : 0;
+    }
+
     @SubscribeEvent
     public static void capture(RenderLivingEvent.Post<?, ?> event) {
-        if (!(event.getEntity() instanceof ForestRangerEntity ranger)
+        if (!(event.getEntity() instanceof Mob ranger)
+                || !usesRig(ranger)
                 || !ranger.isAlive()
                 || ranger.isPassenger()
                 || ranger.isSleeping()
@@ -113,7 +123,7 @@ public final class RangerDeathPose {
         history.sample(ranger, event.getPartialTick());
     }
 
-    private void sample(ForestRangerEntity ranger, float partialTick) {
+    private void sample(Mob ranger, float partialTick) {
         float yaw = Mth.rotLerp(partialTick, ranger.yBodyRotO, ranger.yBodyRot);
         Quaternionf facing = new Quaternionf().rotationY((180 - yaw) * Mth.DEG_TO_RAD);
         for (int i = 0; i < SEGMENTS; i++) {
@@ -136,56 +146,50 @@ public final class RangerDeathPose {
             }
         }
         deathSeen = -1;
-        spare.facing = facing;
         spare.origin = ranger.getPosition(partialTick);
         spare.time = Util.getMillis();
-        spare.appearance = ranger.getAppearance().ordinal();
+        spare.appearance = appearance(ranger);
         Sample previous = latest;
         latest = spare;
         spare = previous;
     }
 
+    // 仅保留首次观察到死亡时仍有效的样本。等待姿态期间仍由原渲染器绘制实体与装备。
+    static void observeDeath(Mob ranger) {
+        RangerDeathPose history = LIVE.get(ranger.getUUID());
+        long now = Util.getMillis();
+        if (history != null && history.deathSeen < 0 && history.fresh(now, appearance(ranger))) {
+            history.deathSeen = now;
+        }
+    }
+
     private boolean fresh(long now, int appearance) {
         return latest.origin != null
                 && latest.appearance == appearance
-                // 活体采样有效期与等待首包的期限分开计算。后者允许两个网络刻及一帧调度延迟。
                 && (deathSeen < 0 ? now - latest.time <= 100 : now - deathSeen <= 150);
     }
 
-    // 死亡通知可能先于尸体首包到达。仅在确认样本新鲜时保留最后的活体画面，避免先播放原版倾倒。
-    static boolean hold(ForestRangerEntity ranger, RenderLivingEvent.Pre<?, ?> event) {
-        RangerDeathPose history = LIVE.get(ranger.getUUID());
+    record LocalSample(Vec3 root, Quaternionf[] rotations, long started) {
+        float alpha() {
+            return (Util.getMillis() - started) / 120.0F;
+        }
+    }
+
+    static LocalSample local(Mob ranger, RagdollRig rig, Vec3 root) {
+        RangerDeathPose history = LIVE.remove(ranger.getUUID());
         long now = Util.getMillis();
-        if (history == null
-                || !history.fresh(now, ranger.getAppearance().ordinal())
-                || Minecraft.getInstance().player == null
-                || ranger.isInvisibleTo(Minecraft.getInstance().player)
-                || !(event.getRenderer() instanceof IGeoRenderer<?> renderer)) {
-            return false;
+        if (history == null || !history.fresh(now, appearance(ranger))) return null;
+        Sample from = history.latest;
+        if (from.origin.distanceToSqr(root) > 9) return null;
+        // 本地骨架的左右肢体排列不同，且刚体旋转包含绑定姿态中的肩部外展角。
+        Quaternionf[] rotations = new Quaternionf[SEGMENTS];
+        for (int i = 0; i < SEGMENTS; i++) {
+            Segment segment = SKELETON.segment(i);
+            String name = segment == Segment.TORSO ? "body" : boneName(segment).toLowerCase(Locale.ROOT);
+            int index = rig.names.get(name);
+            rotations[index] = new Quaternionf(from.rotations[i]).mul(new Quaternionf(rig.parts.get(index).local));
         }
-        Sample sample = history.latest;
-        Vec3 offset = sample.origin.subtract(ranger.getPosition(event.getPartialTick()));
-        if (offset.lengthSqr() > 9) {
-            return false;
-        }
-        if (history.deathSeen < 0) {
-            history.deathSeen = now;
-        }
-        PoseStack poses = event.getPoseStack();
-        poses.pushPose();
-        poses.translate(offset.x, offset.y, offset.z);
-        poses.mulPose(sample.facing);
-        poses.translate(0, 0.01F, 0);
-        float scale = RangerCorpseRenderer.SCALE;
-        poses.scale(scale, scale, scale);
-        var buffer = event.getMultiBufferSource()
-                .getBuffer(RenderType.entityCutoutNoCull(RangerCorpseRenderer.TEXTURE[sample.appearance]));
-        for (AnimatedGeoBone root : history.model.topLevelBones()) {
-            renderer.renderRecursively(
-                    root, poses, buffer, event.getPackedLight(), OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
-        }
-        poses.popPose();
-        return true;
+        return new LocalSample(from.origin.add(new Vec3(from.centers[0])), rotations, now);
     }
 
     static Frame blend(RagdollCorpseEntity corpse, Frame physics) {
@@ -226,7 +230,6 @@ public final class RangerDeathPose {
     private static final class Sample {
         final Vector3f[] centers = new Vector3f[SEGMENTS];
         final Quaternionf[] rotations = new Quaternionf[SEGMENTS];
-        Quaternionf facing;
         Vec3 origin;
         long time;
         int appearance;

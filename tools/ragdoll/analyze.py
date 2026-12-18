@@ -25,9 +25,8 @@ for name in ('client1', 'client2'):
         interp[src][tick] = int(row[4])
     clients[name] = (per, interp)
 
-print(f'{"来源":38} {"体型":13} {"客户端":8} {"公共采样":>8} {"一致":>6} {"一致率":>7}  末帧')
+print(f'{"来源":38} {"体型":13} {"客户端":8} {"公共采样":>8} {"一致":>6} {"一致率":>7}  最后公共刻')
 for src, ticks in sorted(server.items(), key=lambda kv: server_scene[kv[0]]):
-    final_server = ticks[max(ticks)]
     for name, (per, interp) in clients.items():
         mine = per.get(src, {})
         common = sorted(set(ticks) & set(mine))
@@ -55,4 +54,35 @@ for src in server:
     _, ib = clients['client2']
     va = ia.get(src, {}).get(max(ia.get(src, {}) or [0]))
     vb = ib.get(src, {}).get(max(ib.get(src, {}) or [0]))
-    print(f'  {src} client1={va} client2={vb} {"一致" if va == vb else "不一致"}')
+    print(f'  {src} client1={va} client2={vb} {"一致" if va is not None and va == vb else "不一致"}')
+
+# 同一游戏刻内可以多次收包。保留原始顺序，以发布内容而非客户端时钟判断末包。
+def frames(name):
+    result = collections.defaultdict(list)
+    with (run / name / 'frames.tsv').open() as f:
+        for line in f:
+            src, tick, age, skeleton, wire, decoded = line.rstrip().split('\t')
+            result[src].append((wire, decoded))
+    return result
+
+if (run / 'server' / 'frames.tsv').exists():
+    published = frames('server')
+    print('\n按实际发布内容核对末包和渲染时插值：')
+    for name in clients:
+        received = frames(name)
+        rendered = {}
+        with (run / name / 'draws.tsv').open() as f:
+            for line in f:
+                frame, tick, age, partial, src, pose = line.rstrip().split('\t')
+                rendered[src] = pose
+        for src in sorted(server.keys() | published.keys() | received.keys()):
+            sent = published[src]
+            seen = received[src]
+            if not sent or not seen:
+                print(f'  {src} {name} 缺少发布或接收记录：{len(sent)}/{len(seen)}')
+                continue
+            known = set(sent)
+            unexpected = sum(pose not in known for pose in seen)
+            print(f'  {src} {name} 发布/接收 {len(sent)}/{len(seen)}，未知帧 {unexpected}，'
+                  f'末包一致={sent[-1] == seen[-1]}，休眠={"still:1b" in sent[-1][0]}，'
+                  f'插值收敛={rendered.get(src) == sent[-1][1]}')

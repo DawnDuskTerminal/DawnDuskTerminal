@@ -1,0 +1,59 @@
+package com.dawnduskterminal.modules.creature.entity;
+
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+
+import java.util.List;
+
+/** 一个世界的同步求解边界。位置以格为单位，时间以秒为单位，旋转不含碰撞形状的局部偏置。 */
+public interface RagdollSolver extends RagdollScene {
+    /** 服务端每次推进一个 1/60 秒的子步。 */
+    void step();
+
+    Rig create(RagdollSkeleton skeleton, Vec3 center, Quaternionf facing, Vec3 velocity, Vec3 spin);
+
+    /** 返回移除此地形盒的操作。增加或移除支撑时唤醒附近的刚体。 */
+    Runnable terrain(AABB box);
+
+    /** 法向由查询盒指向分段，速度为分段在接触点的世界速度。 */
+    record Contact(Rig rig, int part, Vec3 point, Vec3 normal, Vec3 velocity) {}
+
+    List<Contact> contacts(AABB box);
+
+    /** 接触法向由当前尸体指向障碍物。另一具尸体与地形盒恰有一项非空。 */
+    record Obstacle(Rig other, AABB terrain, Vec3 normal, double depth) {}
+
+    interface Rig extends Pose {
+        void place(int index, Vec3 center, Quaternionf rotation);
+
+        /** 在分段质心施加有限冲量，追随目标速度。 */
+        void pull(int index, Vec3 desired, double maxDelta);
+
+        void addVelocity(int index, Vec3 linear, Vec3 angular);
+
+        default void push(Contact contact, double speed) {
+            push(contact, speed, 1);
+        }
+
+        void push(Contact contact, double speed, double share);
+
+        void wake();
+
+        void load(Contact contact, double weight);
+
+        boolean clearPlacement();
+
+        boolean canRestore();
+
+        double overlap(boolean corpses);
+
+        default boolean hasCorpseContact() {
+            return overlap(true) > 0;
+        }
+
+        List<Obstacle> obstacles();
+
+        AABB bounds();
+    }
+}

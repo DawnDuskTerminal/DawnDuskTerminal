@@ -2,7 +2,8 @@ package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.LivingArmorCorpse;
-import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
+import com.dawnduskterminal.modules.creature.entity.HumanoidAppearance;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
@@ -24,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -38,19 +40,8 @@ import org.joml.Quaternionf;
 import java.util.List;
 
 /**
- * 活体盔甲尸体的渲染：把人形护甲模型按十段摆到刚体姿态上。
- *
- * <h2>与森林游侠尸体的差别</h2>
- * 森林游侠有 {@code geo/forest_ranger*.geo.json}，每个骨点都能对上物理段，因此逐骨渲染即可。
- * 活体盔甲没有自己的几何：它的外观来自原版人形护甲层（{@code HumanoidArmorLayer}），
- * 护甲件只有头、身、双臂、双腿六个部件，而物理是十段。对应关系如下：
- *
- * <ul>
- *   <li>头盔 → 头段；胸甲 → 躯干段与两条上臂段；护腿 → 躯干段与两条大腿段；靴子 → 两条大腿段
- *   <li>护臂与护腿在原版是覆盖整条肢体的单一部件，因此前臂段与小腿段由所属的上臂段、大腿段一并画出
- * </ul>
- *
- * 姿态静止时肘与膝接近伸直，上述合并与真实段位相差不到一个甲片厚度。
+ * 活体盔甲、原版僵尸和暮色森林忠诚僵尸共用十段人形骨架。
+ * 原版模型的四肢各只有一个部件，绘制时按关节位置分段，手持物跟随前臂。
  *
  * <h2>坐标</h2>
  * 原版人形模型经 {@code scale(-1, -1, 1)} 与 {@code translate(0, -1.501, 0)} 进入世界坐标，
@@ -62,17 +53,21 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
     /** 原版人形模型的纵向基准：模型原点在脚底上方 1.501 格。 */
     private static final float MODEL_ORIGIN = 1.501F;
 
+    private static final ResourceLocation ZOMBIE =
+            ResourceLocation.withDefaultNamespace("textures/entity/zombie/zombie.png");
     private static final ResourceLocation FALLBACK = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
     /** 一个待渲染的护甲部件：模型部件与它代表的物理段。枢轴由模型部件自身携带。 */
     private record Piece(ModelPart part, Segment segment) {}
 
+    private final HumanoidModel<LivingEntity> zombie;
     private final HumanoidModel<LivingEntity> outer;
     private final HumanoidModel<LivingEntity> inner;
     private final ItemRenderer itemRenderer;
 
     private LivingArmorCorpseRenderer(EntityRendererProvider.Context context) {
         super(context);
+        this.zombie = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE));
         this.outer = new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR));
         this.inner = new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR));
         this.itemRenderer = context.getItemRenderer();
@@ -86,12 +81,10 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
     /** 尸体已同步到可渲染的姿态时，抑制原实体的原版倒地表现。 */
     @SubscribeEvent
     public static void replaceOriginal(RenderLivingEvent.Pre<?, ?> event) {
-        if (event.getEntity() instanceof LivingArmorEntity armor
-                && armor.isDeadOrDying()
-                && DeathRagdoll.mayReplaceOriginal(armor)
-                && DeathRagdoll.hasServerCorpse(armor, 24)) {
+        if (!(event.getEntity() instanceof Mob mob) || !mob.isDeadOrDying()) return;
+        var kind = RagdollBackend.Kind.of(mob);
+        if (kind != null && kind.serverSkeleton() == SKELETON && DeathRagdoll.hasServerCorpse(mob))
             event.setCanceled(true);
-        }
     }
 
     @Override
@@ -106,15 +99,28 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
         if (pose == null) {
             return;
         }
+        var appearance = HumanoidAppearance.decode(pose.appearance());
+        if (appearance == null) return;
         Vec3 offset = pose.root().subtract(entity.getPosition(partialTick));
         stack.pushPose();
         stack.translate(offset.x, offset.y, offset.z);
+        if (appearance != HumanoidAppearance.ARMOR) {
+            // 暮色森林的 LoyalZombieModel 将红色和蓝色通道乘以 0.25。
+            int tint = appearance.kind == RagdollBackend.Kind.LOYAL_ZOMBIE ? 0xff3fff3f : -1;
+            var buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(ZOMBIE));
+            renderPiece(new Piece(zombie.head, Segment.HEAD), pose, stack, buffer, light, tint);
+            renderPiece(new Piece(zombie.hat, Segment.HEAD), pose, stack, buffer, light, tint);
+            for (Piece piece : pieces(zombie, EquipmentSlot.CHEST))
+                renderPiece(piece, pose, stack, buffer, light, tint);
+            for (Piece piece : pieces(zombie, EquipmentSlot.FEET)) renderPiece(piece, pose, stack, buffer, light, tint);
+        }
         renderSlot(stack, buffers, light, pose, entity.armor(EquipmentSlot.HEAD), EquipmentSlot.HEAD);
         renderSlot(stack, buffers, light, pose, entity.armor(EquipmentSlot.CHEST), EquipmentSlot.CHEST);
         renderSlot(stack, buffers, light, pose, entity.armor(EquipmentSlot.LEGS), EquipmentSlot.LEGS);
         renderSlot(stack, buffers, light, pose, entity.armor(EquipmentSlot.FEET), EquipmentSlot.FEET);
-        renderHeldItem(entity, pose, stack, buffers, light, entity.mainHandItem(), HumanoidArm.RIGHT);
-        renderHeldItem(entity, pose, stack, buffers, light, entity.offhandItem(), HumanoidArm.LEFT);
+        HumanoidArm main = appearance.leftHanded ? HumanoidArm.LEFT : HumanoidArm.RIGHT;
+        renderHeldItem(entity, pose, stack, buffers, light, entity.mainHandItem(), main);
+        renderHeldItem(entity, pose, stack, buffers, light, entity.offhandItem(), main.getOpposite());
         stack.popPose();
     }
 
@@ -129,18 +135,12 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
         if (item.isEmpty()) {
             return;
         }
-        // 护甲的手臂部件由一个模型部件覆盖整条手臂，因此手持物沿用同一上臂段与模型坐标系。
-        Segment segment = arm == HumanoidArm.RIGHT ? Segment.RIGHT_ARM : Segment.LEFT_ARM;
-        Part part = pose.part(segment);
-        RagdollSkeleton.Bone bone = SKELETON.bone(segment);
+        Segment segment = arm == HumanoidArm.RIGHT ? Segment.RIGHT_FOREARM : Segment.LEFT_FOREARM;
         boolean left = arm == HumanoidArm.LEFT;
         ItemDisplayContext context =
                 left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         stack.pushPose();
-        stack.translate(part.x(), part.y(), part.z());
-        stack.mulPose(new Quaternionf(part.rotation()));
-        stack.translate(-bone.x(), MODEL_ORIGIN - bone.y(), -bone.z());
-        stack.scale(-1, -1, 1);
+        transform(stack, pose, segment);
         (left ? outer.leftArm : outer.rightArm).translateAndRotate(stack);
         // 以下三步偏移与旋转照抄原版 ItemInHandLayer#renderArmWithItem。
         stack.mulPose(Axis.XP.rotationDegrees(-90.0F));
@@ -175,9 +175,10 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
             return;
         }
         HumanoidModel<LivingEntity> model = slot == EquipmentSlot.LEGS ? inner : outer;
-        VertexConsumer buffer = buffers.getBuffer(RenderType.armorCutoutNoCull(texture));
+        VertexConsumer buffer =
+                ItemRenderer.getArmorFoilBuffer(buffers, RenderType.armorCutoutNoCull(texture), stackItem.hasFoil());
         for (Piece piece : pieces(model, slot)) {
-            renderPiece(piece, pose, stack, buffer, light);
+            renderPiece(piece, pose, stack, buffer, light, -1);
         }
     }
 
@@ -204,19 +205,40 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
         };
     }
 
-    private static void renderPiece(Piece piece, Frame pose, PoseStack stack, VertexConsumer buffer, int light) {
-        Part part = pose.part(piece.segment);
-        RagdollSkeleton.Bone bone = SKELETON.bone(piece.segment);
-        // 躯干部件的子节点是双臂，二者属于别的物理段，画躯干时先摘掉。
-        boolean[] arms = hideArms(piece.part);
-        stack.pushPose();
+    private static void transform(PoseStack stack, Frame pose, Segment segment) {
+        Part part = pose.part(segment);
+        RagdollSkeleton.Bone bone = SKELETON.bone(segment);
         stack.translate(part.x(), part.y(), part.z());
         stack.mulPose(new Quaternionf(part.rotation()));
         stack.translate(-bone.x(), MODEL_ORIGIN - bone.y(), -bone.z());
         stack.scale(-1, -1, 1);
-        piece.part.render(stack, buffer, light, OverlayTexture.NO_OVERLAY);
+    }
+
+    private static void renderPiece(
+            Piece piece, Frame pose, PoseStack stack, VertexConsumer buffer, int light, int tint) {
+        Segment upper = piece.segment;
+        Segment lower = null;
+        if (upper == Segment.RIGHT_ARM) lower = Segment.RIGHT_FOREARM;
+        if (upper == Segment.LEFT_ARM) lower = Segment.LEFT_FOREARM;
+        if (upper == Segment.RIGHT_THIGH) lower = Segment.RIGHT_SHIN;
+        if (upper == Segment.LEFT_THIGH) lower = Segment.LEFT_SHIN;
+        stack.pushPose();
+        transform(stack, pose, upper);
+        if (lower == null) {
+            boolean[] arms = hideArms(piece.part);
+            piece.part.render(stack, buffer, light, OverlayTexture.NO_OVERLAY, tint);
+            restoreArms(arms, piece.part);
+        } else {
+            var proximal = stack.last().copy();
+            stack.popPose();
+            stack.pushPose();
+            transform(stack, pose, lower);
+            float joint = MODEL_ORIGIN
+                    - (SKELETON.bone(upper).y() + SKELETON.bone(lower).y()) / 2;
+            var limb = new HumanoidLimbVertices(buffer, proximal, stack.last(), joint);
+            piece.part.render(new PoseStack(), limb, light, OverlayTexture.NO_OVERLAY, tint);
+        }
         stack.popPose();
-        restoreArms(arms, piece.part);
     }
 
     private static final String[] ARM_CHILDREN = {"right_arm", "left_arm"};

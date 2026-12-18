@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -78,6 +79,27 @@ public final class RagdollCorpseEntity extends Entity {
         public static final Segment LEG_BACK_RIGHT_2 = new Segment("leg_back_right_2");
         public static final Segment LEG_BACK_RIGHT_3 = new Segment("leg_back_right_3");
 
+        /** 恶果的飘带：六组各三段，段名与几何骨名一致。 */
+        public static final Segment RIBBON_1 = new Segment("ribbon_1");
+
+        public static final Segment RIBBON_2 = new Segment("ribbon_2");
+        public static final Segment RIBBON_4 = new Segment("ribbon_4");
+        public static final Segment RIBBON_5 = new Segment("ribbon_5");
+        public static final Segment RIBBON_6 = new Segment("ribbon_6");
+        public static final Segment RIBBON_8 = new Segment("ribbon_8");
+        public static final Segment RIBBON_9 = new Segment("ribbon_9");
+        public static final Segment RIBBON_10 = new Segment("ribbon_10");
+        public static final Segment RIBBON_12 = new Segment("ribbon_12");
+        public static final Segment RIBBON_13 = new Segment("ribbon_13");
+        public static final Segment RIBBON_14 = new Segment("ribbon_14");
+        public static final Segment RIBBON_16 = new Segment("ribbon_16");
+        public static final Segment RIBBON_17 = new Segment("ribbon_17");
+        public static final Segment RIBBON_18 = new Segment("ribbon_18");
+        public static final Segment RIBBON_20 = new Segment("ribbon_20");
+        public static final Segment RIBBON_21 = new Segment("ribbon_21");
+        public static final Segment RIBBON_22 = new Segment("ribbon_22");
+        public static final Segment RIBBON_24 = new Segment("ribbon_24");
+
         @Override
         public String toString() {
             return name;
@@ -92,6 +114,7 @@ public final class RagdollCorpseEntity extends Entity {
             CompoundTag tag = new CompoundTag();
             tag.putUUID("source", source);
             tag.putInt("appearance", appearance);
+            if (skeleton.ring()) tag.putBoolean("large", skeleton.size() == 12);
             tag.putBoolean("still", still);
             tag.putDouble("x", root.x);
             tag.putDouble("y", root.y);
@@ -113,6 +136,11 @@ public final class RagdollCorpseEntity extends Entity {
 
         /** 解出同步帧；段数与本骨架不符或任一数值越界时返回 {@code null}。 */
         static Frame decode(CompoundTag tag, RagdollSkeleton skeleton) {
+            if (!tag.contains("appearance", Tag.TAG_INT) || (tag.getBoolean("large") && !skeleton.ring())) return null;
+            if (skeleton == RagdollSkeleton.STRING_SMALL && tag.getBoolean("large"))
+                skeleton = RagdollSkeleton.STRING_LARGE;
+            skeleton = skeleton.forAppearance(tag.getInt("appearance"));
+            if (skeleton == null) return null;
             int[] values = tag.getIntArray("parts");
             Vec3 root = new Vec3(tag.getDouble("x"), tag.getDouble("y"), tag.getDouble("z"));
             if (values.length != skeleton.size() * FLOATS_PER_PART
@@ -135,7 +163,8 @@ public final class RagdollCorpseEntity extends Entity {
                 float length = rotation.lengthSquared();
                 // 段偏移的上限取骨架跨度：大恶魂的触手尖端离根十格以上。
                 double offset = skeleton.reach() + 1;
-                if (!finiteWithin(x, offset)
+                if ((i == 0 && (x != 0 || y != 0 || z != 0))
+                        || !finiteWithin(x, offset)
                         || !finiteWithin(y, offset)
                         || !finiteWithin(z, offset)
                         || !(length > 0.9F && length < 1.1F)) {
@@ -182,7 +211,7 @@ public final class RagdollCorpseEntity extends Entity {
     }
 
     public RagdollSkeleton skeleton() {
-        return skeleton;
+        return current == null ? skeleton : current.skeleton;
     }
 
     @Override
@@ -254,8 +283,14 @@ public final class RagdollCorpseEntity extends Entity {
         if (POSE.equals(key)) {
             Frame frame = Frame.decode(entityData.get(POSE), skeleton);
             if (frame != null) {
-                previous = current == null ? frame : current;
+                previous = current == null
+                                || !current.source.equals(frame.source)
+                                || current.appearance != frame.appearance
+                                || !current.skeleton.id().equals(frame.skeleton.id())
+                        ? frame
+                        : current;
                 current = frame;
+                if (previous == frame) setBoundingBox(makeBoundingBox());
                 segmentBounds = null;
                 collisionShapes = null;
                 receivedAt = tickCount;
@@ -341,7 +376,7 @@ public final class RagdollCorpseEntity extends Entity {
             centers.add(current.root.add(part.x, part.y, part.z));
             rotations.add(new Quaternionf(part.rotation));
         }
-        collisionShapes = buildCollisionShapes(skeleton, centers, rotations);
+        collisionShapes = buildCollisionShapes(current.skeleton, centers, rotations);
         return collisionShapes;
     }
 
@@ -365,6 +400,7 @@ public final class RagdollCorpseEntity extends Entity {
 
     private AABB[] boundsBySegment() {
         if (segmentBounds != null) return segmentBounds;
+        var skeleton = current.skeleton;
         segmentBounds = new AABB[current.parts.size()];
         for (int index = 0; index < current.parts().size(); index++) {
             Segment segment = skeleton.segment(index);
@@ -397,6 +433,30 @@ public final class RagdollCorpseEntity extends Entity {
         return segmentBounds;
     }
 
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide || current == null || current.still || !current.skeleton.floating()) return;
+        if (tickCount - receivedAt > SNAPSHOT_INTERVAL || previous == null || previous == current) return;
+        if (!(current.skeleton.bone(0).shape() instanceof RagdollSkeleton.Box box)) return;
+        Vec3 movement = current.root.subtract(previous.root).scale(1.0 / SNAPSHOT_INTERVAL);
+        floatingParticles(level(), current.root, movement, new Vec3(box.width(), box.height(), box.depth()).scale(.5));
+    }
+
+    public static void floatingParticles(Level level, Vec3 center, Vec3 movement, Vec3 half) {
+        if (!level.isClientSide || movement.lengthSqr() == 0) return;
+        for (int i = 0; i < Math.ceil(half.x); i++) {
+            level.addParticle(
+                    DustParticleOptions.REDSTONE,
+                    center.x + (level.random.nextDouble() - .5) * half.x * 1.6,
+                    center.y + half.y * .65,
+                    center.z + (level.random.nextDouble() - .5) * half.z * 1.6,
+                    -movement.x * .2,
+                    .06,
+                    -movement.z * .2);
+        }
+    }
+
     public Frame interpolatedPose(float partialTick) {
         if (current == null || previous == current) {
             return current;
@@ -413,12 +473,12 @@ public final class RagdollCorpseEntity extends Entity {
             parts.add(new Part(offset.x, offset.y, offset.z, a.rotation.slerp(b.rotation, alpha, new Quaternionf())));
         }
         return new Frame(
-                skeleton,
+                current.skeleton,
                 previous.root.lerp(current.root, alpha),
                 List.copyOf(parts),
                 current.source,
                 current.appearance,
-                current.still);
+                false);
     }
 
     /**
@@ -428,7 +488,8 @@ public final class RagdollCorpseEntity extends Entity {
      */
     @Override
     protected AABB makeBoundingBox() {
-        float size = skeleton == null ? 4 : (float) (skeleton.reach() * 2);
+        var shape = current == null ? skeleton : current.skeleton;
+        float size = shape == null ? 4 : (float) (shape.reach() * 2);
         return AABB.ofSize(position(), size, size, size);
     }
 

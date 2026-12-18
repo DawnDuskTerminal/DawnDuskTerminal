@@ -1,5 +1,6 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.modules.creature.content.GhastFruityCorpse;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
@@ -152,6 +153,30 @@ public final class RagdollCorpseCommandTests {
                     if (corpse.skeleton() == RagdollSkeleton.GHAST_ELITE) ghast = true;
                 }
                 helper.assertTrue(ranger && armor && ghast, "三种骨架都应被 spawn 指令支持");
+                run(player, "ddt corpse clear");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "ddt_empty", batch = "ragdoll_command_fruity", timeoutTicks = 120)
+    public static void spawnSupportsGhastFruityCorpse(GameTestHelper helper) {
+        helper.runAtTickTime(1, () -> {
+            setFloor(helper);
+            FakePlayer player = commandPlayerAt(helper, new Vec3(7.5, 6, 7.5));
+            run(player, "ddt corpse clear");
+            run(player, "ddt corpse lifetime 25");
+            int result = run(player, "ddt corpse spawn dawnduskterminal:ghastfruity 1");
+            helper.assertTrue(result == 1, "spawn 指令应接受恶果");
+            helper.runAfterDelay(6, () -> {
+                List<RagdollCorpseEntity> corpses = helper.getLevel()
+                        .getEntitiesOfClass(
+                                RagdollCorpseEntity.class,
+                                AABB.ofSize(helper.absoluteVec(new Vec3(7.5, 6, 7.5)), 24, 20, 24));
+                helper.assertTrue(corpses.size() == 1, "恶果应生成一具尸体，实际：" + corpses.size());
+                RagdollCorpseEntity corpse = corpses.getFirst();
+                helper.assertTrue(corpse.getType() == GhastFruityCorpse.TYPE.get(), "应生成恶果尸体类型");
+                helper.assertTrue(corpse.skeleton() == RagdollSkeleton.GHAST_FRUITY, "应使用恶果骨架");
                 run(player, "ddt corpse clear");
                 helper.succeed();
             });

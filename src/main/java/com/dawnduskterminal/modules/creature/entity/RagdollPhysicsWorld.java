@@ -1,9 +1,15 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import static org.ode4j.ode.DJoint.PARAM_N.dParamCFM1;
+import static org.ode4j.ode.DJoint.PARAM_N.dParamCFM2;
 import static org.ode4j.ode.DJoint.PARAM_N.dParamHiStop1;
 import static org.ode4j.ode.DJoint.PARAM_N.dParamHiStop2;
 import static org.ode4j.ode.DJoint.PARAM_N.dParamLoStop1;
 import static org.ode4j.ode.DJoint.PARAM_N.dParamLoStop2;
+import static org.ode4j.ode.DJoint.PARAM_N.dParamStopCFM1;
+import static org.ode4j.ode.DJoint.PARAM_N.dParamStopCFM2;
+import static org.ode4j.ode.DJoint.PARAM_N.dParamStopERP1;
+import static org.ode4j.ode.DJoint.PARAM_N.dParamStopERP2;
 import static org.ode4j.ode.OdeConstants.dContactApprox1;
 import static org.ode4j.ode.OdeConstants.dContactMotionN;
 import static org.ode4j.ode.OdeConstants.dContactSlip1;
@@ -12,20 +18,20 @@ import static org.ode4j.ode.OdeConstants.dContactSoftCFM;
 import static org.ode4j.ode.OdeConstants.dContactSoftERP;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.ForestRanger;
-import com.dawnduskterminal.modules.creature.content.GhastElite;
-import com.dawnduskterminal.modules.creature.content.GhastEliteCorpse;
-import com.dawnduskterminal.modules.creature.content.LivingArmor;
-import com.dawnduskterminal.modules.creature.content.LivingArmorCorpse;
-import com.dawnduskterminal.modules.creature.content.RangerCorpse;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
+import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Decision;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton.Bone;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton.Joint;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton.JointKind;
+import com.dawnduskterminal.modules.creature.jolt.JoltRuntime;
 import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
+import com.dawnduskterminal.modules.creature.network.RagdollPushPayload;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -34,6 +40,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -48,8 +55,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -84,6 +93,7 @@ import org.ode4j.ode.OdeHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -93,11 +103,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.IntFunction;
 
 /** 每个服务端维度维护一个独立的刚体世界。 */
 @EventBusSubscriber(modid = DawnDuskTerminal.MOD_ID)
 public final class RagdollPhysicsWorld {
+    private static final boolean ODE_CONTROL = RagdollSettings.ODE_CONTROL;
     private static final int LIMIT = 8;
+    private static final RagdollSkeleton.TerrainWindow CARRIER_LIMB = new RagdollSkeleton.TerrainWindow(4, 4, 4);
     private static final int SUBSTEPS = 3;
     private static final int QUIET_SAMPLES = 10;
     private static final int CONTACT_LIMIT = 8;
@@ -145,20 +158,53 @@ public final class RagdollPhysicsWorld {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         lifetimeSeconds = DEFAULT_LIFETIME_SECONDS;
+        var settings = RagdollSettings.get(event.getServer());
+        if (settings.mode() != Mode.OFF) DawnDuskTerminal.LOGGER.info("{}", settings.status(event.getServer()));
     }
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         lifetimeSeconds = DEFAULT_LIFETIME_SECONDS;
+        for (var scene : List.copyOf(WORLDS.values())) {
+            if (scene.level.getServer() == event.getServer()) scene.close();
+        }
+    }
+
+    static void requireCompatible(MinecraftServer server, RagdollBackend backend, Mode mode) {
+        for (var scene : WORLDS.values()) {
+            if (scene.level.getServer() == server
+                    && (mode != Mode.SERVER || scene.backend != backend)
+                    && (!scene.corpses.isEmpty() || !scene.pending.isEmpty())) {
+                throw new IllegalStateException(
+                        "active or pending server corpses require mutual collision and support");
+            }
+        }
+    }
+
+    private static RagdollPhysicsWorld sceneFor(ServerLevel level, Decision decision, RagdollSkeleton skeleton) {
+        if (decision.route() != Mode.SERVER
+                || (ODE_CONTROL
+                        ? decision.backend() != null
+                        : decision.backend() != RagdollBackend.JOLT || skeleton == null)) {
+            DawnDuskTerminal.LOGGER.warn("世界 {} 拒绝不支持的尸体请求：{}。", level.dimension(), decision);
+            return null;
+        }
+        var existing = WORLDS.get(level);
+        if (existing != null) return existing.backend == decision.backend() ? existing : null;
+        try {
+            if (ODE_CONTROL && WORLDS.isEmpty()) OdeHelper.initODE2(0);
+            var scene = new RagdollPhysicsWorld(level, decision.backend());
+            WORLDS.put(level, scene);
+            return scene;
+        } catch (LinkageError | RuntimeException failure) {
+            DawnDuskTerminal.LOGGER.error("{} 世界 {} 初始化失败。", decision, level.dimension(), failure);
+            return null;
+        }
     }
 
     public static boolean supported(Mob mob) {
-        return skeletonOf(mob) != null
-                || mob instanceof StringEntity
-                || mob instanceof GhayelliupiterEntity
-                || mob instanceof GhastFruityEntity
-                || mob instanceof VirtualImageEntity
-                || mob instanceof TowerGhastEntity;
+        Kind kind = Kind.of(mob);
+        return kind != null && kind.withinTerrainBudget(mob);
     }
 
     @SubscribeEvent
@@ -172,89 +218,243 @@ public final class RagdollPhysicsWorld {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Mob source)
-                || !(source.level() instanceof ServerLevel level)
-                || !supported(source)) return;
+        if (!(event.getEntity() instanceof Mob source) || !(source.level() instanceof ServerLevel level)) return;
+        var kind = Kind.of(source);
+        if (kind == null) return;
+        // 在任一引擎领取死亡事件前执行同一预算检查，不向客户端发送无法模拟的请求。
+        if (!kind.withinTerrainBudget(source)) {
+            if (RagdollSettings.get(level.getServer()).mode() != Mode.OFF) {
+                DawnDuskTerminal.LOGGER.warn(
+                        "世界 {} 的恶魂史莱姆尺寸 {} 超出地形扫描预算，保留原版死亡。", level.dimension(), kind.appearance(source));
+            }
+            return;
+        }
         // 同一次死亡仅进入一个队列。后续切换模式或尸体数量达到上限均不重新选择路径。
-        Mode route = RagdollSettings.get(level.getServer()).route(skeletonOf(source) != null);
-        if (!DeathMotionPayload.Pending.capture(source, event, route)) return;
+        Decision decision = DeathMotionPayload.Pending.capture(source, event, kind);
+        if (decision == null) return;
         var existing = WORLDS.get(level);
         if (existing != null) existing.pending.remove(source);
-        if (route != Mode.SERVER) return;
-        if (WORLDS.isEmpty()) {
-            OdeHelper.initODE2(0);
-        }
-        RagdollPhysicsWorld scene = WORLDS.computeIfAbsent(level, RagdollPhysicsWorld::new);
-        if (scene.pending.size() < LIMIT - scene.corpses.size()) {
+        if (decision.route() != Mode.SERVER) return;
+        RagdollSkeleton skeleton = kind.serverSkeleton();
+        RagdollPhysicsWorld scene = sceneFor(level, decision, skeleton);
+        if (scene != null && scene.pending.size() < LIMIT - scene.corpses.size()) {
             float turn = Mth.wrapDegrees(source.yBodyRot - source.yBodyRotO);
             float yawRate = source.tickCount > 0 ? RangerRagdollPose.angularRate(-turn * Mth.DEG_TO_RAD) : 0;
-            // 只有森林游侠的主动作能换算成初始四肢角速度；其余体型的曲线没有对应资产，从绑定姿势起落。
-            RangerRagdollPose pose = source instanceof ForestRangerEntity ranger
-                    ? RangerRagdollPose.capture(ranger)
-                    : RangerRagdollPose.BIND;
-            int appearance = source instanceof ForestRangerEntity ranger
-                    ? ranger.getAppearance().ordinal()
-                    : 0;
+            RangerRagdollPose pose = RangerRagdollPose.captureHumanoid(source, skeleton);
+            int appearance = kind.appearance(source);
             ItemStack mainHand = source.getMainHandItem().copy();
             ItemStack offhand = source.getOffhandItem().copy();
-            scene.pending.put(source, new Death(event, pose, yawRate, appearance, mainHand, offhand));
+            List<ItemStack> armor = skeleton == RagdollSkeleton.LIVING_ARMOR
+                    ? List.of(
+                            source.getItemBySlot(EquipmentSlot.HEAD).copy(),
+                            source.getItemBySlot(EquipmentSlot.CHEST).copy(),
+                            source.getItemBySlot(EquipmentSlot.LEGS).copy(),
+                            source.getItemBySlot(EquipmentSlot.FEET).copy())
+                    : List.of();
+            scene.pending.put(
+                    source, new Death(event, decision, skeleton, pose, yawRate, appearance, mainHand, offhand, armor));
         }
-    }
-
-    /** 只有登记过尸体类型的生物才进入布娃娃路径，其余死亡保持原版表现。 */
-    private static RagdollSkeleton skeletonOf(LivingEntity source) {
-        if (source instanceof ForestRangerEntity) {
-            return RagdollSkeleton.FOREST_RANGER;
-        }
-        if (source instanceof LivingArmorEntity) {
-            return RagdollSkeleton.LIVING_ARMOR;
-        }
-        if (source instanceof GhastEliteEntity) {
-            return RagdollSkeleton.GHAST_ELITE;
-        }
-        return null;
     }
 
     /** 按实体类型查找对应的布娃娃骨架；不受支持的类型返回 {@code null}。 */
     public static RagdollSkeleton skeletonOfType(EntityType<?> type) {
-        if (type == ForestRanger.FOREST_RANGER.get()) {
-            return RagdollSkeleton.FOREST_RANGER;
-        }
-        if (type == LivingArmor.LIVING_ARMOR.get()) {
-            return RagdollSkeleton.LIVING_ARMOR;
-        }
-        if (type == GhastElite.GHAST_ELITE.get()) {
-            return RagdollSkeleton.GHAST_ELITE;
-        }
-        return null;
+        Kind kind = Kind.forType(type);
+        if (kind == null || kind.standardZombie()) return null;
+        if (ODE_CONTROL && !kind.supportsOdeControl()) return null;
+        return kind.serverSkeleton();
     }
 
     public static EntityType<? extends RagdollCorpseEntity> corpseType(RagdollSkeleton skeleton) {
-        if (skeleton == RagdollSkeleton.LIVING_ARMOR) {
-            return LivingArmorCorpse.TYPE.get();
+        for (Kind kind : Kind.values()) {
+            if (kind.serverSkeleton().id().equals(skeleton.id())) return kind.corpseType();
         }
-        if (skeleton == RagdollSkeleton.GHAST_ELITE) {
-            return GhastEliteCorpse.TYPE.get();
-        }
-        return RangerCorpse.TYPE.get();
+        throw new IllegalArgumentException("未注册的尸体骨架：" + skeleton.id());
     }
 
     @SubscribeEvent
     public static void tick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel level && level.getGameTime() % 20 == 0) {
+            RagdollArchive.get(level.getServer()).restore(level);
+        }
         RagdollPhysicsWorld scene = WORLDS.get(event.getLevel());
-        if (scene != null) {
+        if (scene == null) return;
+        try {
             scene.tick();
+            scene.closeIfIdle();
+        } catch (LinkageError | RuntimeException failure) {
+            scene.fail(failure);
         }
     }
 
     /** 直接按指定体型投放一具尸体；不经过生物死亡事件，也不受每维度 8 具的普通上限约束。 */
     public static SpawnOutcome spawnDirect(
-            ServerLevel level, RagdollSkeleton skeleton, Vec3 origin, float bodyRot, List<ItemStack> armor) {
-        if (WORLDS.isEmpty()) {
-            OdeHelper.initODE2(0);
+            ServerLevel level,
+            Decision decision,
+            RagdollSkeleton skeleton,
+            Vec3 origin,
+            float bodyRot,
+            List<ItemStack> armor) {
+        if (skeleton == null || !skeleton.withinTerrainBudget(skeleton.directAppearance())) {
+            return SpawnOutcome.CREATE_FAILED;
         }
-        RagdollPhysicsWorld scene = WORLDS.computeIfAbsent(level, RagdollPhysicsWorld::new);
-        return scene.addDirect(skeleton, origin, bodyRot, armor);
+        RagdollPhysicsWorld scene = sceneFor(level, decision, skeleton);
+        if (scene == null) return SpawnOutcome.CREATE_FAILED;
+        try {
+            SpawnOutcome outcome = scene.addDirect(skeleton, origin, bodyRot, armor);
+            scene.closeIfIdle();
+            return outcome;
+        } catch (LinkageError | RuntimeException failure) {
+            scene.fail(failure);
+            return SpawnOutcome.CREATE_FAILED;
+        }
+    }
+
+    /** 拖动只接受服务端玩家的视线和已存在的物理段，不接受坐标、姿态或其他玩家的标识。 */
+    public static boolean drag(ServerPlayer player, RagdollCorpseEntity entity, String segment) {
+        Doll doll = findDoll(entity);
+        if (doll == null || doll.rig == null || doll.expired() || entity.currentPose() == null) return false;
+        for (int part = 0; part < doll.skeleton.size(); part++) {
+            if (!doll.skeleton.segment(part).name().equals(segment)) continue;
+            Grip grip = new Grip(doll, part);
+            if (grip.target(player) == null) return false;
+            WORLDS.get(entity.level()).grips.put(player, grip);
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean release(ServerPlayer player) {
+        var scene = WORLDS.get(player.level());
+        return scene != null && scene.grips.remove(player) != null;
+    }
+
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) release(player);
+    }
+
+    @SubscribeEvent
+    public static void changeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            for (var scene : WORLDS.values()) scene.grips.remove(player);
+        }
+    }
+
+    private record Grip(Doll doll, int part) {
+        Vec3 target(ServerPlayer player) {
+            if (player.level() != doll.entity.level()
+                    || !player.isAlive()
+                    || player.isSpectator()
+                    || player.hasDisconnected()
+                    || player.server.getPlayerList().getPlayer(player.getUUID()) != player
+                    || !player.hasPermissions(2)
+                    || !Float.isFinite(player.getXRot())
+                    || !Float.isFinite(player.getYRot())) return null;
+            return dragPoint(player.getEyePosition(), player.getLookAngle(), doll.rig.position(part));
+        }
+    }
+
+    static Vec3 dragPoint(Vec3 eye, Vec3 look, Vec3 center) {
+        if (!finite(eye)
+                || !finite(look)
+                || !finite(center)
+                || Math.abs(look.lengthSqr() - 1) > 0.001
+                || eye.distanceToSqr(center) > 25) return null;
+        return eye.add(look.scale(2.5));
+    }
+
+    private void dragSegments() {
+        if (grips.isEmpty()) return;
+        // 同段的所有拖动者共享一个速度预算。先采样全部目标，再施加冲量，避免玩家顺序改变阻尼。
+        Map<Grip, List<Vec3>> targets = new LinkedHashMap<>();
+        grips.entrySet().removeIf(entry -> {
+            Grip grip = entry.getValue();
+            Vec3 target = grip.target(entry.getKey());
+            if (target == null) return true;
+            targets.computeIfAbsent(grip, ignored -> new ArrayList<>()).add(target);
+            return false;
+        });
+        targets.forEach((grip, points) -> {
+            var rig = grip.doll.rig;
+            Vec3 center = rig.position(grip.part);
+            Vec3 error = Vec3.ZERO;
+            for (Vec3 point : points) error = error.add(point.subtract(center));
+            // 以六分之一秒为跟随时间，限制目标速度及每个子步的速度增量，仍由真实接触和关节传力。
+            Vec3 desired = error.scale(6.0 / points.size());
+            if (desired.length() > MAX_PUSH_SPEED) desired = desired.normalize().scale(MAX_PUSH_SPEED);
+            rig.pull(grip.part, desired, MAX_PUSH_SPEED);
+        });
+    }
+
+    public static void setPersistent(RagdollCorpseEntity entity, boolean enabled) {
+        Doll doll = findDoll(entity);
+        if (doll == null || doll.rig == null || entity.currentPose() == null) {
+            throw new IllegalStateException("target must be an active server Jolt corpse");
+        }
+        if (enabled && doll.archive == null) {
+            var archive = RagdollArchive.get(entity.getServer());
+            archive.select(entity);
+            doll.archive = archive;
+        } else if (!enabled && doll.archive != null) {
+            doll.archive.forget(doll.sourceId);
+            doll.archive = null;
+        }
+    }
+
+    public static int savedCount(MinecraftServer server) {
+        return RagdollArchive.get(server).size();
+    }
+
+    public static int clearAll(MinecraftServer server) {
+        RagdollArchive.get(server).clear();
+        return clearAll();
+    }
+
+    static void restore(
+            ServerLevel level,
+            Decision decision,
+            RagdollSkeleton base,
+            UUID id,
+            Frame frame,
+            List<ItemStack> items,
+            RagdollArchive archive) {
+        var scene = sceneFor(level, decision, base);
+        if (scene == null) return;
+        try {
+            if (scene.corpses.stream().anyMatch(doll -> doll.sourceId.equals(frame.source()))
+                    || scene.pending.keySet().stream()
+                            .anyMatch(mob -> mob.getUUID().equals(frame.source()))) {
+                return;
+            }
+            var entity = corpseType(base).create(level);
+            if (entity == null) return;
+            entity.setUUID(id);
+            entity.publishArmor(items.subList(0, 4));
+            entity.publishHandItems(items.get(4), items.get(5));
+            scene.collectTerrain(frame.skeleton(), index -> {
+                Part part = frame.parts().get(index);
+                return frame.root().add(part.x(), part.y(), part.z());
+            });
+            Doll doll = scene.new Doll(entity, frame);
+            try {
+                for (int i = 0; i < frame.parts().size(); i++) {
+                    Part part = frame.parts().get(i);
+                    doll.rig.place(i, frame.root().add(part.x(), part.y(), part.z()), new Quaternionf(part.rotation()));
+                }
+                // 休眠帧有真实的接触深度。地形改变导致穿透超出静止门槛时，保留原记录并延后恢复。
+                if (!doll.rig.canRestore()) return;
+                doll.publish();
+                if (entity.isRemoved() || !level.addFreshEntity(entity)) return;
+                doll.archive = archive;
+                scene.corpses.add(doll);
+            } finally {
+                if (doll.archive == null) doll.destroy();
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            scene.fail(failure);
+        } finally {
+            scene.closeIfIdle();
+        }
     }
 
     /** 所有维度当前的实际尸体数量。 */
@@ -275,30 +475,44 @@ public final class RagdollPhysicsWorld {
     public static int clearAll() {
         int removed = 0;
         for (RagdollPhysicsWorld scene : new ArrayList<>(WORLDS.values())) {
-            removed += scene.clear();
+            removed += scene.corpses.size();
+            scene.close();
         }
         return removed;
     }
 
-    /** 只有全部分段均被 ODE 禁用，尸体才算物理休眠。 */
+    /** 只有全部分段均不活动，尸体才算物理休眠。 */
     public static boolean isSleeping(RagdollCorpseEntity entity) {
         Doll doll = findDoll(entity);
         return doll != null && doll.isSleeping();
     }
 
-    /** 返回 ODE 碰撞几何的实际边界，而非用于追踪实体的包围盒。 */
+    /** 返回碰撞几何的实际边界，而非用于追踪实体的包围盒。 */
     public static AABB physicsBounds(RagdollCorpseEntity entity) {
         Doll doll = findDoll(entity);
         if (doll == null) {
             throw new IllegalArgumentException("实体不在布娃娃物理世界内");
         }
-        DAABB box = doll.bounds();
-        return new AABB(box.getMin0(), box.getMin1(), box.getMin2(), box.getMax0(), box.getMax1(), box.getMax2());
+        return bounds(doll);
+    }
+
+    /** 停服时区块先卸载实体，LevelEvent.Unload 随后才释放对应的物理世界。 */
+    public static boolean ownsJoltRig(RagdollCorpseEntity entity) {
+        Doll doll = ownedDoll(entity);
+        return doll != null && doll.rig != null;
+    }
+
+    public static boolean hasWorld(ServerLevel level) {
+        return WORLDS.containsKey(level);
     }
 
     private static Doll findDoll(RagdollCorpseEntity entity) {
+        return entity.isRemoved() ? null : ownedDoll(entity);
+    }
+
+    private static Doll ownedDoll(RagdollCorpseEntity entity) {
         RagdollPhysicsWorld scene = WORLDS.get(entity.level());
-        if (scene != null && !entity.isRemoved()) {
+        if (scene != null) {
             for (Doll doll : scene.corpses) {
                 if (doll.entity == entity) {
                     return doll;
@@ -312,62 +526,108 @@ public final class RagdollPhysicsWorld {
     public static void onTeleport(EntityTeleportEvent event) {
         Entity actor = event.getEntity();
         RagdollPhysicsWorld scene = WORLDS.get(actor.level());
-        if (scene != null) scene.origins.remove(actor);
+        if (scene != null) {
+            scene.origins.remove(actor);
+            scene.planned.remove(actor);
+        }
     }
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
-        RagdollPhysicsWorld scene = WORLDS.remove(event.getLevel());
-        if (scene != null) {
-            scene.corpses.forEach(Doll::destroyPhysics);
-            scene.playerBox.destroy();
-            scene.contacts.destroy();
-            scene.space.destroy();
-            scene.world.destroy();
-            if (WORLDS.isEmpty()) {
-                OdeHelper.closeODE();
+        RagdollPhysicsWorld scene = WORLDS.get(event.getLevel());
+        if (scene != null) scene.close();
+    }
+
+    private void fail(Throwable failure) {
+        DawnDuskTerminal.LOGGER.error(
+                "{} 世界 {} 求解失败，停止发布并释放。", ODE_CONTROL ? "ODE4j" : backend, level.dimension(), failure);
+        close();
+    }
+
+    private void closeIfIdle() {
+        if (corpses.isEmpty() && pending.isEmpty()) close();
+    }
+
+    private void close() {
+        if (!WORLDS.remove(level, this)) return;
+        grips.clear();
+        if (solver != null) {
+            try {
+                pending.clear();
+                for (Doll doll : corpses) doll.entity.discard();
+                corpses.clear();
+            } finally {
+                try {
+                    solver.close();
+                    DawnDuskTerminal.LOGGER.info("Jolt 世界 {} 已释放。", level.dimension());
+                } catch (RuntimeException | LinkageError failure) {
+                    DawnDuskTerminal.LOGGER.error("{} 世界 {} 释放失败。", backend, level.dimension(), failure);
+                }
             }
+            return;
         }
+        corpses.forEach(Doll::destroy);
+        playerBox.destroy();
+        contacts.destroy();
+        space.destroy();
+        world.destroy();
+        if (WORLDS.isEmpty()) OdeHelper.closeODE();
     }
 
     private final ServerLevel level;
     private final LoadedBlocks loadedBlocks;
-    private final DWorld world = OdeHelper.createWorld();
-    private final DSpace space = OdeHelper.createHashSpace();
-    private final DJointGroup contacts = OdeHelper.createJointGroup();
-    private final DContactBuffer buffer = new DContactBuffer(CONTACT_LIMIT);
+    private final RagdollSolver solver;
+    private final RagdollBackend backend;
+    private final DWorld world = ODE_CONTROL ? OdeHelper.createWorld() : null;
+    private final DSpace space = ODE_CONTROL ? OdeHelper.createHashSpace() : null;
+    private final DJointGroup contacts = ODE_CONTROL ? OdeHelper.createJointGroup() : null;
+    private final DContactBuffer buffer = ODE_CONTROL ? new DContactBuffer(CONTACT_LIMIT) : null;
     private final DGeom.DNearCallback collide = this::collide;
     private final DGeom.DNearCallback checkSpawnContact = this::checkSpawnContact;
     private final List<Doll> corpses = new ArrayList<>();
-    private final DBox playerBox = OdeHelper.createBox(1, 1, 1);
+    private final Map<ServerPlayer, Grip> grips = new IdentityHashMap<>();
+    private final DBox playerBox = ODE_CONTROL ? OdeHelper.createBox(1, 1, 1) : null;
     private final Map<Entity, Vec3> origins = new IdentityHashMap<>();
-    private final Map<Mob, Vec3> mobPushes = new IdentityHashMap<>();
+    private final Map<LivingEntity, Vec3> mobPushes = new IdentityHashMap<>();
+    private final Map<LivingEntity, RagdollSolver.Contact> standing = new IdentityHashMap<>();
     private final List<PlayerMove> moves = new ArrayList<>();
     private boolean pushingFast;
     private final Map<Entity, PlannedMove> planned = new IdentityHashMap<>();
     private final Map<UUID, PlayerInput> inputs = new HashMap<>();
 
-    private record PlayerMove(AABB box, Vec3 delta) {}
+    private record PlayerMove(int actorId, AABB box, Vec3 delta) {}
 
-    private record PlannedMove(AABB box, Vec3 delta, long tick) {}
+    private record PushedPart(RagdollSolver.Rig rig, int part) {}
+
+    private record Push(RagdollSolver.Contact contact, double speed) {}
+
+    private record PlannedMove(AABB box, Vec3 delta, long tick, boolean playerPacket) {}
 
     private record PlayerInput(float xxa, float zza, long tick) {}
 
     private record Death(
             LivingDeathEvent event,
+            Decision decision,
+            RagdollSkeleton skeleton,
             RangerRagdollPose pose,
             float yawRate,
             int appearance,
             ItemStack mainHand,
-            ItemStack offhand) {}
+            ItemStack offhand,
+            List<ItemStack> armor) {}
 
     private final Map<LivingEntity, Death> pending = new LinkedHashMap<>();
     private final Map<BlockPos, Terrain> terrain = new HashMap<>();
     private Set<BlockPos> nearby = new HashSet<>();
 
-    private RagdollPhysicsWorld(ServerLevel level) {
+    private RagdollPhysicsWorld(ServerLevel level, RagdollBackend backend) {
         this.level = level;
+        this.backend = backend;
         this.loadedBlocks = new LoadedBlocks(level);
+        solver = backend == RagdollBackend.JOLT
+                ? JoltRuntime.openWorld(FMLPaths.GAMEDIR.get().resolve("ddt-jolt"))
+                : null;
+        if (solver != null) return;
         world.setGravity(0, -9.81, 0);
         world.setCFM(1e-5);
         world.setDamping(0.02, 0.065);
@@ -386,7 +646,7 @@ public final class RagdollPhysicsWorld {
             Doll doll = iterator.next();
             if (doll.expired()) {
                 iterator.remove();
-                wakeTouching(doll.bounds());
+                if (solver == null) wakeTouching(doll.bounds());
                 doll.destroy();
             }
         }
@@ -395,7 +655,7 @@ public final class RagdollPhysicsWorld {
         nearby = reuse;
         nearby.clear();
         pending.forEach((source, death) -> {
-            if (!death.event.isCanceled() && source.isDeadOrDying() && !source.isRemoved()) {
+            if (source.level() == level && !death.event.isCanceled() && source.isDeadOrDying() && !source.isRemoved()) {
                 add(source, death);
             }
         });
@@ -408,9 +668,30 @@ public final class RagdollPhysicsWorld {
             inputs.clear();
             return;
         }
+        if (solver != null) collectLoads();
         collectMoves();
-        int steps = corpses.stream().allMatch(Doll::isSleeping) && !touchesPlayer() ? 0 : SUBSTEPS;
+        // 初始帧在第一次步进前发布，后续活动帧也在刻首采样，保证相邻帧相差两刻。
+        if (solver != null) for (Doll doll : corpses) if (!doll.isSleeping()) doll.publish();
+        int steps = grips.isEmpty() && corpses.stream().allMatch(Doll::isSleeping) && !touchesPlayer() ? 0 : SUBSTEPS;
         for (int i = 0; i < steps; i++) {
+            if (solver != null) {
+                if (!moves.isEmpty()) playerContacts(i, false);
+                dragSegments();
+                standing.forEach((actor, contact) -> {
+                    // 游侠约重 10 千克，其他活体按占地面积折算。恒力由求解器按子步积分。
+                    double mass = Mth.clamp(10 * actor.getBbWidth() * actor.getBbWidth() / 0.36, 1, 64);
+                    contact.rig().load(contact, mass * 9.81);
+                });
+                for (Doll doll : corpses) if (!doll.isSleeping()) doll.sleepPosePublished = false;
+                solver.step();
+                if (corpses.size() > 1) {
+                    for (Doll doll : corpses) {
+                        if (!doll.entity.hadCorpseContact() && doll.rig.hasCorpseContact())
+                            doll.entity.markCorpseContact();
+                    }
+                }
+                continue;
+            }
             try {
                 pushingFast = false;
                 if (!moves.isEmpty()) playerContacts(i, false);
@@ -424,10 +705,7 @@ public final class RagdollPhysicsWorld {
                 space.collide(null, collide);
                 world.setContactMaxCorrectingVel(pushingFast ? MAX_PUSH_SPEED : MAX_CONTACT_SPEED);
                 if (!world.quickStep(STEP)) {
-                    for (Doll doll : corpses) {
-                        doll.entity.discard();
-                    }
-                    return;
+                    throw new IllegalStateException("ODE4j quickStep failed");
                 }
                 for (Doll doll : corpses) doll.updateGroupSleep();
             } finally {
@@ -438,7 +716,7 @@ public final class RagdollPhysicsWorld {
         if (steps > 0) pushMobs();
         for (Doll doll : corpses) {
             doll.updateCollisionShapes();
-            doll.publish();
+            if (solver == null || doll.isSleeping()) doll.publish();
         }
     }
 
@@ -451,18 +729,24 @@ public final class RagdollPhysicsWorld {
         WORLDS.get(actor.level()).origins.putIfAbsent(actor, actor.position());
     }
 
-    public static void recordPlannedMove(Entity actor, Vec3 movement) {
+    public static void recordPlannedMove(Entity actor, MoverType type, Vec3 movement) {
         if (!(actor.level() instanceof ServerLevel level)) return;
         RagdollPhysicsWorld scene = WORLDS.get(level);
         if (scene == null || scene.corpses.isEmpty() || !eligible(actor)) return;
         if (!(movement.lengthSqr() > 1e-8) || !finite(movement)) return;
         long now = level.getGameTime();
+        boolean playerPacket = actor instanceof ServerPlayer && type == MoverType.PLAYER;
         PlannedMove existing = scene.planned.get(actor);
         if (existing != null && existing.tick == now) {
-            scene.planned.put(actor, new PlannedMove(existing.box, existing.delta.add(movement), now));
-        } else {
-            scene.planned.put(actor, new PlannedMove(actor.getBoundingBox(), movement, now));
+            // 同一份击退既参与玩家的服务端试移，也会随客户端位置包返回。只合并同源移动，位置包优先。
+            if (existing.playerPacket && !playerPacket) return;
+            if (existing.playerPacket == playerPacket) {
+                scene.planned.put(
+                        actor, new PlannedMove(existing.box, existing.delta.add(movement), now, playerPacket));
+                return;
+            }
         }
+        scene.planned.put(actor, new PlannedMove(actor.getBoundingBox(), movement, now, playerPacket));
     }
 
     public static void recordInput(ServerPlayer player, float xxa, float zza, boolean jumping, boolean shiftKeyDown) {
@@ -498,7 +782,7 @@ public final class RagdollPhysicsWorld {
         for (Map.Entry<Entity, PlannedMove> entry : paths.entrySet()) {
             Entity actor = entry.getKey();
             PlannedMove path = entry.getValue();
-            if (!eligible(actor)) continue;
+            if (actor.level() != level || !eligible(actor)) continue;
             addMove(actor, path.box, path.delta);
             moved.add(actor);
         }
@@ -533,6 +817,7 @@ public final class RagdollPhysicsWorld {
                 addMove(player, player.getBoundingBox(), intended);
             }
         }
+        if (solver != null) moves.sort(Comparator.comparingInt(PlayerMove::actorId));
     }
 
     private Vec3 intendedMovement(ServerPlayer player, PlayerInput input) {
@@ -550,6 +835,8 @@ public final class RagdollPhysicsWorld {
     }
 
     private boolean addMove(Entity actor, AABB box, Vec3 delta) {
+        // 站立时每刻的重力试移已转化为支点载荷，不再作为向下撞击重复计入。
+        if (solver != null && delta.y < 0 && standing.containsKey(actor)) delta = delta.multiply(1, 0, 1);
         double distanceSquared = delta.lengthSqr();
         if (!(distanceSquared > 1e-6 && distanceSquared <= 0.6 * 0.6) || !finite(delta) || !finite(box.getCenter())) {
             return false;
@@ -559,9 +846,16 @@ public final class RagdollPhysicsWorld {
             // 人形骨架按根段中心判定，与既有实现逐位相同；
             // 跨度大的骨架（大恶魂 23 格）按整具包围盒判定，否则体侧与触手的接触会被漏掉。
             if (!nearSwept(doll, swept)) continue;
+            // 原版在地面上仍请求向下移动。先按实际地形裁去受阻的竖直分量，保留同行的水平移动。
+            if (solver != null && delta.y < 0) {
+                var fall = Entity.collideBoundingBox(actor, new Vec3(0, delta.y, 0), box, level, List.of());
+                delta = new Vec3(delta.x, fall.y, delta.z);
+                if (delta.lengthSqr() <= 1e-6) return false;
+                swept = box.expandTowards(delta);
+            }
             // 扫掠范围穿过地形时不施力，避免隔墙推动或把位置校正当成移动。
             if (!level.getBlockCollisions(actor, swept.deflate(1e-6)).iterator().hasNext()) {
-                moves.add(new PlayerMove(box, delta));
+                moves.add(new PlayerMove(actor.getId(), box, delta));
                 return true;
             }
             return false;
@@ -571,10 +865,10 @@ public final class RagdollPhysicsWorld {
 
     /** 玩家扫掠盒是否落在该尸体的判定范围内。 */
     private static boolean nearSwept(Doll doll, AABB swept) {
-        if (doll.skeleton.reach() > 4) {
+        if (doll.skeleton.reach() > 4 || doll.skeleton == RagdollSkeleton.GHASBIGAIL || doll.skeleton.size() == 1) {
             return gapSquared(swept, bounds(doll)) <= 4;
         }
-        return swept.distanceToSqr(vector(doll.bodies[0].getPosition())) <= 4;
+        return swept.distanceToSqr(doll.position(0)) <= 4;
     }
 
     private static double gapSquared(AABB a, AABB b) {
@@ -585,6 +879,7 @@ public final class RagdollPhysicsWorld {
     }
 
     private static AABB bounds(Doll doll) {
+        if (doll.rig != null) return doll.rig.bounds();
         DAABB box = doll.bounds();
         return new AABB(box.getMin0(), box.getMin1(), box.getMin2(), box.getMax0(), box.getMax1(), box.getMax2());
     }
@@ -599,6 +894,7 @@ public final class RagdollPhysicsWorld {
 
     // 独立运动学盒不进入地形空间。只传递接近方向的法向速度，不按重叠深度推开尸体。
     private boolean playerContacts(int step, boolean probe) {
+        if (solver != null) return pushContacts(step, probe);
         for (PlayerMove move : moves) {
             AABB box = move.box;
             Vec3 center = box.getCenter().add(move.delta.scale((step + 1.0) / SUBSTEPS));
@@ -623,7 +919,7 @@ public final class RagdollPhysicsWorld {
                         if (blockedAhead(doll, contact.geom.normal)) continue;
                         contact.surface.mode = dContactMotionN | dContactSoftERP | dContactSoftCFM;
                         // 低速轻触时减小推动，快速撞击仍受接触速度上限约束。
-                        double push = Math.min(speed * Math.min(0.8, 0.1 + speed * 0.18), MAX_PUSH_SPEED);
+                        double push = pushSpeed(speed);
                         contact.surface.motionN = push;
                         contact.surface.soft_erp = 0;
                         contact.surface.soft_cfm = 1.0e-5;
@@ -635,6 +931,36 @@ public final class RagdollPhysicsWorld {
             }
         }
         return false;
+    }
+
+    // 全部接触速度取自同一子步起点。先施力再查询会让后到者看到前一人的冲量，漏计同时推压。
+    private boolean pushContacts(int step, boolean probe) {
+        Map<PushedPart, List<Push>> pushes = new LinkedHashMap<>();
+        for (PlayerMove move : moves) {
+            Vec3 center = move.box.getCenter().add(move.delta.scale((step + 1.0) / SUBSTEPS));
+            AABB swept = move.box.move(center.subtract(move.box.getCenter())).inflate(PLAYER_CONTACT_MARGIN);
+            for (var contact : solver.contacts(swept)) {
+                double speed = move.delta.dot(contact.normal()) * 20;
+                if (speed <= REST_LINEAR) continue;
+                if (probe) return true;
+                if (Math.min(speed, MAX_PUSH_SPEED) <= contact.velocity().dot(contact.normal())) continue;
+                var part = new PushedPart(contact.rig(), contact.part());
+                pushes.computeIfAbsent(part, ignored -> new ArrayList<>())
+                        .add(new Push(contact, Math.min(speed, MAX_PUSH_SPEED)));
+            }
+        }
+        // 限速适用于同一分段的合力。保留每个施力点产生的力矩，不让人数放大速度上限。
+        for (var group : pushes.values()) {
+            double total = 0;
+            for (Push push : group) total += push.speed;
+            double share = Math.min(1, MAX_PUSH_SPEED / total);
+            for (Push push : group) push.contact.rig().push(push.contact, push.speed, share);
+        }
+        return false;
+    }
+
+    private static double pushSpeed(double speed) {
+        return Math.min(speed * Math.min(0.8, 0.1 + speed * 0.18), MAX_PUSH_SPEED);
     }
 
     /** 整具水平前方 0.4 格内有方块碰撞体时按旧上限推压，避免把尸体压入墙体。 */
@@ -661,14 +987,49 @@ public final class RagdollPhysicsWorld {
         return false;
     }
 
+    /** 只向脚底真实接触的一个支点施加体重，避免多段或多具叠加同一载荷。 */
+    private void collectLoads() {
+        var previousLoads = new IdentityHashMap<>(standing);
+        standing.clear();
+        for (var doll : corpses) {
+            var area = bounds(doll).inflate(0.01);
+            for (var actor : level.getEntitiesOfClass(LivingEntity.class, area)) {
+                if (!eligible(actor) || !actor.onGround() || standing.containsKey(actor)) continue;
+                var box = actor.getBoundingBox();
+                AABB feet = new AABB(box.minX, box.minY - 0.008, box.minZ, box.maxX, box.minY + 0.008, box.maxZ);
+                if (level.getBlockCollisions(actor, feet.deflate(0.001))
+                        .iterator()
+                        .hasNext()) continue;
+                RagdollSolver.Contact best = null;
+                for (var hit : solver.contacts(feet)) {
+                    if (hit.normal().y < -0.6 && (best == null || hit.normal().y < best.normal().y)) best = hit;
+                }
+                if (best == null) continue;
+                standing.put(actor, best);
+                var old = previousLoads.remove(actor);
+                if (old == null || old.rig() != best.rig() || old.part() != best.part()) {
+                    if (old != null) old.rig().wake();
+                    best.rig().wake();
+                }
+            }
+        }
+        for (var released : previousLoads.values()) released.rig().wake();
+    }
+
     // 每个生物每刻仅接受最强的一次水平响应，已有速度与击退不受限速影响。
     private void pushMobs() {
         for (Doll doll : corpses) {
             if (doll.entity.isRemoved() || doll.isSleeping()) continue;
-            for (Mob mob : level.getEntitiesOfClass(Mob.class, physicsBounds(doll.entity))) {
-                if (!mob.isPushable() || mob.noPhysics || mob.isPassenger() || mob.isVehicle() || mob.isSleeping())
-                    continue;
+            for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, physicsBounds(doll.entity))) {
+                if (!(mob instanceof Mob) && !(solver != null && mob instanceof ServerPlayer)) continue;
+                if (!eligible(mob) || !mob.isPushable() || mob.isVehicle()) continue;
                 AABB box = mob.getBoundingBox();
+                if (solver != null) {
+                    for (var contact : solver.contacts(box)) {
+                        if (contact.rig() == doll.rig) pushMob(mob, contact.normal(), contact.velocity());
+                    }
+                    continue;
+                }
                 Vec3 center = box.getCenter();
                 playerBox.setLengths(box.getXsize(), box.getYsize(), box.getZsize());
                 playerBox.setPosition(center.x, center.y, center.z);
@@ -680,63 +1041,64 @@ public final class RagdollPhysicsWorld {
                     for (int i = 0; i < count; i++) {
                         var contact = buffer.get(i).geom;
                         if (contact.depth <= 0) continue;
-                        Vec3 normal = vector(contact.normal).reverse().multiply(1, 0, 1);
-                        if (normal.lengthSqr() < 0.25) continue;
-                        normal = normal.normalize();
                         Vec3 arm = vector(contact.pos).subtract(vector(body.getPosition()));
                         Vec3 velocity = vector(body.getLinearVel())
                                 .add(vector(body.getAngularVel()).cross(arm));
-                        double speed = velocity.dot(normal);
-                        if (speed <= REST_LINEAR) continue;
-                        double response = Math.min(0.05, speed / 80)
-                                - Math.max(0, mob.getDeltaMovement().dot(normal));
-                        if (response > mobPushes.getOrDefault(mob, Vec3.ZERO).length()) {
-                            mobPushes.put(mob, normal.scale(response));
-                        }
+                        pushMob(mob, vector(contact.normal), velocity);
                     }
                 }
             }
         }
-        mobPushes.forEach(Mob::push);
+        mobPushes.forEach((mob, impulse) -> {
+            mob.push(impulse);
+            if (mob instanceof ServerPlayer player) RagdollPushPayload.send(player, impulse);
+        });
         mobPushes.clear();
     }
 
+    private void pushMob(LivingEntity mob, Vec3 inward, Vec3 velocity) {
+        Vec3 normal = inward.reverse().multiply(1, 0, 1);
+        if (normal.lengthSqr() < 0.25) return;
+        normal = normal.normalize();
+        double speed = velocity.dot(normal);
+        if (speed <= REST_LINEAR) return;
+        double outgoing = Math.max(0, mob.getDeltaMovement().dot(normal));
+        // 既有击退只影响接近速度。限幅对象是新增响应，而不是合成后的速度。
+        double response =
+                solver != null ? Math.min(0.05, (speed - outgoing * 20) / 80) : Math.min(0.05, speed / 80) - outgoing;
+        if (response > mobPushes.getOrDefault(mob, Vec3.ZERO).length()) mobPushes.put(mob, normal.scale(response));
+    }
+
     private void add(LivingEntity source, Death death) {
-        RagdollSkeleton skeleton = skeletonOf(source);
+        RagdollSkeleton skeleton = death.skeleton;
         if (skeleton == null || corpses.size() >= LIMIT || !level.isPositionEntityTicking(source.blockPosition())) {
             return;
         }
+        skeleton = skeleton.forAppearance(death.appearance);
+        if (skeleton == null || !skeleton.withinTerrainBudget(death.appearance)) return;
         Vec3 origin = source.position();
         collectTerrain(origin, skeleton.spawn());
         RagdollCorpseEntity entity = corpseType(skeleton).create(level);
-        if (entity == null) {
-            return;
-        }
-        if (source instanceof LivingArmorEntity armor) {
-            entity.publishArmor(List.of(
-                    armor.getItemBySlot(EquipmentSlot.HEAD),
-                    armor.getItemBySlot(EquipmentSlot.CHEST),
-                    armor.getItemBySlot(EquipmentSlot.LEGS),
-                    armor.getItemBySlot(EquipmentSlot.FEET)));
-        }
+        if (entity == null) return;
+        if (!death.armor().isEmpty()) entity.publishArmor(death.armor());
         entity.publishHandItems(death.mainHand(), death.offhand());
-        // 不接管原实体未用于移动的速度，例如禁用 AI 的实体积累的挤压速度。
-        // 攻击方可能在死亡事件返回后追加击退，故在刻末读取一次最终速度。
-        Vec3 impulse =
-                source.isControlledByLocalInstance() ? source.getDeltaMovement().scale(20) : Vec3.ZERO;
-        Doll doll = new Doll(entity, source.getUUID(), skeleton, death.appearance, source.yBodyRot, impulse);
-        if (!doll.place(origin)) {
+        Vec3 impulse = DeathMotionPayload.effectiveVelocity(source).scale(20);
+        Doll doll = new Doll(entity, source.getUUID(), skeleton, death.appearance, source.yBodyRot, origin, impulse);
+        boolean posed = solver != null && death.pose != RangerRagdollPose.BIND && doll.tryPose(death.pose);
+        if (!posed && !doll.place(origin)) {
             doll.destroy();
             return;
         }
-        for (Joint joint : skeleton.joints()) doll.join(joint);
-        boolean posed = death.pose != RangerRagdollPose.BIND && doll.tryPose(death.pose);
+        if (solver == null) {
+            for (Joint joint : skeleton.joints()) doll.join(joint);
+            posed = death.pose != RangerRagdollPose.BIND && doll.tryPose(death.pose);
+        }
         RangerRagdollPose applied = posed ? death.pose : RangerRagdollPose.BIND;
         if (death.yawRate != 0 || applied.moving()) doll.inheritMotion(applied, death.yawRate);
         doll.publish();
         if (!entity.isRemoved() && level.addFreshEntity(entity)) {
             corpses.add(doll);
-            DeathMotionPayload.send(source, Mode.SERVER);
+            DeathMotionPayload.send(source, death.decision);
         } else {
             doll.destroy();
         }
@@ -754,12 +1116,13 @@ public final class RagdollPhysicsWorld {
         if (!armor.isEmpty()) {
             entity.publishArmor(armor);
         }
-        Doll doll = new Doll(entity, UUID.randomUUID(), skeleton, 0, bodyRot, Vec3.ZERO);
+        Doll doll =
+                new Doll(entity, UUID.randomUUID(), skeleton, skeleton.directAppearance(), bodyRot, origin, Vec3.ZERO);
         if (!doll.place(origin)) {
             doll.destroy();
             return SpawnOutcome.PLACEMENT_BLOCKED;
         }
-        for (Joint joint : skeleton.joints()) doll.join(joint);
+        if (solver == null) for (Joint joint : skeleton.joints()) doll.join(joint);
         doll.publish();
         if (!entity.isRemoved() && level.addFreshEntity(entity)) {
             corpses.add(doll);
@@ -769,33 +1132,10 @@ public final class RagdollPhysicsWorld {
         return SpawnOutcome.ADD_FAILED;
     }
 
-    /** 清空本维度尸体并销毁其 ODE 资源；暂存的死亡与待处理冲量一并丢弃。 */
-    private int clear() {
-        int removed = corpses.size();
-        List<Doll> removedDolls = new ArrayList<>(corpses);
-        corpses.clear();
-        for (Doll doll : removedDolls) {
-            doll.destroy();
-        }
-        pending.clear();
-        mobPushes.clear();
-        moves.clear();
-        origins.clear();
-        for (Terrain block : terrain.values()) {
-            removeTerrain(block);
-        }
-        terrain.clear();
-        changed.clear();
-        inserted.clear();
-        nearby.clear();
-        previous.clear();
-        return removed;
-    }
-
     private void updateTerrain() {
         nearby.clear();
         for (Doll doll : corpses) {
-            collectTerrain(vector(doll.bodies[0].getPosition()), doll.skeleton.terrain());
+            collectTerrain(doll.skeleton, doll::position);
         }
         terrain.entrySet().removeIf(entry -> {
             if (nearby.contains(entry.getKey())) {
@@ -805,6 +1145,14 @@ public final class RagdollPhysicsWorld {
             return true;
         });
         resolveChanges();
+    }
+
+    private void collectTerrain(RagdollSkeleton skeleton, IntFunction<Vec3> position) {
+        collectTerrain(position.apply(skeleton.root()), skeleton.terrain());
+        // 母体的中腿末端距头部近 26 格。逐段扫描可覆盖折叠后的肢体，避免扫描整个外接立方体。
+        if (skeleton == RagdollSkeleton.GHAYELLIUPITER) {
+            for (int i = 1; i < skeleton.size(); i++) collectTerrain(position.apply(i), CARRIER_LIMB);
+        }
     }
 
     private void collectTerrain(Vec3 center, RagdollSkeleton.TerrainWindow window) {
@@ -833,26 +1181,42 @@ public final class RagdollPhysicsWorld {
         if (existing != null && existing.shape == shape) {
             return;
         }
+        // 新方块可能与相邻墙面合并成同一个盒，合并后无法从穿透法向还原原有的墙面接触。
+        if (solver != null && changed.isEmpty() && previous.contains(pos) && !shape.isEmpty()) {
+            for (Doll doll : corpses) {
+                contactsBeforeChange.put(
+                        doll,
+                        doll.rig.obstacles().stream()
+                                .filter(hit -> hit.terrain() != null && hit.depth() < 0.04)
+                                .toList());
+            }
+        }
         if (existing != null) {
             removeTerrain(existing);
             terrain.remove(pos);
         }
         if (!shape.isEmpty()) {
             List<DGeom> boxes = new ArrayList<>();
+            List<Runnable> removals = new ArrayList<>();
             shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> {
+                if (solver != null) {
+                    removals.add(solver.terrain(new AABB(x0, y0, z0, x1, y1, z1).move(pos)));
+                    return;
+                }
                 DGeom geom = OdeHelper.createBox(space, x1 - x0, y1 - y0, z1 - z0);
                 geom.setPosition(
                         pos.getX() + (x0 + x1) * 0.5, pos.getY() + (y0 + y1) * 0.5, pos.getZ() + (z0 + z1) * 0.5);
                 wakeTouching(geom.getAABB());
                 boxes.add(geom);
             });
-            terrain.put(pos.immutable(), new Terrain(shape, boxes));
+            terrain.put(pos.immutable(), new Terrain(shape, boxes, removals));
             if (previous.contains(pos)) changed.add(pos.immutable());
         }
     }
 
     private Set<BlockPos> previous = new HashSet<>();
     private final Set<BlockPos> changed = new HashSet<>();
+    private final Map<Doll, List<RagdollSolver.Obstacle>> contactsBeforeChange = new IdentityHashMap<>();
     private final Set<DGeom> inserted = new HashSet<>();
 
     private double penetration(Doll doll, DGeom obstacle) {
@@ -866,10 +1230,35 @@ public final class RagdollPhysicsWorld {
         return depth;
     }
 
+    /** 按真实分段与已载入方块的碰撞盒查询当前接触，不使用同步帧或实体总包围盒。 */
+    public static boolean touchesBlock(RagdollCorpseEntity entity, RagdollCorpseEntity.Segment part, BlockPos pos) {
+        Doll doll = findDoll(entity);
+        if (doll == null) return false;
+        RagdollPhysicsWorld scene = WORLDS.get(entity.level());
+        Terrain block = scene.terrain.get(pos);
+        if (block == null) return false;
+        int index = doll.skeleton.index(part);
+        if (doll.rig != null) {
+            for (AABB box : block.shape.toAabbs()) {
+                for (var contact : scene.solver.contacts(box.move(pos))) {
+                    if (contact.rig() == doll.rig && contact.part() == index) return true;
+                }
+            }
+        } else {
+            for (DGeom box : block.boxes) {
+                if (OdeHelper.collide(
+                                doll.bodies[index].getFirstGeom(), box, CONTACT_LIMIT, scene.buffer.getGeomBuffer())
+                        > 0) return true;
+            }
+        }
+        return false;
+    }
+
     public static double maxOverlap(RagdollCorpseEntity entity, boolean bodies) {
         RagdollPhysicsWorld scene = WORLDS.get(entity.level());
         Doll doll = findDoll(entity);
         if (doll == null) throw new IllegalStateException("未找到尸体");
+        if (doll.rig != null) return doll.rig.overlap(bodies);
         double depth = 0;
         if (bodies) {
             for (Doll other : scene.corpses) {
@@ -886,6 +1275,28 @@ public final class RagdollPhysicsWorld {
 
     private void resolveChanges() {
         if (changed.isEmpty()) return;
+        if (solver != null) {
+            Set<AABB> added = new HashSet<>();
+            for (BlockPos pos : changed) {
+                Terrain current = terrain.get(pos);
+                if (current != null) for (var box : current.shape.toAabbs()) added.add(box.move(pos));
+            }
+            for (Doll doll : corpses) {
+                AABB bounds = doll.rig.bounds();
+                if (added.stream().noneMatch(bounds::intersects)) continue;
+                var insertedBoxes = new HashSet<AABB>();
+                for (var hit : doll.rig.obstacles()) {
+                    if (hit.terrain() != null && added.stream().anyMatch(hit.terrain()::intersects))
+                        insertedBoxes.add(hit.terrain());
+                }
+                if (doll.rig.obstacles().stream()
+                        .anyMatch(hit -> hit.depth() > 0.04 && insertedBoxes.contains(hit.terrain())))
+                    escapeInserted(doll, insertedBoxes);
+            }
+            contactsBeforeChange.clear();
+            changed.clear();
+            return;
+        }
         for (BlockPos pos : changed) {
             Terrain current = terrain.get(pos);
             if (current != null) inserted.addAll(current.boxes);
@@ -900,6 +1311,93 @@ public final class RagdollPhysicsWorld {
         }
         inserted.clear();
         changed.clear();
+    }
+
+    /** 新方块可能一次覆盖整段。只平移实际接触的载荷，不穿越其他障碍或未采集的区块。 */
+    private void escapeInserted(Doll lower, Set<AABB> added) {
+        var group = new ArrayList<Doll>();
+        group.add(lower);
+        for (int i = 0; i < group.size(); i++) {
+            for (var contact : group.get(i).rig.obstacles()) {
+                if (contact.other() == null || contact.normal().y <= 0) continue;
+                for (Doll candidate : corpses) {
+                    if (candidate.rig == contact.other() && !group.contains(candidate)) group.add(candidate);
+                }
+            }
+        }
+        var start = new IdentityHashMap<Doll, Vec3[]>();
+        for (var doll : group) {
+            var centers = new Vec3[doll.skeleton.size()];
+            for (int i = 0; i < centers.length; i++) centers[i] = doll.position(i);
+            start.put(doll, centers);
+        }
+        boolean[] blocked = new boolean[AXES.length];
+        boolean accepted = false;
+        try {
+            for (int step = 1; step <= 40; step++) {
+                for (int dir = 0; dir < AXES.length; dir++) {
+                    if (blocked[dir]) continue;
+                    Vec3 move = AXES[dir].scale(step / 32.0).add(0, dir < 2 ? 0 : 0.015625, 0);
+                    start.forEach((doll, centers) -> translate(doll, centers, move));
+                    boolean clear = true;
+                    for (var doll : group) {
+                        var box = doll.rig.bounds();
+                        if (!level.isPositionEntityTicking(BlockPos.containing(doll.position(0)))
+                                || !knownDestination(box)) blocked[dir] = true;
+                        for (var hit : doll.rig.obstacles()) {
+                            if (hit.other() != null && group.stream().anyMatch(member -> member.rig == hit.other()))
+                                continue;
+                            boolean inserted = added.contains(hit.terrain());
+                            double limit = inserted
+                                    ? 0.003
+                                    : escapeLimit(contactsBeforeChange.getOrDefault(doll, List.of()), hit, move);
+                            if (hit.depth() <= limit) continue;
+                            clear = false;
+                            if (!inserted) blocked[dir] = true;
+                        }
+                    }
+                    if (!blocked[dir] && clear) {
+                        accepted = true;
+                        return;
+                    }
+                }
+            }
+            DawnDuskTerminal.LOGGER.warn("位置 {} 的尸体无法脱离新增地形。", start.get(lower)[0]);
+        } finally {
+            if (!accepted) start.forEach((doll, centers) -> translate(doll, centers, Vec3.ZERO));
+        }
+    }
+
+    // 地形按层合并。沿墙滑动越过分层接缝时，接触面未变，不应把原有的接触深度当成新增穿透。
+    private static double escapeLimit(List<RagdollSolver.Obstacle> before, RagdollSolver.Obstacle hit, Vec3 move) {
+        AABB box = hit.terrain();
+        if (box == null) return 0.003;
+        double limit = 0;
+        for (var old : before) {
+            AABB previous = old.terrain();
+            if (previous.equals(box)) {
+                limit = Math.max(limit, old.depth() + 1e-5);
+            } else if (previous.inflate(1e-7).intersects(box)) {
+                for (Direction.Axis axis : Direction.Axis.values()) {
+                    double normal = old.normal().get(axis);
+                    if (move.get(axis) != 0 || Math.abs(normal) < 0.999999) continue;
+                    if (normal > 0 ? previous.min(axis) == box.min(axis) : previous.max(axis) == box.max(axis)) {
+                        // 接缝棱边的法向可能偏转，只保留原接触深度在新法向上的投影。
+                        double projection = normal * hit.normal().get(axis);
+                        if (projection > 0) limit = Math.max(limit, old.depth() * projection + 1e-5);
+                    }
+                }
+            }
+        }
+        return limit == 0 ? 0.003 : limit;
+    }
+
+    private boolean knownDestination(AABB box) {
+        for (BlockPos pos : BlockPos.betweenClosed(
+                BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            if (!nearby.contains(pos) || loadedBlocks.chunk(pos) == null) return false;
+        }
+        return true;
     }
 
     // 以 1/32 格为步长。横向移动时留出少量离地间隙，防止原有接触阻断脱离。
@@ -1074,7 +1572,8 @@ public final class RagdollPhysicsWorld {
     private static void translate(Doll doll, Vec3[] start, Vec3 move) {
         for (int i = 0; i < start.length; i++) {
             Vec3 point = start[i].add(move);
-            doll.bodies[i].setPosition(point.x, point.y, point.z);
+            if (doll.rig != null) doll.rig.place(i, point, doll.rotation(i));
+            else doll.bodies[i].setPosition(point.x, point.y, point.z);
         }
     }
 
@@ -1092,6 +1591,7 @@ public final class RagdollPhysicsWorld {
     }
 
     private void removeTerrain(Terrain removed) {
+        removed.removals.forEach(Runnable::run);
         for (DGeom box : removed.boxes) {
             wakeTouching(box.getAABB());
             box.destroy();
@@ -1251,7 +1751,8 @@ public final class RagdollPhysicsWorld {
         private final int appearance;
         private final long created = level.getGameTime();
         private final DBody[] bodies;
-        private final DJointGroup bones = OdeHelper.createJointGroup();
+        private final DJointGroup bones = solver == null ? OdeHelper.createJointGroup() : null;
+        private final RagdollSolver.Rig rig;
         private final Quaternionf facing;
         private Vec3 origin;
         private boolean spawnBlocked, probing, pathBlocked;
@@ -1260,6 +1761,19 @@ public final class RagdollPhysicsWorld {
         private int quietSteps;
         private boolean asleep;
         private boolean sleepPosePublished;
+        private RagdollArchive archive;
+
+        // 恢复已发布的姿态，不再次施加死亡时的倾倒与击退冲量，也不强制休眠。
+        Doll(RagdollCorpseEntity entity, Frame frame) {
+            this.entity = entity;
+            skeleton = frame.skeleton();
+            sourceId = frame.source();
+            appearance = frame.appearance();
+            bodies = null;
+            facing = new Quaternionf();
+            origin = frame.root();
+            rig = solver.create(skeleton, origin, facing, Vec3.ZERO, Vec3.ZERO);
+        }
 
         Doll(
                 RagdollCorpseEntity entity,
@@ -1267,23 +1781,31 @@ public final class RagdollPhysicsWorld {
                 RagdollSkeleton skeleton,
                 int appearance,
                 float bodyRot,
+                Vec3 at,
                 Vec3 impulse) {
             this.entity = entity;
             this.skeleton = skeleton;
-            this.bodies = new DBody[skeleton.size()];
+            this.bodies = solver == null ? new DBody[skeleton.size()] : null;
             this.sourceId = sourceId;
+            this.origin = at;
             this.appearance = appearance;
-            float yaw = (180.0F - bodyRot) * Mth.DEG_TO_RAD;
+            float yaw = Float.isFinite(bodyRot) ? (180.0F - bodyRot) * Mth.DEG_TO_RAD : 0;
             facing = new Quaternionf().rotationY(yaw);
             if (!Double.isFinite(impulse.lengthSqr())) impulse = Vec3.ZERO;
-            Vector3f tilt =
-                    skeleton == RagdollSkeleton.GHAST_ELITE ? new Vector3f() : new Vector3f(-1.6F, 0, 0).rotate(facing);
+            Vector3f tilt = skeleton.floating()
+                    ? new Vector3f()
+                    : new Vector3f(solver == null ? -1.6F : skeleton.fallSpin(), 0, 0).rotate(facing);
+            Vec3 velocity =
+                    new Vec3(Mth.clamp(impulse.x, -12, 12), Mth.clamp(impulse.y, -8, 8), Mth.clamp(impulse.z, -12, 12));
+            rig = solver == null
+                    ? null
+                    : solver.create(skeleton, at, facing, velocity, new Vec3(tilt.x, tilt.y, tilt.z));
+            if (rig != null) return;
             for (int index = 0; index < bodies.length; index++) {
                 DBody body = OdeHelper.createBody(world);
                 bodies[index] = body;
                 body.setQuaternion(new DQuaternion(facing.w, facing.x, facing.y, facing.z));
-                body.setLinearVel(
-                        Mth.clamp(impulse.x, -12, 12), Mth.clamp(impulse.y, -8, 8), Mth.clamp(impulse.z, -12, 12));
+                body.setLinearVel(velocity.x, velocity.y, velocity.z);
                 body.setAngularVel(tilt.x, tilt.y, tilt.z);
                 body.setMaxAngularSpeed(24);
                 if (skeleton.groupSleep()) {
@@ -1298,36 +1820,59 @@ public final class RagdollPhysicsWorld {
             }
         }
 
+        private Vec3 position(int i) {
+            return rig == null ? vector(bodies[i].getPosition()) : rig.position(i);
+        }
+
+        private Quaternionf rotation(int i) {
+            if (rig != null) return rig.rotation(i);
+            DQuaternionC q = bodies[i].getQuaternion();
+            return new Quaternionf((float) q.get1(), (float) q.get2(), (float) q.get3(), (float) q.get0()).normalize();
+        }
+
         private void inheritMotion(RangerRagdollPose pose, float yawRate) {
-            Vec3[] angular = new Vec3[bodies.length];
-            Vec3[] linear = new Vec3[bodies.length];
+            Vec3[] angular = new Vec3[skeleton.size()];
+            Vec3[] linear = new Vec3[skeleton.size()];
             int root = skeleton.root();
             angular[root] = new Vec3(0, yawRate, 0);
             linear[root] = Vec3.ZERO;
             Vector3f axis = new Vector3f(1, 0, 0).rotate(facing);
             Vec3 lateral = new Vec3(axis.x, axis.y, axis.z);
-            DVector3 lever = new DVector3();
             // 按父子顺序传播速度，使同一锚点在两段上的继承速度相等。局部俯仰均绕同一横轴。
             for (Joint joint : skeleton.joints()) {
                 int parent = skeleton.index(joint.parent());
                 int child = skeleton.index(joint.child());
-                Vec3 delta = vector(bodies[child].getPosition()).subtract(vector(bodies[parent].getPosition()));
+                if (child == root) continue;
+                Vec3 delta = position(child).subtract(position(parent));
                 Bone bone = skeleton.bone(child);
-                bodies[child].vectorToWorld(bone.x() - joint.x(), bone.y() - joint.y(), bone.z() - joint.z(), lever);
+                Vec3 lever;
+                if (rig == null) {
+                    DVector3 arm = new DVector3();
+                    bodies[child].vectorToWorld(bone.x() - joint.x(), bone.y() - joint.y(), bone.z() - joint.z(), arm);
+                    lever = vector(arm);
+                } else {
+                    Vector3f arm = new Vector3f(bone.x() - joint.x(), bone.y() - joint.y(), bone.z() - joint.z())
+                            .rotate(rotation(child));
+                    lever = new Vec3(arm.x, arm.y, arm.z);
+                }
                 Vec3 spin = lateral.scale(RangerRagdollPose.localRate(pose, joint.child()));
                 angular[child] = angular[parent].add(spin);
-                linear[child] = linear[parent].add(angular[parent].cross(delta)).add(spin.cross(vector(lever)));
+                linear[child] = linear[parent].add(angular[parent].cross(delta)).add(spin.cross(lever));
             }
             // 消除分段摆动引入的质心平移，不重复施加整体移动或击退。
             Vec3 sum = Vec3.ZERO;
             double mass = 0;
-            for (int i = 0; i < bodies.length; i++) {
-                double weight = bodies[i].getMass().getMass();
+            for (int i = 0; i < skeleton.size(); i++) {
+                double weight = skeleton.bone(i).shape().mass();
                 sum = sum.add(linear[i].scale(weight));
                 mass += weight;
             }
             Vec3 mean = sum.scale(1 / mass);
-            for (int i = 0; i < bodies.length; i++) {
+            for (int i = 0; i < skeleton.size(); i++) {
+                if (rig != null) {
+                    rig.addVelocity(i, linear[i].subtract(mean), angular[i]);
+                    continue;
+                }
                 DBody body = bodies[i];
                 Vec3 v = vector(body.getLinearVel()).add(linear[i]).subtract(mean);
                 Vec3 w = vector(body.getAngularVel()).add(angular[i]);
@@ -1365,14 +1910,16 @@ public final class RagdollPhysicsWorld {
         }
 
         private void positionAtBind() {
-            for (int index = 0; index < bodies.length; index++) {
+            for (int index = 0; index < skeleton.size(); index++) {
                 Bone bone = skeleton.bone(index);
                 Vec3 center = transform(bone.x(), bone.y(), bone.z());
-                bodies[index].setPosition(center.x, center.y, center.z);
+                if (rig != null) rig.place(index, center, facing);
+                else bodies[index].setPosition(center.x, center.y, center.z);
             }
         }
 
         private boolean clearPlacement() {
+            if (rig != null) return rig.clearPlacement();
             spawnBlocked = false;
             for (DBody body : bodies) {
                 OdeHelper.spaceCollide2(body.getFirstGeom(), space, this, checkSpawnContact);
@@ -1385,7 +1932,7 @@ public final class RagdollPhysicsWorld {
 
         private boolean tryPose(RangerRagdollPose pose) {
             // 关节零位仍为绑定姿势。父子两侧分别旋转到同一锚点，避免求解器在首步修正段长。
-            Quaternionf[] rotations = new Quaternionf[bodies.length];
+            Quaternionf[] rotations = new Quaternionf[skeleton.size()];
             rotations[skeleton.root()] = facing;
             for (Joint joint : skeleton.joints()) {
                 int parent = skeleton.index(joint.parent());
@@ -1402,16 +1949,21 @@ public final class RagdollPhysicsWorld {
                         .add(new Vector3f(
                                         childBone.x() - joint.x(), childBone.y() - joint.y(), childBone.z() - joint.z())
                                 .rotate(rotation));
-                Vec3 center = vector(bodies[parent].getPosition()).add(offset.x, offset.y, offset.z);
+                Vec3 center = position(parent).add(offset.x, offset.y, offset.z);
+                if (rig != null) {
+                    rig.place(child, center, rotation);
+                    continue;
+                }
                 DBody body = bodies[child];
                 body.setQuaternion(new DQuaternion(rotation.w, rotation.x, rotation.y, rotation.z));
                 body.setPosition(center.x, center.y, center.z);
             }
-            if (clearPlacement() && clearSelfContacts()) return true;
-            // 原位置已通过绑定姿势的放置检查。
-            for (DBody body : bodies) {
-                body.setQuaternion(new DQuaternion(facing.w, facing.x, facing.y, facing.z));
-            }
+            if (clearPlacement() && (rig != null || clearSelfContacts())) return true;
+            // 恢复绑定姿态。Jolt 会继续检查绑定姿态的放置位置。
+            if (rig == null)
+                for (DBody body : bodies) {
+                    body.setQuaternion(new DQuaternion(facing.w, facing.x, facing.y, facing.z));
+                }
             positionAtBind();
             spawnBlocked = false;
             return false;
@@ -1524,6 +2076,13 @@ public final class RagdollPhysicsWorld {
                     joint.setParam(org.ode4j.ode.DJoint.PARAM_N.dParamStopERP1, 0.15);
                     joint.setParam(org.ode4j.ode.DJoint.PARAM_N.dParamStopCFM1, 0.004);
                     joint.setParam(org.ode4j.ode.DJoint.PARAM_N.dParamFMax1, 2000);
+                } else if (skeleton == RagdollSkeleton.GHAST_FRUITY) {
+                    joint.setParam(dParamCFM1, 0.001);
+                    joint.setParam(dParamCFM2, 0.001);
+                    joint.setParam(dParamStopCFM1, 0.004);
+                    joint.setParam(dParamStopCFM2, 0.004);
+                    joint.setParam(dParamStopERP1, 0.15);
+                    joint.setParam(dParamStopERP2, 0.15);
                 }
             }
         }
@@ -1568,6 +2127,7 @@ public final class RagdollPhysicsWorld {
         }
 
         boolean isSleeping() {
+            if (rig != null) return rig.sleeping();
             for (DBody body : bodies) {
                 if (body.isEnabled()) {
                     return false;
@@ -1589,27 +2149,30 @@ public final class RagdollPhysicsWorld {
             int seconds = lifetimeSeconds;
             long lifetime = seconds == NO_EXPIRY_SECONDS ? -1L : seconds * 20L;
             return entity.isRemoved()
-                    || (lifetime >= 0 && level.getGameTime() - created >= lifetime)
+                    || (archive == null && lifetime >= 0 && level.getGameTime() - created >= lifetime)
                     || !level.isPositionEntityTicking(entity.blockPosition());
         }
 
         void updateCollisionShapes() {
-            List<Vec3> centers = new ArrayList<>(bodies.length);
-            List<Quaternionf> rotations = new ArrayList<>(bodies.length);
-            for (DBody body : bodies) {
-                centers.add(vector(body.getPosition()));
-                DQuaternionC q = body.getQuaternion();
-                rotations.add(new Quaternionf((float) q.get1(), (float) q.get2(), (float) q.get3(), (float) q.get0())
-                        .normalize());
+            List<Vec3> centers = new ArrayList<>(skeleton.size());
+            List<Quaternionf> rotations = new ArrayList<>(skeleton.size());
+            for (int i = 0; i < skeleton.size(); i++) {
+                centers.add(position(i));
+                rotations.add(rotation(i));
             }
             entity.setLiveCollisionShapes(RagdollCorpseEntity.buildCollisionShapes(skeleton, centers, rotations));
         }
 
         void publish() {
-            Vec3 root = vector(bodies[0].getPosition());
+            Vec3 root = position(skeleton.root());
             double reach = Math.max(3, skeleton.reach() * 1.5);
-            for (DBody body : bodies) {
-                if (!(vector(body.getPosition()).distanceToSqr(root) <= reach * reach)) {
+            for (int index = 0; index < skeleton.size(); index++) {
+                var orientation = rotation(index);
+                if (!orientation.isFinite() || Math.abs(orientation.lengthSquared() - 1) > 0.01f) {
+                    throw new IllegalStateException("分段旋转无效：" + index);
+                }
+                if (!(position(index).distanceToSqr(root) <= reach * reach)) {
+                    if (rig != null) throw new IllegalStateException("分段超出骨架范围：" + index);
                     entity.discard();
                     return;
                 }
@@ -1624,27 +2187,23 @@ public final class RagdollPhysicsWorld {
             boolean sleeping = isSleeping();
             if (sleeping && sleepPosePublished) return;
             sleepPosePublished = sleeping;
+            long age = level.getGameTime() - created;
             if (!sleeping
                     && anchor != null
-                    && (level.getGameTime() - created) % RagdollCorpseEntity.SNAPSHOT_INTERVAL != 0) {
+                    && ((rig != null && age == 0) || age % RagdollCorpseEntity.SNAPSHOT_INTERVAL != 0)) {
                 return;
             }
-            List<Part> parts = new ArrayList<>(bodies.length);
-            for (DBody body : bodies) {
-                Vec3 offset = vector(body.getPosition()).subtract(root);
-                DQuaternionC q = body.getQuaternion();
-                parts.add(new Part(
-                        (float) offset.x,
-                        (float) offset.y,
-                        (float) offset.z,
-                        new Quaternionf((float) q.get1(), (float) q.get2(), (float) q.get3(), (float) q.get0())
-                                .normalize()));
+            List<Part> parts = new ArrayList<>(skeleton.size());
+            for (int i = 0; i < skeleton.size(); i++) {
+                Vec3 offset = position(i).subtract(root);
+                parts.add(new Part((float) offset.x, (float) offset.y, (float) offset.z, rotation(i)));
             }
             Frame frame = new Frame(skeleton, root, List.copyOf(parts), sourceId, appearance, false);
             if (sleeping) {
                 anchor = frame;
                 quietSamples = QUIET_SAMPLES;
-            } else if (anchor == null || moved(anchor, frame)) {
+            } else if (rig != null || anchor == null || moved(anchor, frame)) {
+                // Jolt 以物理休眠为准，不因连续小位移而提前停止发送活动帧。
                 anchor = frame;
                 quietSamples = 0;
             } else {
@@ -1657,6 +2216,7 @@ public final class RagdollPhysicsWorld {
             if (quietSamples <= QUIET_SAMPLES) {
                 entity.setPos(root);
                 entity.publish(frame);
+                if (archive != null) archive.update(frame);
             }
         }
 
@@ -1664,7 +2224,7 @@ public final class RagdollPhysicsWorld {
             if (a.root().distanceToSqr(b.root()) > 0.03 * 0.03) {
                 return true;
             }
-            for (int i = 0; i < bodies.length; i++) {
+            for (int i = 0; i < skeleton.size(); i++) {
                 Part p = a.parts().get(i);
                 Part q = b.parts().get(i);
                 if (Mth.lengthSquared(p.x() - q.x(), p.y() - q.y(), p.z() - q.z()) > 0.03 * 0.03
@@ -1681,6 +2241,11 @@ public final class RagdollPhysicsWorld {
         }
 
         void destroyPhysics() {
+            grips.values().removeIf(grip -> grip.doll == this);
+            if (rig != null) {
+                rig.close();
+                return;
+            }
             bones.destroy();
             for (DBody body : bodies) {
                 body.getFirstGeom().destroy();
@@ -1689,7 +2254,7 @@ public final class RagdollPhysicsWorld {
         }
     }
 
-    private record Terrain(VoxelShape shape, List<DGeom> boxes) {}
+    private record Terrain(VoxelShape shape, List<DGeom> boxes, List<Runnable> removals) {}
 
     /** 方块及其邻居的形状查询都只读取已加载的区块。 */
     private record LoadedBlocks(ServerLevel level) implements BlockGetter {

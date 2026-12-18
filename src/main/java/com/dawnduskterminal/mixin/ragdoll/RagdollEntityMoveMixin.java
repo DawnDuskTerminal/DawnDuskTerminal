@@ -16,7 +16,7 @@ public abstract class RagdollEntityMoveMixin {
     @Inject(method = "move", at = @At("HEAD"))
     private void ddt$recordRagdollMovement(MoverType type, Vec3 movement, CallbackInfo ci) {
         if (type == MoverType.SELF || type == MoverType.PLAYER) {
-            RagdollPhysicsWorld.recordPlannedMove((Entity) (Object) this, movement);
+            RagdollPhysicsWorld.recordPlannedMove((Entity) (Object) this, type, movement);
         }
     }
 

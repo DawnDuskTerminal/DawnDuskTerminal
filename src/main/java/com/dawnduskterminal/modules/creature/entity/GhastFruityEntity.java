@@ -548,6 +548,25 @@ public class GhastFruityEntity extends Ghast {
         return this.entityData.get(DATA_IGNITED);
     }
 
+    /** 尸体同步帧的外观编码里，实验 052 已点燃的标志位；低 8 位为 {@link HeldBlock} 序号。 */
+    public static final int APPEARANCE_IGNITED = 0x100;
+
+    /** 把恶果的持块变体与点燃状态编码为尸体的 appearance。 */
+    public static int encodeAppearance(HeldBlock block, boolean ignited) {
+        return (block.ordinal() & 0xFF) | (ignited ? APPEARANCE_IGNITED : 0);
+    }
+
+    /** 从尸体 appearance 解出持块变体；序号无效时回落为 {@link HeldBlock#NONE}。 */
+    public static HeldBlock heldBlockFromAppearance(int appearance) {
+        int ordinal = appearance & 0xFF;
+        return ordinal >= 0 && ordinal < HELD_BLOCKS.length ? HELD_BLOCKS[ordinal] : HeldBlock.NONE;
+    }
+
+    /** 从尸体 appearance 解出实验 052 的点燃标志。 */
+    public static boolean isIgnitedAppearance(int appearance) {
+        return (appearance & APPEARANCE_IGNITED) != 0;
+    }
+
     /**
      * 052 变体的点火：一声 {@code experiment_052_ignite}，此后照那颗方雷的引信
      * {@value #KAMIKAZE_FUSE_TICKS} tick（3 秒）走完就自爆

@@ -41,6 +41,7 @@ public class Live {
     }
 
     static final PrintWriter poses = log("poses.csv");
+    static final PrintWriter frames = log("frames.tsv");
     static final PrintWriter server = log("server.csv");
     static final PrintWriter events = log("events.csv");
     static final int Y = 100;
@@ -80,9 +81,12 @@ public class Live {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void tick(LevelTickEvent.Post e) {
+    public static void tick(LevelTickEvent.Post e) throws Exception {
         if (!(e.getLevel() instanceof ServerLevel l) || l != l.getServer().overworld() || step >= 8) return;
         if (!built) {
+            var server = l.getServer();
+            if (server.getCommands().getDispatcher().execute("ddt ragdoll engine jolt", server.createCommandSourceStack()) != 1)
+                throw new IllegalStateException("双端场景无法选择 Jolt。");
             for (int x = -30; x <= 50; x++)
                 for (int z = -10; z <= 10; z++) l.setBlockAndUpdate(new BlockPos(x, Y - 1, z), Blocks.STONE.defaultBlockState());
 

@@ -6,7 +6,7 @@ package com.dawnduskterminal.frostfleee.physics;
  * on each box's surface. Boxes that are apart by less than the margin still give contacts (with a positive distance),
  * so a fast body knows about the floor before it reaches it.
  */
-final class BoxCollision {
+public final class BoxCollision {
 	final double[] ca = new double[3], cb = new double[3];
 	/** The three axes of each box in world space, one per row. */
 	final double[] xa = new double[9], xb = new double[9];
@@ -21,15 +21,15 @@ final class BoxCollision {
 	private final double[] ar = new double[9];
 	private double[] polyIn = new double[48], polyOut = new double[48];
 
-	void setA(Body b) {
+	public void setA(Body b) {
 		fill(b, ca, xa, ha);
 	}
 
-	void setB(Body b) {
+	public void setB(Body b) {
 		fill(b, cb, xb, hb);
 	}
 
-	void setB(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+	public void setB(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
 		cb[0] = (minX + maxX) * 0.5;
 		cb[1] = (minY + maxY) * 0.5;
 		cb[2] = (minZ + maxZ) * 0.5;
@@ -84,7 +84,16 @@ final class BoxCollision {
 	/** When not zero, the side of the reference box the contact is made on, instead of the side facing the other box. */
 	private int forcedSign;
 
+	/** Tests the separating axes without constructing a contact manifold. */
+	public boolean overlaps(double tolerance) {
+		return collide(-tolerance, false);
+	}
+
 	boolean collide(double margin) {
+		return collide(margin, true);
+	}
+
+	private boolean collide(double margin, boolean contacts) {
 		count = 0;
 		double tx = cb[0] - ca[0], ty = cb[1] - ca[1], tz = cb[2] - ca[2];
 		for (int i = 0; i < 3; i++) {
@@ -153,6 +162,9 @@ final class BoxCollision {
 					ez = lz * s;
 				}
 			}
+		}
+		if (!contacts) {
+			return true;
 		}
 		// Faces give a steadier, multi-point contact, so an edge pair must be clearly the better axis to win.
 		if (ei >= 0 && bestEdge > best + 0.005 + 0.05 * Math.abs(best)) {

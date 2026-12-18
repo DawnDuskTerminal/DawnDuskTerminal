@@ -1,8 +1,8 @@
 package com.dawnduskterminal.modules.creature.client;
 
-import com.dawnduskterminal.frostfleee.physics.Body;
-import com.dawnduskterminal.frostfleee.physics.Island;
-import com.dawnduskterminal.frostfleee.physics.Joint;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
+import com.dawnduskterminal.modules.creature.entity.StringEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -14,20 +14,88 @@ import java.util.Map;
 
 /** 人形拓扑改编自 Frostfleee 的 TestRagdolls.humanoid，授权见 META-INF/licenses/frostfleee-physics.txt。 */
 final class RagdollRig {
+    static final class Body {
+        final int index;
+        final Vec3 bind, half;
+        final double mass;
+        final Quaterniond local = new Quaterniond(), rotation = new Quaterniond();
+        final Vector3d velocity = new Vector3d(), spin = new Vector3d();
+        double x, y, z;
+        Vec3 position;
+
+        Body(int index, Vec3 bind, Vec3 half, double mass) {
+            this.index = index;
+            this.bind = bind;
+            this.half = half;
+            this.mass = mass;
+            x = bind.x;
+            y = bind.y;
+            z = bind.z;
+        }
+    }
+
+    static final class Joint {
+        final Body a, b;
+        final Vec3 anchor, axis, reference;
+        final boolean hinge;
+        double lo, hi, swing1Lo, swing1Hi, swing2Lo, swing2Hi, damping;
+
+        private Joint(Body a, Body b, Vec3 anchor, Vec3 axis, Vec3 reference, boolean hinge) {
+            this.a = a;
+            this.b = b;
+            this.anchor = anchor;
+            this.axis = axis;
+            this.reference = reference;
+            this.hinge = hinge;
+        }
+
+        static Joint ball(
+                Body a,
+                Body b,
+                double x,
+                double y,
+                double z,
+                double tx,
+                double ty,
+                double tz,
+                double rx,
+                double ry,
+                double rz) {
+            return new Joint(a, b, new Vec3(x, y, z), new Vec3(tx, ty, tz), new Vec3(rx, ry, rz), false);
+        }
+
+        static Joint hinge(Body a, Body b, double x, double y, double z) {
+            return new Joint(a, b, new Vec3(x, y, z), new Vec3(1, 0, 0), new Vec3(0, 1, 0), true);
+        }
+
+        Joint swing(double min1, double max1, double min2, double max2) {
+            swing1Lo = min1;
+            swing1Hi = max1;
+            swing2Lo = min2;
+            swing2Hi = max2;
+            return this;
+        }
+
+        Joint twist(double min, double max) {
+            lo = min;
+            hi = max;
+            return this;
+        }
+
+        Joint damping(double value) {
+            damping = value;
+            return this;
+        }
+    }
+
     final List<Body> parts = new ArrayList<>();
     final List<Joint> joints = new ArrayList<>();
     final Map<String, Integer> names = new HashMap<>();
     final double scale;
-
-    boolean floating;
+    boolean ring, floating;
 
     RagdollRig floating() {
         floating = true;
-        for (Body part : parts) {
-            part.gravityScale = .09;
-            part.linearDrag = .9;
-            part.angularDrag = 1.4;
-        }
         return this;
     }
 
@@ -37,7 +105,7 @@ final class RagdollRig {
 
     private Body part(String name, double x, double y, double z, double w, double h, double d, double mass) {
         names.put(name, parts.size());
-        Body b = new Body().box(w * scale, h * scale, d * scale, mass).position(x * scale, y * scale, z * scale);
+        Body b = new Body(parts.size(), new Vec3(x, y, z).scale(scale), new Vec3(w, h, d).scale(scale), mass);
         parts.add(b);
         return b;
     }
@@ -46,6 +114,23 @@ final class RagdollRig {
         Joint joint = Joint.ball(a, b, x * scale, y * scale, z * scale, 0, up ? 1 : -1, 0, 1, 0, 0);
         joints.add(joint);
         return joint;
+    }
+
+    static RagdollRig forMob(Mob mob) {
+        Kind kind = Kind.of(mob);
+        if (kind == null) throw new IllegalArgumentException("Unsupported local mob: " + mob.getType());
+        double height = mob.getBbHeight();
+        return switch (kind) {
+            case STRING_SMALL, STRING_LARGE -> string(kind == Kind.STRING_LARGE, ((StringEntity) mob).getRenderScale());
+            case GHAST_ELITE, GHAST_FRUITY -> ghast(kind == Kind.GHAST_ELITE, height);
+            case GHAYELLIUPITER -> carrier(height);
+            case GHASBIGAIL -> drone(height);
+            case GHASLIME, GHASLIME_HATCHLING -> slime(mob.getBbWidth(), kind == Kind.GHASLIME_HATCHLING);
+            case FOREST_RANGER -> humanoid(height, true, true);
+            case TOWER_GHAST -> humanoid(height, true, true).floating();
+            case LIVING_ARMOR, VIRTUAL_IMAGE -> humanoid(height, false, false);
+            case ZOMBIE, LOYAL_ZOMBIE -> throw new IllegalArgumentException("No local rig: " + kind);
+        };
     }
 
     static RagdollRig humanoid(double height, boolean ranger, boolean segmented) {
@@ -70,8 +155,8 @@ final class RagdollRig {
                     .damping(3);
             if (segmented) {
                 Body fore = rig.part(side + "forearm", ax, shoulder - 3 * ah, 0, .078, ah, .078, 4);
-                rig.joints.add(Joint.hinge(arm, fore, ax * rig.scale, (shoulder - 2 * ah) * rig.scale, 0, 1, 0, 0)
-                        .limits(-1.55, 0)
+                rig.joints.add(Joint.hinge(arm, fore, ax * rig.scale, (shoulder - 2 * ah) * rig.scale, 0)
+                        .twist(-1.55, 0)
                         .damping(3));
             }
             Body leg = rig.part(side + "leg", lx, hips - lh, 0, .102, lh, .106, segmented ? 9 : 16);
@@ -81,8 +166,8 @@ final class RagdollRig {
                     .damping(3);
             if (segmented) {
                 Body shin = rig.part(side + "lowerleg", lx, lh, 0, .091, lh, .094, 7);
-                rig.joints.add(Joint.hinge(leg, shin, lx * rig.scale, 2 * lh * rig.scale, 0, 1, 0, 0)
-                        .limits(0, 1.55)
+                rig.joints.add(Joint.hinge(leg, shin, lx * rig.scale, 2 * lh * rig.scale, 0)
+                        .twist(0, 1.55)
                         .damping(3));
             }
         }
@@ -96,14 +181,12 @@ final class RagdollRig {
                     double dy = part.y - shoulder * rig.scale;
                     part.x -= Math.sin(angle) * dy;
                     part.y = shoulder * rig.scale + Math.cos(angle) * dy;
-                    part.rotation(0, 0, Math.sin(angle * .5), Math.cos(angle * .5));
+                    part.local.set(0, 0, Math.sin(angle * .5), Math.cos(angle * .5));
                 }
             }
         }
         return rig;
     }
-
-    boolean ring;
 
     static RagdollRig string(boolean large, double size) {
         RagdollRig rig = new RagdollRig(size);
@@ -134,28 +217,36 @@ final class RagdollRig {
         return rig;
     }
 
+    static RagdollRig slime(double width, boolean hatchling) {
+        RagdollRig rig = new RagdollRig(width);
+        rig.part("head", 0, .5, 0, .5, .5, .5, hatchling ? 1 : 8 * width * width * width);
+        return hatchling ? rig.floating() : rig;
+    }
+
     static RagdollRig carrier(double height) {
         RagdollRig rig = new RagdollRig(height / 7);
         Body head = rig.part("head", 0, 3.5, 0, 4, 3.5, 4, 600);
         for (String suffix : List.of("fl", "fr", "bl", "br")) {
             int x = suffix.endsWith("l") ? -1 : 1;
             int z = suffix.startsWith("f") ? -1 : 1;
-            rig.segments(head, "arm" + suffix, 3 * x, 0, 3 * z, .5, 56, 44, 44);
+            rig.segments(head, "arm" + suffix, 3 * x, 0, 3 * z, .5, 6, 56, 44, 44);
         }
-        Body trunk = rig.segments(head, "trunk2", 0, 0, 0, 1.75, 52);
-        Body stem = rig.segments(trunk, "trunk3", 0, -3.25, 0, .75, 64);
-        rig.segments(stem, "legfl", -1, -3.25, -1, .5, 44, 44, 44, 44);
-        rig.segments(stem, "legfr", 1, -3.25, -1, .5, 48, 48, 48, 48);
-        rig.segments(stem, "legbl", -1, -3.25, 1, .5, 52, 52, 56, 52);
-        rig.segments(stem, "legbr", 1, -3.25, 1, .5, 60, 60, 60, 60);
-        rig.segments(stem, "legm", 0, -7.25, 0, .5, 60, 60, 60, 60);
+        Body trunk = rig.segments(head, "trunk2", 0, 0, 0, 1.75, 21, 52);
+        // 中柱与四条腿的第二段并非相邻段。仅收窄碰撞盒，避免绑定姿态穿透，保留原质量与锚点。
+        Body stem = rig.segments(trunk, "trunk3", 0, -3.25, 0, .5, 9, 64);
+        rig.segments(stem, "legfl", -1, -3.25, -1, .5, 6, 44, 44, 44, 44);
+        rig.segments(stem, "legfr", 1, -3.25, -1, .5, 6, 48, 48, 48, 48);
+        rig.segments(stem, "legbl", -1, -3.25, 1, .5, 6, 52, 52, 56, 52);
+        rig.segments(stem, "legbr", 1, -3.25, 1, .5, 6, 60, 60, 60, 60);
+        rig.segments(stem, "legm", 0, -7.25, 0, .5, 6, 60, 60, 60, 60);
         return rig.floating();
     }
 
-    private Body segments(Body parent, String base, double x, double y, double z, double radius, int... lengths) {
+    private Body segments(
+            Body parent, String base, double x, double y, double z, double radius, double mass, int... lengths) {
         for (int i = 0; i < lengths.length; i++) {
             double half = lengths[i] / 32.0;
-            Body part = part(i == 0 ? base : base + (i + 1), x, y - half, z, radius, half, radius, 12 * radius);
+            Body part = part(i == 0 ? base : base + (i + 1), x, y - half, z, radius, half, radius, mass);
             ball(parent, part, x, y, z, false)
                     .swing(-1.3, 1.3, -1.3, 1.3)
                     .twist(-.6, .6)
@@ -164,6 +255,23 @@ final class RagdollRig {
             y -= 2 * half;
         }
         return parent;
+    }
+
+    static RagdollRig drone(double height) {
+        RagdollRig rig = new RagdollRig(height / 2.5);
+        Body head = rig.part("body", 0, 1.25, 0, 1.25, 1.25, 1.25, 32);
+        rig.ribbons(
+                head,
+                3.75,
+                7.75,
+                12.5,
+                new Vec3(-14.5, 1, -14.5),
+                new Vec3(13.5, 1, -13.5),
+                new Vec3(-12.5, 1, 6.5),
+                new Vec3(12.5, 1, 6.5),
+                new Vec3(0, -1.5, 9.5),
+                new Vec3(0, -1.5, -15));
+        return rig.floating();
     }
 
     static RagdollRig ghast(boolean elite, double height) {
@@ -194,24 +302,37 @@ final class RagdollRig {
             for (String base : List.of("legm", "legfl", "legfr", "legbl", "legbr")) {
                 double x = base.endsWith("l") ? -2.25 : base.endsWith("r") ? 2.25 : 0;
                 double z = base.contains("f") ? -2.25 : base.contains("b") ? 2.25 : 0;
-                rig.chain(head, x, z, 0, base, 0);
+                rig.chain(head, base, 0, new Vec3(x, 0, z), .92, 3, 3);
             }
         } else {
-            rig.chain(head, -7.5 / 16, -8.5 / 16, 0, "ribbon", 1);
-            rig.chain(head, 7.5 / 16, -7.5 / 16, 0, "ribbon", 5);
-            rig.chain(head, -8.5 / 16, 3.5 / 16, 0, "ribbon", 9);
-            rig.chain(head, 8.5 / 16, 3.5 / 16, 0, "ribbon", 13);
-            rig.chain(head, 0, 5.5 / 16, -1.5 / 16, "ribbon", 17);
-            rig.chain(head, 0, -9.0 / 16, -1.5 / 16, "ribbon", 21);
+            rig.ribbons(
+                    head,
+                    .13 * 16,
+                    5.25,
+                    7.5,
+                    new Vec3(-7.5, 0, -8.5),
+                    new Vec3(7.5, 0, -7.5),
+                    new Vec3(-8.5, 0, 3.5),
+                    new Vec3(8.5, 0, 3.5),
+                    new Vec3(0, -1.5, 5.5),
+                    new Vec3(0, -1.5, -9));
         }
         return rig.floating();
     }
 
-    private void chain(Body parent, double x, double z, double y, String base, int first) {
+    // 带状肢体的枢轴和长度按模型像素给出，横轴已经反向，骨骼编号跳过每组的第三个编号。
+    private void ribbons(Body head, double radius, double rootLength, double length, Vec3... pivots) {
+        for (int i = 0; i < pivots.length; i++) {
+            chain(head, "ribbon", 4 * i + 1, pivots[i].scale(1.0 / 16), radius / 16, rootLength / 16, length / 16);
+        }
+    }
+
+    private void chain(
+            Body parent, String base, int first, Vec3 anchor, double w, double rootLength, double childLength) {
         boolean ribbon = first > 0;
+        double x = anchor.x, y = anchor.y, z = anchor.z;
         for (int n = 0; n < 3; n++) {
-            double length = ribbon ? (n == 0 ? 5.25 : 7.5) / 16 : 3;
-            double w = ribbon ? .13 : .92;
+            double length = n == 0 ? rootLength : childLength;
             String name = ribbon ? base + (first + (n == 2 ? 3 : n)) : base + (n == 0 ? "" : n + 1);
             Body part = part(name, x, y - length / 2, z, w, length / 2, w, ribbon ? .3 : 12);
             ball(parent, part, x, y, z, false)
@@ -223,10 +344,27 @@ final class RagdollRig {
         }
     }
 
-    Island spawn(Vec3 origin, Vec3 velocity, float yaw) {
-        Island island = new Island(parts.toArray(Body[]::new), joints.toArray(Joint[]::new));
-        island.ignoreOverlaps();
-        Quaterniond q = new Quaterniond().rotationY(Math.toRadians(180 - yaw));
+    private Vec3 origin;
+    private final Quaterniond facing = new Quaterniond();
+
+    // 绑定姿态包含模型的肩部外展角。Body.bind 仅用于建立关节，不能直接用作世界姿态。
+    boolean restoreBind() {
+        boolean changed = false;
+        for (Body b : parts) {
+            Vector3d p = facing.transform(new Vector3d(b.x, b.y, b.z));
+            Vec3 position = origin.add(p.x, p.y, p.z);
+            Quaterniond rotation = facing.mul(b.local, new Quaterniond());
+            changed |= !position.equals(b.position) || !rotation.equals(b.rotation);
+            b.position = position;
+            b.rotation.set(rotation);
+        }
+        return changed;
+    }
+
+    void spawn(Vec3 origin, Vec3 velocity, float yaw) {
+        this.origin = origin;
+        Quaterniond q = facing.rotationY(Math.toRadians(180 - yaw));
+        restoreBind();
         Vec3 away = velocity.horizontalDistanceSqr() > .0001
                 ? new Vec3(velocity.x, 0, velocity.z).normalize()
                 : Vec3.directionFromRotation(0, yaw + 24);
@@ -234,31 +372,25 @@ final class RagdollRig {
                 ? Math.min(.9, .35 + velocity.horizontalDistance())
                 : Math.min(6, 2.6 + velocity.horizontalDistance() * 4);
         for (Body b : parts) {
-            Vector3d p = q.transform(new Vector3d(b.x, b.y, b.z));
-            Quaterniond initial = q.mul(new Quaterniond(b.qx, b.qy, b.qz, b.qw), new Quaterniond());
-            b.position(origin.x + p.x, origin.y + p.y, origin.z + p.z)
-                    .rotation(initial.x, initial.y, initial.z, initial.w)
-                    .velocity(20 * velocity.x, 20 * velocity.y, 20 * velocity.z)
-                    .spin(away.z * spin, 0, -away.x * spin);
+            b.velocity.set(20 * velocity.x, 20 * velocity.y, 20 * velocity.z);
+            b.spin.set(away.z * spin, 0, -away.x * spin);
         }
         // 上下部位受到等大反向冲量，提供翻倒力矩且不改变质心的击退速度。
         if (!floating && names.containsKey("leftleg")) {
             Body torso = parts.getFirst();
             double impulse = 26 * scale;
-            torso.applyImpulse(away.x * impulse, 0, away.z * impulse, torso.x, torso.y, torso.z);
+            torso.velocity.add(away.x * impulse * (1 / torso.mass), 0, away.z * impulse * (1 / torso.mass));
             for (String side : List.of("left", "right")) {
                 Body arm = parts.get(names.get(side + "arm"));
                 Vector3d roll = q.transform(new Vector3d(0, 0, side.equals("left") ? -4 : 4));
-                arm.wx += roll.x;
-                arm.wz += roll.z;
+                arm.spin.add(roll);
                 Vector3d outward = q.transform(new Vector3d(side.equals("left") ? -1.9 : 1.9, 0, 0));
                 Body hand = parts.get(names.getOrDefault(side + "forearm", names.get(side + "arm")));
-                hand.vx += outward.x;
-                hand.vz += outward.z;
+                hand.velocity.add(outward);
                 Body foot = parts.get(names.getOrDefault(side + "lowerleg", names.get(side + "leg")));
-                foot.applyImpulse(-away.x * impulse * .5, 0, -away.z * impulse * .5, foot.x, foot.y, foot.z);
+                foot.velocity.add(
+                        -away.x * impulse * .5 * (1 / foot.mass), 0, -away.z * impulse * .5 * (1 / foot.mass));
             }
         }
-        return island;
     }
 }

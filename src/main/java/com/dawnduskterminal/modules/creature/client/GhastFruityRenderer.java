@@ -41,7 +41,15 @@ import java.util.Map;
  */
 public final class GhastFruityRenderer {
     /** 持块形态的几何：{@code ghastfruity_hasblock} */
-    private static final String HELD_SUFFIX = "_hasblock";
+    static final String HELD_SUFFIX = "_hasblock";
+
+    /**
+     * 持块变体的方块位置：几何里那块占位 cube 的中心是 (0, -4, -20) 单位，
+     * 即体中心前方 1.25 格、脚上方 -0.25 格；顶面朝前，所以整块绕 X 转 -90 度
+     */
+    static final double HELD_FORWARD = 1.25D;
+
+    static final double HELD_HEIGHT = -0.25D;
 
     /** 与语音同名的恶魂通用动画素材，两种恶魂共用 */
     private static final String SHARED_ANIMATION = "ghast_universal";
@@ -57,14 +65,6 @@ public final class GhastFruityRenderer {
     }
 
     private static final class Renderer extends YsmEntityRenderer<GhastFruityEntity, Animatable> {
-        /**
-         * 持块变体的方块位置：几何里那块占位 cube 的中心是 (0, -4, -20) 单位，
-         * 即体中心前方 1.25 格、脚上方 -0.25 格；顶面朝前，所以整块绕 X 转 -90 度
-         */
-        private static final double HELD_FORWARD = 1.25D;
-
-        private static final double HELD_HEIGHT = -0.25D;
-
         private final Map<GhastFruityEntity.HeldBlock, BlockState> heldStates =
                 new EnumMap<>(GhastFruityEntity.HeldBlock.class);
 

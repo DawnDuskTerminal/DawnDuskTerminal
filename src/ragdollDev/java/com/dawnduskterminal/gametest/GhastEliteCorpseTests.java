@@ -1,5 +1,6 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastEliteCorpse;
@@ -107,6 +108,12 @@ public final class GhastEliteCorpseTests {
             helper.runAtTickTime(tick, () -> {
                 RagdollCorpseEntity lower = corpseFor(helper, sources[0]);
                 RagdollCorpseEntity upper = corpseFor(helper, sources[1]);
+                if (helper.getTick() == 440)
+                    DawnDuskTerminal.LOGGER.info(
+                            "RIG_ELITE_STACK lower={} upper={} overlap={}",
+                            helper.relativeVec(lower.currentPose().root()),
+                            helper.relativeVec(upper.currentPose().root()),
+                            RagdollPhysicsWorld.maxOverlap(upper, true));
                 helper.assertTrue(lower.hadCorpseContact() && upper.hadCorpseContact(), "两具大恶魂尸体应发生接触");
                 helper.assertTrue(
                         RagdollPhysicsWorld.isSleeping(lower) && RagdollPhysicsWorld.isSleeping(upper),
@@ -183,6 +190,12 @@ public final class GhastEliteCorpseTests {
                     double inter = RagdollPhysicsWorld.maxOverlap(ghast, true);
                     helper.assertTrue(terrain < 0.04, "混合堆叠后地形穿透超限：" + terrain);
                     helper.assertTrue(inter < 0.04, "与既有体型重叠超限：" + inter);
+                    DawnDuskTerminal.LOGGER.info(
+                            "RIG_MIXED rest={} upper={} floor={} ground={}",
+                            helper.relativeVec(ghast.currentPose().root()),
+                            helper.relativeVec(upper.currentPose().root()),
+                            RagdollPhysicsWorld.physicsBounds(ghast).minY,
+                            helper.absolutePos(BlockPos.ZERO).getY());
                     upper.discard();
                 })
                 // 支撑移走后，整具协同休眠必须能被唤醒并再次休眠。
@@ -196,8 +209,15 @@ public final class GhastEliteCorpseTests {
                                 || corpse[0].currentPose().root().y < -61,
                         "支撑移走后尸体应被唤醒"))
                 .thenIdle(200)
-                .thenExecute(
-                        () -> helper.assertTrue(RagdollPhysicsWorld.isSleeping(corpse[0]), "再次落地后 200 刻内应重新进入物理休眠"))
+                .thenExecute(() -> {
+                    DawnDuskTerminal.LOGGER.info(
+                            "RIG_MIXED after={} floor={} penetration={} sleep={}",
+                            helper.relativeVec(corpse[0].currentPose().root()),
+                            RagdollPhysicsWorld.physicsBounds(corpse[0]).minY,
+                            RagdollPhysicsWorld.maxOverlap(corpse[0], false),
+                            RagdollPhysicsWorld.isSleeping(corpse[0]));
+                    helper.assertTrue(RagdollPhysicsWorld.isSleeping(corpse[0]), "再次落地后 200 刻内应重新进入物理休眠");
+                })
                 .thenWaitUntil(() -> helper.assertTrue(corpse[0] != null && corpse[0].isRemoved(), "寿命届满时尸体应被移除"))
                 // 共享世界：结构与后续批次可能落在同一网格位置，铺出的地形必须还原。
                 .thenExecute(() -> clearFloor(helper))
@@ -272,6 +292,11 @@ public final class GhastEliteCorpseTests {
                 .thenExecute(() -> {
                     RagdollCorpseEntity ghast = corpseFor(helper, elite[0]);
                     corpse[0] = ghast;
+                    DawnDuskTerminal.LOGGER.info(
+                            "RIG_CORNER root={} tip={} bounds={}",
+                            helper.relativeVec(ghast.currentPose().root()),
+                            tentacleTip(helper, ghast),
+                            RagdollPhysicsWorld.physicsBounds(ghast));
                     helper.assertTrue(RagdollPhysicsWorld.isSleeping(ghast), "台阶与墙角落地后 200 刻内应进入物理休眠");
                     double terrain = RagdollPhysicsWorld.maxOverlap(ghast, false);
                     helper.assertTrue(terrain < 0.04, "台阶与墙角场景地形穿透超限：" + terrain);

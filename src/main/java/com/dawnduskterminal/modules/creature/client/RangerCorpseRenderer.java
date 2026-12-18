@@ -8,7 +8,7 @@ import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
 import com.dawnduskterminal.geckolib3.util.RenderUtils;
 import com.dawnduskterminal.modules.creature.content.RangerCorpse;
-import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
+import com.dawnduskterminal.modules.creature.content.TowerGhastCorpse;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
@@ -25,6 +25,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -43,11 +44,14 @@ import java.util.List;
 public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEntity>
         implements IGeoRenderer<RagdollCorpseEntity> {
     private static final ResourceLocation[] GEOMETRY = {
-        DawnDuskTerminal.id("geo/forest_ranger.geo.json"), DawnDuskTerminal.id("geo/forest_ranger2.geo.json")
+        DawnDuskTerminal.id("geo/forest_ranger.geo.json"),
+        DawnDuskTerminal.id("geo/forest_ranger2.geo.json"),
+        DawnDuskTerminal.id("geo/forest_ranger3.geo.json")
     };
     static final ResourceLocation[] TEXTURE = {
         DawnDuskTerminal.id("textures/entity/forest_ranger.png"),
-        DawnDuskTerminal.id("textures/entity/forest_ranger2.png")
+        DawnDuskTerminal.id("textures/entity/forest_ranger2.png"),
+        DawnDuskTerminal.id("textures/entity/forest_ranger3.png")
     };
     static final float SCALE = 0.7F;
 
@@ -62,16 +66,15 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(RangerCorpse.TYPE.get(), RangerCorpseRenderer::new);
+        event.registerEntityRenderer(TowerGhastCorpse.TYPE.get(), RangerCorpseRenderer::new);
     }
 
     @SubscribeEvent
     public static void replaceOriginal(RenderLivingEvent.Pre<?, ?> event) {
-        if (event.getEntity() instanceof ForestRangerEntity ranger
-                && ranger.isDeadOrDying()
-                && DeathRagdoll.mayReplaceOriginal(ranger)
-                && (!DeathRagdoll.hasServerCorpse(
-                                ranger, 24, pose -> YsmPacks.geometry(GEOMETRY[appearance(pose)]) != null)
-                        || (DeathRagdoll.serverCorpse(ranger) && RangerDeathPose.hold(ranger, event)))) {
+        if (!(event.getEntity() instanceof Mob ranger) || !ranger.isDeadOrDying() || !RangerDeathPose.usesRig(ranger))
+            return;
+        RangerDeathPose.observeDeath(ranger);
+        if (DeathRagdoll.hasServerCorpse(ranger)) {
             event.setCanceled(true);
         }
     }
@@ -89,13 +92,14 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
             return;
         }
         int appearance = appearance(pose);
-        GeoModel geometry = YsmPacks.geometry(GEOMETRY[appearance]);
+        GeoModel geometry = geometry(pose);
         if (geometry == null) {
             return;
         }
         BindModel model = models[appearance];
         if (model == null || model.geometry != geometry) {
             AnimatedGeoModel animated = new AnimatedGeoModel(geometry);
+            if (pose.skeleton() == RagdollSkeleton.TOWER_GHAST) TowerGhastRenderer.bindCorpse(animated);
             List<BindPiece> pieces = new ArrayList<>();
             PoseStack bind = new PoseStack();
             for (AnimatedGeoBone bone : animated.topLevelBones()) {
@@ -110,10 +114,11 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
         }
 
         pose = RangerDeathPose.blend(entity, pose);
-        VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE[appearance]));
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity)));
         Vec3 offset = pose.root().subtract(entity.getPosition(partialTick));
         stack.pushPose();
         stack.translate(offset.x, offset.y, offset.z);
+        float scale = scale(pose);
         for (BindPiece piece : model.pieces) {
             Segment segment = piece.segment;
             Part part = pose.part(segment);
@@ -122,7 +127,7 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
             stack.translate(part.x(), part.y(), part.z());
             stack.mulPose(new Quaternionf(part.rotation()));
             stack.translate(-bone.x(), -bone.y(), -bone.z());
-            stack.scale(SCALE, SCALE, SCALE);
+            stack.scale(scale, scale, scale);
             stack.mulPose(piece.bind);
             int packedLight = piece.bone.geoBone().glow() ? LightTexture.pack(15, 15) : light;
             renderCubesOfBone(piece.bone, stack, buffer, packedLight, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
@@ -170,7 +175,8 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
         stack.translate(part.x(), part.y(), part.z());
         stack.mulPose(new Quaternionf(part.rotation()));
         stack.translate(-bone.x(), -bone.y(), -bone.z());
-        stack.scale(SCALE, SCALE, SCALE);
+        float scale = scale(pose);
+        stack.scale(scale, scale, scale);
         stack.mulPose(locator.bind);
         stack.translate(0.0D, -0.0625D, -0.1D);
         stack.mulPose(Axis.XP.rotationDegrees(-90.0F));
@@ -212,6 +218,7 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
     }
 
     private static void collect(AnimatedGeoBone bone, Segment owner, PoseStack bind, List<BindPiece> pieces) {
+        if (bone.isHidden() && bone.childBonesAreHiddenToo()) return;
         for (int index = 0; index < RagdollSkeleton.FOREST_RANGER.size(); index++) {
             String name = RagdollSkeleton.FOREST_RANGER.bone(index).bone();
             if (!name.isEmpty() && name.equals(bone.getName())) {
@@ -231,11 +238,30 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
     }
 
     private static int appearance(Frame pose) {
-        return pose != null && pose.appearance() == 1 ? 1 : 0;
+        return pose != null && pose.appearance() >= 0 && pose.appearance() < GEOMETRY.length ? pose.appearance() : 0;
+    }
+
+    private static float scale(Frame pose) {
+        return pose.skeleton() == RagdollSkeleton.TOWER_GHAST
+                ? YsmPacks.get(TowerGhastRenderer.PACK).heightScale()
+                : SCALE;
+    }
+
+    private static GeoModel geometry(Frame pose) {
+        if (pose.skeleton() != RagdollSkeleton.TOWER_GHAST) return YsmPacks.geometry(GEOMETRY[appearance(pose)]);
+        var pack = YsmPacks.get(TowerGhastRenderer.PACK);
+        if (pack.model() == null || pack.texture() == null) return null;
+        return YsmPacks.geometry(pack.model());
+    }
+
+    static boolean hasGeometry(Frame pose) {
+        return geometry(pose) != null;
     }
 
     @Override
     public ResourceLocation getTextureLocation(RagdollCorpseEntity entity) {
+        if (entity.skeleton() == RagdollSkeleton.TOWER_GHAST)
+            return YsmPacks.get(TowerGhastRenderer.PACK).texture();
         return TEXTURE[appearance(entity.currentPose())];
     }
 
