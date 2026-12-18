@@ -26,7 +26,6 @@ import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton.Bone;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton.Joint;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton.JointKind;
-import com.dawnduskterminal.modules.creature.jolt.JoltRuntime;
 import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.creature.network.RagdollPushPayload;
 import net.minecraft.core.BlockPos;
@@ -183,9 +182,10 @@ public final class RagdollPhysicsWorld {
 
     private static RagdollPhysicsWorld sceneFor(ServerLevel level, Decision decision, RagdollSkeleton skeleton) {
         if (decision.route() != Mode.SERVER
+                || skeleton == null
                 || (ODE_CONTROL
                         ? decision.backend() != null
-                        : decision.backend() != RagdollBackend.JOLT || skeleton == null)) {
+                        : decision.backend() == null || !decision.backend().supports(Mode.SERVER))) {
             DawnDuskTerminal.LOGGER.warn("世界 {} 拒绝不支持的尸体请求：{}。", level.dimension(), decision);
             return null;
         }
@@ -389,7 +389,7 @@ public final class RagdollPhysicsWorld {
     public static void setPersistent(RagdollCorpseEntity entity, boolean enabled) {
         Doll doll = findDoll(entity);
         if (doll == null || doll.rig == null || entity.currentPose() == null) {
-            throw new IllegalStateException("target must be an active server Jolt corpse");
+            throw new IllegalStateException("target must be an active server corpse");
         }
         if (enabled && doll.archive == null) {
             var archive = RagdollArchive.get(entity.getServer());
@@ -498,8 +498,12 @@ public final class RagdollPhysicsWorld {
 
     /** 停服时区块先卸载实体，LevelEvent.Unload 随后才释放对应的物理世界。 */
     public static boolean ownsJoltRig(RagdollCorpseEntity entity) {
+        return boundEngine(entity) == RagdollBackend.JOLT;
+    }
+
+    static RagdollBackend boundEngine(RagdollCorpseEntity entity) {
         Doll doll = ownedDoll(entity);
-        return doll != null && doll.rig != null;
+        return doll == null || doll.rig == null ? null : WORLDS.get(entity.level()).backend;
     }
 
     public static boolean hasWorld(ServerLevel level) {
@@ -559,7 +563,7 @@ public final class RagdollPhysicsWorld {
             } finally {
                 try {
                     solver.close();
-                    DawnDuskTerminal.LOGGER.info("Jolt 世界 {} 已释放。", level.dimension());
+                    DawnDuskTerminal.LOGGER.info("{} 世界 {} 已释放。", backend, level.dimension());
                 } catch (RuntimeException | LinkageError failure) {
                     DawnDuskTerminal.LOGGER.error("{} 世界 {} 释放失败。", backend, level.dimension(), failure);
                 }
@@ -624,9 +628,7 @@ public final class RagdollPhysicsWorld {
         this.level = level;
         this.backend = backend;
         this.loadedBlocks = new LoadedBlocks(level);
-        solver = backend == RagdollBackend.JOLT
-                ? JoltRuntime.openWorld(FMLPaths.GAMEDIR.get().resolve("ddt-jolt"))
-                : null;
+        solver = ODE_CONTROL ? null : backend.openServer(FMLPaths.GAMEDIR.get());
         if (solver != null) return;
         world.setGravity(0, -9.81, 0);
         world.setCFM(1e-5);
@@ -1959,7 +1961,7 @@ public final class RagdollPhysicsWorld {
                 body.setPosition(center.x, center.y, center.z);
             }
             if (clearPlacement() && (rig != null || clearSelfContacts())) return true;
-            // 恢复绑定姿态。Jolt 会继续检查绑定姿态的放置位置。
+            // 恢复绑定姿态。求解器会继续检查绑定姿态的放置位置。
             if (rig == null)
                 for (DBody body : bodies) {
                     body.setQuaternion(new DQuaternion(facing.w, facing.x, facing.y, facing.z));
@@ -2203,7 +2205,7 @@ public final class RagdollPhysicsWorld {
                 anchor = frame;
                 quietSamples = QUIET_SAMPLES;
             } else if (rig != null || anchor == null || moved(anchor, frame)) {
-                // Jolt 以物理休眠为准，不因连续小位移而提前停止发送活动帧。
+                // 以物理休眠为准，不因连续小位移而提前停止发送活动帧。
                 anchor = frame;
                 quietSamples = 0;
             } else {
@@ -2216,7 +2218,7 @@ public final class RagdollPhysicsWorld {
             if (quietSamples <= QUIET_SAMPLES) {
                 entity.setPos(root);
                 entity.publish(frame);
-                if (archive != null) archive.update(frame);
+                if (archive != null) archive.update(frame, backend);
             }
         }
 

@@ -125,12 +125,13 @@ public final class RagdollSettingsTest {
             check(backend.defaultMode() == side, "legacy switch " + backend);
             check(backend.capabilities(side).skeletons().size() == 14, "coverage " + backend);
             check(backend.capabilities(Mode.CLIENT).skeletons().size() == 14, "local coverage " + backend);
-            if (other == Mode.SERVER) {
+            if (backend == RagdollBackend.FROSTFLEEE) {
                 reject(() -> backend.checkMode(other), "does not support " + other.id());
                 rejectPacket(other, backend, false);
             } else {
                 backend.checkMode(other);
-                check(new RagdollSettings.Decision(other, backend).matches(backend, other), "local Jolt");
+                check(new RagdollSettings.Decision(other, backend).matches(backend, other), "second route " + backend);
+                check(backend.capabilities(other).skeletons().size() == 14, "second route coverage " + backend);
             }
             var decision = new RagdollSettings.Decision(side, backend);
             check(decision.matches(backend, side) && !decision.matches(backend, other), "exclusive route " + backend);
@@ -138,11 +139,13 @@ public final class RagdollSettingsTest {
             stored.putString("engine", backend.id());
             stored.putString("mode", side.id());
             var original = RagdollSettings.load(stored);
-            if (other == Mode.SERVER) {
+            if (backend == RagdollBackend.FROSTFLEEE) {
                 reject(() -> original.switchTo(null, backend, other), "does not support " + other.id());
                 reject(() -> original.setMode(null, other), "does not support " + other.id());
             } else {
-                reject(() -> original.switchTo(null, RagdollBackend.FROSTFLEEE, side), "does not support server");
+                reject(
+                        () -> original.switchTo(null, RagdollBackend.FROSTFLEEE, Mode.SERVER),
+                        "does not support server");
             }
             check(!original.isDirty() && stored.equals(original.save(new CompoundTag(), null)), "atomic " + backend);
             for (var kind : RagdollBackend.Kind.values()) {
@@ -207,7 +210,7 @@ public final class RagdollSettingsTest {
         check(
                 client.contains("Jolt ReleaseDp: server or client")
                         && client.contains("no client fallback")
-                        && client.contains("Rapier f64: client, Windows x64 or Linux (glibc)/macOS x64/arm64")
+                        && client.contains("Rapier f64: server or client, Windows x64 or Linux (glibc)/macOS x64/arm64")
                         && client.contains("Load-bearing not verified"),
                 "capability limits");
         var lines = client.lines()
@@ -226,7 +229,7 @@ public final class RagdollSettingsTest {
         }
         reject(() -> settings.setMode(null, Mode.CLIENT), "missing engine");
         var server = new RagdollSettings(true);
-        reject(() -> server.select(null, RagdollBackend.RAPIER), "does not support server");
+        reject(() -> server.select(null, RagdollBackend.FROSTFLEEE), "does not support server");
         check(!server.isDirty(), "rejected engine selection");
         check(!settings.isDirty(), "read-only status and rejected selections");
         var legacy = new CompoundTag();
@@ -243,10 +246,14 @@ public final class RagdollSettingsTest {
                                 .equals("foreign"),
                 "off preserves unknown choice");
         legacy.putString("engine", "rapier");
+        var rapier = RagdollSettings.load(legacy);
+        check(rapier.mode() == Mode.SERVER && rapier.selected() == RagdollBackend.RAPIER, "stored Rapier server");
+        reject(() -> rapier.decide(null, RagdollBackend.Kind.ZOMBIE), "not verified");
+        legacy.putString("engine", "frostfleee");
         var incompatible = RagdollSettings.load(legacy);
         check(
                 incompatible.status(null).contains("unavailable:")
-                        && incompatible.selected() == RagdollBackend.RAPIER
+                        && incompatible.selected() == RagdollBackend.FROSTFLEEE
                         && !incompatible.isDirty(),
                 "incompatible stored engine preserved");
         legacy.putString("mode", "invalid");

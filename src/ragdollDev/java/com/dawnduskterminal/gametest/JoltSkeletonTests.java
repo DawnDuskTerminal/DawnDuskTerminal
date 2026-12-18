@@ -1,16 +1,22 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.content.GhaslimeCorpse;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.content.TowerGhast;
+import com.dawnduskterminal.modules.creature.content.TowerGhastCorpse;
 import com.dawnduskterminal.modules.creature.content.VirtualImage;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
+import com.dawnduskterminal.modules.creature.entity.RagdollSettings;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
@@ -95,6 +101,82 @@ public final class JoltSkeletonTests {
         fall(helper, source, RagdollSkeleton.STRING_LARGE, 1.11f);
     }
 
+    @GameTest(template = "ddt_empty", batch = "rapier_push", timeoutTicks = 455)
+    public static void rapierSprintingPlayersCannotPushThroughWall(GameTestHelper helper) {
+        sprintingPlayers(helper, RagdollBackend.RAPIER);
+    }
+
+    @GameTest(template = "ddt_empty", batch = "frostfleee_push", timeoutTicks = 455)
+    public static void frostfleeeSprintingPlayersCannotPushThroughWall(GameTestHelper helper) {
+        sprintingPlayers(helper, RagdollBackend.FROSTFLEEE);
+    }
+
+    private static void sprintingPlayers(GameTestHelper helper, RagdollBackend backend) {
+        var server = helper.getLevel().getServer();
+        var settings = RagdollSettings.get(server);
+        helper.assertTrue(
+                JoltRangerTests.command(helper, "ragdoll switch " + backend.id() + " server") == 1
+                        && settings.decide(server, RagdollBackend.Kind.FOREST_RANGER)
+                                        .backend()
+                                == backend,
+                "未启用服务端 " + backend + "。");
+        RangerCorpseTests.sprintingPlayers(
+                helper,
+                backend,
+                () -> helper.runAfterDelay(2, () -> {
+                    helper.assertTrue(!RagdollPhysicsWorld.hasWorld(helper.getLevel()), "多人离开并移除遗体后场景未释放。");
+                    settings.switchTo(server, RagdollBackend.JOLT, RagdollSettings.Mode.SERVER);
+                    DawnDuskTerminal.LOGGER.info("{}_PUSH players=2 wall=true sleeping=true released=true", backend);
+                    helper.succeed();
+                }));
+    }
+
+    @GameTest(template = "ddt_empty", batch = "tower_ghast_command", timeoutTicks = 80)
+    public static void switchPreservesVerifiedEngineAndTowerGhastQueue(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var settings = RagdollSettings.get(server);
+        var area = AABB.ofSize(helper.absoluteVec(new Vec3(8, 8, 8)), 16, 16, 16);
+        helper.assertTrue(JoltRangerTests.command(helper, "ragdoll mode off") == 1, "关闭失败。");
+        var source = helper.spawn(TowerGhast.TOWER_GHAST.get(), new Vec3(4, 8, 4));
+        source.hurt(level.damageSources().genericKill(), 1000);
+        helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch jolt") == 1, "未能直接启用 Jolt。");
+        var saved = settings.save(new CompoundTag(), level.registryAccess());
+        helper.assertTrue(
+                saved.getString("mode").equals("server")
+                        && saved.getString("engine").equals("jolt"),
+                "未保存完整的切换结果。");
+        for (String target : new String[] {"rapier", "frostfleee"}) {
+            helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch " + target) == 0, "无在线客户端时不得切换。");
+            helper.assertTrue(
+                    settings.save(new CompoundTag(), level.registryAccess()).equals(saved)
+                            && settings.decide(server, RagdollBackend.Kind.TOWER_GHAST)
+                                            .backend()
+                                    == RagdollBackend.JOLT,
+                    "切换被拒绝后原设置或验证状态失效。");
+        }
+        helper.assertTrue(JoltRangerTests.command(helper, "corpse spawn dawnduskterminal:tower_ghast 1") == 1, "投放失败。");
+        helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch rapier") == 0, "不得绕过投放队列。");
+        helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch rapier server") == 0, "服务端切换不得绕过投放队列。");
+        helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch frostfleee server") == 0, "服务端切换不得绕过投放队列。");
+        helper.runAfterDelay(4, () -> {
+            var corpses = level.getEntitiesOfClass(RagdollCorpseEntity.class, area);
+            helper.assertTrue(corpses.size() == 1, "关闭期间的死亡不应重新结算。");
+            var corpse = corpses.getFirst();
+            helper.assertTrue(
+                    corpse.getType() == TowerGhastCorpse.TYPE.get()
+                            && !corpse.currentPose().source().equals(source.getUUID())
+                            && JoltRangerTests.command(helper, "ragdoll switch frostfleee") == 0
+                            && JoltRangerTests.command(helper, "ragdoll switch frostfleee server") == 0
+                            && JoltRangerTests.command(helper, "ragdoll switch rapier server") == 0
+                            && RagdollPhysicsWorld.ownsJoltRig(corpse),
+                    "切换不得移除或替换已投放的遗体。");
+            corpse.discard();
+            DawnDuskTerminal.LOGGER.info("JOLT_SWITCH off=true saved=true rejected=true queue=true active=true");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "ddt_empty", batch = "ring_command", timeoutTicks = 80)
     public static void ringCommandKeepsVariant(GameTestHelper helper) {
         String prefix = "corpse spawn dawnduskterminal:";
@@ -116,12 +198,92 @@ public final class JoltSkeletonTests {
         });
     }
 
+    @GameTest(template = "ddt_empty", batch = "ghaslime_command", timeoutTicks = 80)
+    public static void ghaslimeCommandDefaultsToMedium(GameTestHelper helper) {
+        String command = "corpse spawn dawnduskterminal:ghaslime 1";
+        helper.assertTrue(JoltRangerTests.command(helper, command + " large") == 0, "大型参数仅适用于弦。");
+        helper.assertTrue(JoltRangerTests.command(helper, command) == 1, "史莱姆遗体未入队。");
+        helper.runAfterDelay(4, () -> {
+            var area = AABB.ofSize(helper.absoluteVec(new Vec3(8, 8, 8)), 16, 16, 16);
+            var corpses = helper.getLevel().getEntitiesOfClass(RagdollCorpseEntity.class, area);
+            helper.assertTrue(corpses.size() == 1, "指令应仅投放一具史莱姆遗体。");
+            var corpse = corpses.getFirst();
+            helper.assertTrue(
+                    corpse.getType() == GhaslimeCorpse.TYPE.get()
+                            && RagdollPhysicsWorld.ownsJoltRig(corpse)
+                            && corpse.currentPose().appearance() == 2
+                            && corpse.currentPose().parts().size() == 1,
+                    "指令应默认投放中型史莱姆遗体。");
+            corpse.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "ddt_empty", batch = "frostfleee_terrain", timeoutTicks = 120)
+    public static void frostfleeeEscapesInsertedBlockAndLosesSupport(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var settings = RagdollSettings.get(server);
+        settings.switchTo(server, RagdollBackend.FROSTFLEEE, RagdollSettings.Mode.SERVER);
+        var support = new BlockPos(7, 3, 7);
+        helper.setBlock(support, Blocks.STONE);
+        var origin = helper.absoluteVec(new Vec3(7.5, 4, 7.5));
+        var skeleton = RagdollSkeleton.GHASLIME;
+        var decision = settings.direct(server, skeleton);
+        helper.assertTrue(
+                RagdollPhysicsWorld.spawnDirect(level, decision, skeleton, origin, 0, java.util.List.of())
+                        == RagdollPhysicsWorld.SpawnOutcome.SPAWNED,
+                "史莱姆遗体投放失败。");
+        helper.runAfterDelay(60, () -> {
+            var body = level.getEntitiesOfClass(RagdollCorpseEntity.class, AABB.ofSize(origin, 3, 3, 3))
+                    .getFirst();
+            helper.assertTrue(RagdollPhysicsWorld.isSleeping(body), "新增方块前应已休眠。");
+            helper.setBlock(support.above(), Blocks.STONE);
+            helper.runAfterDelay(2, () -> {
+                var box = RagdollPhysicsWorld.physicsBounds(body);
+                helper.assertTrue(
+                        box.minY >= origin.y + .98 && RagdollPhysicsWorld.maxOverlap(body, false) < .02,
+                        "未脱离新增地形：" + box);
+                helper.setBlock(support.above(), Blocks.AIR);
+                helper.runAfterDelay(5, () -> {
+                    helper.assertTrue(RagdollPhysicsWorld.physicsBounds(body).minY < box.minY - .3, "移除支撑后未下落。");
+                    body.discard();
+                    helper.runAfterDelay(2, () -> {
+                        settings.switchTo(server, RagdollBackend.JOLT, RagdollSettings.Mode.SERVER);
+                        DawnDuskTerminal.LOGGER.info("FROSTFLEEE_TERRAIN escaped=true dropped=true");
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "ddt_large", batch = "frostfleee_support", timeoutTicks = 490)
+    public static void frostfleeeStandingMobLoadsAndReleasesSleepingBody(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var settings = RagdollSettings.get(server);
+        settings.switchTo(server, RagdollBackend.FROSTFLEEE, RagdollSettings.Mode.SERVER);
+        standingMob(
+                helper,
+                RagdollBackend.FROSTFLEEE,
+                () -> helper.runAfterDelay(2, () -> {
+                    settings.switchTo(server, RagdollBackend.JOLT, RagdollSettings.Mode.SERVER);
+                    helper.succeed();
+                }));
+    }
+
     @GameTest(template = "ddt_large", batch = "jolt_support", timeoutTicks = 490)
     public static void standingMobLoadsAndReleasesSleepingBody(GameTestHelper helper) {
-        var corpse = dropElite(helper, false);
-        helper.startSequence().thenIdle(80).thenExecute(() -> {
+        standingMob(helper, RagdollBackend.JOLT, helper::succeed);
+    }
+
+    private static void standingMob(GameTestHelper helper, RagdollBackend backend, Runnable done) {
+        var corpse = dropElite(helper, false, backend);
+        // 低重力下首次接地已超过 80 刻；只延后加载时刻，不延长加载或卸载后的休眠期限。
+        helper.startSequence().thenIdle(240).thenExecute(() -> {
             var body = corpse.get();
             helper.assertTrue(RagdollPhysicsWorld.isSleeping(body), "生物着地前，下方尸体应已休眠。");
+            long placed = helper.getTick();
             var top = RagdollPhysicsWorld.physicsBounds(body).maxY;
             var source = helper.spawn(
                     EntityType.COW,
@@ -133,11 +295,12 @@ public final class JoltSkeletonTests {
             long[] off = {-1};
             helper.onEachTick(() -> {
                 long tick = helper.getTick();
+                if (off[0] == Long.MAX_VALUE) return;
                 var bounds = RagdollPhysicsWorld.physicsBounds(body);
                 if (off[0] == -1) {
                     // 禁用自主寻路后，牛不会自行执行重力试移。沿用原版移动与碰撞路径取得接地状态。
                     source.move(MoverType.SELF, new Vec3(0, -0.08, 0));
-                    helper.assertTrue(tick <= 280, "生物站立期间，尸体未恢复休眠。");
+                    helper.assertTrue(tick - placed <= 200, "生物站立期间，尸体未恢复休眠。");
                     if (!source.onGround()) return;
                     helper.assertTrue(
                             Math.abs(source.getY() - bounds.maxY) < 0.04,
@@ -161,18 +324,19 @@ public final class JoltSkeletonTests {
                     if (!RagdollPhysicsWorld.isSleeping(body)) released[0] = true;
                     else if (released[0]) {
                         DawnDuskTerminal.LOGGER.info(
-                                "JOLT_SUPPORT response={} release={} resleep={}", response[0], off[0], tick);
+                                "{}_SUPPORT response={} release={} resleep={}", backend, response[0], off[0], tick);
                         body.discard();
-                        helper.succeed();
+                        off[0] = Long.MAX_VALUE;
+                        done.run();
                     }
                 }
             });
         });
     }
 
-    @GameTest(template = "ddt_large", batch = "jolt_steps", timeoutTicks = 300)
+    @GameTest(template = "ddt_large", batch = "jolt_steps", timeoutTicks = 430)
     public static void eliteLandsAcrossContinuousSteps(GameTestHelper helper) {
-        var corpse = dropElite(helper, true);
+        var corpse = dropElite(helper, true, RagdollBackend.JOLT);
         long[] first = {-1};
         helper.startSequence().thenIdle(2).thenExecute(() -> {
             var body = corpse.get();
@@ -195,7 +359,8 @@ public final class JoltSkeletonTests {
         });
     }
 
-    private static java.util.function.Supplier<RagdollCorpseEntity> dropElite(GameTestHelper helper, boolean stairs) {
+    private static java.util.function.Supplier<RagdollCorpseEntity> dropElite(
+            GameTestHelper helper, boolean stairs, RagdollBackend backend) {
         // 连续台阶须覆盖整个模板，避免边缘两格的空沟成为额外落差。
         int start = stairs ? 0 : 2, end = stairs ? 31 : 30;
         for (BlockPos p : BlockPos.betweenClosed(start, 1, start, end, 1, end)) {
@@ -216,8 +381,15 @@ public final class JoltSkeletonTests {
                             area,
                             c -> c.currentPose() != null
                                     && c.currentPose().source().equals(elite.getUUID()));
+            var server = helper.getLevel().getServer();
             helper.assertTrue(
-                    matches.size() == 1 && RagdollPhysicsWorld.ownsJoltRig(matches.getFirst()), "精英恶魂死亡未产生唯一 Jolt 实例。");
+                    matches.size() == 1
+                            && RagdollSettings.get(server)
+                                            .decide(server, RagdollBackend.Kind.GHAST_ELITE)
+                                            .backend()
+                                    == backend
+                            && RagdollPhysicsWorld.ownsJoltRig(matches.getFirst()) == (backend == RagdollBackend.JOLT),
+                    "精英恶魂死亡未产生唯一的 " + backend + " 实例。");
             return matches.getFirst();
         };
     }

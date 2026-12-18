@@ -14,12 +14,16 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.HexFormat;
 
-final class RapierNative {
+/** 两端共享 JNI 符号与缓存，不引用客户端专属类型。每个场景仅允许所属线程访问。 */
+public final class RapierNative {
+    // 关节的第 19 项为类型。母体的每个球关节均须携带此标记，原生端会核对整具拓扑。
+    public static final int MOTHER_BALL = 3;
+
     private static boolean loaded;
 
     private RapierNative() {}
 
-    static synchronized void load(Path cache) {
+    public static synchronized void load(Path cache) {
         String library = RagdollBackend.rapierLibrary(System.getProperty("os.name"), System.getProperty("os.arch"));
         if (loaded) return;
         try {
@@ -90,21 +94,45 @@ final class RapierNative {
     }
 
     static void verifyAbi(int abi) {
-        if (abi != 208) throw new IllegalStateException("Rapier JNI requires ABI 2, f64 (208); received " + abi);
+        if (abi != 308) throw new IllegalStateException("Rapier JNI requires ABI 3, f64 (308); received " + abi);
     }
 
     private static native int abi();
 
-    static native long open();
+    public static native long open();
 
-    static native long create(
-            long scene, double[] parts, double[] joints, double gravityScale, double linearDrag, double angularDrag);
+    public static native long create(
+            long scene,
+            double[] parts,
+            double[] joints,
+            double gravityScale,
+            double linearDrag,
+            double angularDrag,
+            boolean selfCollision);
 
     static native void step(long scene, double[] terrain);
 
-    static native int read(long scene, long rig, double[] pose);
+    public static native void advance(long scene);
 
-    static native void remove(long scene, long rig);
+    public static native long install(long scene, double[] box);
 
-    static native void close(long scene);
+    public static native void uninstall(long scene, long block);
+
+    public static native double[] contacts(long scene, double[] box);
+
+    public static native double[] obstacles(long scene, long rig, boolean placement, boolean corpsesOnly);
+
+    public static native void place(long scene, long rig, int part, double[] pose);
+
+    public static native void velocity(long scene, long rig, int part, double[] velocities);
+
+    public static native void impulse(long scene, long rig, int part, double[] impulseAndPoint, boolean load);
+
+    public static native void wake(long scene, long rig);
+
+    public static native int read(long scene, long rig, double[] pose);
+
+    public static native void remove(long scene, long rig);
+
+    public static native void close(long scene);
 }

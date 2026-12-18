@@ -84,7 +84,13 @@ public final class JoltRangerTests {
                 settings.mode() == RagdollSettings.Mode.OFF && settings.selected() == RagdollBackend.JOLT,
                 "拒绝后必须保留原设置。");
         helper.assertTrue(command(helper, "ragdoll mode server") == 1, "Jolt 启用失败。");
-        helper.assertTrue(command(helper, "ragdoll engine rapier") == 0, "服务端模式不得使用 Rapier。");
+        helper.assertTrue(command(helper, "ragdoll engine frostfleee") == 0, "服务端模式不得使用 Frostfleee。");
+        helper.assertTrue(
+                command(helper, "ragdoll engine rapier") == 1 && settings.selected() == RagdollBackend.RAPIER,
+                "服务端 Rapier 启用失败。");
+        helper.assertTrue(
+                command(helper, "ragdoll engine jolt") == 1 && settings.selected() == RagdollBackend.JOLT,
+                "未能恢复 Jolt。");
         helper.assertTrue(command(helper, "corpse spawn minecraft:zombie_villager 1") == 0, "不得替换不支持的骨架。");
         helper.assertTrue(
                 settings.status(server).contains("Jolt ReleaseDp")

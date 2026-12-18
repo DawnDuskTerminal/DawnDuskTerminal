@@ -27,6 +27,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import twilightforest.init.TFEntities;
 
+import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Map;
@@ -36,15 +37,22 @@ import java.util.stream.Collectors;
 
 /** 描述适配器已提供的接口，不将碰撞响应等同于已通过承重验收。客户端平台只能由目标客户端核对。 */
 public enum RagdollBackend {
-    JOLT(
-            Mode.SERVER,
-            Map.of(
-                    Mode.SERVER,
-                    new Capabilities(EnumSet.allOf(Kind.class), true, true, true, false),
-                    Mode.CLIENT,
-                    local())),
-    RAPIER(Mode.CLIENT, Map.of(Mode.CLIENT, local())),
+    JOLT(Mode.SERVER, Map.of(Mode.SERVER, server(), Mode.CLIENT, local())),
+    RAPIER(Mode.CLIENT, Map.of(Mode.SERVER, server(), Mode.CLIENT, local())),
     FROSTFLEEE(Mode.CLIENT, Map.of(Mode.CLIENT, local()));
+
+    private static Capabilities server() {
+        return new Capabilities(EnumSet.allOf(Kind.class), true, true, true, false);
+    }
+
+    public RagdollSolver openServer(Path gameDirectory) {
+        Path cache = gameDirectory.resolve("ddt-" + id());
+        return switch (this) {
+            case JOLT -> JoltRuntime.openWorld(cache);
+            case RAPIER -> new RapierSolver(cache);
+            case FROSTFLEEE -> throw new IllegalStateException(name() + " does not support server");
+        };
+    }
 
     private static Capabilities local() {
         return new Capabilities(EnumSet.allOf(Kind.class), true, true, false, false);

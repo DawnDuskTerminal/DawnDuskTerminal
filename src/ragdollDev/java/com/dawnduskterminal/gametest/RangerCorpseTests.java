@@ -764,6 +764,10 @@ public final class RangerCorpseTests {
 
     @GameTest(template = "ddt_empty", batch = "ragdoll_push", timeoutTicks = 455)
     public static void sprintingPlayersCannotPushThroughWall(GameTestHelper helper) {
+        sprintingPlayers(helper, helper::succeed);
+    }
+
+    static void sprintingPlayers(GameTestHelper helper, Runnable done) {
         setFloor(helper, 1, Blocks.STONE);
         for (BlockPos pos : BlockPos.betweenClosed(9, 2, 4, 9, 4, 10)) helper.setBlock(pos, Blocks.STONE);
         var source = dropRanger(helper, 8.1, 2.05, 8.2, 180);
@@ -797,7 +801,7 @@ public final class RangerCorpseTests {
                 helper.runAfterDelay(200, () -> {
                     helper.assertTrue(RagdollPhysicsWorld.isSleeping(corpse), "多人离开后尸体应重新休眠");
                     corpse.discard();
-                    helper.succeed();
+                    done.run();
                 });
             });
         });

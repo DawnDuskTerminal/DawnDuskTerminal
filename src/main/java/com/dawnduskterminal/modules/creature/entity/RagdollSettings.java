@@ -1,7 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.command.RagdollCorpseCommands;
-import com.dawnduskterminal.modules.creature.jolt.JoltRuntime;
 import com.dawnduskterminal.modules.creature.network.RagdollClients;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -110,7 +109,7 @@ public final class RagdollSettings extends SavedData {
         try {
             backend.checkPlatform(System.getProperty("os.name"), System.getProperty("os.arch"));
             // 实际创建并释放目标世界，不能以类存在或平台名称代替初始化检查。
-            try (var probe = JoltRuntime.openWorld(FMLPaths.GAMEDIR.get().resolve("ddt-jolt"))) {
+            try (var probe = backend.openServer(FMLPaths.GAMEDIR.get())) {
                 probe.step();
             }
             verifiedServer = backend;
@@ -137,7 +136,7 @@ public final class RagdollSettings extends SavedData {
                 + (mode == Mode.OFF ? "none (simulation disabled)" : state.equals("available") ? engine : "none")
                 + "\nJolt ReleaseDp: server or client, Windows x64 or Linux/macOS x64/arm64, "
                 + RagdollBackend.JOLT.supportedKinds(Mode.SERVER) + "; no client fallback."
-                + "\nRapier f64: client, Windows x64 or Linux (glibc)/macOS x64/arm64, "
+                + "\nRapier f64: server or client, Windows x64 or Linux (glibc)/macOS x64/arm64, "
                 + RagdollBackend.RAPIER.supportedKinds(Mode.CLIENT) + "."
                 + "\nFrostfleee: Java client, " + RagdollBackend.FROSTFLEEE.supportedKinds(Mode.CLIENT) + "."
                 + "\nConflicting mods disable local simulation."

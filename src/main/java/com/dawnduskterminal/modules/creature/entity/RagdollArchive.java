@@ -63,11 +63,13 @@ final class RagdollArchive extends SavedData {
     void select(RagdollCorpseEntity corpse) {
         Frame frame = corpse.currentPose();
         String key = frame.source().toString();
-        if (records.contains(key) || !valid(frame)) throw new IllegalStateException("duplicate or invalid corpse");
+        var engine = RagdollPhysicsWorld.boundEngine(corpse);
+        if (engine == null || records.contains(key) || !valid(frame, engine))
+            throw new IllegalStateException("duplicate or invalid corpse");
         var tag = new CompoundTag();
-        tag.putInt("version", 1);
+        tag.putInt("version", 2);
         tag.putString("dimension", corpse.level().dimension().location().toString());
-        tag.putString("engine", RagdollBackend.JOLT.id());
+        tag.putString("engine", engine.id());
         tag.putString("skeleton", frame.skeleton().id());
         tag.putUUID("corpse", corpse.getUUID());
         tag.put("pose", frame.encode());
@@ -82,10 +84,11 @@ final class RagdollArchive extends SavedData {
         setDirty();
     }
 
-    void update(Frame frame) {
+    void update(Frame frame, RagdollBackend engine) {
         String key = frame.source().toString();
-        if (invalid.contains(key) || !valid(frame)) return;
-        records.getCompound(key).put("pose", frame.encode());
+        var tag = records.getCompound(key);
+        if (invalid.contains(key) || !engine.id().equals(tag.getString("engine")) || !valid(frame, engine)) return;
+        tag.put("pose", frame.encode());
         setDirty();
     }
 
@@ -106,11 +109,13 @@ final class RagdollArchive extends SavedData {
             if (invalid.contains(key) || !dimension.equals(tag.getString("dimension"))) continue;
             if (tag.hasUUID("corpse") && level.getEntity(tag.getUUID("corpse")) != null) continue;
             var skeleton = skeleton(tag.getString("skeleton"));
+            int version = tag.getInt("version");
+            String engine = tag.getString("engine");
             if (!tag.contains("version", Tag.TAG_INT)
-                    || tag.getInt("version") != 1
+                    || !(version == 2
+                            || version == 1 && RagdollBackend.JOLT.id().equals(engine))
                     || !tag.hasUUID("corpse")
-                    || skeleton == null
-                    || !RagdollBackend.JOLT.id().equals(tag.getString("engine"))) {
+                    || skeleton == null) {
                 reject(level, key);
                 continue;
             }
@@ -120,8 +125,8 @@ final class RagdollArchive extends SavedData {
             } catch (IllegalStateException unavailable) {
                 return;
             }
-            if (decision.backend() != RagdollBackend.JOLT) return;
-            Frame frame = decode(key, tag.getCompound("pose"), skeleton);
+            if (!decision.backend().id().equals(engine)) continue;
+            Frame frame = decode(key, tag.getCompound("pose"), skeleton, decision.backend());
             if (frame == null || !level.isInWorldBounds(BlockPos.containing(frame.root()))) {
                 reject(level, key);
                 continue;
@@ -169,13 +174,17 @@ final class RagdollArchive extends SavedData {
     }
 
     static Frame decode(String key, CompoundTag pose, RagdollSkeleton skeleton) {
+        return decode(key, pose, skeleton, RagdollBackend.JOLT);
+    }
+
+    private static Frame decode(String key, CompoundTag pose, RagdollSkeleton skeleton, RagdollBackend engine) {
         if (pose.getBoolean("large") != (skeleton == RagdollSkeleton.STRING_LARGE)
                 || !pose.contains("x", Tag.TAG_DOUBLE)
                 || !pose.contains("y", Tag.TAG_DOUBLE)
                 || !pose.contains("z", Tag.TAG_DOUBLE)
                 || !pose.contains("appearance", Tag.TAG_INT)) return null;
         Frame frame = Frame.decode(pose, skeleton);
-        return frame != null && frame.source().toString().equals(key) && valid(frame) ? frame : null;
+        return frame != null && frame.source().toString().equals(key) && valid(frame, engine) ? frame : null;
     }
 
     private void reject(ServerLevel level, String key) {
@@ -191,7 +200,7 @@ final class RagdollArchive extends SavedData {
         return null;
     }
 
-    private static boolean valid(Frame frame) {
+    private static boolean valid(Frame frame, RagdollBackend engine) {
         var skeleton = frame.skeleton();
         int appearance = frame.appearance();
         if (skeleton == RagdollSkeleton.FOREST_RANGER) {
@@ -213,12 +222,12 @@ final class RagdollArchive extends SavedData {
         // 活动帧瞬时超限时保留上一帧，不将分离或越限的约束交给求解器。
         for (Joint joint : skeleton.joints()) {
             if (!(anchor(frame, joint.parent(), joint).distance(anchor(frame, joint.child(), joint)) < 0.1f)
-                    || !validRotation(frame, joint)) return false;
+                    || !validRotation(frame, joint, engine)) return false;
         }
         return true;
     }
 
-    private static boolean validRotation(Frame frame, Joint joint) {
+    private static boolean validRotation(Frame frame, Joint joint, RagdollBackend engine) {
         var relative = new Quaternionf(frame.part(joint.parent()).rotation())
                 .conjugate()
                 .mul(frame.part(joint.child()).rotation());
@@ -233,6 +242,24 @@ final class RagdollArchive extends SavedData {
             var child = frame.skeleton().bone(joint.child());
             first.set(child.x() - parent.x(), child.y() - parent.y(), 0).normalize();
             second.set(0, 0, 1);
+        }
+        if (engine == RagdollBackend.RAPIER) {
+            // Rapier 的角限位按相对四元数在各个关节轴上的投影分别求角，不采用 Jolt 的摆扭分解。
+            double x = 2 * Math.atan2(vector.dot(first), relative.w);
+            double y = Math.abs(2 * Math.atan2(vector.dot(second), relative.w));
+            double z = Math.abs(2 * Math.atan2(vector.dot(first.cross(second)), relative.w));
+            if (joint.kind() == JointKind.HINGE) {
+                return -x >= joint.limit1() - HINGE_TOLERANCE
+                        && -x <= joint.limit2() + HINGE_TOLERANCE
+                        && Math.max(y, z) <= HINGE_TOLERANCE;
+            }
+            double tolerance = joint.kind() == JointKind.RING ? RING_TOLERANCE : UNIVERSAL_LIMIT_TOLERANCE;
+            return Math.abs(x) <= joint.limit1() + tolerance
+                    && y <= joint.limit2() + tolerance
+                    && z
+                            <= (joint.kind() == JointKind.UNIVERSAL
+                                    ? UNIVERSAL_LOCKED_TOLERANCE
+                                    : joint.limit2() + tolerance);
         }
         var twistAxis = joint.kind() == JointKind.UNIVERSAL ? second : first;
         var swingAxis = joint.kind() == JointKind.UNIVERSAL ? first : second;

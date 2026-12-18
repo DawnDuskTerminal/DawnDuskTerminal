@@ -31,7 +31,7 @@ final class RapierScene implements LocalRagdollScene {
         for (RapierPose pose : poses) pose.collect(placement);
         placement.prepare(rig);
         // 位置、四元数、线速度、角速度、半边长与质量均为双精度，位置不经过浮点向量。
-        var parts = DoubleBuffer.allocate(17 * rig.parts.size());
+        var parts = DoubleBuffer.allocate(18 * rig.parts.size());
         for (var part : rig.parts) {
             Vec3 p = part.position, h = part.half;
             var q = part.rotation;
@@ -53,7 +53,8 @@ final class RapierScene implements LocalRagdollScene {
                     .put(h.x)
                     .put(h.y)
                     .put(h.z)
-                    .put(part.mass);
+                    .put(part.mass)
+                    .put(0);
         }
         var joints = DoubleBuffer.allocate(19 * rig.joints.size());
         for (var j : rig.joints) {
@@ -78,7 +79,7 @@ final class RapierScene implements LocalRagdollScene {
                     .put(j.swing1Hi)
                     .put(j.swing2Lo)
                     .put(j.swing2Hi)
-                    .put(j.hinge ? 1 : 0);
+                    .put(j.hinge ? 1 : rig.carrier ? RapierNative.MOTHER_BALL : 0);
         }
         long id = RapierNative.create(
                 handle,
@@ -86,7 +87,8 @@ final class RapierScene implements LocalRagdollScene {
                 joints.array(),
                 rig.floating ? RagdollSkeleton.FLOATING_GRAVITY_SCALE : 1,
                 rig.floating ? RagdollSkeleton.FLOATING_LINEAR_DRAG : 0,
-                rig.floating ? RagdollSkeleton.FLOATING_ANGULAR_DRAG : 1.5);
+                rig.floating ? RagdollSkeleton.FLOATING_ANGULAR_DRAG : 1.5,
+                true);
         var pose = new RapierPose(id, rig);
         try {
             pose.read();

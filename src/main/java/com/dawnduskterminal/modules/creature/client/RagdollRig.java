@@ -92,7 +92,7 @@ final class RagdollRig {
     final List<Joint> joints = new ArrayList<>();
     final Map<String, Integer> names = new HashMap<>();
     final double scale;
-    boolean ring, floating;
+    boolean ring, floating, carrier;
 
     RagdollRig floating() {
         floating = true;
@@ -224,6 +224,7 @@ final class RagdollRig {
 
     static RagdollRig carrier(double height) {
         RagdollRig rig = new RagdollRig(height / 7);
+        rig.carrier = true;
         Body head = rig.part("head", 0, 3.5, 0, 4, 3.5, 4, 600);
         for (String suffix : List.of("fl", "fr", "bl", "br")) {
             int x = suffix.endsWith("l") ? -1 : 1;

@@ -6,6 +6,10 @@ import java.util.zip.ZipFile
 
 // 只读取本项目三种小端 64 位动态库的导出表，不在构建宿主上加载其他平台的代码。
 class RapierExports {
+    private static final List<String> JNI_METHODS = [
+        'abi', 'open', 'create', 'step', 'read', 'remove', 'close', 'advance', 'install', 'uninstall',
+        'contacts', 'obstacles', 'place', 'velocity', 'impulse', 'wake'
+    ]
     private final ByteBuffer data
     private final String platform
     private final Set<String> names = []
@@ -150,7 +154,7 @@ class RapierExports {
         }
         int exports = rva(i32(header + 112), 40)
         int count = i32(exports + 24)
-        require(count == 7 && i32(exports + 20) == count, 'PE 导出数量')
+        require(count == JNI_METHODS.size() && i32(exports + 20) == count, 'PE 导出数量')
         int functions = rva(i32(exports + 28), 4 * count)
         int pointers = rva(i32(exports + 32), 4 * count)
         int ordinals = rva(i32(exports + 36), 2 * count)
@@ -179,7 +183,7 @@ class RapierExports {
         else if (platform.startsWith('macos-')) mach(arm)
         else if (platform == 'windows-x86_64') pe()
         def prefix = 'Java_com_dawnduskterminal_modules_creature_client_RapierNative_'
-        ['abi', 'open', 'create', 'step', 'read', 'remove', 'close'].each {
+        JNI_METHODS.each {
             require(names.contains(prefix + it), "JNI 导出 ${it}")
         }
     }

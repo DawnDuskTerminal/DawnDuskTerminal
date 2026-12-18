@@ -3,6 +3,8 @@ package com.dawnduskterminal.modules.creature.client;
 import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
 import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
+import com.dawnduskterminal.modules.creature.entity.RapierMotherTest;
+import com.dawnduskterminal.modules.creature.entity.RapierSolverTest;
 import com.google.gson.JsonParser;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +32,8 @@ public final class RapierSceneTest {
         reject(
                 () -> RagdollBackend.JOLT.requireRoute(Mode.SERVER, Kind.STRING_SMALL, false),
                 "missing server skeleton");
-        reject(() -> engine.requireRoute(Mode.SERVER, Kind.FOREST_RANGER, true), "server");
+        check(engine.requireRoute(Mode.SERVER, Kind.FOREST_RANGER, true) == Mode.SERVER, "Rapier server route");
+        reject(() -> RagdollBackend.FROSTFLEEE.requireRoute(Mode.SERVER, Kind.FOREST_RANGER, true), "server");
         check(engine.requireRoute(Mode.CLIENT, Kind.STRING_LARGE, true) == Mode.CLIENT, "large ring route");
         reject(() -> engine.requireRoute(Mode.SERVER, Kind.LOYAL_ZOMBIE, false), "LOYAL_ZOMBIE");
         platform("Windows 11", "amd64", "/native/windows-x86_64/ddt_rapier.dll");
@@ -44,6 +47,7 @@ public final class RapierSceneTest {
         reject(() -> engine.checkPlatform("FreeBSD", "amd64"), "Unsupported Rapier");
         reject(() -> RapierNative.verifyAbi(104), "ABI");
         reject(() -> RapierNative.verifyAbi(108), "ABI");
+        reject(() -> RapierNative.verifyAbi(208), "ABI");
         try {
             RapierNative.verifiedBytes("/absent-rapier.so");
             throw new AssertionError("missing library accepted");
@@ -68,13 +72,31 @@ public final class RapierSceneTest {
         separateQueries();
         for (double x : new double[] {0, 1_000_000.173, 29_999_000.173}) run(x);
         long world = RapierNative.open();
-        double[] part = {0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1};
+        double[] part = {0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0};
         for (double invalid : new double[] {-1, Double.NaN, Double.POSITIVE_INFINITY}) {
-            reject(() -> RapierNative.create(world, part, new double[0], invalid, .9, 1.4), "gravity or drag");
-            reject(() -> RapierNative.create(world, part, new double[0], .09, invalid, 1.4), "gravity or drag");
-            reject(() -> RapierNative.create(world, part, new double[0], .09, .9, invalid), "gravity or drag");
+            reject(() -> RapierNative.create(world, part, new double[0], invalid, .9, 1.4, true), "gravity or drag");
+            reject(() -> RapierNative.create(world, part, new double[0], .09, invalid, 1.4, true), "gravity or drag");
+            reject(() -> RapierNative.create(world, part, new double[0], .09, .9, invalid, true), "gravity or drag");
         }
+        reject(() -> RapierNative.create(world, new double[17], new double[0], 1, 0, 0, true), "stride");
+        part[17] = 2;
+        reject(() -> RapierNative.create(world, part, new double[0], 1, 0, 0, true), "rig");
+        part[17] = 1;
+        long rig = RapierNative.create(world, part, new double[0], 1, 0, 0, true);
+        reject(() -> RapierNative.place(world, rig, 0, new double[7]), "pose");
+        reject(() -> RapierNative.read(world, rig, new double[12]), "output size");
+        reject(() -> RapierNative.velocity(world, rig, -1, new double[6]), "part");
+        reject(() -> RapierNative.install(world, new double[6]), "terrain");
+        reject(() -> RapierNative.impulse(world, rig, 0, new double[] {0, 0, 0, Double.NaN, 0, 0}, false), "nonfinite");
+        java.util.concurrent.CompletableFuture.runAsync(
+                        () -> reject(() -> RapierNative.advance(world), "invalid Rapier world"))
+                .join();
+        RapierNative.remove(world, rig);
+        reject(() -> RapierNative.wake(world, rig), "invalid Rapier rig");
         RapierNative.close(world);
+        RapierSolverTest.run(CACHE);
+        mother();
+        motherIsolation();
         reject(() -> RapierNative.step(world, new double[0]), "invalid Rapier world");
         System.out.println("Released world rejected; no stale native handles");
     }
@@ -149,6 +171,84 @@ public final class RapierSceneTest {
                 check(part.velocity.distance(15, 5, 0) < 1e-8, "extra floating impulse");
                 check(part.spin.distance(0, 0, -.9) < 1e-8, "floating spin limit");
             }
+        }
+    }
+
+    private static void mother() {
+        var ground = new AABB(-16, 99, -16, 17, 100, 17);
+        boolean[] floor = {true};
+        var rig = RagdollRig.carrier(7);
+        rig.spawn(new Vec3(.5, 124, .5), new Vec3(.1, 0, 0), 45);
+        try (var scene = new RapierScene(
+                        (bounds, out) -> {
+                            if (!floor[0] || !bounds.intersects(ground)) return;
+                            for (int z = -16; z <= 16; z++) {
+                                for (int x = -16; x <= 16; x++) {
+                                    var block = new AABB(x, 99, z, x + 1, 100, z + 1);
+                                    if (bounds.intersects(block)) out.accept(block);
+                                }
+                            }
+                        },
+                        CACHE);
+                var pose = scene.add(rig)) {
+            int sleep = 0;
+            double peak = 0;
+            for (int tick = 1; tick <= 200; tick++) {
+                scene.step();
+                peak = Math.max(peak, RapierMotherTest.limitRatio(pose));
+                if (tick == 20) {
+                    var root = pose.position(0);
+                    check(root.x > 1.5 && root.y > 127 && root.y < 127.5, "mother launch or slow fall " + root);
+                }
+                if (pose.sleeping() && sleep == 0) sleep = tick;
+            }
+            double bottom = Double.POSITIVE_INFINITY;
+            for (var part : rig.parts) {
+                var up = pose.rotation(part.index)
+                        .invert()
+                        .transform(new Vector3f(0, 1, 0))
+                        .absolute();
+                double radius = up.x * part.half.x + up.y * part.half.y + up.z * part.half.z;
+                bottom = Math.min(bottom, pose.position(part.index).y - radius);
+            }
+            System.out.printf("Rapier local mother: sleep=%d bottom=%.8f peak=%.8f%n", sleep, bottom, peak);
+            check(!pose.failed() && pose.sleeping() && Math.abs(bottom - 100) < .02 && peak <= 1, "local mother rest");
+            floor[0] = false;
+            double height = pose.position(0).y;
+            for (int i = 0; i < 26; i++) {
+                scene.step();
+                check(!pose.sleeping() && RapierMotherTest.limitRatio(pose) <= 1, "local mother drop");
+            }
+            check(!pose.sleeping() && height - pose.position(0).y > .5, "local mother support removal");
+        }
+    }
+
+    private static void motherIsolation() {
+        var drone = RagdollRig.drone(2.5);
+        drone.spawn(Vec3.ZERO, new Vec3(.1, 0, 0), 45);
+        var mother = RagdollRig.carrier(7);
+        mother.spawn(new Vec3(40, 0, 0), Vec3.ZERO, 45);
+        var scaled = RagdollRig.carrier(5.25);
+        scaled.spawn(new Vec3(-40, 0, 0), Vec3.ZERO, 45);
+        try (var shared = new RapierScene((bounds, out) -> {}, CACHE);
+                var control = new RapierScene((bounds, out) -> {}, CACHE);
+                var left = shared.add(scaled);
+                var right = shared.add(mother);
+                var together = shared.add(drone);
+                var alone = control.add(drone)) {
+            for (int tick = 0; tick < 12; tick++) {
+                if (tick == 6) left.close();
+                shared.step();
+                control.step();
+                for (var part : drone.parts) {
+                    int i = part.index;
+                    check(
+                            together.position(i).distanceTo(alone.position(i)) < 1e-9
+                                    && together.rotation(i).equals(alone.rotation(i)),
+                            "disconnected drone changed with mother");
+                }
+            }
+            check(!right.failed(), "remaining mother invalid after removal");
         }
     }
 
