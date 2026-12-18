@@ -2,6 +2,7 @@
 build/
 bin/
 run/
+/tmp/
 logs/
 *.log
 build-log.txt

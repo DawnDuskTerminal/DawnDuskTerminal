@@ -9,13 +9,16 @@ import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
 import com.dawnduskterminal.modules.creature.entity.GhayelliupiterEntity;
-import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
+import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
+import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
+import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
+import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
 import com.dawnduskterminal.modules.creature.entity.StringEntity;
 import com.dawnduskterminal.modules.creature.entity.TowerGhastEntity;
-import com.dawnduskterminal.modules.creature.entity.VirtualImageEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -37,6 +40,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 public final class DeathRagdoll {
     private static class Compatibility {
@@ -47,14 +52,18 @@ public final class DeathRagdoll {
     }
 
     private static final Map<Mob, DeathRagdoll> bodies = new IdentityHashMap<>();
+    private static final Map<Mob, Mode> routes = new IdentityHashMap<>();
     private static final Map<Level, PhysicsWorld> worlds = new IdentityHashMap<>();
     static final int LIFETIME = 200;
+    private static final double INPUT_CORPSE_RANGE = 2.0;
+    private static final double CORPSE_MATCH_RANGE = 32.0;
     final Island island;
     private final RagdollRig rig;
     final PhysicsWorld world;
     private final double height, rootY;
     private final float yaw;
     private boolean receivedPoof;
+    private boolean sawDeath;
     private int age;
     private float partial;
     private AnimatedGeoModel skeleton;
@@ -104,6 +113,7 @@ public final class DeathRagdoll {
 
     public static void onLeave(EntityLeaveLevelEvent event) {
         if (!event.getLevel().isClientSide || !(event.getEntity() instanceof Mob mob)) return;
+        routes.remove(mob);
         DeathRagdoll body = bodies.get(mob);
         if (body != null && !body.receivedPoof) {
             bodies.remove(mob);
@@ -113,32 +123,72 @@ public final class DeathRagdoll {
 
     public static void unload(LevelEvent.Unload event) {
         if (!event.getLevel().isClientSide()) return;
+        routes.keySet().removeIf(m -> m.level() == event.getLevel());
         bodies.keySet().removeIf(m -> m.level() == event.getLevel());
         worlds.remove(event.getLevel());
     }
 
-    private static boolean supported(Mob mob) {
-        return mob instanceof StringEntity
-                || mob instanceof GhayelliupiterEntity
-                || mob instanceof GhastEliteEntity
-                || mob instanceof GhastFruityEntity
-                || mob instanceof ForestRangerEntity
-                || mob instanceof LivingArmorEntity
-                || mob instanceof VirtualImageEntity
-                || mob instanceof TowerGhastEntity;
+    public static void start(Mob mob, Vec3 origin, Vec3 velocity, Mode mode) {
+        if (!RagdollPhysicsWorld.supported(mob)) return;
+        DeathRagdoll old = bodies.remove(mob);
+        if (old != null) old.world.remove(old.island);
+        routes.put(mob, mode);
+        if (mode == Mode.CLIENT && Compatibility.ENABLED) {
+            DeathRagdoll body = create(mob, origin, velocity);
+            body.sawDeath = mob.isDeadOrDying();
+            bodies.put(mob, body);
+        }
     }
 
-    public static void start(Mob mob, Vec3 origin, Vec3 velocity) {
-        if (!Compatibility.ENABLED || !supported(mob)) return;
-        DeathRagdoll old = bodies.put(mob, create(mob, origin, velocity));
-        if (old != null) old.world.remove(old.island);
+    static boolean serverCorpse(Mob mob) {
+        return routes.get(mob) == Mode.SERVER;
+    }
+
+    // 仅当附近存在已同步姿态的服务端尸体时补发输入，保留模式切换前已有尸体的交互。
+    static boolean shouldSendInput(boolean riding, boolean corpseNearby) {
+        return !riding && corpseNearby;
+    }
+
+    public static boolean shouldSendInput(LocalPlayer player) {
+        boolean corpseNearby = !player.level()
+                .getEntitiesOfClass(
+                        RagdollCorpseEntity.class,
+                        player.getBoundingBox().inflate(INPUT_CORPSE_RANGE),
+                        corpse -> !corpse.isRemoved() && corpse.currentPose() != null)
+                .isEmpty();
+        return shouldSendInput(player.isPassenger(), corpseNearby);
+    }
+
+    static boolean matchesCorpse(Frame pose, UUID source) {
+        return pose != null && pose.source().equals(source);
+    }
+
+    static boolean hasServerCorpse(Mob mob, double range) {
+        return hasServerCorpse(mob, range, pose -> true);
+    }
+
+    // 原实体隐藏、白烟抑制与晚加入观察者共用按来源 UUID 匹配实际尸体的判定。
+    static boolean hasServerCorpse(Mob mob, double range, Predicate<Frame> filter) {
+        return !mob.level()
+                .getEntitiesOfClass(
+                        RagdollCorpseEntity.class, mob.getBoundingBox().inflate(range), corpse -> {
+                            Frame pose = corpse.currentPose();
+                            return matchesCorpse(pose, mob.getUUID()) && filter.test(pose);
+                        })
+                .isEmpty();
+    }
+
+    // 晚于死亡开始追踪的客户端仍可依据实际收到的尸体替换原实体。
+    static boolean mayReplaceOriginal(Mob mob) {
+        return routes.getOrDefault(mob, Mode.SERVER) == Mode.SERVER;
     }
 
     public static boolean active(Mob mob) {
-        return Compatibility.ENABLED && supported(mob) && (mob.isDeadOrDying() || bodies.containsKey(mob));
+        return bodies.containsKey(mob) && (mob.isDeadOrDying() || mob.isRemoved());
     }
 
     public static boolean deferPoof(Mob mob) {
+        if (serverCorpse(mob) || hasServerCorpse(mob, CORPSE_MATCH_RANGE)) return true;
         if (!active(mob)) return false;
         bodyFor(mob).receivedPoof = true;
         return true;
@@ -180,6 +230,15 @@ public final class DeathRagdoll {
             var entry = it.next();
             DeathRagdoll body = entry.getValue();
             if (body.world != world) continue;
+            Mob mob = entry.getKey();
+            // 死亡通知可能先于生命值同步到达，只有观察到死亡后才判定复活。
+            if (mob.isDeadOrDying()) body.sawDeath = true;
+            if (body.sawDeath && mob.isAlive()) {
+                it.remove();
+                routes.remove(mob);
+                world.remove(body.island);
+                continue;
+            }
             if (body.rig.floating && !body.island.asleep && !body.island.failed) {
                 Body head = body.island.bodies[0];
                 for (int i = 0; i < Math.ceil(head.hx); i++) {
@@ -257,7 +316,7 @@ public final class DeathRagdoll {
     }
 
     private static DeathRagdoll bodyFor(Mob mob) {
-        return bodies.computeIfAbsent(mob, m -> create(m, m.getPosition(0), m.getDeltaMovement()));
+        return bodies.get(mob);
     }
 
     public static AnimatedGeoModel modelFor(Mob mob, AnimatedGeoModel live) {

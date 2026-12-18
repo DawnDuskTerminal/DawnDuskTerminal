@@ -40,3 +40,6 @@ side = "BOTH"
 
 [[mixins]]
 config = "dawnduskterminal.mixins.json"
+
+[[mixins]]
+config = "dawnduskterminal.ragdoll.mixins.json"

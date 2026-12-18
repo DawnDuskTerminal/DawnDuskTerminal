@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.dawnduskterminal.mixin.ragdoll",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "RagdollEntityMoveMixin",
+    "RagdollEntityGetterMixin",
+    "RagdollServerInputMixin"
+  ],
+  "client": [
+    "RagdollLocalPlayerInputMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

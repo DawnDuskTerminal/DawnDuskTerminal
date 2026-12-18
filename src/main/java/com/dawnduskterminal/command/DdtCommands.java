@@ -2,6 +2,7 @@ package com.dawnduskterminal.command;
 
 import com.dawnduskterminal.client.animation.YsmPackUser;
 import com.dawnduskterminal.config.DdtConfig;
+import com.dawnduskterminal.modules.creature.entity.RagdollSettings;
 import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.registry.ModDimensions;
@@ -13,6 +14,7 @@ import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoSkyLight;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -59,10 +61,32 @@ public final class DdtCommands {
         return 1;
     }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> ragdoll() {
+        var modes = Commands.literal("mode");
+        for (var mode : RagdollSettings.Mode.values()) {
+            modes.then(Commands.literal(mode.id()).executes(ctx -> {
+                var source = ctx.getSource();
+                RagdollSettings.get(source.getServer()).setMode(mode);
+                source.sendSuccess(() -> Component.literal("Ragdoll mode: " + mode.id()), true);
+                return 1;
+            }));
+        }
+        return Commands.literal("ragdoll")
+                .requires(source -> source.hasPermission(2))
+                .then(modes)
+                .then(Commands.literal("status").executes(ctx -> {
+                    var source = ctx.getSource();
+                    var mode = RagdollSettings.get(source.getServer()).mode();
+                    source.sendSuccess(() -> Component.literal("Ragdoll mode: " + mode.id()), false);
+                    return 1;
+                }));
+    }
+
     public static void register(net.neoforged.neoforge.event.RegisterCommandsEvent event) {
         event.getDispatcher()
                 .register(Commands.literal("ddt")
                         .requires(source -> source.hasPermission(2))
+                        .then(ragdoll())
                         .then(Commands.literal("anomaly")
                                 .then(Commands.literal("spawn").executes(ctx -> {
                                     var source = ctx.getSource();

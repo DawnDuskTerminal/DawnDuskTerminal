@@ -11,7 +11,8 @@ plugins {
 spotless {
     lineEndings = com.diffplug.spotless.LineEnding.UNIX
     java {
-        target 'src/main/java/**/*.java', 'src/test/java/**/*.java', 'tools/animcheck/*.java'
+        target 'src/main/java/**/*.java', 'src/test/java/**/*.java', 'src/ragdollDev/java/**/*.java',
+            'tools/animcheck/*.java', 'tools/ragdoll/RagdollPhysicsProbe.java'
         targetExclude 'src/main/java/com/dawnduskterminal/geckolib3/**',
             'src/main/java/com/dawnduskterminal/molang/**',
             'src/main/java/com/dawnduskterminal/frostfleee/**'
@@ -34,6 +35,28 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+def ragdollDevEnabled = providers.gradleProperty('ddt_ragdoll_dev').map { it.toBoolean() }.getOrElse(false)
+// 布娃娃开发 GameTest 与离线探针仍在显式启用的运行配置中使用。
+sourceSets {
+    ragdollProbe {
+        java {
+            srcDir 'tools/ragdoll'
+            include 'RagdollPhysicsProbe.java'
+        }
+    }
+    ragdollDev {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+
+def ragdollNamespace = 'dawnduskterminalragdoll'
+def ode4jBundleVersion = '0.5.4'
+tasks.named('processRagdollDevResources') {
+    from('src/main/resources/data/dawnduskterminal/structure/ddt_empty.nbt') {
+        into "data/${ragdollNamespace}/structure"
+    }
+}
+
 neoForge {
     version = project.neo_version
 
@@ -43,9 +66,33 @@ neoForge {
     }
 
     runs {
+        configureEach { run ->
+            // ODE4j 是普通 Java 类库，不是 FML 模组。
+            // 仅 implementation 只进入 JVM classpath，而 ModLauncher 的游戏层不读取它。
+            // 加入每个运行的 additionalRuntimeClasspath 后写入 legacy classpath，由 FML 按依赖库加载。
+            project.dependencies.add(
+                "${run.name}AdditionalRuntimeClasspath",
+                "org.ode4j:core:${ode4jBundleVersion}") {
+                transitive = false
+            }
+        }
+        if (ragdollDevEnabled) {
+            configureEach {
+                // 仅为未指定模式的开发存档提供服务端默认值。
+                systemProperty 'ddt.ragdoll.serverDefault', 'true'
+            }
+        }
         client {
             client()
             gameDirectory = project.file('run/client')
+            if (ragdollDevEnabled) {
+                def instance = providers.gradleProperty('ddt_ragdoll_client').getOrElse('1')
+                if (!(instance in ['1', '2'])) {
+                    throw new GradleException('ddt_ragdoll_client 必须为 1 或 2')
+                }
+                gameDirectory = project.file("run/ragdoll-client-${instance}")
+                programArguments.addAll '--username', "RagdollTester${instance}".toString()
+            }
             // 开发客户端的堆必须显式给：不给 -Xmx 时 JVM 按物理内存的 1/4 取（16G 的机器上约 3.9G），
             // 而 Windows 的提交上限是「物理内存 + 页面文件」，本机页面文件只有 833M，上限约 16.6G。
             // 堆一路涨满之后 JVM 自己的原生分配（JIT arena、线程栈、mixin）就 malloc 失败，
@@ -67,7 +114,7 @@ neoForge {
         }
         server {
             server()
-            gameDirectory = project.file('run/server')
+            gameDirectory = project.file(ragdollDevEnabled ? 'run/ragdoll-server' : 'run/server')
             programArguments.addAll '--nogui'
         }
         data {
@@ -77,14 +124,16 @@ neoForge {
         }
         gameTestServer {
             type = "gameTestServer"
-            gameDirectory = project.file(providers.gradleProperty('gametest_directory').getOrElse('run/gametest'))
+            gameDirectory = project.file(providers.gradleProperty('gametest_directory')
+                .getOrElse(ragdollDevEnabled ? 'run/ragdoll-gametest' : 'run/gametest'))
             // 默认运行主批次及 056、057 命名空间。
             // 博览轮舞那批（dawnduskterminalexpo）不进默认名单：它的第 1 档索敌不限距离，
             // 和别的用例同场跑时会被隔壁场地里的僵尸抢走目标，必须单独跑
             // native 故障注入会熔断内核，也必须使用独立进程。
             // 指定批次：./gradlew runGameTestServer -Pgametest_namespaces=dawnduskterminalexpo
             systemProperty 'neoforge.enabledGameTestNamespaces',
-                (project.findProperty('gametest_namespaces') ?: "${mod_id},dawnduskterminal056,dawnduskterminal057")
+                (project.findProperty('gametest_namespaces') ?:
+                    (ragdollDevEnabled ? ragdollNamespace : "${mod_id},dawnduskterminal056,dawnduskterminal057"))
             programArguments.addAll '--nogui'
         }
     }
@@ -92,6 +141,9 @@ neoForge {
     mods {
         "dawnduskterminal" {
             sourceSet sourceSets.main
+            if (ragdollDevEnabled) {
+                sourceSet sourceSets.ragdollDev
+            }
         }
     }
 }
@@ -103,6 +155,14 @@ sourceSets {
         compileClasspath += sourceSets.main.output.classesDirs + sourceSets.main.compileClasspath
         runtimeClasspath += compileClasspath
     }
+}
+
+tasks.register('ragdollPhysicsProbe', JavaExec) {
+    group = 'verification'
+    description = '检查 Ragdoll 的阶梯碰撞、尸体堆叠与求解耗时'
+    classpath = sourceSets.ragdollProbe.runtimeClasspath
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    mainClass = 'RagdollPhysicsProbe'
 }
 
 def animationFiles = sourceSets.main.resources.matching {
@@ -166,6 +226,14 @@ tasks.register('animatedStripTextureCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.client.animation.AnimatedStripTextureTest'
 }
 
+tasks.register('ragdollModeCheck', JavaExec) {
+    group = 'verification'
+    description = '检查布娃娃模式、存档与指令权限'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.modules.creature.entity.RagdollSettingsTest'
+}
+
 tasks.register('ragdollCheck', JavaExec) {
     group = 'verification'
     description = '验证死亡击退、落地与墙面碰撞'
@@ -218,10 +286,21 @@ tasks.named('check') {
     dependsOn tasks.named('ysmHeadTrackingCheck')
     dependsOn tasks.named('lunarTreeCheck'), tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
         tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck'),
-        tasks.named('ragdollCheck'), tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
+        tasks.named('ragdollCheck'), tasks.named('ragdollModeCheck'), tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
 }
 
 repositories {
+    mavenCentral {
+        content {
+            onlyForConfigurations 'compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath',
+                'ragdollProbeCompileClasspath', 'ragdollProbeRuntimeClasspath', 'ragdollDevCompileClasspath',
+                'ragdollDevRuntimeClasspath', 'ode4jBundle',
+                'clientAdditionalRuntimeClasspath', 'serverAdditionalRuntimeClasspath',
+                'gameTestServerAdditionalRuntimeClasspath', 'dataAdditionalRuntimeClasspath'
+            includeGroup 'org.ode4j'
+            includeGroup 'org.slf4j'
+        }
+    }
     // GeckoLib 的坐标只存在于它自己的 maven，用 exclusiveContent 把这一组从其余源里摘出来：
     // 暮色森林只有 CurseMaven 一条路：它自己的 modmaven 停更在 2024-07-06（最新 4.5.2428），
     // 1.21.1 现在用的 4.8.3345 在那个源上只有空目录。同样是第三方源，同样用 exclusiveContent 摘出来
@@ -281,8 +360,12 @@ configurations {
         // 两种地图的 POM 都声明了 XaeroLib 版本范围。固定兼容版本可避免每次缓存过期后查询版本列表。
         resolutionStrategy.force "xaero.lib:xaerolib-neoforge-${minecraft_version}:${xaero_lib_version}"
     }
-    // 此配置仅解析 c2me 官方 jar，供 JarJar 嵌套使用，不加入编译或运行 classpath。
+    // 此配置仅解析 c2me 与 ODE4j 官方 jar，供 JarJar 嵌套使用，不参与版本协商解析。
     c2meCompat {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+    ode4jBundle {
         canBeConsumed = false
         canBeResolved = true
     }
@@ -294,6 +377,8 @@ configurations {
 def c2meBundleVersion = c2me_version.split('\\+')[0]
 def c2meBundleGroup = 'com.ishland.c2me'
 def c2meBundleArtifact = 'c2me-neoforge'
+def ode4jBundleGroup = 'org.ode4j'
+def ode4jBundleArtifact = 'core'
 def patchC2me = tasks.register('patchC2me') {
     def c2meJar = configurations.c2meCompat
     inputs.files(c2meJar)
@@ -319,9 +404,10 @@ tasks.register('prepareGameTestC2me', Copy) {
 }
 
 // 手写 JarJar 元数据，避免 ModDevGradle 的 jarJar 配置在配置期解析尚未生成的本地 jar。
-def c2meJarJarMetadata = tasks.register('generateC2meJarJarMetadata') {
+def generateJarJarMetadata = tasks.register('generateJarJarMetadata') {
     def output = layout.buildDirectory.file('c2me/META-INF/jarjar/metadata.json')
     inputs.property('version', c2meBundleVersion)
+    inputs.property('ode4jVersion', ode4jBundleVersion)
     outputs.file(output)
     doLast {
         def file = output.get().asFile
@@ -338,6 +424,17 @@ def c2meJarJarMetadata = tasks.register('generateC2meJarJarMetadata') {
         "artifactVersion": "${c2meBundleVersion}"
       },
       "path": "META-INF/jars/${c2meBundleArtifact}-${c2meBundleVersion}.jar"
+    },
+    {
+      "identifier": {
+        "group": "${ode4jBundleGroup}",
+        "artifact": "${ode4jBundleArtifact}"
+      },
+      "version": {
+        "range": "[${ode4jBundleVersion},)",
+        "artifactVersion": "${ode4jBundleVersion}"
+      },
+      "path": "META-INF/jars/ode4j-core-${ode4jBundleVersion}.jar"
     }
   ]
 }
@@ -350,6 +447,13 @@ def c2meJarJarMetadata = tasks.register('generateC2meJarJarMetadata') {
 // compileOnly 供编译，runtimeOnly 让 runClient runServer runData 这些开发运行也加载它们
 // 它们都是普通模组，运行时必须装在游戏端，jar 不会被打进本模组的产物
 dependencies {
+    // 服务端布娃娃使用 ODE4j；随 jar 以 JarJar 嵌套提供，开发运行直接走实现依赖。
+    implementation("org.ode4j:core:${ode4jBundleVersion}") { transitive = false }
+    ode4jBundle("org.ode4j:core:${ode4jBundleVersion}") { transitive = false }
+    ragdollProbeImplementation("org.ode4j:core:${ode4jBundleVersion}") { transitive = false }
+    // ODE4j 使用 SLF4J；复用已校验的版本，无需引入日志实现。
+    ragdollProbeRuntimeOnly 'org.slf4j:slf4j-api:2.0.18'
+
     // c2me 本体打进 jar，保留官方全部模块；外部安装时由 FML 的 JarJar 协商处理
     c2meCompat "maven.modrinth:c2me-neoforge:${c2me_version}"
 
@@ -384,14 +488,18 @@ dependencies {
     clientDevMods "maven.modrinth:bocchud:${bocchud_version}"
 }
 
-// 将未经改写的 c2me 作为嵌套 jar 打包，使用手写的版本协商元数据。
+// 将未经改写的 c2me 与 ODE4j 作为嵌套 jar 打包，使用手写的版本协商元数据。
 tasks.named('jar', Jar) {
-    dependsOn patchC2me, c2meJarJarMetadata
+    dependsOn patchC2me, generateJarJarMetadata
     from(patchC2me) {
         into 'META-INF/jars'
         rename { "${c2meBundleArtifact}-${c2meBundleVersion}.jar" }
     }
-    from(c2meJarJarMetadata) {
+    from(configurations.ode4jBundle) {
+        into 'META-INF/jars'
+        rename { "ode4j-core-${ode4jBundleVersion}.jar" }
+    }
+    from(generateJarJarMetadata) {
         into 'META-INF/jarjar'
     }
 }
@@ -769,9 +877,11 @@ tasks.named('check') {
     dependsOn verifyNativeAbi
 }
 
-// 检查最终 zip 条目与协商元数据，并确认嵌套 c2me 与已校验的官方依赖逐字节一致。
-def verifyDistributionArchive = { File archive, File officialC2me, String bundledVersion ->
+// 检查最终 zip 条目与协商元数据，并确认嵌套 c2me、ODE4j 与已校验的官方依赖逐字节一致。
+def verifyDistributionArchive = { File archive, File officialC2me, File officialOde4j, String bundledVersion, String ode4jVersion ->
     new java.util.zip.ZipFile(archive).withCloseable { zip ->
+        def nestedPath = "META-INF/jars/c2me-neoforge-${bundledVersion}.jar".toString()
+        def nestedOde4jPath = "META-INF/jars/ode4j-core-${ode4jVersion}.jar".toString()
         [
             'native/windows-x86_64/ddt_native.dll',
             'native/linux-x86_64/libddt_native.so',
@@ -779,7 +889,8 @@ def verifyDistributionArchive = { File archive, File officialC2me, String bundle
             'native/macos-x86_64/libddt_native.dylib',
             'native/macos-aarch64/libddt_native.dylib',
             'META-INF/jarjar/metadata.json',
-            "META-INF/jars/c2me-neoforge-${bundledVersion}.jar".toString(),
+            nestedPath,
+            nestedOde4jPath,
         ].each { path ->
             def entry = zip.getEntry(path)
             if (entry == null || entry.directory || entry.size <= 0) {
@@ -794,20 +905,25 @@ def verifyDistributionArchive = { File archive, File officialC2me, String bundle
         } catch (Exception cause) {
             throw new GradleException('JarJar 元数据无法解析', cause)
         }
-        def nestedPath = "META-INF/jars/c2me-neoforge-${bundledVersion}.jar".toString()
-        def expected = [jars: [[identifier: [group: 'com.ishland.c2me', artifact: 'c2me-neoforge'],
-            version: [range: "[${bundledVersion},)".toString(), artifactVersion: bundledVersion],
-            path: nestedPath]]]
+        def expected = [jars: [
+            [identifier: [group: 'com.ishland.c2me', artifact: 'c2me-neoforge'],
+                version: [range: "[${bundledVersion},)".toString(), artifactVersion: bundledVersion],
+                path: nestedPath],
+            [identifier: [group: 'org.ode4j', artifact: 'core'],
+                version: [range: "[${ode4jVersion},)".toString(), artifactVersion: ode4jVersion],
+                path: nestedOde4jPath]]]
         if (metadata != expected) {
             throw new GradleException('JarJar 元数据的坐标、版本范围或嵌套路径不匹配')
         }
         def digest = java.security.MessageDigest.getInstance('SHA-256')
-        byte[] bundled
-        zip.getInputStream(zip.getEntry(nestedPath)).withCloseable { input ->
-            bundled = digest.digest(input.readAllBytes())
-        }
-        if (!java.security.MessageDigest.isEqual(bundled, digest.digest(officialC2me.bytes))) {
-            throw new GradleException('嵌套 c2me 与已校验的官方依赖不一致')
+        [[nestedPath, officialC2me, 'c2me'], [nestedOde4jPath, officialOde4j, 'ODE4j']].each { item ->
+            def bundled
+            zip.getInputStream(zip.getEntry(item[0])).withCloseable { input ->
+                bundled = digest.digest(input.readAllBytes())
+            }
+            if (!java.security.MessageDigest.isEqual(bundled, digest.digest(item[1].bytes))) {
+                throw new GradleException("嵌套 ${item[2]} 与已校验的官方依赖不一致")
+            }
         }
     }
 }
@@ -819,22 +935,33 @@ def officialC2meJar = configurations.c2meCompat.elements.map { files ->
     }
     files.first().asFile
 }
+def officialOde4jJar = configurations.ode4jBundle.elements.map { files ->
+    if (files.size() != 1) {
+        throw new GradleException('ode4jBundle 必须只解析一个官方 jar')
+    }
+    files.first().asFile
+}
 def distributionVersion = c2meBundleVersion
+def distributionOde4jVersion = ode4jBundleVersion
 def verifyDistributionJar = tasks.register('verifyDistributionJar') {
     group = 'verification'
-    description = '校验最终 jar 的五平台 native、完整 c2me 与 JarJar 元数据'
+    description = '校验最终 jar 的五平台 native、完整 c2me、ODE4j 与 JarJar 元数据'
     inputs.file(distributionJar)
     inputs.file(officialC2meJar)
+    inputs.file(officialOde4jJar)
     inputs.property('c2meVersion', distributionVersion)
+    inputs.property('ode4jVersion', distributionOde4jVersion)
     doLast {
-        verifyDistributionArchive(distributionJar.get().asFile, officialC2meJar.get(), distributionVersion)
-        logger.lifecycle('Distribution verified: 5 native libraries, unmodified c2me and matching JarJar metadata')
+        verifyDistributionArchive(distributionJar.get().asFile, officialC2meJar.get(), officialOde4jJar.get(),
+            distributionVersion, distributionOde4jVersion)
+        logger.lifecycle('Distribution verified: 5 native libraries, unmodified c2me and ODE4j and matching JarJar metadata')
     }
 }
 
 // 使用小型构造产物检查失败路径，不改写或删除正式 jar。
 def distributionCheckDirectory = layout.buildDirectory.dir('distribution-check-test').get().asFile
 def distributionCheckVersion = c2meBundleVersion
+def distributionCheckOde4jVersion = ode4jBundleVersion
 tasks.register('distributionJarCheckTest') {
     group = 'verification'
     description = '检查完整分发 jar 校验器的成功与拒绝路径'
@@ -842,11 +969,18 @@ tasks.register('distributionJarCheckTest') {
         distributionCheckDirectory.mkdirs()
         def source = new File(distributionCheckDirectory, 'c2me.jar')
         source.bytes = 'official c2me fixture'.getBytes('UTF-8')
+        def ode4jSource = new File(distributionCheckDirectory, 'ode4j.jar')
+        ode4jSource.bytes = 'official ode4j fixture'.getBytes('UTF-8')
         def nestedPath = "META-INF/jars/c2me-neoforge-${distributionCheckVersion}.jar".toString()
+        def ode4jNestedPath = "META-INF/jars/ode4j-core-${distributionCheckOde4jVersion}.jar".toString()
         def metadataPath = 'META-INF/jarjar/metadata.json'
-        def metadata = [jars: [[identifier: [group: 'com.ishland.c2me', artifact: 'c2me-neoforge'],
-            version: [range: "[${distributionCheckVersion},)", artifactVersion: distributionCheckVersion],
-            path: nestedPath]]]
+        def metadata = [jars: [
+            [identifier: [group: 'com.ishland.c2me', artifact: 'c2me-neoforge'],
+                version: [range: "[${distributionCheckVersion},)", artifactVersion: distributionCheckVersion],
+                path: nestedPath],
+            [identifier: [group: 'org.ode4j', artifact: 'core'],
+                version: [range: "[${distributionCheckOde4jVersion},)", artifactVersion: distributionCheckOde4jVersion],
+                path: ode4jNestedPath]]]
         def entries = [
             'native/windows-x86_64/ddt_native.dll': [1] as byte[],
             'native/linux-x86_64/libddt_native.so': [1] as byte[],
@@ -856,6 +990,7 @@ tasks.register('distributionJarCheckTest') {
         ]
         def nativePaths = entries.keySet().toList()
         entries[nestedPath] = source.bytes
+        entries[ode4jNestedPath] = ode4jSource.bytes
         entries[metadataPath] = groovy.json.JsonOutput.toJson(metadata).getBytes('UTF-8')
         def writeArchive = { String name, Map contents ->
             def archive = new File(distributionCheckDirectory, "${name}.jar")
@@ -868,12 +1003,14 @@ tasks.register('distributionJarCheckTest') {
             }
             archive
         }
-        verifyDistributionArchive(writeArchive('complete', entries), source, distributionCheckVersion)
+        verifyDistributionArchive(writeArchive('complete', entries), source, ode4jSource,
+            distributionCheckVersion, distributionCheckOde4jVersion)
         logger.lifecycle('PASS complete distribution')
         def rejected = { String name, Map contents ->
             boolean failed = false
             try {
-                verifyDistributionArchive(writeArchive(name, contents), source, distributionCheckVersion)
+                verifyDistributionArchive(writeArchive(name, contents), source, ode4jSource,
+                    distributionCheckVersion, distributionCheckOde4jVersion)
             } catch (GradleException expected) {
                 logger.lifecycle("PASS ${name}: ${expected.message}")
                 failed = true
@@ -882,7 +1019,7 @@ tasks.register('distributionJarCheckTest') {
                 throw new GradleException("残缺产物未被拒绝：${name}")
             }
         }
-        (nativePaths + [nestedPath, metadataPath]).eachWithIndex { path, index ->
+        (nativePaths + [nestedPath, ode4jNestedPath, metadataPath]).eachWithIndex { path, index ->
             def incomplete = new LinkedHashMap(entries)
             incomplete.remove(path)
             rejected("missing-${index}", incomplete)
@@ -895,6 +1032,9 @@ tasks.register('distributionJarCheckTest') {
         def changed = new LinkedHashMap(entries)
         changed[nestedPath] = 'changed c2me'.getBytes('UTF-8')
         rejected('changed-c2me', changed)
+        def changedOde4j = new LinkedHashMap(entries)
+        changedOde4j[ode4jNestedPath] = 'changed ode4j'.getBytes('UTF-8')
+        rejected('changed-ode4j', changedOde4j)
         def malformed = new LinkedHashMap(entries)
         malformed[metadataPath] = '{'.getBytes('UTF-8')
         rejected('malformed-metadata', malformed)

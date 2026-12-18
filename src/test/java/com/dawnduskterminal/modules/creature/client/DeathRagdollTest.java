@@ -4,12 +4,16 @@ import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.raw.pojo.Converter;
 import com.dawnduskterminal.geckolib3.geo.raw.tree.RawGeometryTree;
 import com.dawnduskterminal.geckolib3.geo.render.GeoBuilder;
+import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
+import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
 
 public final class DeathRagdollTest {
     private static DeathRagdoll simulate(Vec3 v) {
@@ -106,9 +110,29 @@ public final class DeathRagdollTest {
         if (Math.abs(motion.groundSpeed() - 4.8) > 1e-5) throw new AssertionError("匀速飞行的速度采样错误。");
     }
 
+    private static void checkInputGate() {
+        if (DeathRagdoll.shouldSendInput(true, true))
+            throw new AssertionError("riding must not send an extra input packet");
+        if (DeathRagdoll.shouldSendInput(false, false))
+            throw new AssertionError("no nearby corpse must not send an input packet");
+        if (!DeathRagdoll.shouldSendInput(false, true))
+            throw new AssertionError("nearby corpse must send an input packet");
+    }
+
+    private static void checkServerCorpseMatch() {
+        UUID source = UUID.randomUUID();
+        Frame pose = new Frame(RagdollSkeleton.LIVING_ARMOR, Vec3.ZERO, List.of(), source, 0, false);
+        if (!DeathRagdoll.matchesCorpse(pose, source)) throw new AssertionError("matching source UUID was rejected");
+        if (DeathRagdoll.matchesCorpse(pose, UUID.randomUUID()))
+            throw new AssertionError("other source UUID was accepted");
+        if (DeathRagdoll.matchesCorpse(null, source)) throw new AssertionError("missing pose was accepted");
+    }
+
     public static void main(String[] args) throws Exception {
         checkFrameMotion();
         checkDrift();
+        checkInputGate();
+        checkServerCorpseMatch();
         checkRig(RagdollRig.humanoid(1.8, true, true), 10, 1.8);
         checkRig(RagdollRig.humanoid(1.8, false, true), 10, 1.8);
         checkRig(RagdollRig.humanoid(1.8, false, false), 6, 1.8);
