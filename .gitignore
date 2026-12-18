@@ -13,3 +13,11 @@ __pycache__/
 
 ref/
 out/
+
+# JVM 崩溃日志与 JIT 回放日志，由 Minecraft 客户端与服务端写在工程根
+hs_err_pid*.log
+replay_pid*.log
+
+# 一次性的地图导出，不参与构建，不属于仓库内容
+/PolarMaps/
+/PolarMaps.zip
