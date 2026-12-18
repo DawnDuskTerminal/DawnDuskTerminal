@@ -116,6 +116,7 @@ public final class RagdollSettings extends SavedData {
             serverFailure = null;
         } catch (RuntimeException | LinkageError failure) {
             String message = backend.id() + " initialization failed: " + failure;
+            if (verifiedServer == backend) verifiedServer = null;
             if (verifiedServer == null) serverFailure = message;
             throw new IllegalStateException(message, failure);
         }

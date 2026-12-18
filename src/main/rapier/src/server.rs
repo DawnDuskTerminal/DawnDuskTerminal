@@ -6,6 +6,9 @@ use rapier3d_f64::parry::{
     shape::{Cuboid, Shape},
 };
 
+#[cfg(test)]
+mod tests;
+
 struct Filter;
 impl PhysicsHooks for Filter {
     fn filter_contact_pair(&self, c: &PairFilterContext) -> Option<SolverFlags> {
@@ -47,6 +50,71 @@ impl Scene {
                 ColliderBuilder::cuboid(h.x, h.y, h.z).friction(0.8),
             )
             .0
+    }
+
+    // 地形在步进前即可增删，因此单独索引静态碰撞体的实际边界，不依赖上一步的宽相结果。
+    fn install_block(&mut self, key: i64, bounds: &[f64]) {
+        let handle = self.insert_box(bounds);
+        self.world.bodies[handle].user_data = key as u128;
+        let aabb = self.shape(handle).bounds;
+        self.block_tree.insert(aabb, handle.into_raw_parts().0);
+        self.blocks.insert(key, handle);
+    }
+
+    fn uninstall_block(&mut self, key: i64) -> Result<()> {
+        let body = self
+            .blocks
+            .remove(&key)
+            .ok_or("invalid Rapier terrain handle")?;
+        // 先移除叶节点，再允许 Rapier 复用刚体槽位。
+        self.block_tree.remove(body.into_raw_parts().0);
+        self.world.remove_body(body);
+        Ok(())
+    }
+
+    fn terrain_candidates<'a>(
+        &'a self,
+        bounds: &'a Aabb,
+    ) -> impl Iterator<Item = (i64, RigidBodyHandle)> + 'a {
+        self.block_tree.intersect_aabb(bounds).map(|slot| {
+            let (body, handle) = self.world.bodies.get_unknown_gen(slot).unwrap();
+            (body.user_data as i64, handle)
+        })
+    }
+
+    fn apply_impulse(
+        &mut self,
+        h: RigidBodyHandle,
+        mut impulse: Vector,
+        point: Vector,
+        load: bool,
+    ) -> Result<()> {
+        let body = &self.world.bodies[h];
+        let arm = point - body.translation();
+        if arm.length() > 512. || impulse.length() / body.mass() > 1e4 {
+            return Err("excessive Rapier impulse");
+        }
+        if !load {
+            let gap = impulse.length() / body.mass() / 60.;
+            let part = self.shape(h);
+            let mut planes = Vec::new();
+            for (_, b) in self.terrain_candidates(&part.bounds.loosened(gap)) {
+                if let Some(c) = part.contact(&self.shape(b), gap)? {
+                    if !c.normal1.is_finite() || !c.dist.is_finite() {
+                        return Err("invalid Rapier contact");
+                    }
+                    planes.push((c.normal1, c.dist.max(0.) * 60. * body.mass()));
+                }
+            }
+            impulse = clip_impulse(impulse, &mut planes);
+            let torque = arm.cross(impulse.normalize_or_zero());
+            impulse /= (1.
+                + body.mass()
+                    * torque.dot(body.mass_properties().effective_world_inv_inertia * torque))
+            .sqrt();
+        }
+        self.world.bodies[h].apply_impulse_at_point(impulse, point, true);
+        Ok(())
     }
 
     fn part(&self, rig: i64, index: i32) -> Result<RigidBodyHandle> {
@@ -106,8 +174,7 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
         }
         scene(id, |s| {
             let key = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-            let handle = s.insert_box(&b);
-            s.blocks.insert(key, handle);
+            s.install_block(key, &b);
             Ok(key)
         })
     })
@@ -120,16 +187,7 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
     id: i64,
     key: i64,
 ) {
-    call(env, |_| {
-        scene(id, |s| {
-            let body = s
-                .blocks
-                .remove(&key)
-                .ok_or("invalid Rapier terrain handle")?;
-            s.world.remove_body(body);
-            Ok(())
-        })
-    })
+    call(env, |_| scene(id, |s| s.uninstall_block(key)))
 }
 
 #[no_mangle]
@@ -215,7 +273,7 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
                     }
                 }
                 if corpses_only == 0 {
-                    for (&key, &b) in &s.blocks {
+                    for (key, b) in s.terrain_candidates(&part.bounds) {
                         check(-key, b)?;
                     }
                 }
@@ -271,6 +329,56 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
     })
 }
 
+// 将冲量投影到所有半空间 n·p ≤ d 的交集。新增约束若排除了原最优点，新最优点必在该面上。
+// 面内再次受限时只需在两面的交线上求可行区间，因而无需依赖迭代次数或接触顺序。
+fn clip_impulse(impulse: Vector, planes: &mut [(Vector, f64)]) -> Vector {
+    planes.sort_unstable_by(|(a, da), (b, db)| {
+        a.x.total_cmp(&b.x)
+            .then_with(|| a.y.total_cmp(&b.y))
+            .then_with(|| a.z.total_cmp(&b.z))
+            .then_with(|| da.total_cmp(db))
+    });
+    const ANGLE_EPSILON: f64 = 32. * f64::EPSILON;
+    let tolerance = ANGLE_EPSILON * impulse.length();
+    let mut clipped = impulse;
+    for (i, &(n, d)) in planes.iter().enumerate() {
+        if clipped.dot(n) <= d + tolerance {
+            continue;
+        }
+        clipped = impulse - n * ((impulse.dot(n) - d) / n.length_squared());
+        for (j, &(m, e)) in planes[..i].iter().enumerate() {
+            if clipped.dot(m) <= e + tolerance {
+                continue;
+            }
+            // 先相减或相加再求叉积，避免近似平行的单位法向在归一化时放大舍入误差。
+            let sign = n.dot(m).signum();
+            let (m, e) = (m - sign * n, e - sign * d);
+            let axis = n.cross(m);
+            let length = axis.length();
+            if length <= ANGLE_EPSILON {
+                continue;
+            }
+            let direction = axis / length;
+            let origin = (m.cross(direction) * d + direction.cross(n) * e) / length;
+            let (mut low, mut high) = (f64::NEG_INFINITY, f64::INFINITY);
+            for &(other, limit) in &planes[..j] {
+                let slope = other.dot(direction);
+                if slope.abs() <= ANGLE_EPSILON {
+                    continue;
+                }
+                let bound = (limit - other.dot(origin)) / slope;
+                if slope > 0. {
+                    high = high.min(bound);
+                } else {
+                    low = low.max(bound);
+                }
+            }
+            clipped = origin + direction * impulse.dot(direction).max(low).min(high);
+        }
+    }
+    clipped.clamp_length_max(impulse.length())
+}
+
 #[no_mangle]
 pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierNative_impulse(
     env: JNIEnv,
@@ -288,30 +396,7 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
         }
         scene(id, |s| {
             let h = s.part(rig, index)?;
-            let body = &s.world.bodies[h];
-            let mut impulse = vec3(&v);
-            let point = vec3(&v[3..]);
-            let arm = point - body.translation();
-            if arm.length() > 512. || impulse.length() / body.mass() > 1e4 {
-                return Err("excessive Rapier impulse");
-            }
-            if load == 0 {
-                let gap = impulse.length() / body.mass() / 60.;
-                let part = s.shape(h);
-                for &b in s.blocks.values() {
-                    if let Some(c) = part.contact(&s.shape(b), gap)? {
-                        let excess = impulse.dot(c.normal1) - c.dist.max(0.) * 60. * body.mass();
-                        impulse -= c.normal1 * excess.max(0.);
-                    }
-                }
-                let torque = arm.cross(impulse.normalize_or_zero());
-                impulse /= (1.
-                    + body.mass()
-                        * torque.dot(body.mass_properties().effective_world_inv_inertia * torque))
-                .sqrt();
-            }
-            s.world.bodies[h].apply_impulse_at_point(impulse, point, true);
-            Ok(())
+            s.apply_impulse(h, vec3(&v), vec3(&v[3..]), load != 0)
         })
     })
 }

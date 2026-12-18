@@ -7,7 +7,9 @@ import com.dawnduskterminal.geckolib3.geo.render.GeoBuilder;
 import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.creature.network.RagdollClients.Finished;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -15,7 +17,9 @@ import org.joml.Vector3f;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 public final class DeathRagdollTest {
     private static DeathRagdoll simulate(Vec3 v) {
@@ -196,7 +200,34 @@ public final class DeathRagdollTest {
         if (DeathRagdoll.matchesCorpse(null, source)) throw new AssertionError("missing pose was accepted");
     }
 
+    private static void checkLocalTicket() {
+        UUID session = UUID.randomUUID(), ticket = UUID.randomUUID(), other = UUID.randomUUID();
+        var active = new Finished(session, ticket, false);
+        // 原实体移除或编号被复用时，仅凭遗体持有的回执即可识别重复包。
+        if (DeathRagdoll.acceptsLocal(session, session, ticket, Stream.of(active)))
+            throw new AssertionError("活动遗体的重复包不得提前结算。");
+        if (!DeathRagdoll.acceptsLocal(session, session, other, Stream.of(active))
+                || !DeathRagdoll.acceptsLocal(other, other, ticket, Stream.of(active))
+                || !DeathRagdoll.acceptsLocal(session, session, ticket, Stream.empty()))
+            throw new AssertionError("没有对应遗体的有效票据仍须处理。");
+        if (DeathRagdoll.acceptsLocal(null, session, ticket, Stream.empty())
+                || DeathRagdoll.acceptsLocal(other, session, ticket, Stream.empty()))
+            throw new AssertionError("清场后不得处理失效会话的票据。");
+    }
+
+    private static void checkHeadItemPose() {
+        var head = new ModelPart(List.of(), Map.of());
+        head.setPos(8, 16, -4);
+        head.zRot = (float) Math.PI / 2;
+        var stack = new PoseStack();
+        LivingArmorCorpseRenderer.transformHeadItem(head, stack);
+        var origin = stack.last().pose().transformPosition(new Vector3f());
+        if (origin.distance(.75f, 1, -.25f) > 1e-5f) throw new AssertionError("头饰未随头部旋转和平移。");
+    }
+
     public static void main(String[] args) throws Exception {
+        checkLocalTicket();
+        checkHeadItemPose();
         checkFrameMotion();
         checkDrift();
         checkInputGate();

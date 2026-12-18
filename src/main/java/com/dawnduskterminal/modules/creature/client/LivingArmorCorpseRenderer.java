@@ -15,11 +15,13 @@ import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -191,16 +193,23 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
         return kind == RagdollBackend.Kind.LOYAL_ZOMBIE ? 0xff3fff3f : -1;
     }
 
+    static void transformHeadItem(ModelPart head, PoseStack stack) {
+        head.translateAndRotate(stack);
+        CustomHeadLayer.translateToHead(stack, false);
+    }
+
     // 本地骨架没有肘、膝分段。模型与服务端遗体分开，避免局部旋转污染十段模型。
     private static final class LocalZombie {
         private final HumanoidModel<LivingEntity> model, outer, inner;
         private final ItemRenderer items;
+        private final ItemInHandRenderer headItems;
 
         LocalZombie(EntityRendererProvider.Context context) {
             model = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE));
             outer = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_OUTER_ARMOR));
             inner = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR));
             items = context.getItemRenderer();
+            headItems = context.getItemInHandRenderer();
         }
 
         void render(Mob mob, RagdollBackend.Kind kind, RenderLivingEvent.Pre<?, ?> event) {
@@ -224,7 +233,18 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
                 for (var slot :
                         List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
                     var item = gear.slots().get(slot);
-                    if (!(item.getItem() instanceof ArmorItem armor)) continue;
+                    if (!(item.getItem() instanceof ArmorItem armor)) {
+                        if (slot == EquipmentSlot.HEAD && !item.isEmpty()) {
+                            stack.pushPose();
+                            try {
+                                transformHeadItem(model.head, stack);
+                                headItems.renderItem(mob, item, ItemDisplayContext.HEAD, false, stack, buffers, light);
+                            } finally {
+                                stack.popPose();
+                            }
+                        }
+                        continue;
+                    }
                     var texture = texture(armor, slot);
                     if (texture == null) continue;
                     var layer = slot == EquipmentSlot.LEGS ? inner : outer;

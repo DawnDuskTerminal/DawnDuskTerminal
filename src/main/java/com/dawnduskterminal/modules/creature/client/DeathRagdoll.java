@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 public final class DeathRagdoll {
     private static class Compatibility {
@@ -232,13 +233,25 @@ public final class DeathRagdoll {
         if (scenes.isEmpty()) worlds.remove(level);
     }
 
+    public static boolean acceptsLocal(Level level, DeathMotionPayload payload) {
+        return acceptsLocal(
+                sessions.get(level),
+                payload.session(),
+                payload.ticket(),
+                bodies.values().stream().map(body -> body.completion));
+    }
+
+    static boolean acceptsLocal(UUID current, UUID session, UUID ticket, Stream<RagdollClients.Finished> active) {
+        return session.equals(current)
+                && active.noneMatch(
+                        done -> done != null && session.equals(done.session()) && ticket.equals(done.ticket()));
+    }
+
     public static void start(Mob mob, DeathMotionPayload payload) {
         Level level = mob.level();
         Mode mode = payload.mode();
-        if (mode == Mode.CLIENT && !payload.session().equals(sessions.get(level))) return;
         if (!RagdollPhysicsWorld.supported(mob) || routes.putIfAbsent(mob, mode) != null) {
-            var existing = bodies.get(mob);
-            if (mode == Mode.CLIENT && (existing == null || !payload.ticket().equals(existing.completion.ticket()))) {
+            if (mode == Mode.CLIENT) {
                 notifyFinished(new RagdollClients.Finished(payload.session(), payload.ticket(), false));
             }
             return;

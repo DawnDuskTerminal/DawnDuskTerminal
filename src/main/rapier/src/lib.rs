@@ -1,5 +1,6 @@
 use jni::objects::{JClass, JDoubleArray};
 use jni::JNIEnv;
+use rapier3d_f64::parry::partitioning::Bvh;
 use rapier3d_f64::prelude::*;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
@@ -23,6 +24,7 @@ struct Scene {
     mothers: BTreeMap<i64, mother::MotherDamping>,
     terrain: HashMap<[u64; 6], RigidBodyHandle>,
     blocks: HashMap<i64, RigidBodyHandle>,
+    block_tree: Bvh,
 }
 
 impl Scene {
@@ -186,6 +188,7 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
                     mothers: BTreeMap::new(),
                     terrain: HashMap::new(),
                     blocks: HashMap::new(),
+                    block_tree: Bvh::new(),
                 },
             )
         });

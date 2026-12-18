@@ -207,6 +207,8 @@ public record DeathMotionPayload(
 
     public static void handle(DeathMotionPayload p, IPayloadContext context) {
         var level = context.player().level();
+        // 原实体消失后，遗体仍可能持有票据。查找实体或回复完成之前须先检查票据。
+        if (p.mode == Mode.CLIENT && !DeathRagdoll.acceptsLocal(level, p)) return;
         if (level.dimension().location().equals(p.dimension)
                 && level.getEntity(p.id) instanceof Mob mob
                 && mob.getUUID().equals(p.uuid)) {

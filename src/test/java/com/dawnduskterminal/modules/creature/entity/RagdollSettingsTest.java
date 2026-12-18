@@ -20,11 +20,14 @@ import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.UUID;
 
 public final class RagdollSettingsTest {
@@ -180,6 +183,39 @@ public final class RagdollSettingsTest {
         RagdollClientsTest.run();
         checkBindPoseRate();
         checkServerInputThread();
+        checkServerRevalidation();
+    }
+
+    private static void checkServerRevalidation() throws Exception {
+        FMLPaths.loadAbsolutePaths(
+                Files.createDirectories(Path.of("build", "ragdollModeCheck").toAbsolutePath()));
+        var stored = new CompoundTag();
+        stored.putString("mode", Mode.SERVER.id());
+        stored.putString("engine", RagdollBackend.JOLT.id());
+        var settings = RagdollSettings.load(stored);
+        var kind = RagdollBackend.Kind.FOREST_RANGER;
+        String initial = settings.status(null);
+        check(initial.contains("(available)"), initial);
+        var decision = settings.decide(null, kind);
+        String arch = System.getProperty("os.arch");
+        try {
+            System.setProperty("os.arch", "unsupported-test-arch");
+            reject(() -> settings.switchTo(null, RagdollBackend.RAPIER, Mode.SERVER), "rapier initialization failed");
+            check(settings.decide(null, kind).equals(decision), "failed switch revoked Jolt");
+            String status = settings.status(null);
+            check(
+                    status.contains("unavailable: jolt initialization failed")
+                            && status.contains("unsupported-test-arch"),
+                    status);
+            reject(() -> settings.decide(null, kind), "unsupported-test-arch");
+            reject(() -> settings.direct(null, kind.serverSkeleton()), "unsupported-test-arch");
+            check(!settings.isDirty() && stored.equals(settings.save(new CompoundTag(), null)), "changed settings");
+        } finally {
+            if (arch == null) System.clearProperty("os.arch");
+            else System.setProperty("os.arch", arch);
+        }
+        check(settings.status(null).equals(initial), "Jolt revalidation failed");
+        check(settings.direct(null, kind.serverSkeleton()).equals(decision), "Jolt authorization not restored");
     }
 
     private static void rejectPacket(Mode mode, RagdollBackend backend, boolean local) {

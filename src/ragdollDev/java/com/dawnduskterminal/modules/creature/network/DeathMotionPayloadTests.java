@@ -13,6 +13,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -29,17 +30,19 @@ import java.util.UUID;
 public final class DeathMotionPayloadTests {
     @GameTest(template = "ddt_empty", batch = "jolt_death_motion")
     public static void clientVelocityMatchesServerMotion(GameTestHelper helper) {
-        checkGear(helper, EntityType.ZOMBIE.create(helper.getLevel()), false);
-        checkGear(helper, TFEntities.LOYAL_ZOMBIE.get().create(helper.getLevel()), true);
+        for (var head : new Item[] {Items.IRON_HELMET, Items.CARVED_PUMPKIN}) {
+            checkGear(helper, EntityType.ZOMBIE.create(helper.getLevel()), false, head);
+            checkGear(helper, TFEntities.LOYAL_ZOMBIE.get().create(helper.getLevel()), true, head);
+        }
         checkMotion(helper, 4, true, 0.25, 0);
         checkMotion(helper, 8, false, 0.25, 0);
         checkMotion(helper, 12, false, 0, 0.25);
         helper.runAfterDelay(2 + RagdollCorpseEntity.SNAPSHOT_INTERVAL, helper::succeed);
     }
 
-    private static void checkGear(GameTestHelper helper, Mob zombie, boolean left) {
+    private static void checkGear(GameTestHelper helper, Mob zombie, boolean left, Item head) {
         zombie.setLeftHanded(left);
-        zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(head));
         zombie.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
         zombie.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.CHAINMAIL_LEGGINGS));
         zombie.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.GOLDEN_BOOTS));
