@@ -43,6 +43,9 @@ sourceSets {
             srcDir 'tools/ragdoll'
             include 'RagdollPhysicsProbe.java'
         }
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        // Jolt 绑定仅供编译。运行时由正式加载器从主资源中读取私有依赖。
+        runtimeClasspath += sourceSets.main.runtimeClasspath
     }
     ragdollDev {
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
@@ -52,10 +55,30 @@ sourceSets {
 def joltGameTests = ragdollDevEnabled && providers.gradleProperty('ddt_ragdoll_jolt').map { it.toBoolean() }.getOrElse(false)
 def joltSuite = ragdollDevEnabled && providers.gradleProperty('ddt_ragdoll_jolt_suite').map { it.toBoolean() }.getOrElse(false)
 if (joltSuite && joltGameTests) throw new GradleException('Jolt 卸载检查与骨架回归须使用独立进程。')
+def ragdollTestEngine = providers.gradleProperty('ddt_ragdoll_engine').orNull
+if (ragdollTestEngine != null) {
+    if (!ragdollDevEnabled) throw new GradleException('ddt_ragdoll_engine 要求启用 -Pddt_ragdoll_dev=true。')
+    if (joltGameTests) throw new GradleException('独立卸载检查必须从未选择引擎的状态开始，不得指定 ddt_ragdoll_engine。')
+    if (!(ragdollTestEngine in ['jolt', 'rapier', 'frostfleee'])) {
+        throw new GradleException('ddt_ragdoll_engine 必须为 jolt、rapier 或 frostfleee。')
+    }
+    if (joltSuite && ragdollTestEngine != 'jolt') {
+        throw new GradleException("骨架回归从 Jolt 开始。请改用 -Pddt_ragdoll_dev=true -Pddt_ragdoll_engine=${ragdollTestEngine}。")
+    }
+}
 def ragdollNamespace = joltGameTests ? 'dawnduskterminaljolt' : 'dawnduskterminalragdoll'
+def defaultDevNamespaces = joltSuite ? "${ragdollNamespace},dawnduskterminaljoltrigs" : ragdollNamespace
+def gameTestNamespaces = project.findProperty('gametest_namespaces') ?:
+    (ragdollDevEnabled ? defaultDevNamespaces : "${mod_id},dawnduskterminal056,dawnduskterminal057")
+if (ragdollDevEnabled) {
+    def namespaces = gameTestNamespaces.split(',')*.trim()
+    if (namespaces.contains('dawnduskterminaljolt') != joltGameTests ||
+        (joltGameTests && !namespaces.disjoint(['dawnduskterminalragdoll', 'dawnduskterminaljoltrigs']))) {
+        throw new GradleException('dawnduskterminaljolt 仅限独立卸载检查，不得与预选引擎的套件混用。')
+    }
+}
 def gameTestDirectory = project.file(providers.gradleProperty('gametest_directory')
     .getOrElse(ragdollDevEnabled ? 'run/ragdoll-gametest' : 'run/gametest'))
-def ode4jBundleVersion = '0.5.4'
 def joltVersion = '8.0.0'
 def joltPlatforms = ['Linux64', 'Linux_ARM64', 'MacOSX64', 'MacOSX_ARM64', 'Windows64']
 def joltResourceRoot = 'META-INF/dawnduskterminal/jolt'
@@ -78,16 +101,6 @@ neoForge {
     }
 
     runs {
-        configureEach { run ->
-            // ODE4j 是普通 Java 类库，不是 FML 模组。
-            // 仅 implementation 只进入 JVM classpath，而 ModLauncher 的游戏层不读取它。
-            // 加入每个运行的 additionalRuntimeClasspath 后写入 legacy classpath，由 FML 按依赖库加载。
-            project.dependencies.add(
-                "${run.name}AdditionalRuntimeClasspath",
-                "org.ode4j:core:${ode4jBundleVersion}") {
-                transitive = false
-            }
-        }
         if (ragdollDevEnabled) {
             configureEach {
                 // 仅为未指定模式的开发存档提供服务端默认值。
@@ -137,16 +150,14 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             if (joltSuite) systemProperty 'ddt.ragdoll.joltSuite', 'true'
-            else if (ragdollDevEnabled && !joltGameTests) systemProperty 'ddt.ragdoll.odeControl', 'true'
+            else if (ragdollTestEngine != null) systemProperty 'ddt.ragdoll.testEngine', ragdollTestEngine
             gameDirectory = gameTestDirectory
             // 默认运行主批次及 056、057 命名空间。
             // 博览轮舞那批（dawnduskterminalexpo）不进默认名单：它的第 1 档索敌不限距离，
             // 和别的用例同场跑时会被隔壁场地里的僵尸抢走目标，必须单独跑
             // native 故障注入会熔断内核，也必须使用独立进程。
             // 指定批次：./gradlew runGameTestServer -Pgametest_namespaces=dawnduskterminalexpo
-            systemProperty 'neoforge.enabledGameTestNamespaces',
-                (project.findProperty('gametest_namespaces') ?:
-                    (joltSuite ? "${ragdollNamespace},dawnduskterminaljoltrigs" : ragdollDevEnabled ? ragdollNamespace : "${mod_id},dawnduskterminal056,dawnduskterminal057"))
+            systemProperty 'neoforge.enabledGameTestNamespaces', gameTestNamespaces
             programArguments.addAll '--nogui'
         }
     }
@@ -157,6 +168,15 @@ neoForge {
             if (ragdollDevEnabled) {
                 sourceSet sourceSets.ragdollDev
             }
+        }
+    }
+}
+
+// 仅在启动开发套件时要求选择引擎，编译与准备运行环境不受影响。
+if (ragdollDevEnabled && !joltSuite && !joltGameTests && ragdollTestEngine == null) {
+    tasks.named('runGameTestServer') {
+        doFirst {
+            throw new GradleException('开发套件须指定 -Pddt_ragdoll_engine=jolt、rapier 或 frostfleee。')
         }
     }
 }
@@ -176,6 +196,14 @@ tasks.register('ragdollPhysicsProbe', JavaExec) {
     classpath = sourceSets.ragdollProbe.runtimeClasspath
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
     mainClass = 'RagdollPhysicsProbe'
+    workingDir = layout.buildDirectory.dir('ragdoll-probe').get().asFile
+    if (ragdollTestEngine != null) args ragdollTestEngine
+    doFirst {
+        if (ragdollTestEngine == null || args != [ragdollTestEngine]) {
+            throw new GradleException('探针须启用 -Pddt_ragdoll_dev=true 并以 -Pddt_ragdoll_engine 指定单个引擎。')
+        }
+        workingDir.mkdirs()
+    }
 }
 
 def animationFiles = sourceSets.main.resources.matching {
@@ -315,10 +343,7 @@ repositories {
         content {
             onlyForConfigurations 'compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath',
                 'ragdollProbeCompileClasspath', 'ragdollProbeRuntimeClasspath', 'ragdollDevCompileClasspath',
-                'ragdollDevRuntimeClasspath', 'ode4jBundle',
-                'clientAdditionalRuntimeClasspath', 'serverAdditionalRuntimeClasspath',
-                'gameTestServerAdditionalRuntimeClasspath', 'dataAdditionalRuntimeClasspath'
-            includeGroup 'org.ode4j'
+                'ragdollDevRuntimeClasspath'
             includeGroup 'org.slf4j'
         }
     }
@@ -385,12 +410,8 @@ configurations {
         // 两种地图的 POM 都声明了 XaeroLib 版本范围。固定兼容版本可避免每次缓存过期后查询版本列表。
         resolutionStrategy.force "xaero.lib:xaerolib-neoforge-${minecraft_version}:${xaero_lib_version}"
     }
-    // 此配置仅解析 c2me 与 ODE4j 官方 jar，供 JarJar 嵌套使用，不参与版本协商解析。
+    // 此配置仅解析 c2me 官方 jar，供 JarJar 嵌套使用，不参与版本协商解析。
     c2meCompat {
-        canBeConsumed = false
-        canBeResolved = true
-    }
-    ode4jBundle {
         canBeConsumed = false
         canBeResolved = true
     }
@@ -407,8 +428,6 @@ configurations {
 def c2meBundleVersion = c2me_version.split('\\+')[0]
 def c2meBundleGroup = 'com.ishland.c2me'
 def c2meBundleArtifact = 'c2me-neoforge'
-def ode4jBundleGroup = 'org.ode4j'
-def ode4jBundleArtifact = 'core'
 def patchC2me = tasks.register('patchC2me') {
     def c2meJar = configurations.c2meCompat
     inputs.files(c2meJar)
@@ -437,7 +456,6 @@ tasks.register('prepareGameTestC2me', Copy) {
 def generateJarJarMetadata = tasks.register('generateJarJarMetadata') {
     def output = layout.buildDirectory.file('c2me/META-INF/jarjar/metadata.json')
     inputs.property('version', c2meBundleVersion)
-    inputs.property('ode4jVersion', ode4jBundleVersion)
     outputs.file(output)
     doLast {
         def file = output.get().asFile
@@ -454,17 +472,6 @@ def generateJarJarMetadata = tasks.register('generateJarJarMetadata') {
         "artifactVersion": "${c2meBundleVersion}"
       },
       "path": "META-INF/jars/${c2meBundleArtifact}-${c2meBundleVersion}.jar"
-    },
-    {
-      "identifier": {
-        "group": "${ode4jBundleGroup}",
-        "artifact": "${ode4jBundleArtifact}"
-      },
-      "version": {
-        "range": "[${ode4jBundleVersion},)",
-        "artifactVersion": "${ode4jBundleVersion}"
-      },
-      "path": "META-INF/jars/ode4j-core-${ode4jBundleVersion}.jar"
     }
   ]
 }
@@ -485,12 +492,6 @@ dependencies {
     joltPlatforms.each { platform ->
         joltBundle "com.github.stephengold:jolt-jni-${platform}:${joltVersion}:ReleaseDp"
     }
-    // 服务端布娃娃使用 ODE4j；随 jar 以 JarJar 嵌套提供，开发运行直接走实现依赖。
-    implementation("org.ode4j:core:${ode4jBundleVersion}") { transitive = false }
-    ode4jBundle("org.ode4j:core:${ode4jBundleVersion}") { transitive = false }
-    ragdollProbeImplementation("org.ode4j:core:${ode4jBundleVersion}") { transitive = false }
-    // ODE4j 使用 SLF4J；复用已校验的版本，无需引入日志实现。
-    ragdollProbeRuntimeOnly 'org.slf4j:slf4j-api:2.0.18'
 
     // c2me 本体打进 jar，保留官方全部模块；外部安装时由 FML 的 JarJar 协商处理
     c2meCompat "maven.modrinth:c2me-neoforge:${c2me_version}"
@@ -526,16 +527,12 @@ dependencies {
     clientDevMods "maven.modrinth:bocchud:${bocchud_version}"
 }
 
-// 将未经改写的 c2me 与 ODE4j 作为嵌套 jar 打包，使用手写的版本协商元数据。
+// 将未经改写的 c2me 作为嵌套 jar 打包，使用手写的版本协商元数据。
 tasks.named('jar', Jar) {
     dependsOn patchC2me, generateJarJarMetadata
     from(patchC2me) {
         into 'META-INF/jars'
         rename { "${c2meBundleArtifact}-${c2meBundleVersion}.jar" }
-    }
-    from(configurations.ode4jBundle) {
-        into 'META-INF/jars'
-        rename { "ode4j-core-${ode4jBundleVersion}.jar" }
     }
     from(generateJarJarMetadata) {
         into 'META-INF/jarjar'
@@ -929,11 +926,24 @@ tasks.named('check') {
     dependsOn verifyNativeAbi
 }
 
-// 检查最终 zip 条目与协商元数据，并确认嵌套 c2me、ODE4j 与已校验的官方依赖逐字节一致。
-def verifyDistributionArchive = { File archive, File officialC2me, File officialOde4j, String bundledVersion, String ode4jVersion ->
+// 仅允许嵌套官方 c2me 与 Jolt 私有资源，禁止重复条目掩盖残留文件。
+def expectedJoltFiles = joltPlatforms.collect { "jolt-jni-${it}-${joltVersion}-ReleaseDp.jar".toString() }
+expectedJoltFiles.add("jolt-jni-Linux64-${joltVersion}.jar".toString())
+def verifyDistributionArchive = { File archive, File officialC2me, String bundledVersion ->
     new java.util.zip.ZipFile(archive).withCloseable { zip ->
         def nestedPath = "META-INF/jars/c2me-neoforge-${bundledVersion}.jar".toString()
-        def nestedOde4jPath = "META-INF/jars/ode4j-core-${ode4jVersion}.jar".toString()
+        def allowedJars = expectedJoltFiles.collect { "${joltResourceRoot}/${it}".toString() } + nestedPath
+        def seen = new HashSet<String>()
+        zip.entries().each { entry ->
+            if (entry.directory) return
+            def path = entry.name
+            if (!seen.add(path)) throw new GradleException("分发 jar 条目重复：${path}")
+            def lower = path.toLowerCase(Locale.ROOT)
+            if ((lower.endsWith('.jar') || lower.startsWith('meta-inf/jars/')) && !(path in allowedJars)) {
+                throw new GradleException("分发 jar 含有额外嵌套文件：${path}")
+            }
+            if (lower.contains('ode4j')) throw new GradleException("分发 jar 残留 ODE4j 文件：${path}")
+        }
         [
             'native/windows-x86_64/ddt_native.dll',
             'native/linux-x86_64/libddt_native.so',
@@ -942,7 +952,6 @@ def verifyDistributionArchive = { File archive, File officialC2me, File official
             'native/macos-aarch64/libddt_native.dylib',
             'META-INF/jarjar/metadata.json',
             nestedPath,
-            nestedOde4jPath,
         ].each { path ->
             def entry = zip.getEntry(path)
             if (entry == null || entry.directory || entry.size <= 0) {
@@ -960,21 +969,13 @@ def verifyDistributionArchive = { File archive, File officialC2me, File official
         def expected = [jars: [
             [identifier: [group: 'com.ishland.c2me', artifact: 'c2me-neoforge'],
                 version: [range: "[${bundledVersion},)".toString(), artifactVersion: bundledVersion],
-                path: nestedPath],
-            [identifier: [group: 'org.ode4j', artifact: 'core'],
-                version: [range: "[${ode4jVersion},)".toString(), artifactVersion: ode4jVersion],
-                path: nestedOde4jPath]]]
+                path: nestedPath]]]
         if (metadata != expected) {
             throw new GradleException('JarJar 元数据的坐标、版本范围或嵌套路径不匹配')
         }
-        def digest = java.security.MessageDigest.getInstance('SHA-256')
-        [[nestedPath, officialC2me, 'c2me'], [nestedOde4jPath, officialOde4j, 'ODE4j']].each { item ->
-            def bundled
-            zip.getInputStream(zip.getEntry(item[0])).withCloseable { input ->
-                bundled = digest.digest(input.readAllBytes())
-            }
-            if (!java.security.MessageDigest.isEqual(bundled, digest.digest(item[1].bytes))) {
-                throw new GradleException("嵌套 ${item[2]} 与已校验的官方依赖不一致")
+        zip.getInputStream(zip.getEntry(nestedPath)).withCloseable { input ->
+            if (!Arrays.equals(input.readAllBytes(), officialC2me.bytes)) {
+                throw new GradleException('嵌套 c2me 与已校验的官方依赖不一致')
             }
         }
     }
@@ -987,38 +988,26 @@ def officialC2meJar = configurations.c2meCompat.elements.map { files ->
     }
     files.first().asFile
 }
-def officialOde4jJar = configurations.ode4jBundle.elements.map { files ->
-    if (files.size() != 1) {
-        throw new GradleException('ode4jBundle 必须只解析一个官方 jar')
-    }
-    files.first().asFile
-}
 def distributionVersion = c2meBundleVersion
-def distributionOde4jVersion = ode4jBundleVersion
 def verifyDistributionJar = tasks.register('verifyDistributionJar') {
     group = 'verification'
-    description = '校验最终 jar 的五平台 native、Jolt、Rapier、完整 c2me、ODE4j 与 JarJar 元数据'
+    description = '校验最终 jar 的五平台 native、Jolt、Rapier、完整 c2me 与 JarJar 元数据'
     def joltFiles = configurations.joltBundle.elements
     inputs.dir(rapierFiles)
     inputs.files(joltFiles)
     inputs.file(distributionJar)
     inputs.file(officialC2meJar)
-    inputs.file(officialOde4jJar)
     inputs.property('c2meVersion', distributionVersion)
-    inputs.property('ode4jVersion', distributionOde4jVersion)
     doLast {
-        verifyDistributionArchive(distributionJar.get().asFile, officialC2meJar.get(), officialOde4jJar.get(),
-            distributionVersion, distributionOde4jVersion)
+        verifyDistributionArchive(distributionJar.get().asFile, officialC2meJar.get(), distributionVersion)
         new java.util.zip.ZipFile(distributionJar.get().asFile).withCloseable { zip ->
             checkRapierLicense(zip, rapierFiles.get())
             rapierPaths.each { platform, path -> checkRapierEntry(zip, rapierFiles.get(), platform, path) }
             def expectedRapier = rapierPaths.values().collectMany { [it, it + '.sha256'] }
             def packaged = zip.entries().findAll { it.name.startsWith('native/') && it.name.contains('ddt_rapier') }*.name
             if (packaged.sort() != expectedRapier.sort()) throw new GradleException('Rapier 资源重复或平台集合不匹配')
-            def expected = joltPlatforms.collect { "jolt-jni-${it}-${joltVersion}-ReleaseDp.jar".toString() }
-            expected.add("jolt-jni-Linux64-${joltVersion}.jar".toString())
             def files = joltFiles.get()*.asFile
-            if (files*.name.sort() != expected.sort() || !zip.getEntry('META-INF/licenses/jolt-jni.txt')?.size) {
+            if (files*.name.sort() != expectedJoltFiles.sort(false) || !zip.getEntry('META-INF/licenses/jolt-jni.txt')?.size) {
                 throw new GradleException('Jolt 官方依赖或许可文件不完整')
             }
             files.each { file ->
@@ -1028,7 +1017,7 @@ def verifyDistributionJar = tasks.register('verifyDistributionJar') {
                 }
             }
         }
-        logger.lifecycle('Distribution verified: 5 mesh libraries, 5 Jolt ReleaseDp libraries and API, 5 Rapier f64 libraries, c2me, ODE4j and JarJar metadata')
+        logger.lifecycle('Distribution verified: 5 mesh libraries, 5 Jolt ReleaseDp libraries and API, 5 Rapier f64 libraries, c2me and JarJar metadata')
     }
 }
 
@@ -1085,7 +1074,6 @@ tasks.named('check') { dependsOn 'joltRuntimeCheck', 'joltRangerCheck', 'rapierS
 // 使用小型构造产物检查失败路径，不改写或删除正式 jar。
 def distributionCheckDirectory = layout.buildDirectory.dir('distribution-check-test').get().asFile
 def distributionCheckVersion = c2meBundleVersion
-def distributionCheckOde4jVersion = ode4jBundleVersion
 tasks.register('distributionJarCheckTest') {
     group = 'verification'
     description = '检查完整分发 jar 校验器的成功与拒绝路径'
@@ -1094,18 +1082,12 @@ tasks.register('distributionJarCheckTest') {
         distributionCheckDirectory.mkdirs()
         def source = new File(distributionCheckDirectory, 'c2me.jar')
         source.bytes = 'official c2me fixture'.getBytes('UTF-8')
-        def ode4jSource = new File(distributionCheckDirectory, 'ode4j.jar')
-        ode4jSource.bytes = 'official ode4j fixture'.getBytes('UTF-8')
         def nestedPath = "META-INF/jars/c2me-neoforge-${distributionCheckVersion}.jar".toString()
-        def ode4jNestedPath = "META-INF/jars/ode4j-core-${distributionCheckOde4jVersion}.jar".toString()
         def metadataPath = 'META-INF/jarjar/metadata.json'
         def metadata = [jars: [
             [identifier: [group: 'com.ishland.c2me', artifact: 'c2me-neoforge'],
                 version: [range: "[${distributionCheckVersion},)", artifactVersion: distributionCheckVersion],
-                path: nestedPath],
-            [identifier: [group: 'org.ode4j', artifact: 'core'],
-                version: [range: "[${distributionCheckOde4jVersion},)", artifactVersion: distributionCheckOde4jVersion],
-                path: ode4jNestedPath]]]
+                path: nestedPath]]]
         def entries = [
             'native/windows-x86_64/ddt_native.dll': [1] as byte[],
             'native/linux-x86_64/libddt_native.so': [1] as byte[],
@@ -1115,7 +1097,6 @@ tasks.register('distributionJarCheckTest') {
         ]
         def nativePaths = entries.keySet().toList()
         entries[nestedPath] = source.bytes
-        entries[ode4jNestedPath] = ode4jSource.bytes
         entries[metadataPath] = groovy.json.JsonOutput.toJson(metadata).getBytes('UTF-8')
         def writeArchive = { String name, Map contents ->
             def archive = new File(distributionCheckDirectory, "${name}.jar")
@@ -1128,8 +1109,7 @@ tasks.register('distributionJarCheckTest') {
             }
             archive
         }
-        verifyDistributionArchive(writeArchive('complete', entries), source, ode4jSource,
-            distributionCheckVersion, distributionCheckOde4jVersion)
+        verifyDistributionArchive(writeArchive('complete', entries), source, distributionCheckVersion)
         logger.lifecycle('PASS complete distribution')
         // 逐平台使用真实产物，避免其他缺失条目使负例误通过。
         def bundle = rapierFiles.get()
@@ -1178,44 +1158,45 @@ tasks.register('distributionJarCheckTest') {
             library[library.length - 1] = (byte) (library[library.length - 1] ^ 1)
             rejectRapier(platform + '-tampered', [(path): library, (digest): sha], '摘要错误', verify)
         }
-        def rejected = { String name, Map contents ->
-            boolean failed = false
+        def rejected = { String name, Map contents, String reason ->
             try {
-                verifyDistributionArchive(writeArchive(name, contents), source, ode4jSource,
-                    distributionCheckVersion, distributionCheckOde4jVersion)
-            } catch (GradleException expected) {
-                logger.lifecycle("PASS ${name}: ${expected.message}")
-                failed = true
+                verifyDistributionArchive(writeArchive(name, contents), source, distributionCheckVersion)
+            } catch (GradleException failure) {
+                if (!failure.message.contains(reason)) throw failure
+                logger.lifecycle("PASS ${name}: ${failure.message}")
+                return
             }
-            if (!failed) {
-                throw new GradleException("残缺产物未被拒绝：${name}")
-            }
+            throw new GradleException("残缺产物未被拒绝：${name}")
         }
-        (nativePaths + [nestedPath, ode4jNestedPath, metadataPath]).eachWithIndex { path, index ->
+        (nativePaths + [nestedPath, metadataPath]).eachWithIndex { path, index ->
             def incomplete = new LinkedHashMap(entries)
             incomplete.remove(path)
-            rejected("missing-${index}", incomplete)
+            rejected("missing-${index}", incomplete, path)
+            def emptyName = path in nativePaths ? "empty-native-${index}" : "empty-${index}"
+            rejected(emptyName, entries + [(path): new byte[0]], path)
         }
-        nativePaths.eachWithIndex { path, index ->
-            def empty = new LinkedHashMap(entries)
-            empty[path] = new byte[0]
-            rejected("empty-native-${index}", empty)
+        rejected('changed-c2me', entries + [(nestedPath): 'changed c2me'.bytes], '嵌套 c2me')
+        def legacyPath = 'META-INF/jars/ode4j-core-old.jar'
+        rejected('legacy-jar', entries + [(legacyPath): [1] as byte[]], '额外嵌套文件')
+        rejected('extra-jar', entries + ['META-INF/jars/extra.jar': [1] as byte[]], '额外嵌套文件')
+        [
+            'class': 'org/ode4j/ode/OdeHelper.class',
+            'source': 'META-INF/licenses/ode4j-source.txt',
+            'license': 'META-INF/licenses/ode4j-LGPL-2.1.txt',
+        ].each { name, path ->
+            rejected("legacy-${name}", entries + [(path): [1] as byte[]], '残留 ODE4j')
         }
-        def changed = new LinkedHashMap(entries)
-        changed[nestedPath] = 'changed c2me'.getBytes('UTF-8')
-        rejected('changed-c2me', changed)
-        def changedOde4j = new LinkedHashMap(entries)
-        changedOde4j[ode4jNestedPath] = 'changed ode4j'.getBytes('UTF-8')
-        rejected('changed-ode4j', changedOde4j)
-        def malformed = new LinkedHashMap(entries)
-        malformed[metadataPath] = '{'.getBytes('UTF-8')
-        rejected('malformed-metadata', malformed)
+        def legacy = [identifier: [group: 'org.ode4j', artifact: 'core'],
+            version: [range: '[1,)', artifactVersion: '1'], path: legacyPath]
+        def legacyMetadata = groovy.json.JsonOutput.toJson([jars: metadata.jars + [legacy]]).getBytes('UTF-8')
+        rejected('legacy-metadata', entries + [(metadataPath): legacyMetadata], 'JarJar 元数据的坐标')
+        rejected('malformed-metadata', entries + [(metadataPath): '{'.bytes], 'JarJar 元数据')
         ['path', 'identifier', 'version'].each { field ->
             def wrong = new LinkedHashMap(entries)
             def wrongMetadata = new groovy.json.JsonSlurper().parse(entries[metadataPath])
             wrongMetadata.jars[0][field] = field == 'path' ? 'META-INF/jars/missing.jar' : [:]
             wrong[metadataPath] = groovy.json.JsonOutput.toJson(wrongMetadata).getBytes('UTF-8')
-            rejected("wrong-${field}", wrong)
+            rejected("wrong-${field}", wrong, 'JarJar 元数据的坐标')
         }
     }
 }

@@ -19,6 +19,8 @@ type Result<T> = std::result::Result<T, &'static str>;
 
 struct Scene {
     world: PhysicsWorld,
+    // 场景内全部刚体与地形共用同一整数格局部原点，外部接口仍使用世界坐标。
+    origin: Option<Vector>,
     rigs: HashMap<i64, Vec<RigidBodyHandle>>,
     // 按创建次序准备母体，避免并联关节的插入次序依赖散列表。
     mothers: BTreeMap<i64, mother::MotherDamping>,
@@ -28,6 +30,30 @@ struct Scene {
 }
 
 impl Scene {
+    fn origin_for(&mut self, reference: Vector) -> Vector {
+        *self.origin.get_or_insert_with(|| {
+            Vector::new(
+                reference.x.floor(),
+                reference.y.floor(),
+                reference.z.floor(),
+            )
+        })
+    }
+
+    fn local(&self, world: Vector) -> Vector {
+        world - self.origin.unwrap_or_else(|| Vector::new(0., 0., 0.))
+    }
+
+    fn origin_or_zero(&self) -> Vector {
+        self.origin.unwrap_or_else(|| Vector::new(0., 0., 0.))
+    }
+
+    fn reset_origin_if_empty(&mut self) {
+        if self.rigs.is_empty() && self.terrain.is_empty() && self.blocks.is_empty() {
+            self.origin = None;
+        }
+    }
+
     fn step(&mut self, hooks: &dyn PhysicsHooks) -> Result<()> {
         for mother in self.mothers.values_mut() {
             mother.prepare(&mut self.world)?;
@@ -45,8 +71,20 @@ impl Scene {
         if !self.terrain.is_empty() {
             self.world.wake_up_all(true);
         }
+        self.reset_origin_if_empty();
         Ok(())
     }
+}
+
+fn local_box(b: &[f64], origin: Vector) -> [f64; 6] {
+    [
+        b[0] - origin.x,
+        b[1] - origin.y,
+        b[2] - origin.z,
+        b[3] - origin.x,
+        b[4] - origin.y,
+        b[5] - origin.z,
+    ]
 }
 
 fn call<T: Default>(mut env: JNIEnv, f: impl FnOnce(&mut JNIEnv) -> Result<T>) -> T {
@@ -87,14 +125,16 @@ fn valid_rotation(p: &[f64]) -> bool {
     (p[..4].iter().map(|x| x * x).sum::<f64>() - 1.).abs() < 0.001
 }
 
-// 与 RapierSolver 的第 19 项一致。显式区分服务端的弹性关节，普通球关节不附加阻力。
+// 与 RapierSolver 的第 19 项一致。高位区分服务端骨架，低两位保留关节类型。
 const RIBBON_BALL: Real = 8.;
 const RIBBON_UNIVERSAL: Real = 10.;
 const LARGE_RING: Real = 16.;
+const RANGER_HINGE: Real = 33.;
+const ELITE_HINGE: Real = 65.;
 
 fn valid_joint_limits(j: &[f64]) -> bool {
     let angles = match j[18] {
-        1. => {
+        1. | RANGER_HINGE | ELITE_HINGE => {
             // 铰链只有一个自由轴。第二轴的首个空位存放摩擦力矩上限（牛·米）。
             if !(0.0..=300.0).contains(&j[14]) || j[15..18] != [0.; 3] {
                 return false;
@@ -118,7 +158,7 @@ fn valid_joint_limits(j: &[f64]) -> bool {
 
 fn build_joint(j: &[Real]) -> GenericJointBuilder {
     let (locked, free, friction) = match j[18] {
-        1. => (JointAxesMask::LOCKED_REVOLUTE_AXES, 1, j[14]),
+        1. | RANGER_HINGE | ELITE_HINGE => (JointAxesMask::LOCKED_REVOLUTE_AXES, 1, j[14]),
         2. | RIBBON_UNIVERSAL => (
             JointAxesMask::LOCKED_SPHERICAL_AXES | JointAxesMask::ANG_Z,
             2,
@@ -184,6 +224,7 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
                 id,
                 Scene {
                     world,
+                    origin: None,
                     rigs: HashMap::new(),
                     mothers: BTreeMap::new(),
                     terrain: HashMap::new(),
@@ -242,7 +283,18 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
         {
             return Err("invalid Rapier rig");
         }
-        let is_mother = joints.chunks_exact(19).any(|j| j[18] == mother::BALL);
+        let has_joint = |kind| joints.chunks_exact(19).any(|j| j[18] == kind);
+        let is_mother = has_joint(mother::BALL);
+        // 游侠采用 Rapier 的默认表面摩擦系数。与地形接触时取两侧均值 0.65，允许受压的肢体滑动。
+        let friction = if has_joint(RANGER_HINGE) { 0.5 } else { 0.8 };
+        // 精英的长触手与游侠的接触堆叠会放大约束残差。仅为连通的刚体岛增加求解细分。
+        let extra_iterations = if has_joint(RANGER_HINGE) {
+            1
+        } else if has_joint(ELITE_HINGE) {
+            6
+        } else {
+            0
+        };
         if is_mother {
             mother::validate(
                 &parts,
@@ -253,16 +305,18 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
         }
         scene(id, |s| {
             let rig = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+            let origin = s.origin_for(vec3(&parts[..3]));
             let mut handles = Vec::with_capacity(count);
             for p in parts.chunks_exact(18) {
                 let body = RigidBodyBuilder::dynamic()
                     .user_data(rig as u128)
-                    .pose(Pose::from_parts(vec3(p), quat(&p[3..])))
+                    .pose(Pose::from_parts(vec3(p) - origin, quat(&p[3..])))
                     .linvel(vec3(&p[7..]))
                     .angvel(vec3(&p[10..]))
                     .gravity_scale(gravity_scale)
                     .linear_damping(linear_drag)
                     .angular_damping(angular_drag)
+                    .additional_solver_iterations(extra_iterations)
                     .ccd_enabled(true);
                 // 胶囊的局部滚转只作用于碰撞体，不改变骨段姿态或关节坐标系。
                 let mut collider = if p[17] == 0. {
@@ -271,7 +325,7 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
                     ColliderBuilder::capsule_y(p[14], p[13]).rotation(Vector::Z * p[15])
                 }
                 .mass(p[16])
-                .friction(0.8);
+                .friction(friction);
                 if self_collision == 0 {
                     collider = collider.active_hooks(ActiveHooks::FILTER_CONTACT_PAIRS);
                 }
@@ -309,16 +363,21 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
             return Err("invalid Rapier terrain");
         }
         scene(id, |s| {
+            if let Some(b) = boxes.chunks_exact(6).next() {
+                s.origin_for((vec3(&b[..3]) + vec3(&b[3..])) * 0.5);
+            }
+            let origin = s.origin_or_zero();
             let mut next = HashMap::new();
             let mut changed = false;
             for b in boxes.chunks_exact(6) {
-                let key = std::array::from_fn(|i| b[i].to_bits());
+                let local = local_box(b, origin);
+                let key = std::array::from_fn(|i| local[i].to_bits());
                 if next.contains_key(&key) {
                     continue;
                 }
                 let handle = s.terrain.remove(&key).unwrap_or_else(|| {
                     changed = true;
-                    s.insert_box(b)
+                    s.insert_box(&local)
                 });
                 next.insert(key, handle);
             }
@@ -333,6 +392,7 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
             for _ in 0..3 {
                 s.step(&())?;
             }
+            s.reset_origin_if_empty();
             Ok(())
         })
     })
@@ -354,19 +414,20 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
             if !full && n != handles.len() * 7 {
                 return Err("invalid Rapier output size");
             }
+            let origin = s.origin_or_zero();
             let mut data = Vec::with_capacity(n);
             let mut sleeping = true;
             for handle in handles {
                 let body = &s.world.bodies[*handle];
                 sleeping &= body.is_sleeping();
-                data.extend(body.translation().to_array());
+                data.extend((body.translation() + origin).to_array());
                 data.extend(body.rotation().to_array());
                 if full {
                     data.extend(body.linvel().to_array());
                     data.extend(body.angvel().to_array());
                     let bounds = s.shape(*handle).bounds;
-                    data.extend(bounds.mins.to_array());
-                    data.extend(bounds.maxs.to_array());
+                    data.extend((bounds.mins + origin).to_array());
+                    data.extend((bounds.maxs + origin).to_array());
                 }
             }
             if data.iter().any(|v| !v.is_finite())

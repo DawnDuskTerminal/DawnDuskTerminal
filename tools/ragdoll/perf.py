@@ -19,6 +19,11 @@ for line in open(path, encoding="utf-8", errors="ignore"):
         if m:
             frame[m.group(1)] = int(m.group(2))
 
+if not any(len(samples) >= 20 for samples in groups.values()):
+    raise SystemExit('没有达到 20 刻的 DDTPERF 采样组。')
+if not frame or any(size <= 0 for size in frame.values()):
+    raise SystemExit('缺少有效的 DDTSYNC 载荷。')
+
 def pct(values, q):
     values = sorted(values)
     if not values:

@@ -102,7 +102,7 @@ final class RagdollArchive extends SavedData {
         if (records.isEmpty() || level.getServer().getLevel(level.dimension()) != level) return;
         var server = level.getServer();
         var settings = RagdollSettings.get(server);
-        if (settings.mode() != RagdollSettings.Mode.SERVER || RagdollSettings.ODE_CONTROL) return;
+        if (settings.mode() != RagdollSettings.Mode.SERVER) return;
         String dimension = level.dimension().location().toString();
         for (String key : List.copyOf(records.getAllKeys())) {
             var tag = records.getCompound(key);

@@ -9,6 +9,7 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.creature.entity.RagdollTestEngine;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -210,6 +211,7 @@ public final class GhastFruityCorpseTests {
     private static RagdollCorpseEntity corpseFor(GameTestHelper helper, Entity source) {
         RagdollCorpseEntity corpse = corpseOrNull(helper, source);
         helper.assertTrue(corpse != null, "每次死亡应只生成一具尸体，刻：" + helper.getTick());
+        RagdollTestEngine.requireBound(helper, corpse);
         return corpse;
     }
 

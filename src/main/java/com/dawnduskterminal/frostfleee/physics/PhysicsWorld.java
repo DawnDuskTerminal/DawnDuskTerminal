@@ -148,6 +148,11 @@ public final class PhysicsWorld {
 		return contactCount;
 	}
 
+	/** Records an external push on a body for the current step. */
+	public void notePush(Body body) {
+		body.pushed = true;
+	}
+
 	/** Runs the fixed steps the elapsed time calls for. Returns how many ran. */
 	public int advance(double seconds) {
 		accumulator += seconds;
@@ -280,6 +285,33 @@ public final class PhysicsWorld {
 					}
 				}
 			}
+			for (int i = 0; i < n; i++) {
+				Island is = islands.get(i);
+				if (is.failed || is.asleep) {
+					continue;
+				}
+				boolean pushed = false;
+				for (Body b : is.bodies) {
+					pushed |= b.pushed;
+				}
+				if (!pushed) {
+					continue;
+				}
+				for (Body b : is.bodies) {
+					b.refresh();
+				}
+				for (Joint j : is.joints) {
+					if (!j.broken) {
+						prepareJoint(j);
+					}
+				}
+			}
+			for (int i = 0; i < contactCount; i++) {
+				Contact c = contacts[i];
+				if (c.a.pushed || c.b.pushed) {
+					prepareContact(c, false);
+				}
+			}
 			solve(false, invH);
 
 			for (int i = 0; i < n; i++) {
@@ -320,6 +352,9 @@ public final class PhysicsWorld {
 			if (!is.failed && !is.asleep) {
 				project(is);
 				finish(is);
+			}
+			for (Body b : is.bodies) {
+				b.pushed = false;
 			}
 		}
 	}

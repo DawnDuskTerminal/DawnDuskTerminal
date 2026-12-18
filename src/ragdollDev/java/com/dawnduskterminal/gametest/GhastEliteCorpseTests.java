@@ -11,6 +11,7 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.creature.entity.RagdollTestEngine;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -40,6 +41,8 @@ import java.util.UUID;
 public final class GhastEliteCorpseTests {
     /** 五条腿悬在脚底下方约 9 格，低于该高度时投放点与地形重叠。 */
     private static final double SPAWN_HEIGHT = 24.0;
+    // 三种引擎均使用大恶魂骨架的缓降参数。降低交互场景的投放高度，为推压和撤地保留观察时间。
+    private static final double INTERACTION_HEIGHT = 20.0;
 
     private GhastEliteCorpseTests() {}
 
@@ -85,7 +88,7 @@ public final class GhastEliteCorpseTests {
         });
     }
 
-    // 上层从相对高度 40 投放，必须避开测试框架在模板顶部生成的屏障。
+    // 上层从相对高度 34 投放，必须避开测试框架在模板顶部生成的屏障。
     @GameTest(template = "ddt_large", batch = "ghast_stack", timeoutTicks = 550, skyAccess = true)
     public static void stackedGhastsSleepUntilLowerExpires(GameTestHelper helper) {
         releaseFinishedCorpses(helper);
@@ -93,14 +96,14 @@ public final class GhastEliteCorpseTests {
         double[] upperHeight = new double[1];
         helper.runAtTickTime(3, () -> {
             setFloor(helper);
-            org.ode4j.ode.internal.Misc.dRandSetSeed(591L);
-            sources[0] = spawnElite(helper, 15.5, 20, 16.5);
+            sources[0] = spawnElite(helper, 15.5, INTERACTION_HEIGHT, 16.5);
             sources[0].setYBodyRot(0);
             killElite(helper, sources[0]);
         });
-        helper.runAtTickTime(83, () -> {
+        // 上层从支撑面上方约 6 格缓降，须在下层原定寿命内完成堆叠。
+        helper.runAtTickTime(240, () -> {
             helper.assertTrue(RagdollPhysicsWorld.isSleeping(corpseFor(helper, sources[0])), "上层投放前下层尸体应已物理休眠");
-            sources[1] = spawnElite(helper, 17.5, 40, 16.5);
+            sources[1] = spawnElite(helper, 17.5, 34, 16.5);
             sources[1].setYBodyRot(180);
             killElite(helper, sources[1]);
         });
@@ -128,7 +131,7 @@ public final class GhastEliteCorpseTests {
                 helper.assertTrue(RagdollPhysicsWorld.maxOverlap(upper, true) > 0, "堆叠休眠时上层尸体应与下层实际接触");
             });
         }
-        helper.runAtTickTime(528, () -> {
+        helper.runAtTickTime(532, () -> {
             helper.assertTrue(corpseOrNull(helper, sources[0]) == null, "下层尸体应已到期移除");
             RagdollCorpseEntity upper = corpseFor(helper, sources[1]);
             helper.assertTrue(upperHeight[0] - upper.currentPose().root().y >= 0.5, "失去支撑后上层尸体应下落");
@@ -145,9 +148,10 @@ public final class GhastEliteCorpseTests {
         double[] startHeight = {Double.NaN};
         RagdollCorpseEntity[] corpse = new RagdollCorpseEntity[1];
         ForestRangerEntity[] ranger = new ForestRangerEntity[1];
+        long[] sleepCheck = {-1};
         helper.runAtTickTime(3, () -> {
             setFloor(helper);
-            elite[0] = spawnElite(helper, 16, SPAWN_HEIGHT, 16);
+            elite[0] = spawnElite(helper, 16, INTERACTION_HEIGHT, 16);
             killElite(helper, elite[0]);
         });
         helper.startSequence()
@@ -159,14 +163,18 @@ public final class GhastEliteCorpseTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(
                         corpseFor(helper, elite[0]).currentPose().root().y < startHeight[0] - 8.0, "失去悬浮后应自然坠落"))
-                // 落地后再等 200 刻：本用例的门槛是落地后 200 刻内进入物理休眠。
-                .thenIdle(200)
+                // 从下降八格起限时 200 刻，休眠后立即开始接触试验，避免空等耗尽遗体寿命。
+                .thenExecute(() -> sleepCheck[0] = helper.getTick() + 200)
+                .thenWaitUntil(() ->
+                        helper.assertTrue(RagdollPhysicsWorld.isSleeping(corpseFor(helper, elite[0])), "等待首次接地休眠。"))
                 .thenExecute(() -> {
                     RagdollCorpseEntity ghast = corpseFor(helper, elite[0]);
                     corpse[0] = ghast;
                     double drop = startHeight[0] - ghast.currentPose().root().y;
                     helper.assertTrue(drop > 8.0, "失去悬浮后应自然坠落，实际下降：" + drop);
-                    helper.assertTrue(RagdollPhysicsWorld.isSleeping(ghast), "落地后 200 刻内应进入物理休眠");
+                    helper.assertTrue(
+                            helper.getTick() <= sleepCheck[0] && RagdollPhysicsWorld.isSleeping(ghast),
+                            "落地后 200 刻内应进入物理休眠");
                     double terrain = RagdollPhysicsWorld.maxOverlap(ghast, false);
                     helper.assertTrue(terrain < 0.04, "休眠后地形穿透超限：" + terrain);
                     // 混合堆叠：把一具森林游侠尸体投到触手所在的一侧，让它落在触手上。
@@ -208,7 +216,9 @@ public final class GhastEliteCorpseTests {
                         !RagdollPhysicsWorld.isSleeping(corpse[0])
                                 || corpse[0].currentPose().root().y < -61,
                         "支撑移走后尸体应被唤醒"))
-                .thenIdle(200)
+                // 第 3 刻投放。慢降占用部分寿命时，至迟在第 500 刻检查，不能用到期移除代替休眠。
+                .thenExecute(() -> sleepCheck[0] = Math.min(helper.getTick() + 200, RagdollCorpseEntity.LIFE_TICKS))
+                .thenWaitUntil(() -> helper.assertTrue(helper.getTick() >= sleepCheck[0], "尚未到达再次休眠的检查时刻。"))
                 .thenExecute(() -> {
                     DawnDuskTerminal.LOGGER.info(
                             "RIG_MIXED after={} floor={} penetration={} sleep={}",
@@ -232,7 +242,7 @@ public final class GhastEliteCorpseTests {
         double[] startX = {Double.NaN};
         helper.runAtTickTime(3, () -> {
             setFloor(helper);
-            elite[0] = spawnElite(helper, 16, SPAWN_HEIGHT, 16);
+            elite[0] = spawnElite(helper, 16, INTERACTION_HEIGHT, 16);
             killElite(helper, elite[0]);
         });
         helper.startSequence()
@@ -390,6 +400,7 @@ public final class GhastEliteCorpseTests {
                         corpse -> corpse.currentPose() != null
                                 && corpse.currentPose().source().equals(source.getUUID()));
         helper.assertTrue(matches.size() == 1, "每次死亡应只生成一具尸体，实际数量：" + matches.size() + "，刻：" + helper.getTick());
+        RagdollTestEngine.requireBound(helper, matches.getFirst());
         return matches.getFirst();
     }
 

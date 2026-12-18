@@ -21,10 +21,12 @@ import java.util.Objects;
 
 /** 服务端每个世界独占一个 Rapier f64 场景。外层负责每刻推进三个子步。 */
 public final class RapierSolver implements RagdollSolver {
-    // 关节第 19 项的低两位保留原类型。服务端飘带和大弦另加标记，避免影响客户端和小弦。
+    // 关节第 19 项的低两位保留原类型。服务端的附加标记不影响客户端同类关节。
     private static final int RIBBON_BALL = 8;
     private static final int RIBBON_UNIVERSAL = 8 | 2;
     private static final int LARGE_RING = 16;
+    private static final int RANGER_HINGE = 32 | 1;
+    private static final int ELITE_HINGE = 64 | 1;
 
     private final Thread owner = Thread.currentThread();
     private final Map<Long, Body> rigs = new HashMap<>();
@@ -109,7 +111,7 @@ public final class RapierSolver implements RagdollSolver {
                             .put(0)
                             .put(0)
                             .put(0)
-                            .put(1);
+                            .put(hingeKind(skeleton));
                 case UNIVERSAL ->
                     joints.put(-j.limit1())
                             .put(j.limit1())
@@ -146,6 +148,12 @@ public final class RapierSolver implements RagdollSolver {
         }
     }
 
+    private static int hingeKind(RagdollSkeleton skeleton) {
+        if (skeleton == RagdollSkeleton.FOREST_RANGER) return RANGER_HINGE;
+        if (skeleton == RagdollSkeleton.GHAST_ELITE) return ELITE_HINGE;
+        return 1;
+    }
+
     private static int ballKind(RagdollSkeleton skeleton) {
         if (skeleton == RagdollSkeleton.GHAYELLIUPITER) return RapierNative.MOTHER_BALL;
         if (skeleton == RagdollSkeleton.GHASBIGAIL) return RIBBON_BALL;
@@ -154,10 +162,10 @@ public final class RapierSolver implements RagdollSolver {
 
     // 铰链和万向节均以限位后的首个空槽传递每轴摩擦力矩上限（牛·米）。零表示无摩擦。
     private static double frictionTorque(RagdollSkeleton skeleton, RagdollSkeleton.Joint joint) {
-        // 塔与游侠共用肢体，但缓降时承受的重力约为游侠的十分之一。
         boolean hinge = joint.kind() == JointKind.HINGE;
         if (skeleton == RagdollSkeleton.TOWER_GHAST) return hinge ? .16 : .1;
-        if (skeleton == RagdollSkeleton.FOREST_RANGER) return hinge ? 1.6 : 1;
+        // 游侠前臂和小腿水平时的重力矩约为 0.66 和 1.73 牛·米。肘膝须能在自重下屈曲。
+        if (skeleton == RagdollSkeleton.FOREST_RANGER) return hinge ? .25 : 1;
         if (skeleton != RagdollSkeleton.GHAST_ELITE) return 0;
         // 与 Jolt 和 Frostfleee 一致，水平触手和下垂腿各有三段，力臂从根部向末端递减。
         int link = (skeleton.index(joint.child()) - 1) % 3;

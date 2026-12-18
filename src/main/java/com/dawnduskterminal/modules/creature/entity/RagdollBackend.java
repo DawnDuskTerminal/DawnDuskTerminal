@@ -106,13 +106,6 @@ public enum RagdollBackend {
             return this == ZOMBIE || this == LOYAL_ZOMBIE;
         }
 
-        boolean supportsOdeControl() {
-            return switch (this) {
-                case FOREST_RANGER, LIVING_ARMOR, GHAST_ELITE, GHAST_FRUITY, VIRTUAL_IMAGE -> true;
-                default -> false;
-            };
-        }
-
         public RagdollSkeleton serverSkeleton() {
             return skeleton;
         }

@@ -26,7 +26,10 @@ def instrument(root, run):
         mc.options.keyUp.setDown(go);
         events.println("tick,"+time+","+go+","+Live.vec(player.position())+","+Live.vec(player.getDeltaMovement()));'''))
     probe('entity/RagdollPhysicsWorld.java', (
-        'static boolean hasCorpses(Level level)', '''static Vec3 real(RagdollCorpseEntity entity){return findDoll(entity).position(0);}
+        'static boolean hasCorpses(Level level)', '''static Vec3 real(RagdollCorpseEntity entity) {
+        var doll = findDoll(entity);
+        return doll.rig.position(doll.skeleton.root());
+    }
     static boolean hasCorpses(Level level)'''), (
         'PlannedMove existing = scene.planned.get(actor);', '''PlannedMove existing = scene.planned.get(actor);
         Live.print("plan",actor.getId(),movement,actor.position(),now,type);'''), (

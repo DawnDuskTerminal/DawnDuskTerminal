@@ -187,6 +187,35 @@ public final class Island {
 		quiet = 0.0;
 	}
 
+	/** 地形逃逸试探回滚所需的整具岛状态。 */
+	public static final class State {
+		private final boolean asleep;
+		private final double quiet;
+		private final Body.State[] bodies;
+
+		private State(Island island) {
+			asleep = island.asleep;
+			quiet = island.quiet;
+			bodies = new Body.State[island.bodies.length];
+			for (int i = 0; i < bodies.length; i++) bodies[i] = island.bodies[i].state();
+		}
+	}
+
+	public State state() {
+		return new State(this);
+	}
+
+	public void restore(State state) {
+		asleep = state.asleep;
+		quiet = state.quiet;
+		boxStamp = Long.MIN_VALUE;
+		for (int i = 0; i < bodies.length; i++) bodies[i].restore(state.bodies[i]);
+	}
+
+	public void clearTerrainContacts() {
+		for (Body b : bodies) b.clearTerrainContacts();
+	}
+
 	public double kineticEnergy() {
 		double e = 0.0;
 		for (Body b : bodies) {

@@ -69,6 +69,7 @@ impl Scene {
         // 先移除叶节点，再允许 Rapier 复用刚体槽位。
         self.block_tree.remove(body.into_raw_parts().0);
         self.world.remove_body(body);
+        self.reset_origin_if_empty();
         Ok(())
     }
 
@@ -173,8 +174,10 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
             return Err("invalid Rapier terrain");
         }
         scene(id, |s| {
+            let origin = s.origin_for((vec3(&b[..3]) + vec3(&b[3..])) * 0.5);
+            let local = local_box(&b, origin);
             let key = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-            s.install_block(key, &b);
+            s.install_block(key, &local);
             Ok(key)
         })
     })
@@ -202,21 +205,23 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
         if !valid_box(&b) {
             return Err("invalid Rapier query");
         }
-        let h = (vec3(&b[3..]) - vec3(&b)) * 0.5;
-        let pose = Pose::from_parts(vec3(&b) + h, Rotation::IDENTITY);
-        let shape = Cuboid::new(h);
-        let probe = Placed {
-            pose,
-            shape: &shape,
-            bounds: shape.compute_aabb(&pose),
-        };
         scene(id, |s| {
+            let origin = s.origin_or_zero();
+            let local = local_box(&b, origin);
+            let h = (vec3(&local[3..]) - vec3(&local)) * 0.5;
+            let pose = Pose::from_parts(vec3(&local) + h, Rotation::IDENTITY);
+            let shape = Cuboid::new(h);
+            let probe = Placed {
+                pose,
+                shape: &shape,
+                bounds: shape.compute_aabb(&pose),
+            };
             let mut data = Vec::new();
             for (&rig, parts) in &s.rigs {
                 for (index, &handle) in parts.iter().enumerate() {
                     if let Some(c) = probe.contact(&s.shape(handle), 0.)?.filter(|c| c.dist < 0.) {
                         data.extend([rig as f64, index as f64]);
-                        data.extend(c.point2.to_array());
+                        data.extend((c.point2 + origin).to_array());
                         data.extend(c.normal1.to_array());
                         data.extend(
                             s.world.bodies[handle]
@@ -299,7 +304,8 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
         }
         scene(id, |s| {
             let h = s.part(rig, index)?;
-            s.world.bodies[h].set_position(Pose::from_parts(vec3(&p), quat(&p[3..])), true);
+            let local = s.local(vec3(&p));
+            s.world.bodies[h].set_position(Pose::from_parts(local, quat(&p[3..])), true);
             Ok(())
         })
     })
@@ -396,7 +402,8 @@ pub extern "system" fn Java_com_dawnduskterminal_modules_creature_client_RapierN
         }
         scene(id, |s| {
             let h = s.part(rig, index)?;
-            s.apply_impulse(h, vec3(&v), vec3(&v[3..]), load != 0)
+            let point = s.local(vec3(&v[3..]));
+            s.apply_impulse(h, vec3(&v), point, load != 0)
         })
     })
 }

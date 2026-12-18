@@ -56,7 +56,9 @@ def instrument(root, run):
         var appearance = HumanoidAppearance.decode(pose.appearance());'''),
           ('package com.dawnduskterminal.modules.creature.client;', '''package com.dawnduskterminal.modules.creature.client;
 import com.dawnduskterminal.modules.creature.entity.Live;'''),
-          ('event.setCanceled(true);', '''{ event.setCanceled(true); Live.trace.println(mob.level().getGameTime()+"\\tcancel\\t"+mob.getUUID()); }'''),
+          ('DeathRagdoll.hasServerCorpse(mob)) {\n            event.setCanceled(true);', '''DeathRagdoll.hasServerCorpse(mob)) {
+            event.setCanceled(true);
+            Live.trace.println(mob.level().getGameTime()+"\\tcancel\\t"+mob.getUUID());'''),
           ('renderHeldItem(entity, pose, stack, buffers, light, entity.offhandItem(), main.getOpposite());', '''renderHeldItem(entity, pose, stack, buffers, light, entity.offhandItem(), main.getOpposite());
         Live.trace.println(entity.level().getGameTime()+"\\tdraw\\t"+pose.source()+"\\t"+appearance+"\\t"+main.name()+"\\t"+entity.mainHandItem()+"\\t"+entity.armor(EquipmentSlot.HEAD)+"\\t"+pose.root()+"\\t"+pose.still()+"\\t"+Live.vertices+"\\t"+Live.encode(pose));'''))
     return sources

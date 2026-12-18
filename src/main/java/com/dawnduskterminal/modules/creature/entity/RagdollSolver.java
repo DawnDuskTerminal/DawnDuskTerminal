@@ -27,6 +27,18 @@ public interface RagdollSolver extends RagdollScene {
     interface Rig extends Pose {
         void place(int index, Vec3 center, Quaternionf rotation);
 
+        /**
+         * 保存地形逃逸试探前的完整刚体状态。不支持快照的求解器返回 null，由调用方按原方式恢复位置。
+         */
+        default Object snapshot() {
+            return null;
+        }
+
+        /**
+         * 恢复由 snapshot 返回的状态，并丢弃与变化后地形不符的接触缓存。
+         */
+        default void restore(Object state) {}
+
         /** 在分段质心施加有限冲量，追随目标速度。 */
         void pull(int index, Vec3 desired, double maxDelta);
 

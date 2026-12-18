@@ -88,7 +88,7 @@ public final class RagdollSkeleton {
             double limit1,
             double limit2) {}
 
-    /** 摆动肢刚体的线性与角阻尼；两个分量都为 0 时沿用世界默认值。 */
+    /** 骨架提供线性阻尼与角阻尼参数，具体用途由求解器决定。 */
     public record Damping(double linear, double angular) {}
 
     /** 每刻收集地形的窗口：以根为中心的水平半径与上下格数。 */
@@ -96,10 +96,8 @@ public final class RagdollSkeleton {
 
     private static final Damping NO_DAMPING = new Damping(0, 0);
 
-    /** 大恶魂悬空的触手与腿只靠阻尼停摆，取值按落地后 200 刻内休眠整定。 */
     private static final Damping GHAST_DAMPING = new Damping(0, 4.0);
 
-    /** 恶果飘带质量很小，接触地形时以更强的线性与角阻尼抑制求解器注入的能量。 */
     private static final Damping FRUITY_DAMPING = new Damping(2.0, 20.0);
 
     /** 森林游侠：十段骨架，数值与 P0-A 起沿用的实现逐项相同。 */
@@ -509,7 +507,7 @@ public final class RagdollSkeleton {
      *
      * <p>每条飘带与主体之间、相邻两段之间各一个万向节，两轴摆动限位均取 ±1.4 弧度，
      * 与客户端 {@code RagdollRig} 的 {@code swing(-1.4, 1.4, -1.4, 1.4)} 对应。
-     * 飘带全部是摆动肢并关闭自身互碰，整具协同休眠，阻尼沿用大恶魂的取值。
+     * 飘带均为摆动肢，骨架不参与自身碰撞。
      */
     public static final RagdollSkeleton GHAST_FRUITY = new RagdollSkeleton(
             "ghast_fruity",
@@ -897,12 +895,7 @@ public final class RagdollSkeleton {
         return spawn;
     }
 
-    /**
-     * 摆动肢每具刚体的阻尼，{@code (0, 0)} 表示沿用世界默认值。
-     *
-     * <p>悬空的摆动肢只能靠阻尼耗散摆动能量，世界默认的 0.065 每秒不足以在大恶魂的触手上把速度压到
-     * 休眠阈值以下；人形骨架的四肢会落在地面上，因此保持 0 不加改动。
-     */
+    /** Jolt 使用大恶魂的角阻尼参数抑制多足支撑时的整体滚动。 */
     public Damping limbDamping() {
         return limbDamping;
     }
@@ -918,14 +911,7 @@ public final class RagdollSkeleton {
         return selfCollision;
     }
 
-    /**
-     * 是否整具协同休眠。
-     *
-     * <p>ODE 的自动休眠按刚体逐个判定：关节一侧被禁用后求解器把该侧当成无限质量，
-     * 大恶魂的 8 格躯干与 1 千克触手之间因此出现每步数十米每秒的约束冲量。
-     * 该体型关闭逐体自动休眠，改由 {@code RagdollPhysicsWorld} 在全部段同时静止若干子步后一次性禁用整具。
-     * 人形骨架继续沿用逐体自动休眠，不受本开关影响。
-     */
+    /** Jolt 根据此标志选择分段摩擦系数，实际休眠状态由求解器判定。 */
     public boolean groupSleep() {
         return groupSleep;
     }

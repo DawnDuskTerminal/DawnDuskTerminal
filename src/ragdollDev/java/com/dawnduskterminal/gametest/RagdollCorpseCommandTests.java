@@ -4,6 +4,7 @@ import com.dawnduskterminal.modules.creature.content.GhastFruityCorpse;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.creature.entity.RagdollTestEngine;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -49,6 +50,7 @@ public final class RagdollCorpseCommandTests {
                             helper.getLevel().getEntitiesOfClass(RagdollCorpseEntity.class, area);
                     helper.assertTrue(corpses.size() == 5, "附近应生成 5 具尸体，实际：" + corpses.size());
                     for (RagdollCorpseEntity corpse : corpses) {
+                        RagdollTestEngine.requireBound(helper, corpse);
                         helper.assertTrue(corpse.skeleton() == RagdollSkeleton.FOREST_RANGER, "尸体应使用森林游侠骨架");
                     }
                     helper.assertTrue(
@@ -101,6 +103,7 @@ public final class RagdollCorpseCommandTests {
                         helper.getLevel().getEntitiesOfClass(RagdollCorpseEntity.class, area(helper));
                 helper.assertTrue(spawned.size() == 1, "寿命测试应只生成一具尸体");
                 RagdollCorpseEntity corpse = spawned.getFirst();
+                RagdollTestEngine.requireBound(helper, corpse);
                 helper.runAfterDelay(5, () -> {
                     helper.assertTrue(!corpse.isRemoved(), "1 秒寿命未满时尸体应保留");
                     run(player, "ddt corpse lifetime -1");
@@ -145,6 +148,7 @@ public final class RagdollCorpseCommandTests {
                 boolean armor = false;
                 boolean ghast = false;
                 for (RagdollCorpseEntity corpse : corpses) {
+                    RagdollTestEngine.requireBound(helper, corpse);
                     if (corpse.skeleton() == RagdollSkeleton.FOREST_RANGER) ranger = true;
                     if (corpse.skeleton() == RagdollSkeleton.LIVING_ARMOR) {
                         armor = true;
@@ -175,6 +179,7 @@ public final class RagdollCorpseCommandTests {
                                 AABB.ofSize(helper.absoluteVec(new Vec3(7.5, 6, 7.5)), 24, 20, 24));
                 helper.assertTrue(corpses.size() == 1, "恶果应生成一具尸体，实际：" + corpses.size());
                 RagdollCorpseEntity corpse = corpses.getFirst();
+                RagdollTestEngine.requireBound(helper, corpse);
                 helper.assertTrue(corpse.getType() == GhastFruityCorpse.TYPE.get(), "应生成恶果尸体类型");
                 helper.assertTrue(corpse.skeleton() == RagdollSkeleton.GHAST_FRUITY, "应使用恶果骨架");
                 run(player, "ddt corpse clear");

@@ -200,7 +200,7 @@ final class RangerRagdollPose {
                 pitch[index] = radians;
                 continue;
             }
-            // Bedrock 与物理局部 X 轴方向相反；ODE 按父体相对于子体计角，保留限位余量。
+            // Bedrock 与物理局部 X 轴方向相反，转换后的角度须保留关节限位余量。
             pitch[index] = clamp(part, radians);
         }
         // 同比例压缩双髋，避免分别截断后丢失左右腿的前后关系。

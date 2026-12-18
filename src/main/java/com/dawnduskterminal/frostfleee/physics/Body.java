@@ -84,6 +84,104 @@ public final class Body {
 
 	private final V3 tmp = new V3();
 
+	/** 地形逃逸试探回滚所需的刚体位姿、速度、休眠参考姿态与接触缓存副本。 */
+	public static final class State {
+		private final double x, y, z, qx, qy, qz, qw;
+		private final double vx, vy, vz, wx, wy, wz;
+		private final double lastX, lastY, lastZ, lastQx, lastQy, lastQz, lastQw;
+		private final double sx, sy, sz, sqx, sqy, sqz, sqw;
+		private final double[] held;
+		private final Body[] heldWith;
+		private final int heldCount;
+
+		private State(Body b) {
+			x = b.x;
+			y = b.y;
+			z = b.z;
+			qx = b.qx;
+			qy = b.qy;
+			qz = b.qz;
+			qw = b.qw;
+			vx = b.vx;
+			vy = b.vy;
+			vz = b.vz;
+			wx = b.wx;
+			wy = b.wy;
+			wz = b.wz;
+			lastX = b.lastX;
+			lastY = b.lastY;
+			lastZ = b.lastZ;
+			lastQx = b.lastQx;
+			lastQy = b.lastQy;
+			lastQz = b.lastQz;
+			lastQw = b.lastQw;
+			sx = b.sx;
+			sy = b.sy;
+			sz = b.sz;
+			sqx = b.sqx;
+			sqy = b.sqy;
+			sqz = b.sqz;
+			sqw = b.sqw;
+			held = java.util.Arrays.copyOf(b.held, b.heldCount * 6);
+			heldWith = java.util.Arrays.copyOf(b.heldWith, b.heldCount);
+			heldCount = b.heldCount;
+		}
+	}
+
+	public State state() {
+		return new State(this);
+	}
+
+	public void restore(State state) {
+		x = state.x;
+		y = state.y;
+		z = state.z;
+		qx = state.qx;
+		qy = state.qy;
+		qz = state.qz;
+		qw = state.qw;
+		vx = state.vx;
+		vy = state.vy;
+		vz = state.vz;
+		wx = state.wx;
+		wy = state.wy;
+		wz = state.wz;
+		lastX = state.lastX;
+		lastY = state.lastY;
+		lastZ = state.lastZ;
+		lastQx = state.lastQx;
+		lastQy = state.lastQy;
+		lastQz = state.lastQz;
+		lastQw = state.lastQw;
+		sx = state.sx;
+		sy = state.sy;
+		sz = state.sz;
+		sqx = state.sqx;
+		sqy = state.sqy;
+		sqz = state.sqz;
+		sqw = state.sqw;
+		if (held.length < state.heldCount * 6) held = new double[state.heldCount * 6];
+		if (heldWith.length < state.heldCount) heldWith = new Body[state.heldCount];
+		System.arraycopy(state.held, 0, held, 0, state.heldCount * 6);
+		System.arraycopy(state.heldWith, 0, heldWith, 0, state.heldCount);
+		heldCount = state.heldCount;
+		refresh();
+	}
+
+	/** 地形变化后丢弃与世界固定盒的旧接触缓存，保留刚体之间的接触记录。 */
+	void clearTerrainContacts() {
+		int kept = 0;
+		for (int m = 0; m < heldCount; m++) {
+			if (heldWith[m].isFixed()) continue;
+			if (kept != m) {
+				System.arraycopy(held, m * 6, held, kept * 6, 6);
+				heldWith[kept] = heldWith[m];
+			}
+			kept++;
+		}
+		heldCount = kept;
+	}
+
 	public Body box(double halfX, double halfY, double halfZ, double mass) {
 		capsule = null;
 		hx = halfX;
@@ -337,6 +435,9 @@ public final class Body {
 		double reach = capsule == null ? Math.sqrt(hx * hx + hy * hy + hz * hz) : capsule.half + capsule.radius;
 		return Math.sqrt(wx * wx + wy * wy + wz * wz) * reach;
 	}
+
+	/** Set while an external push acts on the body during the current step. */
+	boolean pushed;
 
 	boolean overlaps(Body o) {
 		return minX <= o.maxX && maxX >= o.minX && minY <= o.maxY && maxY >= o.minY && minZ <= o.maxZ && maxZ >= o.minZ;

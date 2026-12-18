@@ -267,16 +267,22 @@ public final class RagdollSettingsTest {
         }
         reject(() -> settings.setMode(null, Mode.CLIENT), "missing engine");
         var server = new RagdollSettings(true);
+        reject(() -> server.decide(null, RagdollBackend.Kind.FOREST_RANGER), "missing engine");
+        reject(() -> server.direct(null, RagdollSkeleton.FOREST_RANGER), "missing engine");
         reject(() -> server.setMode(null, Mode.SERVER), "missing engine");
         check(!server.isDirty(), "rejected engine selection");
         check(!settings.isDirty(), "read-only status and rejected selections");
         var legacy = new CompoundTag();
         legacy.putString("mode", "server");
-        check(RagdollSettings.load(legacy).status(null).contains("missing engine"), "legacy save must not auto-select");
+        var missing = RagdollSettings.load(legacy);
+        check(missing.status(null).contains("missing engine"), "legacy save must not auto-select");
+        reject(() -> missing.direct(null, RagdollSkeleton.FOREST_RANGER), "missing engine");
         legacy.putString("engine", "foreign");
         var unknown = RagdollSettings.load(legacy);
         check(unknown.status(null).contains("unknown engine: foreign"), "diagnose unrecognized engine");
+        reject(() -> unknown.decide(null, RagdollBackend.Kind.FOREST_RANGER), "unknown engine: foreign");
         unknown.setMode(null, Mode.OFF);
+        check(RagdollSettings.Decision.DISABLED.equals(unknown.decide(null, RagdollBackend.Kind.FOREST_RANGER)), "off");
         check(
                 unknown.status(null).contains("none (simulation disabled)")
                         && unknown.save(new CompoundTag(), null)

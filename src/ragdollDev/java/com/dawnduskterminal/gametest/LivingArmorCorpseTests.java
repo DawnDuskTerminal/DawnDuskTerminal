@@ -8,6 +8,7 @@ import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.creature.entity.RagdollTestEngine;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -120,9 +121,9 @@ public final class LivingArmorCorpseTests {
             helper.assertTrue(below.hadCorpseContact() && upper.hadCorpseContact(), "两具不同体型的尸体必须发生接触");
             double rise = upper.currentPose().root().y - below.currentPose().root().y;
             helper.assertTrue(rise >= 0.30, "活体盔甲尸体应叠在森林游侠尸体之上，实际高差：" + rise);
-            // 叠放后的最终休眠在整轮回归里不稳定：同一夹具单独运行时约 390 刻同时休眠，
-            // 全量回归中 500 刻仍未休眠，而高差、重叠与穿透均已达标记。该现象记入 plan.md 的 P4 限制，
-            // 此处只断言可重复的几何结果，不把随机结果写进门禁。
+            // 单独运行时，两具尸体约在第 390 刻同时休眠；整轮回归中曾到第 500 刻仍未同时休眠。
+            // 高差、重叠与穿透均已达标，此处只核验可重复的几何结果。
+            // 休眠限制见 plan/ragdoll.md 的「既有实机证据与限制」一节。
             double inter = RagdollPhysicsWorld.maxOverlap(below, true);
             double low = RagdollPhysicsWorld.maxOverlap(below, false);
             double high = RagdollPhysicsWorld.maxOverlap(upper, false);
@@ -239,8 +240,6 @@ public final class LivingArmorCorpseTests {
      * 竖井限制横向滑移，支杆托住下层小腿，上层因此不会滑到下层旁边。
      */
     private static void prepareShaft(GameTestHelper helper) {
-        // 与既有堆叠用例共用同一求解器随机种子，层数才可重复。
-        org.ode4j.ode.internal.Misc.dRandSetSeed(591L);
         setFloor(helper, 1, Blocks.STONE);
         for (BlockPos pos : BlockPos.betweenClosed(6, 2, 6, 8, 4, 8)) {
             if (pos.getX() != 7 || pos.getZ() != 7) helper.setBlock(pos, Blocks.GLASS);
@@ -292,6 +291,7 @@ public final class LivingArmorCorpseTests {
                         corpse -> corpse.currentPose() != null
                                 && corpse.currentPose().source().equals(source.getUUID()));
         helper.assertTrue(matches.size() == 1, "每次死亡应只生成一具尸体，实际数量：" + matches.size());
+        RagdollTestEngine.requireBound(helper, matches.getFirst());
         return matches.getFirst();
     }
 }

@@ -85,7 +85,7 @@ public class Live {
         if (!(e.getLevel() instanceof ServerLevel l) || l != l.getServer().overworld() || step >= 8) return;
         if (!built) {
             var server = l.getServer();
-            if (server.getCommands().getDispatcher().execute("ddt ragdoll engine jolt", server.createCommandSourceStack()) != 1)
+            if (server.getCommands().getDispatcher().execute("ddt ragdoll switch jolt server", server.createCommandSourceStack()) != 1)
                 throw new IllegalStateException("双端场景无法选择 Jolt。");
             for (int x = -30; x <= 50; x++)
                 for (int z = -10; z <= 10; z++) l.setBlockAndUpdate(new BlockPos(x, Y - 1, z), Blocks.STONE.defaultBlockState());
@@ -183,6 +183,7 @@ public class Live {
 
     static void record(ServerLevel l, int scene) {
         for (RagdollCorpseEntity c : l.getEntitiesOfClass(RagdollCorpseEntity.class, area(scene))) {
+            if (!RagdollPhysicsWorld.ownsJoltRig(c)) throw new IllegalStateException("同步场景未使用 Jolt 刚体。");
             server.println(l.getGameTime() + "," + scene + "," + c.currentPose().source() + "," + c.skeleton().id() + ","
                     + c.currentPose().root().x + "," + c.currentPose().root().y + "," + c.currentPose().root().z + ","
                     + RagdollPhysicsWorld.isSleeping(c) + "," + c.hadCorpseContact() + ","

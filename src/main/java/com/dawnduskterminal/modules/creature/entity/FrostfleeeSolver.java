@@ -88,7 +88,7 @@ public final class FrostfleeeSolver implements RagdollSolver {
                 case RING -> Joint.ring(a, b, j.x(), j.y(), j.z(), 0, 0, 1, j.limit1(), j.limit2());
             };
             joints[i].damping(4);
-            double torque = jointFriction(skeleton, j);
+            double torque = jointFriction(skeleton, j, b);
             if (torque > 0) joints[i].friction(torque);
         }
         var q = new Quaterniond(facing).normalize();
@@ -108,7 +108,12 @@ public final class FrostfleeeSolver implements RagdollSolver {
     }
 
     /** 各自由轴的干摩擦力矩上限，单位为千克·格²/秒²。冲击超过上限时，关节仍可在原限位内转动。 */
-    private static double jointFriction(RagdollSkeleton skeleton, RagdollSkeleton.Joint joint) {
+    private double jointFriction(RagdollSkeleton skeleton, RagdollSkeleton.Joint joint, Body child) {
+        if (skeleton == RagdollSkeleton.FOREST_RANGER || skeleton == RagdollSkeleton.LIVING_ARMOR) {
+            // 人形悬肢在低速下仅靠黏性阻尼难以停摆。干摩擦上限取子段最大重力矩的四分之一，保留受力屈伸。
+            double x = child.x - joint.x(), y = child.y - joint.y(), z = child.z - joint.z();
+            return 0.25 * child.mass * Math.abs(world.gravity) * Math.sqrt(x * x + y * y + z * z);
+        }
         if (skeleton == RagdollSkeleton.GHAST_ELITE) {
             // 水平触手与下垂长腿的力臂均逐节缩短。长腿须耗散自转甩起后回摆的能量。
             int link = (skeleton.index(joint.child()) - 1) % 3;
@@ -245,6 +250,21 @@ public final class FrostfleeeSolver implements RagdollSolver {
         }
 
         @Override
+        public Object snapshot() {
+            requireLive();
+            return island.state();
+        }
+
+        @Override
+        public void restore(Object state) {
+            requireLive();
+            if (!(state instanceof Island.State saved)) throw new IllegalArgumentException("invalid Frostfleee state");
+            island.restore(saved);
+            island.clearTerrainContacts();
+            bounds = null;
+        }
+
+        @Override
         public boolean sleeping() {
             requireLive();
             return island.asleep;
@@ -284,6 +304,7 @@ public final class FrostfleeeSolver implements RagdollSolver {
             Body b = island.bodies[contact.part()];
             Vec3 impulse = contact.normal().scale(delta * b.mass * share), p = contact.point();
             b.applyImpulse(impulse.x, impulse.y, impulse.z, p.x, p.y, p.z);
+            world.notePush(b);
         }
 
         @Override

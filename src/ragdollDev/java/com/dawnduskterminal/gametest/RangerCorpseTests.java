@@ -4,9 +4,11 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.content.RangerCorpse;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
+import com.dawnduskterminal.modules.creature.entity.RagdollTestEngine;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -132,8 +134,6 @@ public final class RangerCorpseTests {
 
     @GameTest(template = "ddt_empty", batch = "ragdoll_gait")
     public static void walkingAndRunningReverseThighsAfterHalfCycle(GameTestHelper helper) {
-        // ODE 共享求解顺序的随机序列；步态批次不得改变后续测试的起始状态。
-        long seed = org.ode4j.ode.internal.Misc.dRandGetSeed();
         var walk = gaitRanger(helper, 4, 4, false);
         var run = gaitRanger(helper, 4, 10, true);
         var laterWalk = gaitRanger(helper, 10, 4, false);
@@ -152,7 +152,6 @@ public final class RangerCorpseTests {
             for (var source : List.of(walk, run, laterWalk, laterRun)) {
                 corpseFor(helper, source).discard();
             }
-            org.ode4j.ode.internal.Misc.dRandSetSeed(seed);
             helper.succeed();
         });
     }
@@ -207,24 +206,34 @@ public final class RangerCorpseTests {
         setFloor(helper, 1, Blocks.STONE);
         ForestRangerEntity source = killDrawingRanger(helper, 7);
         helper.runAfterDelay(1, () -> {
-            var frame = corpseFor(helper, source).currentPose();
-            var arm = frame.part(Segment.LEFT_ARM);
-            var forearm = frame.part(Segment.LEFT_FOREARM);
-            Quaternionf elbow = new Quaternionf(arm.rotation()).invert().mul(forearm.rotation());
-            // 首次可观察的快照已完成三个物理子步，允许相对参考角有五度偏差。
-            helper.assertTrue(
-                    Math.abs(2 * Math.atan2(elbow.x, elbow.w) - Math.toRadians(72.5)) < Math.toRadians(5),
-                    "左肘未保留拉弓弯曲角，实际旋转：" + elbow);
-            Vector3f upper =
-                    new Vector3f(-0.045F, -0.13F, 0).rotate(arm.rotation()).add(arm.x(), arm.y(), arm.z());
-            Vector3f lower =
-                    new Vector3f(0.06F, 0.15F, 0).rotate(forearm.rotation()).add(forearm.x(), forearm.y(), forearm.z());
-            helper.assertTrue(upper.distance(lower) < 0.005F, "左肘两侧锚点发生分离");
+            var corpse = corpseFor(helper, source);
+            var initial = corpse.currentPose();
+            checkBowElbow(helper, initial);
+            // 初姿在首次步进前发布，下一次活动采样才包含求解结果。
+            helper.runAfterDelay(RagdollCorpseEntity.SNAPSHOT_INTERVAL, () -> {
+                var solved = corpse.currentPose();
+                helper.assertTrue(
+                        solved != initial && !solved.still() && solved.root().y < initial.root().y, "首次求解后的活动快照未记录下落");
+                checkBowElbow(helper, solved);
+                whenSleeping(helper, source, settled -> {
+                    helper.assertTrue(RagdollPhysicsWorld.maxOverlap(settled, false) < 0.04, "休眠后尸体不应陷入地面");
+                    helper.succeed();
+                });
+            });
         });
-        whenSleeping(helper, source, corpse -> {
-            helper.assertTrue(RagdollPhysicsWorld.maxOverlap(corpse, false) < 0.04, "休眠后尸体不应陷入地面");
-            helper.succeed();
-        });
+    }
+
+    private static void checkBowElbow(GameTestHelper helper, RagdollCorpseEntity.Frame frame) {
+        var arm = frame.part(Segment.LEFT_ARM);
+        var forearm = frame.part(Segment.LEFT_FOREARM);
+        Quaternionf elbow = new Quaternionf(arm.rotation()).invert().mul(forearm.rotation());
+        helper.assertTrue(
+                Math.abs(2 * Math.atan2(elbow.x, elbow.w) - Math.toRadians(72.5)) < Math.toRadians(5),
+                "左肘未保留拉弓弯曲角，实际旋转：" + elbow);
+        Vector3f upper = new Vector3f(-0.045F, -0.13F, 0).rotate(arm.rotation()).add(arm.x(), arm.y(), arm.z());
+        Vector3f lower =
+                new Vector3f(0.06F, 0.15F, 0).rotate(forearm.rotation()).add(forearm.x(), forearm.y(), forearm.z());
+        helper.assertTrue(upper.distance(lower) < 0.005F, "左肘两侧锚点发生分离");
     }
 
     @GameTest(template = "ddt_empty", batch = "ragdoll_pose")
@@ -466,8 +475,6 @@ public final class RangerCorpseTests {
     }
 
     private static void prepareStack(GameTestHelper helper) {
-        // 独立批次复用压测种子，避免继承前序测试消耗后的求解器随机序列。
-        org.ode4j.ode.internal.Misc.dRandSetSeed(591L);
         setFloor(helper, 1, Blocks.STONE);
         for (BlockPos pos : BlockPos.betweenClosed(6, 2, 6, 8, 4, 8)) {
             if (pos.getX() != 7 || pos.getZ() != 7) {
@@ -524,8 +531,8 @@ public final class RangerCorpseTests {
         helper.runAtTickTime(100, () -> {
             var lower = corpseFor(helper, lowerSource);
             DawnDuskTerminal.LOGGER.info(
-                    "RIG_SHAFT jolt={} wide={} contact={}/{} slip={}/{} lower={} bounds={} sleeping={}",
-                    RagdollPhysicsWorld.ownsJoltRig(lower),
+                    "RIG_SHAFT engine={} wide={} contact={}/{} slip={}/{} lower={} bounds={} sleeping={}",
+                    RagdollTestEngine.requireBound(helper, lower).id(),
                     wide,
                     first[0],
                     first[1],
@@ -606,10 +613,18 @@ public final class RangerCorpseTests {
 
     private static void whenSleeping(
             GameTestHelper helper, ForestRangerEntity source, Consumer<RagdollCorpseEntity> stimulus) {
+        whenSleeping(helper, source, RagdollTestEngine.expected(), stimulus);
+    }
+
+    private static void whenSleeping(
+            GameTestHelper helper,
+            ForestRangerEntity source,
+            RagdollBackend expected,
+            Consumer<RagdollCorpseEntity> stimulus) {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(
-                        RagdollPhysicsWorld.isSleeping(corpseFor(helper, source)), "施加刺激前必须等待整具尸体进入物理休眠"))
-                .thenExecute(() -> stimulus.accept(corpseFor(helper, source)));
+                        RagdollPhysicsWorld.isSleeping(corpseFor(helper, source, expected)), "施加刺激前必须等待整具尸体进入物理休眠"))
+                .thenExecute(() -> stimulus.accept(corpseFor(helper, source, expected)));
     }
 
     @GameTest(template = "ddt_empty", batch = "ragdoll_push", timeoutTicks = 455)
@@ -764,14 +779,14 @@ public final class RangerCorpseTests {
 
     @GameTest(template = "ddt_empty", batch = "ragdoll_push", timeoutTicks = 455)
     public static void sprintingPlayersCannotPushThroughWall(GameTestHelper helper) {
-        sprintingPlayers(helper, helper::succeed);
+        sprintingPlayers(helper, RagdollTestEngine.expected(), helper::succeed);
     }
 
-    static void sprintingPlayers(GameTestHelper helper, Runnable done) {
+    static void sprintingPlayers(GameTestHelper helper, RagdollBackend expected, Runnable done) {
         setFloor(helper, 1, Blocks.STONE);
         for (BlockPos pos : BlockPos.betweenClosed(9, 2, 4, 9, 4, 10)) helper.setBlock(pos, Blocks.STONE);
         var source = dropRanger(helper, 8.1, 2.05, 8.2, 180);
-        whenSleeping(helper, source, corpse -> {
+        whenSleeping(helper, source, expected, corpse -> {
             var level = helper.getLevel();
             Vec3 root = corpse.currentPose().root();
             double wall = helper.absolutePos(new BlockPos(9, 2, 0)).getX();
@@ -1062,8 +1077,14 @@ public final class RangerCorpseTests {
     }
 
     private static RagdollCorpseEntity corpseFor(GameTestHelper helper, ForestRangerEntity source) {
+        return corpseFor(helper, source, RagdollTestEngine.expected());
+    }
+
+    private static RagdollCorpseEntity corpseFor(
+            GameTestHelper helper, ForestRangerEntity source, RagdollBackend expected) {
         List<RagdollCorpseEntity> matches = corpsesFor(helper, source);
         helper.assertTrue(matches.size() == 1, "每次死亡应只生成一具尸体，实际数量：" + matches.size());
+        RagdollTestEngine.requireBound(helper, matches.getFirst(), expected);
         return matches.getFirst();
     }
 

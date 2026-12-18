@@ -1,320 +1,298 @@
-import static org.ode4j.ode.DJoint.PARAM_N.dParamHiStop1;
-import static org.ode4j.ode.DJoint.PARAM_N.dParamHiStop2;
-import static org.ode4j.ode.DJoint.PARAM_N.dParamLoStop1;
-import static org.ode4j.ode.DJoint.PARAM_N.dParamLoStop2;
-import static org.ode4j.ode.OdeConstants.dContactApprox1;
+import com.dawnduskterminal.modules.creature.entity.FrostfleeeSolver;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
+import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.creature.entity.RagdollSolver;
+import com.dawnduskterminal.modules.creature.entity.RagdollSolver.Obstacle;
+import com.dawnduskterminal.modules.creature.entity.RagdollSolver.Rig;
+import com.dawnduskterminal.modules.creature.entity.RapierSolver;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 
-import org.ode4j.math.DVector3;
-import org.ode4j.ode.DBody;
-import org.ode4j.ode.DBox;
-import org.ode4j.ode.DContact;
-import org.ode4j.ode.DContactBuffer;
-import org.ode4j.ode.DContactJoint;
-import org.ode4j.ode.DGeom;
-import org.ode4j.ode.DHingeJoint;
-import org.ode4j.ode.DJointGroup;
-import org.ode4j.ode.DMass;
-import org.ode4j.ode.DSpace;
-import org.ode4j.ode.DUniversalJoint;
-import org.ode4j.ode.DWorld;
-import org.ode4j.ode.OdeHelper;
-
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 
-/** 独立验证刚体接触与关节约束，不模拟 Minecraft 的实体或区块生命周期。 */
+/** 直接检查正式服务端求解器，不模拟 Minecraft 的实体或区块生命周期。 */
 public final class RagdollPhysicsProbe {
     private static final int HZ = 60;
-    private static final int MAX_CONTACTS = 8;
-    private static final int FLOOR = -1;
-    private static final int STEP = -2;
-    private static final double STEP_TOP = 0.5;
-    private static final double STEP_EDGE = -0.5;
+    private static final RagdollSkeleton RANGER = RagdollSkeleton.FOREST_RANGER;
+    private static final AABB FLOOR = new AABB(-6, -1, -5, 6, 0, 5);
+    private static final AABB STEP = new AABB(-0.5, 0, -5, 3.5, 0.5, 5);
     private static final int BENCHMARK_DOLLS = 8;
     private static final int BENCHMARK_STEPS = 120;
+    private final RagdollBackend backend;
 
-    private RagdollPhysicsProbe() {}
+    private RagdollPhysicsProbe(RagdollBackend backend) {
+        this.backend = backend;
+    }
 
     public static void main(String[] args) {
-        OdeHelper.initODE2(0);
+        if (args.length != 1) throw new IllegalArgumentException("每次探测须指定一个引擎。");
+        var backend = Arrays.stream(RagdollBackend.values())
+                .filter(candidate -> candidate.id().equals(args[0]))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("未知的探测引擎：" + args[0]));
+        var failures = new ArrayList<AssertionError>();
+        var probe = new RagdollPhysicsProbe(backend);
+        probe.check(failures, "站立与撤地", probe::checkStanding);
+        probe.check(failures, "阶梯", probe::checkStair);
+        probe.check(failures, "三层支撑", probe::checkPile);
+        probe.check(failures, "跨尸位移对照", probe::checkImpact);
+        probe.check(failures, "耗时与跨尸接触", probe::benchmark);
+        if (!failures.isEmpty()) {
+            var error = new AssertionError("未通过的场景数：" + failures.size());
+            failures.forEach(error::addSuppressed);
+            throw error;
+        }
+    }
+
+    private void check(List<AssertionError> failures, String name, Runnable scenario) {
         try {
-            checkStair();
-            double push = checkPile(false);
-            double baseline = checkPile(true);
-            require(push - baseline > 0.02, "尸体间碰撞未造成可测的水平位移：" + push + "，对照：" + baseline);
-            System.out.printf(Locale.ROOT, "三具尸体通过堆叠检查；底部躯干位移 %.3f 格，对照 %.3f 格%n", push, baseline);
-            benchmark();
-        } finally {
-            OdeHelper.closeODE();
+            scenario.run();
+        } catch (AssertionError | RuntimeException | LinkageError failure) {
+            failures.add(new AssertionError(backend.id() + "：" + name, failure));
         }
     }
 
-    private static void checkStair() {
-        try (Scene scene = new Scene()) {
-            DBody torso = scene.addDoll(0, 0.23, 1.15, 0.0, -2.7);
-            int touched = 0;
+    private RagdollSolver open() {
+        var solver = backend.openServer(Path.of("."));
+        boolean matches = switch (backend) {
+            case JOLT ->
+                solver.getClass().getName().equals("com.dawnduskterminal.modules.creature.jolt.isolated.JoltWorld");
+            case RAPIER -> solver.getClass() == RapierSolver.class;
+            case FROSTFLEEE -> solver.getClass() == FrostfleeeSolver.class;
+        };
+        if (!matches) {
+            solver.close();
+            throw new AssertionError("求解器与指定引擎不符：" + solver.getClass());
+        }
+        return solver;
+    }
+
+    private void checkStanding() {
+        try (var solver = open()) {
+            var remove = solver.terrain(FLOOR);
+            var origin = new Vec3(0, 2, 0);
+            try (var rig =
+                    solver.create(RANGER, origin, new Quaternionf(), Vec3.ZERO, new Vec3(RANGER.fallSpin(), 0, 0))) {
+                require(rig.clearPlacement(), "站立初姿重叠。");
+                for (int i = 0; i < RANGER.size(); i++) {
+                    var bone = RANGER.bone(i);
+                    require(rig.position(i).distanceTo(origin.add(bone.x(), bone.y(), bone.z())) < 1e-8, "初姿偏移：" + i);
+                }
+                int contact = -1, sleep = -1;
+                for (int tick = 0; tick < 240; tick++) {
+                    advance(solver, 3);
+                    double bottom = rig.bounds().minY;
+                    if (contact < 0 && bottom <= 0.003) contact = tick;
+                    if (sleep < 0 && rig.sleeping()) sleep = tick;
+                    if (sleep >= 0) {
+                        require(rig.sleeping() && contact >= 0 && Math.abs(bottom) < 0.02, "休眠时未接地或意外唤醒。");
+                        require(rig.overlap(false) < 0.02, "休眠时地形穿透超限。");
+                    }
+                }
+                require(sleep >= 0 && sleep - contact <= 200, "未在接地后 200 刻内休眠。");
+                remove.run();
+                advance(solver, 18);
+                require(!rig.sleeping() && rig.bounds().minY < -0.25, "撤地后六刻内未唤醒并下落。");
+            }
+            require(solver.contacts(FLOOR.inflate(5)).isEmpty(), "释放后仍有遗体参与碰撞。");
+            System.out.println(backend.id() + "：站立初姿、接地休眠、撤地唤醒与释放通过。求解器："
+                    + solver.getClass().getName());
+        }
+    }
+
+    private static void terrain(RagdollSolver solver) {
+        solver.terrain(FLOOR);
+        solver.terrain(STEP);
+    }
+
+    // 正式骨架的原点在脚底。将站姿转为平卧，以躯干中心指定投放位置。
+    private static Rig drop(RagdollSolver solver, double x, double y, double z, double vx) {
+        var origin = new Vec3(x, y, z - RANGER.bone(RANGER.root()).y());
+        var facing = new Quaternionf().rotationX((float) (Math.PI / 2));
+        var rig = solver.create(RANGER, origin, facing, new Vec3(vx, 0, 0), Vec3.ZERO);
+        require(rig.clearPlacement() && rig.overlap(true) == 0 && rig.overlap(false) == 0, "投放初姿重叠：" + origin);
+        return rig;
+    }
+
+    private void checkStair() {
+        try (var solver = open()) {
+            terrain(solver);
+            // 保留高台内的起点。平卧时头部半径为 0.14 格，预留 0.03 格间隙，避免重力差异导致越过高台。
+            var rig = drop(solver, 0.23, 0.67, 0, -7);
+            boolean step = false, floor = false;
             for (int i = 0; i < 5 * HZ; i++) {
-                scene.step();
-                if (touched == 0 && scene.touchedTerrain == 2) {
-                    touched = 2;
-                } else if (touched == 2 && (scene.touchedTerrain & 1) != 0) {
-                    touched = 3;
+                solver.step();
+                var hits = rig.obstacles();
+                if (hits.stream().anyMatch(hit -> FLOOR.equals(hit.terrain()) && hit.depth() > 0)) {
+                    require(step, "遗体未先接触高台顶面。");
+                    floor = true;
+                }
+                for (var hit : hits) {
+                    if (STEP.equals(hit.terrain()) && hit.depth() > 0 && hit.normal().y < -0.55) step = true;
                 }
             }
-            require(
-                    touched == 3
-                            && torso.getPosition().get0() < STEP_EDGE
-                            && torso.getPosition().get1() < STEP_TOP,
-                    "布娃娃未从高台接触并滚落至下层：" + torso.getPosition() + "，接触标志：" + touched);
-            System.out.println("布娃娃先后接触高台与下层地面");
+            var torso = rig.position(RANGER.root());
+            require(floor && torso.x < STEP.minX && torso.y < STEP.maxY, "未从高台滚落至下层：" + torso + "，高台接触：" + step);
+            System.out.println(backend.id() + "：布娃娃先后接触高台与下层地面。");
         }
     }
 
-    // 对照保留相同的投放顺序，但不创建跨尸体接触约束。
-    private static double checkPile(boolean ignoreOtherDolls) {
-        try (Scene scene = new Scene()) {
-            scene.ignoreOtherDolls = ignoreOtherDolls;
-            DBody bottom = scene.addDoll(0, 0.8, 0.96, 0.0, 0.0);
-            scene.advance(3 * HZ);
-            DVector3 start = new DVector3(bottom.getPosition());
-            scene.addDoll(1, 0.86, 1.32, 0.0, -0.16);
-            scene.advance(HZ);
-            scene.addDoll(2, 0.92, 1.43, 0.0, 0.0);
-            scene.advance(7 * HZ);
-            List<DVector3> settled = scene.bodies.stream()
-                    .map(body -> new DVector3(body.getPosition()))
-                    .toList();
-            int supportedFrames = 0;
-            double maxDrift = 0.0;
-            double maxDepth = 0.0;
-            for (int i = 0; i < HZ; i++) {
-                scene.step();
-                if ((scene.supports[1] & 1) != 0 && (scene.supports[2] & 2) != 0 && scene.onStep) {
-                    supportedFrames++;
-                }
-                for (int j = 0; j < settled.size(); j++) {
-                    maxDrift = Math.max(
-                            maxDrift,
-                            settled.get(j).distance(scene.bodies.get(j).getPosition()));
-                }
-                maxDepth = Math.max(maxDepth, scene.maxDepth);
+    private void checkImpact() {
+        double baseline = impactDisplacement(1);
+        double pair = impactDisplacement(2);
+        double triple = impactDisplacement(3);
+        System.out.printf(
+                Locale.ROOT, "%s：底层躯干水平位移（格）：单具 %.5f，双具 %.5f，三具 %.5f%n", backend.id(), baseline, pair, triple);
+        require(pair - baseline > 0.02 && triple - baseline > 0.02, "跨尸体碰撞造成的底层躯干水平位移增量未超过 0.02 格。");
+    }
+
+    // 正式接口不关闭跨尸体碰撞。对照场景只省去上层，底层初姿、采样起点与总步数相同。
+    private double impactDisplacement(int count) {
+        try (var solver = open()) {
+            terrain(solver);
+            var bottom = drop(solver, 0.8, 0.96, 0, 0);
+            advance(solver, 3 * HZ);
+            Vec3 start = bottom.position(RANGER.root());
+            // 从侧面入射，避免把垂直堆叠中的微小滑移当作冲量传递。
+            if (count >= 2) drop(solver, -0.05, 0.77, 0, 6);
+            boolean hit = advanceCheckingContact(solver, bottom, HZ);
+            require(hit == (count >= 2), "首秒底层跨尸体接触与投放数量不符：" + count);
+            if (count == 3) {
+                var top = drop(solver, 0.92, 1.43, 0, 0);
+                require(advanceCheckingContact(solver, top, 8 * HZ), "第三具遗体未参与接触。");
+            } else {
+                advance(solver, 8 * HZ);
             }
-            if (!ignoreOtherDolls) {
-                require(
-                        supportedFrames >= 55 && maxDrift < 0.04 && maxDepth < 0.02,
-                        "阶梯上的三层支撑未稳定：支撑帧=" + supportedFrames + "，最大漂移=" + maxDrift + "，最大穿透=" + maxDepth);
-                System.out.printf(
-                        Locale.ROOT,
-                        "最终一秒：支撑 %d/%d 帧，最大漂移 %.3f 格，最大穿透 %.3f 格%n",
-                        supportedFrames,
-                        HZ,
-                        maxDrift,
-                        maxDepth);
-            }
-            return Math.hypot(
-                    bottom.getPosition().get0() - start.get0(),
-                    bottom.getPosition().get2() - start.get2());
+            var delta = bottom.position(RANGER.root()).subtract(start);
+            return Math.hypot(delta.x, delta.z);
         }
     }
 
-    private static void benchmark() {
-        for (int i = 0; i < 4; i++) {
-            benchmarkScene(null, 0);
+    private static boolean advanceCheckingContact(RagdollSolver solver, Rig rig, int steps) {
+        boolean hit = false;
+        for (int i = 0; i < steps; i++) {
+            solver.step();
+            if (!hit) hit = rig.hasCorpseContact();
         }
+        return hit;
+    }
+
+    private void checkPile() {
+        try (var solver = open()) {
+            terrain(solver);
+            var bottom = drop(solver, 0.8, 0.96, 0, 0);
+            advance(solver, 3 * HZ);
+            var middle = drop(solver, 0.86, 1.32, 0, -0.16);
+            advance(solver, HZ);
+            var top = drop(solver, 0.92, 1.43, 0, 0);
+            advance(solver, 7 * HZ);
+            checkSupport(solver, List.of(bottom, middle, top));
+        }
+    }
+
+    private void checkSupport(RagdollSolver solver, List<Rig> rigs) {
+        var settled = new Vec3[rigs.size()][RANGER.size()];
+        for (int i = 0; i < rigs.size(); i++) {
+            for (int j = 0; j < RANGER.size(); j++) settled[i][j] = rigs.get(i).position(j);
+        }
+        int supportedFrames = 0;
+        double maxDrift = 0, maxDepth = 0;
+        for (int frame = 0; frame < HZ; frame++) {
+            solver.step();
+            boolean supported = true;
+            for (int i = 0; i < rigs.size(); i++) {
+                Rig rig = rigs.get(i);
+                boolean layer = false;
+                for (Obstacle hit : rig.obstacles()) {
+                    maxDepth = Math.max(maxDepth, hit.depth());
+                    // 法向由本具遗体指向障碍物。只有向下的接触才表示下一层提供支撑。
+                    if (hit.depth() > 0 && hit.normal().y < -0.55) {
+                        layer |= i == 0 ? STEP.equals(hit.terrain()) : hit.other() == rigs.get(i - 1);
+                    }
+                }
+                supported &= layer;
+                for (int j = 0; j < RANGER.size(); j++) {
+                    maxDrift = Math.max(maxDrift, settled[i][j].distanceTo(rig.position(j)));
+                }
+                if (frame == HZ - 1) require(rig.canRestore(), "最终检查帧自身穿透超限：" + i);
+            }
+            if (supported) supportedFrames++;
+        }
+        System.out.printf(
+                Locale.ROOT,
+                "%s：最终一秒支撑 %d/%d 帧，最大漂移 %.5f 格，最大外部穿透 %.5f 格%n",
+                backend.id(),
+                supportedFrames,
+                HZ,
+                maxDrift,
+                maxDepth);
+        require(supportedFrames >= 55 && maxDrift < 0.04 && maxDepth < 0.02, "阶梯上的三层支撑未稳定。");
+    }
+
+    private static void advance(RagdollSolver solver, int steps) {
+        for (int i = 0; i < steps; i++) solver.step();
+    }
+
+    private void benchmark() {
+        for (int i = 0; i < 4; i++) benchmarkScene(null, 0);
         long[] times = new long[6 * BENCHMARK_STEPS];
-        int pairs = 0;
-        for (int i = 0; i < 6; i++) {
-            pairs += benchmarkScene(times, i * BENCHMARK_STEPS);
-        }
-        require(pairs > 0, "性能场景未检测到跨尸体接触");
+        int pairFrames = 0;
+        for (int i = 0; i < 6; i++) pairFrames += benchmarkScene(times, i * BENCHMARK_STEPS);
+        require(pairFrames > 0, "计时场景未观测到跨尸体接触。");
         Arrays.sort(times);
         System.out.printf(
                 Locale.ROOT,
-                "%d 具尸体（80 个刚体），%d 步：P50 %.3f ms，P95 %.3f ms，最大 %.3f ms；跨尸体接触对 %d%n",
+                "%s：%d 具尸体（%d 个刚体），%d 步：P50 %.3f ms，P95 %.3f ms，最大 %.3f ms；跨尸体接触 %d 对帧%n",
+                backend.id(),
                 BENCHMARK_DOLLS,
+                BENCHMARK_DOLLS * RANGER.size(),
                 times.length,
                 times[times.length / 2] / 1e6,
                 times[times.length * 95 / 100] / 1e6,
                 times[times.length - 1] / 1e6,
-                pairs);
+                pairFrames);
     }
 
-    private static int benchmarkScene(long[] times, int offset) {
-        try (Scene scene = new Scene()) {
+    private int benchmarkScene(long[] times, int offset) {
+        try (var solver = open()) {
+            terrain(solver);
+            var rigs = new ArrayList<Rig>();
             for (int i = 0; i < BENCHMARK_DOLLS; i++) {
-                scene.addDoll(i, 0.65 + (i % 2) * 0.12, 0.91 + (i % 4) * 0.48, i < 4 ? -1.1 : 1.1, -0.15);
+                rigs.add(drop(solver, 0.65 + (i % 2) * 0.12, 0.91 + (i % 4) * 0.48, i < 4 ? -1.1 : 1.1, -0.15));
             }
-            int pairs = 0;
+            int pairFrames = 0;
             for (int i = 0; i < BENCHMARK_STEPS; i++) {
                 long start = System.nanoTime();
-                scene.step();
-                if (times != null) {
-                    times[offset + i] = System.nanoTime() - start;
-                }
-                pairs += scene.interDollPairs;
+                solver.step();
+                if (times != null) times[offset + i] = System.nanoTime() - start;
+                pairFrames += contactPairs(rigs);
             }
-            return pairs;
+            return pairFrames;
         }
+    }
+
+    // 在计时区间外查询正穿透。每步内同一无向遗体对只计一次，不代表求解器内部的约束数。
+    private static int contactPairs(List<Rig> rigs) {
+        record Pair(int first, int second) {}
+        var pairs = new HashSet<Pair>();
+        for (int i = 0; i < rigs.size(); i++) {
+            for (var hit : rigs.get(i).obstacles()) {
+                if (hit.other() == null || !(hit.depth() > 0)) continue;
+                int j = rigs.indexOf(hit.other());
+                require(j >= 0 && j != i, "接触对象不属于其他遗体。");
+                pairs.add(new Pair(Math.min(i, j), Math.max(i, j)));
+            }
+        }
+        return pairs.size();
     }
 
     private static void require(boolean condition, String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-    }
-
-    private static final class Scene implements AutoCloseable {
-        private final DWorld world = OdeHelper.createWorld();
-        private final DSpace space = OdeHelper.createHashSpace();
-        private final DJointGroup contacts = OdeHelper.createJointGroup();
-        private final DContactBuffer buffer = new DContactBuffer(MAX_CONTACTS);
-        private final DGeom.DNearCallback collide = this::collide;
-        private final int[] supports = new int[BENCHMARK_DOLLS];
-        private final List<DBody> bodies = new ArrayList<>();
-        private boolean ignoreOtherDolls;
-        private boolean onStep;
-        private int touchedTerrain;
-        private int interDollPairs;
-        private double maxDepth;
-
-        Scene() {
-            world.setGravity(0.0, -9.81, 0.0);
-            world.setQuickStepNumIterations(48);
-            world.setCFM(1e-5);
-            world.setDamping(0.015, 0.04);
-            world.setContactMaxCorrectingVel(1.5);
-            box(FLOOR, 0.0, -0.5, 12.0, 1.0);
-            box(STEP, STEP_EDGE + 2.0, STEP_TOP / 2.0, 4.0, STEP_TOP);
-        }
-
-        private void box(int tag, double x, double y, double width, double height) {
-            DBox box = OdeHelper.createBox(space, width, height, 10.0);
-            box.setPosition(x, y, 0.0);
-            box.setData(tag);
-        }
-
-        DBody addDoll(int tag, double x, double y, double z, double vx) {
-            DMass torsoMass = OdeHelper.createMass();
-            torsoMass.setBoxTotal(4.0, 0.37, 0.27, 0.55);
-            DBody torso = body(tag, x, y, z, vx, torsoMass, OdeHelper.createBox(space, 0.37, 0.27, 0.55));
-            DBody head = capsule(tag, x, y, z + 0.45, 0.13, 0.10, 0.8, vx);
-            joint(torso, head, x, y, z + 0.33);
-            for (int side : new int[] {-1, 1}) {
-                double armX = x + side * 0.27;
-                DBody arm = capsule(tag, armX, y, z + 0.08, 0.072, 0.18, 0.6, vx);
-                DBody forearm = capsule(tag, armX, y, z - 0.18, 0.06, 0.17, 0.45, vx);
-                joint(torso, arm, x + side * 0.20, y, z + 0.21);
-                hinge(arm, forearm, armX, y, z - 0.05, -0.12, 1.7);
-                double legX = x + side * 0.11;
-                DBody thigh = capsule(tag, legX, y, z - 0.40, 0.09, 0.20, 1.1, vx);
-                DBody shin = capsule(tag, legX, y, z - 0.71, 0.075, 0.24, 0.8, vx);
-                joint(torso, thigh, legX, y, z - 0.25);
-                hinge(thigh, shin, legX, y, z - 0.55, -1.7, 0.12);
-            }
-            return torso;
-        }
-
-        private DBody capsule(
-                int tag, double x, double y, double z, double radius, double length, double kg, double vx) {
-            DMass mass = OdeHelper.createMass();
-            mass.setCapsuleTotal(kg, 3, radius, length);
-            return body(tag, x, y, z, vx, mass, OdeHelper.createCapsule(space, radius, length));
-        }
-
-        private DBody body(int tag, double x, double y, double z, double vx, DMass mass, DGeom geom) {
-            DBody body = OdeHelper.createBody(world);
-            body.setMass(mass);
-            body.setPosition(x, y, z);
-            body.setLinearVel(vx, 0.0, 0.0);
-            geom.setBody(body);
-            geom.setData(tag);
-            bodies.add(body);
-            return body;
-        }
-
-        private void joint(DBody first, DBody second, double x, double y, double z) {
-            DUniversalJoint joint = OdeHelper.createUniversalJoint(world);
-            joint.attach(first, second);
-            joint.setAnchor(x, y, z);
-            joint.setAxis1(1.0, 0.0, 0.0);
-            joint.setAxis2(0.0, 1.0, 0.0);
-            joint.setParam(dParamLoStop1, -0.85);
-            joint.setParam(dParamHiStop1, 0.85);
-            joint.setParam(dParamLoStop2, -0.45);
-            joint.setParam(dParamHiStop2, 0.45);
-        }
-
-        private void hinge(DBody first, DBody second, double x, double y, double z, double low, double high) {
-            DHingeJoint joint = OdeHelper.createHingeJoint(world);
-            joint.attach(first, second);
-            joint.setAnchor(x, y, z);
-            joint.setAxis(1.0, 0.0, 0.0);
-            joint.setParamLoStop(low);
-            joint.setParamHiStop(high);
-        }
-
-        private void collide(Object unused, DGeom first, DGeom second) {
-            DBody a = first.getBody();
-            DBody b = second.getBody();
-            int tagA = (int) first.getData();
-            int tagB = (int) second.getData();
-            boolean interDoll = a != null && b != null && tagA != tagB;
-            if ((a == null && b == null)
-                    || (interDoll && ignoreOtherDolls)
-                    || (a != null
-                            && b != null
-                            && !interDoll
-                            && OdeHelper.areConnectedExcluding(a, b, DContactJoint.class))) {
-                return;
-            }
-            int count = OdeHelper.collide(first, second, MAX_CONTACTS, buffer.getGeomBuffer());
-            if (count > 0 && interDoll) {
-                interDollPairs++;
-            }
-            for (int i = 0; i < count; i++) {
-                DContact contact = buffer.get(i);
-                contact.surface.mode = dContactApprox1;
-                contact.surface.mu = 0.85;
-                double up = contact.geom.normal.get1();
-                if (interDoll && Math.abs(up) > 0.55) {
-                    int above = up > 0.0 ? tagA : tagB;
-                    int below = up > 0.0 ? tagB : tagA;
-                    supports[above] |= 1 << below;
-                }
-                if (a == null || b == null) {
-                    int terrain = a == null ? tagA : tagB;
-                    touchedTerrain |= terrain == STEP ? 2 : 1;
-                    onStep |= terrain == STEP && (a == null ? tagB : tagA) == 0 && Math.abs(up) > 0.55;
-                }
-                maxDepth = Math.max(maxDepth, contact.geom.depth);
-                OdeHelper.createContactJoint(world, contacts, contact).attach(a, b);
-            }
-        }
-
-        void step() {
-            Arrays.fill(supports, 0);
-            touchedTerrain = 0;
-            onStep = false;
-            interDollPairs = 0;
-            maxDepth = 0.0;
-            space.collide(null, collide);
-            require(world.quickStep(1.0 / HZ), "刚体求解步骤失败");
-            contacts.empty();
-        }
-
-        void advance(int steps) {
-            for (int i = 0; i < steps; i++) {
-                step();
-            }
-        }
-
-        @Override
-        public void close() {
-            contacts.destroy();
-            space.destroy();
-            world.destroy();
-        }
+        if (!condition) throw new AssertionError(message);
     }
 }

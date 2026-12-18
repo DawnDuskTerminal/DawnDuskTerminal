@@ -22,9 +22,6 @@ public final class RagdollSettings extends SavedData {
         }
     }
 
-    // 仅供原 ODE 对照 GameTest 使用。正式存档缺少 engine 时不得选择默认后端。
-    static final boolean ODE_CONTROL = Boolean.getBoolean("ddt.ragdoll.odeControl") && !FMLEnvironment.production;
-
     public record Decision(Mode route, RagdollBackend backend) {
         public static final Decision DISABLED = new Decision(Mode.OFF, null);
 
@@ -34,7 +31,7 @@ public final class RagdollSettings extends SavedData {
 
         public static boolean valid(Mode route, RagdollBackend backend) {
             if (route == null) return false;
-            if (backend == null) return route == Mode.OFF || (route == Mode.SERVER && ODE_CONTROL);
+            if (backend == null) return route == Mode.OFF;
             return backend.supports(route);
         }
 
@@ -81,7 +78,6 @@ public final class RagdollSettings extends SavedData {
     }
 
     public void switchTo(MinecraftServer server, RagdollBackend backend, Mode next) {
-        if (ODE_CONTROL) throw new IllegalStateException("isolated ODE4j control process");
         verify(server, backend, next);
         mode = next;
         engine = backend.id();
@@ -125,7 +121,6 @@ public final class RagdollSettings extends SavedData {
     public String status(MinecraftServer server) {
         String prefix = "Ragdoll mode: " + mode.id() + "\nSelected engine: " + (engine.isEmpty() ? "none" : engine);
         String state;
-        if (ODE_CONTROL) return prefix + "\nIsolated ODE4j control process";
         try {
             var backend = selected();
             verify(server, backend, mode);
@@ -146,13 +141,8 @@ public final class RagdollSettings extends SavedData {
 
     public Decision decide(MinecraftServer server, RagdollBackend.Kind kind) {
         if (mode == Mode.OFF) return Decision.DISABLED;
-        boolean serverSkeleton = kind.serverSkeleton() != null;
-        if (ODE_CONTROL && mode == Mode.SERVER && serverSkeleton) {
-            if (!kind.supportsOdeControl()) throw new IllegalStateException("ODE control does not support " + kind);
-            return new Decision(Mode.SERVER, null);
-        }
         var backend = selected();
-        Mode route = backend.requireRoute(mode, kind, serverSkeleton);
+        Mode route = backend.requireRoute(mode, kind, kind.serverSkeleton() != null);
         if (route == Mode.CLIENT) {
             RagdollClients.require(server, backend);
         } else if (verifiedServer != backend) {
