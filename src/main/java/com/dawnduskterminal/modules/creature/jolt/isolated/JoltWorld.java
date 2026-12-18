@@ -40,7 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 单个服务端世界的 ReleaseDp 场景。原生对象按创建顺序的逆序销毁，工厂最后释放。 */
+/** 每个求解端的每个世界独占一个 ReleaseDp 场景。原生对象按创建顺序的逆序销毁，工厂最后释放。 */
 final class JoltWorld implements RagdollSolver {
     static final int STATIC = 0;
     static final int DYNAMIC = 1;
@@ -136,12 +136,15 @@ final class JoltWorld implements RagdollSolver {
     }
 
     Body add(BodyCreationSettings settings, Part part) {
-        if (part == null) settings.setFriction(0.12f);
+        return add(settings, part, EActivation.Activate);
+    }
+
+    private Body add(BodyCreationSettings settings, Part part, EActivation activation) {
         Body body = bodies.createBody(settings);
         if (body == null) throw new IllegalStateException("Jolt 刚体容量不足。");
         int id = body.getId();
         try {
-            bodies.addBody(body, part == null ? EActivation.DontActivate : EActivation.Activate);
+            bodies.addBody(body, activation);
             if (part != null) parts.put(id, part);
             return body;
         } catch (RuntimeException | Error failure) {
@@ -184,7 +187,8 @@ final class JoltWorld implements RagdollSolver {
         try (var shape = box(box);
                 var settings = new BodyCreationSettings(
                         shape, localPosition(box.getCenter()), IDENTITY, EMotionType.Static, STATIC)) {
-            Body body = add(settings, null);
+            settings.setFriction(0.12f);
+            Body body = add(settings, null, EActivation.DontActivate);
             terrain.put(body.getId(), box);
             return () -> remove(body);
         }

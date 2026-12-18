@@ -25,7 +25,7 @@ interface LocalRagdollScene extends RagdollScene {
         return switch (backend) {
             case FROSTFLEEE -> new FrostfleeeScene(terrain);
             case RAPIER -> new RapierScene(terrain, cache);
-            case JOLT -> throw new IllegalStateException("Jolt has no client adapter");
+            case JOLT -> new JoltLocalScene(terrain, cache);
         };
     }
 

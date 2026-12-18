@@ -4,6 +4,7 @@ import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.raw.pojo.Converter;
 import com.dawnduskterminal.geckolib3.geo.raw.tree.RawGeometryTree;
 import com.dawnduskterminal.geckolib3.geo.render.GeoBuilder;
+import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -200,6 +201,9 @@ public final class DeathRagdollTest {
         checkDrift();
         checkInputGate();
         checkServerCorpseMatch();
+        if (LivingArmorCorpseRenderer.zombieTint(Kind.ZOMBIE) != -1
+                || LivingArmorCorpseRenderer.zombieTint(Kind.LOYAL_ZOMBIE) != 0xff3fff3f)
+            throw new AssertionError("两种成年僵尸的遗体着色不符。");
         checkRig(RagdollRig.humanoid(1.8, true, true), 10, 1.8);
         checkRig(RagdollRig.humanoid(1.8, false, true), 10, 1.8);
         checkRig(RagdollRig.humanoid(1.8, false, false), 6, 1.8);

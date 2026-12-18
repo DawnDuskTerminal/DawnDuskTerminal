@@ -22,7 +22,7 @@ public final class ModNetwork {
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
         registrar
-                .versioned("4")
+                .versioned("5")
                 .playToClient(DeathMotionPayload.TYPE, DeathMotionPayload.CODEC, DeathMotionPayload::handle)
                 .playToClient(RagdollPushPayload.TYPE, RagdollPushPayload.CODEC, RagdollPushPayload::handle)
                 .playToClient(RagdollClients.Probe.TYPE, RagdollClients.Probe.CODEC, RagdollClients.Probe::handle)

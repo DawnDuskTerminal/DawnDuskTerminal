@@ -1,8 +1,12 @@
 package com.dawnduskterminal.modules.creature.jolt;
 
+import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.creature.entity.RagdollSolver;
+import com.dawnduskterminal.modules.creature.entity.RagdollSolver.Rig;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -11,6 +15,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -22,6 +27,10 @@ final class JoltSkeletonTest {
         checkSupport(0, RagdollSkeleton.GHAYELLIUPITER, 24, 4.00878f, -1.4);
         checkSupport(0, RagdollSkeleton.GHASBIGAIL, 4, 2.7f, -Math.PI * .3);
         checkSupport(0, RagdollSkeleton.GHAST_FRUITY, 2, 1.8f, -Math.PI * .2);
+        // 两次服务端死亡首帧的原始四元数与继承转速。不得从取整的朝向角重建。
+        boolean normal = checkFruityDeath(0, new Quaternionf(0, 0.9985161f, 0, 0.05445759f), -2.179392f, 0.15460908f);
+        boolean held = checkFruityDeath(2, new Quaternionf(0, 0.99873304f, 0, 0.050321996f), -2.0137193f, 0.14294545f);
+        require(normal && held, "恶果休眠过迟：普通=" + normal + "，持块=" + held);
         checkSlimeWindow();
         for (String model : List.of("ghastfruity", "ghastfruity_hasblock"))
             checkModel(model, RagdollSkeleton.GHAST_FRUITY, 1);
@@ -69,6 +78,113 @@ final class JoltSkeletonTest {
                 System.out.println("JOLT_FREE " + skeleton.id() + " drop=" + drop + " tipSwing=" + relative);
             }
         }
+    }
+
+    private static boolean checkFruityDeath(int appearance, Quaternionf facing, float rate, float secondFrameW) {
+        var skeleton = RagdollSkeleton.GHAST_FRUITY.forAppearance(appearance);
+        require(skeleton == RagdollSkeleton.GHAST_FRUITY && skeleton.size() == 19 && skeleton.root() == 0, "恶果骨架不符。");
+        Vec3 origin = new Vec3(.5, 102, .5);
+        try (var world = JoltRuntime.openWorld(Path.of("cache"))) {
+            Map<AABB, Runnable> floor = new LinkedHashMap<>();
+            updateFloor(world, floor, origin, skeleton.spawn());
+            try (var rig = world.create(skeleton, origin, facing, Vec3.ZERO, Vec3.ZERO)) {
+                for (int i = 0; i < skeleton.size(); i++) {
+                    var bone = skeleton.bone(i);
+                    var offset = new Vector3f(bone.x(), bone.y(), bone.z()).rotate(facing);
+                    rig.place(i, origin.add(offset.x, offset.y, offset.z), facing);
+                }
+                require(rig.clearPlacement(), "恶果初始位置重叠。");
+                inheritYaw(skeleton, rig, rate);
+                double start = rig.position(0).y;
+                require(start == 102.75 && RagdollCorpseEntity.SNAPSHOT_INTERVAL == 2, "恶果首帧或发布间隔不符。");
+                int drop = -1, touch = -1, sleep = -1;
+                boolean dropRest = false, touchRest = false;
+                double peak = 0, drift = 0;
+                Vec3[] rest = new Vec3[skeleton.size()];
+                Quaternionf[] rotations = new Quaternionf[skeleton.size()];
+                for (int age = 0; age < 280; age++) {
+                    Vec3 root = rig.position(0);
+                    updateFloor(world, floor, root, skeleton.terrain());
+                    if (!rig.sleeping()) {
+                        // 活动姿态在刻首发布，物理边界和休眠状态在第三个子步后读取。
+                        if (age == 2) require(Math.abs(rig.rotation(0).w - secondFrameW) < 1e-5, "未保留死亡自转。");
+                        if (age % RagdollCorpseEntity.SNAPSHOT_INTERVAL == 0 && drop < 0 && root.y < start - .5)
+                            drop = age;
+                        for (int step = 0; step < 3; step++) world.step();
+                    }
+                    boolean sleeping = rig.sleeping();
+                    if (touch < 0 && rig.bounds().minY <= 100.003) touch = age;
+                    double overlap = rig.overlap(false);
+                    peak = Math.max(peak, overlap);
+                    if (age == drop + 200) dropRest = sleeping && overlap < .04;
+                    if (age == touch + 200) touchRest = sleeping && overlap < .04;
+                    if (sleep < 0 && sleeping) {
+                        sleep = age;
+                        for (int i = 0; i < rest.length; i++) {
+                            rest[i] = rig.position(i);
+                            rotations[i] = rig.rotation(i);
+                        }
+                    }
+                    if (sleep >= 0) {
+                        require(sleeping, "支撑未变时恶果意外唤醒。");
+                        for (int i = 0; i < rest.length; i++) {
+                            drift = Math.max(drift, rest[i].distanceTo(rig.position(i)));
+                            require(rotations[i].equals(rig.rotation(i)), "休眠后的恶果仍在旋转。");
+                        }
+                    }
+                }
+                require(drop == 26 && touch == 28, "恶果下降或触地时刻不符：" + drop + "/" + touch);
+                require(peak > 0 && peak < .04 && drift == 0, "恶果未真实接地、穿透过深或发生漂移。");
+                double height = rig.position(0).y;
+                floor.values().forEach(Runnable::run);
+                require(!rig.sleeping(), "撤地后恶果未唤醒。");
+                for (int step = 0; step < 26 * 3; step++) world.step();
+                double fall = height - rig.position(0).y;
+                require(!rig.sleeping() && fall > .5, "撤地后恶果未继续下落：" + fall);
+                System.out.printf(
+                        "JOLT_FRUITY appearance=%d rate=%s drop=%d touch=%d sleep=%d drop+200=%b touch+200=%b peak=%s drift=%s fall=%s%n",
+                        appearance, rate, drop, touch, sleep, dropRest, touchRest, peak, drift, fall);
+                // 两个现场样本还须在 280 刻寿命内为重连预留至少 5 秒。实际重连和画面由双客户端测试验证。
+                return dropRest && touchRest && sleep >= touch && sleep <= 280 - 100;
+            }
+        }
+    }
+
+    private static void updateFloor(
+            RagdollSolver world, Map<AABB, Runnable> floor, Vec3 center, RagdollSkeleton.TerrainWindow window) {
+        int x = (int) Math.floor(center.x), z = (int) Math.floor(center.z), radius = window.radius();
+        require(center.y - window.below() < 100 && center.y + window.above() >= 99, "地面超出采样范围。");
+        for (int j = z - radius; j <= z + radius; j++) {
+            for (int i = x - radius; i <= x + radius; i++) {
+                floor.computeIfAbsent(new AABB(i, 99, j, i + 1, 100, j + 1), world::terrain);
+            }
+        }
+        floor.entrySet().removeIf(entry -> {
+            var box = entry.getKey();
+            if (Math.abs(box.minX - x) <= radius && Math.abs(box.minZ - z) <= radius) return false;
+            entry.getValue().run();
+            return true;
+        });
+    }
+
+    // 对应 Doll.inheritMotion：沿关节传递自转速度，再扣除整具质心的平移速度。
+    private static void inheritYaw(RagdollSkeleton skeleton, Rig rig, float rate) {
+        Vec3 spin = new Vec3(0, rate, 0);
+        Vec3[] linear = new Vec3[skeleton.size()];
+        linear[0] = Vec3.ZERO;
+        for (var joint : skeleton.joints()) {
+            int a = skeleton.index(joint.parent()), b = skeleton.index(joint.child());
+            linear[b] = linear[a].add(spin.cross(rig.position(b).subtract(rig.position(a))));
+        }
+        double mass = 0;
+        Vec3 momentum = Vec3.ZERO;
+        for (int i = 0; i < linear.length; i++) {
+            double weight = skeleton.bone(i).shape().mass();
+            momentum = momentum.add(linear[i].scale(weight));
+            mass += weight;
+        }
+        Vec3 mean = momentum.scale(1 / mass);
+        for (int i = 0; i < linear.length; i++) rig.addVelocity(i, linear[i].subtract(mean), spin);
     }
 
     private static void checkStack(double x) {

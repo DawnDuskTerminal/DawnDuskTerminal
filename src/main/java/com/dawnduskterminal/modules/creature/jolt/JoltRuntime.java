@@ -17,6 +17,8 @@ public final class JoltRuntime implements AutoCloseable {
 
         RagdollSolver createWorld(Runnable release);
 
+        JoltLocalWorld createLocalWorld(Runnable release);
+
         static void verifyAbi(String version, String build, boolean doublePrecision, int layerBits) {
             if (!"8.0.0".equals(version) || !"Release".equals(build) || !doublePrecision || layerBits != 16) {
                 throw new IllegalStateException("Jolt ABI 不匹配：需要 8.0.0 ReleaseDp，实际为 " + version + " " + build
@@ -59,6 +61,16 @@ public final class JoltRuntime implements AutoCloseable {
         JoltRuntime lease = acquire(cacheDirectory);
         try {
             return binding.createWorld(lease::close);
+        } catch (RuntimeException | Error failure) {
+            lease.close();
+            throw failure;
+        }
+    }
+
+    public static JoltLocalWorld openLocalWorld(Path cacheDirectory) {
+        JoltRuntime lease = acquire(cacheDirectory);
+        try {
+            return binding.createLocalWorld(lease::close);
         } catch (RuntimeException | Error failure) {
             lease.close();
             throw failure;

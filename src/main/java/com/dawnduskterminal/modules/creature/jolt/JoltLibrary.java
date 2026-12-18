@@ -141,7 +141,9 @@ final class JoltLibrary extends ClassLoader {
             return JoltRuntime.Binding.class;
         }
         // 跨加载器只共享求解接口、骨架和坐标值类型，不从其他模组解析 JNI 类。
-        if (name.startsWith("com.dawnduskterminal.modules.creature.entity.RagdollSolver")
+        if (name.startsWith("com.dawnduskterminal.modules.creature.jolt.JoltLocalWorld")
+                || name.startsWith("com.dawnduskterminal.modules.creature.entity.RagdollScene")
+                || name.startsWith("com.dawnduskterminal.modules.creature.entity.RagdollSolver")
                 || name.startsWith("com.dawnduskterminal.modules.creature.entity.RagdollSkeleton")
                 || name.equals("com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity$Segment")
                 || name.equals("net.minecraft.world.phys.Vec3")

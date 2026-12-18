@@ -49,7 +49,8 @@ public final class RagdollSettingsTest {
                     mode,
                     mode == Mode.OFF ? null : backend,
                     mode == Mode.CLIENT ? UUID.randomUUID() : null,
-                    mode == Mode.CLIENT ? UUID.randomUUID() : null);
+                    mode == Mode.CLIENT ? UUID.randomUUID() : null,
+                    null);
             reject(
                     () -> RagdollBackend.FROSTFLEEE.requireRoute(Mode.SERVER, RagdollBackend.Kind.STRING_SMALL, false),
                     "missing server skeleton");
@@ -99,8 +100,9 @@ public final class RagdollSettingsTest {
         for (var kind : new RagdollBackend.Kind[] {RagdollBackend.Kind.ZOMBIE, RagdollBackend.Kind.LOYAL_ZOMBIE}) {
             check(kind.serverSkeleton() == RagdollSkeleton.LIVING_ARMOR, "standard humanoid " + kind);
             check(RagdollBackend.JOLT.requireRoute(Mode.SERVER, kind, true) == Mode.SERVER, "Jolt " + kind);
-            reject(() -> RagdollBackend.FROSTFLEEE.requireRoute(Mode.CLIENT, kind, true), "skeleton");
-            reject(() -> RagdollBackend.RAPIER.requireRoute(Mode.CLIENT, kind, true), "skeleton");
+            for (var engine : RagdollBackend.values()) {
+                check(engine.requireRoute(Mode.CLIENT, kind, false) == Mode.CLIENT, engine + " " + kind);
+            }
             for (boolean left : new boolean[] {false, true}) {
                 var appearance = HumanoidAppearance.decode(HumanoidAppearance.encode(kind, left));
                 check(appearance.kind == kind && appearance.leftHanded == left, "appearance " + kind);
@@ -121,22 +123,30 @@ public final class RagdollSettingsTest {
             var side = backend == RagdollBackend.JOLT ? Mode.SERVER : Mode.CLIENT;
             var other = side == Mode.SERVER ? Mode.CLIENT : Mode.SERVER;
             check(backend.defaultMode() == side, "legacy switch " + backend);
-            check(
-                    backend.capabilities(side).skeletons().size() == (side == Mode.SERVER ? 14 : 12),
-                    "coverage " + backend);
-            reject(() -> backend.checkMode(other), "does not support " + other.id());
-            rejectPacket(other, backend, other == Mode.CLIENT);
+            check(backend.capabilities(side).skeletons().size() == 14, "coverage " + backend);
+            check(backend.capabilities(Mode.CLIENT).skeletons().size() == 14, "local coverage " + backend);
+            if (other == Mode.SERVER) {
+                reject(() -> backend.checkMode(other), "does not support " + other.id());
+                rejectPacket(other, backend, false);
+            } else {
+                backend.checkMode(other);
+                check(new RagdollSettings.Decision(other, backend).matches(backend, other), "local Jolt");
+            }
             var decision = new RagdollSettings.Decision(side, backend);
             check(decision.matches(backend, side) && !decision.matches(backend, other), "exclusive route " + backend);
             var stored = new CompoundTag();
             stored.putString("engine", backend.id());
             stored.putString("mode", side.id());
             var original = RagdollSettings.load(stored);
-            reject(() -> original.switchTo(null, backend, other), "does not support " + other.id());
-            reject(() -> original.setMode(null, other), "does not support " + other.id());
+            if (other == Mode.SERVER) {
+                reject(() -> original.switchTo(null, backend, other), "does not support " + other.id());
+                reject(() -> original.setMode(null, other), "does not support " + other.id());
+            } else {
+                reject(() -> original.switchTo(null, RagdollBackend.FROSTFLEEE, side), "does not support server");
+            }
             check(!original.isDirty() && stored.equals(original.save(new CompoundTag(), null)), "atomic " + backend);
             for (var kind : RagdollBackend.Kind.values()) {
-                if (kind == RagdollBackend.Kind.ZOMBIE || kind == RagdollBackend.Kind.LOYAL_ZOMBIE) continue;
+                check(backend.requireRoute(Mode.CLIENT, kind, false) == Mode.CLIENT, kind.name());
                 check(kind.serverSkeleton() != null && backend.requireRoute(side, kind, true) == side, kind.name());
             }
             reject(() -> backend.requireRoute(side, null, true), "skeleton");
@@ -172,7 +182,16 @@ public final class RagdollSettingsTest {
         UUID token = local ? UUID.randomUUID() : null;
         try {
             new DeathMotionPayload(
-                    1, UUID.randomUUID(), Vec3.ZERO, Vec3.ZERO, Level.NETHER.location(), mode, backend, token, token);
+                    1,
+                    UUID.randomUUID(),
+                    Vec3.ZERO,
+                    Vec3.ZERO,
+                    Level.NETHER.location(),
+                    mode,
+                    backend,
+                    token,
+                    token,
+                    null);
             throw new AssertionError("invalid packet accepted: " + mode + "/" + backend);
         } catch (IllegalArgumentException expected) {
             check(expected.getMessage().equals("Invalid death route"), expected.toString());
@@ -186,7 +205,7 @@ public final class RagdollSettingsTest {
                 client.startsWith("Ragdoll mode: client\n") && client.contains("unavailable: missing engine"),
                 "client mode");
         check(
-                client.contains("Jolt ReleaseDp")
+                client.contains("Jolt ReleaseDp: server or client")
                         && client.contains("no client fallback")
                         && client.contains("Rapier f64: client, Windows x64 or Linux (glibc)/macOS x64/arm64")
                         && client.contains("Load-bearing not verified"),
@@ -203,10 +222,12 @@ public final class RagdollSettingsTest {
                             && line.matches(".*\\bghaslime\\b.*")
                             && line.contains("ghaslime_hatchling"),
                     line);
-            check(line.contains("loyal_zombie") == line.startsWith("Jolt"), line);
+            check(line.contains("minecraft:zombie") && line.contains("loyal_zombie"), line);
         }
         reject(() -> settings.setMode(null, Mode.CLIENT), "missing engine");
-        reject(() -> settings.select(null, RagdollBackend.JOLT), "does not support client");
+        var server = new RagdollSettings(true);
+        reject(() -> server.select(null, RagdollBackend.RAPIER), "does not support server");
+        check(!server.isDirty(), "rejected engine selection");
         check(!settings.isDirty(), "read-only status and rejected selections");
         var legacy = new CompoundTag();
         legacy.putString("mode", "server");

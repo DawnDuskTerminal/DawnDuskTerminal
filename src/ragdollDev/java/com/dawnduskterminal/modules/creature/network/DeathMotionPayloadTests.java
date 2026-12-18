@@ -6,12 +6,21 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Decision;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
+import io.netty.buffer.Unpooled;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+import twilightforest.init.TFEntities;
 
 import java.util.UUID;
 
@@ -20,10 +29,55 @@ import java.util.UUID;
 public final class DeathMotionPayloadTests {
     @GameTest(template = "ddt_empty", batch = "jolt_death_motion")
     public static void clientVelocityMatchesServerMotion(GameTestHelper helper) {
+        checkGear(helper, EntityType.ZOMBIE.create(helper.getLevel()), false);
+        checkGear(helper, TFEntities.LOYAL_ZOMBIE.get().create(helper.getLevel()), true);
         checkMotion(helper, 4, true, 0.25, 0);
         checkMotion(helper, 8, false, 0.25, 0);
         checkMotion(helper, 12, false, 0, 0.25);
         helper.runAfterDelay(2 + RagdollCorpseEntity.SNAPSHOT_INTERVAL, helper::succeed);
+    }
+
+    private static void checkGear(GameTestHelper helper, Mob zombie, boolean left) {
+        zombie.setLeftHanded(left);
+        zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        zombie.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        zombie.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.CHAINMAIL_LEGGINGS));
+        zombie.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.GOLDEN_BOOTS));
+        zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        zombie.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        var gear = ZombieGear.capture(zombie);
+        helper.assertTrue(gear.slots().size() == 6, "装备快照缺少槽位。");
+        for (var slot : gear.slots().keySet()) zombie.getItemBySlot(slot).shrink(1);
+        var level = helper.getLevel();
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess(), ConnectionType.NEOFORGE);
+        try {
+            for (var backend : RagdollBackend.values()) {
+                var packet = new DeathMotionPayload(
+                        zombie.getId(),
+                        zombie.getUUID(),
+                        Vec3.ZERO,
+                        Vec3.ZERO,
+                        level.dimension().location(),
+                        Mode.CLIENT,
+                        backend,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        gear);
+                DeathMotionPayload.CODEC.encode(buffer, packet);
+                var received = DeathMotionPayload.CODEC.decode(buffer);
+                helper.assertTrue(
+                        received.gear().leftHanded() == left && received.backend() == backend && !buffer.isReadable(),
+                        "僵尸死亡交接错误。");
+                gear.slots()
+                        .forEach((slot, item) -> helper.assertTrue(
+                                !item.isEmpty()
+                                        && ItemStack.matches(
+                                                item, received.gear().slots().get(slot)),
+                                "装备快照不符：" + slot));
+            }
+        } finally {
+            buffer.release();
+        }
     }
 
     private static void checkMotion(GameTestHelper helper, int z, boolean noAi, double speed, double knockback) {

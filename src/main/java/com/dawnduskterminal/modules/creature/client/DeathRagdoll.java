@@ -12,6 +12,7 @@ import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
 import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.creature.network.RagdollClients;
 import com.dawnduskterminal.modules.creature.network.RagdollClients.Result;
+import com.dawnduskterminal.modules.creature.network.ZombieGear;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -54,6 +55,11 @@ public final class DeathRagdoll {
     private static final Map<Mob, Mode> routes = new IdentityHashMap<>();
     private static final Map<Level, UUID> sessions = new IdentityHashMap<>();
     private RagdollClients.Finished completion;
+    private ZombieGear gear;
+
+    ZombieGear gear() {
+        return gear;
+    }
 
     static boolean conflicts(String id) {
         return id.contains("ragdoll") || id.equals("physicsmod") || id.equals("physics_mod");
@@ -101,7 +107,7 @@ public final class DeathRagdoll {
                         shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> out.accept(new AABB(x0, y0, z0, x1, y1, z1)));
                     }
                 },
-                FMLPaths.GAMEDIR.get().resolve("ddt-rapier"));
+                FMLPaths.GAMEDIR.get().resolve("ddt-" + backend.id()));
     }
 
     private static DeathRagdoll create(LocalRagdollScene world, Mob mob, Vec3 origin, Vec3 velocity) {
@@ -112,7 +118,10 @@ public final class DeathRagdoll {
         if (probe.clear()) clear(level);
         sessions.put(level, probe.session());
         return new RagdollClients.Report(
-                probe.session(), check(level, RagdollBackend.RAPIER), check(level, RagdollBackend.FROSTFLEEE));
+                probe.session(),
+                check(level, RagdollBackend.RAPIER),
+                check(level, RagdollBackend.FROSTFLEEE),
+                check(level, RagdollBackend.JOLT));
     }
 
     private static Result check(Level level, RagdollBackend backend) {
@@ -227,12 +236,22 @@ public final class DeathRagdoll {
         Level level = mob.level();
         Mode mode = payload.mode();
         if (mode == Mode.CLIENT && !payload.session().equals(sessions.get(level))) return;
-        if (!RagdollPhysicsWorld.supported(mob) || routes.putIfAbsent(mob, mode) != null) return;
+        if (!RagdollPhysicsWorld.supported(mob) || routes.putIfAbsent(mob, mode) != null) {
+            var existing = bodies.get(mob);
+            if (mode == Mode.CLIENT && (existing == null || !payload.ticket().equals(existing.completion.ticket()))) {
+                notifyFinished(new RagdollClients.Finished(payload.session(), payload.ticket(), false));
+            }
+            return;
+        }
         if (mode != Mode.CLIENT) return;
         Vec3 origin = payload.position(), velocity = payload.velocity();
         RagdollBackend backend = payload.backend();
         try {
-            backend.requireRoute(mode, RagdollBackend.Kind.of(mob), false);
+            var kind = RagdollBackend.Kind.of(mob);
+            backend.requireRoute(mode, kind, false);
+            if (kind.standardZombie() != (payload.gear() != null)) {
+                throw new IllegalArgumentException("Mismatched zombie equipment");
+            }
             if (Compatibility.CONFLICT != null)
                 throw new IllegalStateException("Conflicting mod: " + Compatibility.CONFLICT);
             if (!Double.isFinite(origin.lengthSqr())
@@ -247,6 +266,7 @@ public final class DeathRagdoll {
             var world = scenes.computeIfAbsent(backend, engine -> createWorld(level, engine));
             try {
                 DeathRagdoll body = create(world, mob, origin, velocity);
+                body.gear = payload.gear();
                 body.completion = new RagdollClients.Finished(payload.session(), payload.ticket(), false);
                 body.sawDeath = mob.isDeadOrDying();
                 bodies.put(mob, body);

@@ -23,18 +23,33 @@ public final class RagdollClientsTest {
     public static void run() {
         var a = new Session(null, 0);
         var b = new Session(null, 0);
-        var report = new Report(a.id, AVAILABLE, AVAILABLE);
+        var report = new Report(a.id, AVAILABLE, AVAILABLE, AVAILABLE);
         b.accept(report);
         reject(() -> b.require(RAPIER), "awaiting");
-        b.accept(new Report(b.id, Result.UNSUPPORTED_PLATFORM, AVAILABLE));
-        b.accept(new Report(b.id, AVAILABLE, AVAILABLE));
+        b.accept(new Report(b.id, Result.UNSUPPORTED_PLATFORM, AVAILABLE, Result.CONFLICTING_MOD));
+        b.accept(new Report(b.id, AVAILABLE, AVAILABLE, AVAILABLE));
+        reject(() -> b.require(JOLT), "CONFLICTING_MOD");
         reject(() -> b.require(RAPIER), "UNSUPPORTED_PLATFORM");
         b.require(FROSTFLEEE);
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.NEOFORGE);
         try {
+            buffer.writeUUID(a.id);
+            buffer.writeEnum(AVAILABLE);
+            buffer.writeEnum(AVAILABLE);
+            try {
+                a.accept(Report.CODEC.decode(buffer));
+                throw new AssertionError("v4 capability report accepted");
+            } catch (IndexOutOfBoundsException truncated) {
+                reject(() -> a.require(JOLT), "awaiting");
+            }
+            buffer.clear();
             RagdollClients.Report.CODEC.encode(buffer, report);
             a.accept(RagdollClients.Report.CODEC.decode(buffer));
-            reject(() -> a.reserve(JOLT, 11, false), "no client adapter");
+            UUID jolt = a.reserve(JOLT, 11, false);
+            reject(() -> a.require(RAPIER), "mutual collision");
+            reject(() -> a.requireCompatible(JOLT, Mode.SERVER), "mutual collision");
+            a.finish(new Finished(a.id, jolt, true));
+            reject(() -> a.require(JOLT), "SOLVER_FAILED");
             UUID ticket = a.reserve(RAPIER, 12, false);
             a.requireCompatible(RAPIER, Mode.CLIENT);
             reject(() -> a.requireCompatible(RAPIER, Mode.SERVER), "mutual collision");
@@ -60,7 +75,9 @@ public final class RagdollClientsTest {
         var reconnect = new Session(null, 10);
         reconnect.accept(report);
         reject(() -> reconnect.require(RAPIER), "awaiting");
-        reconnect.accept(new Report(reconnect.id, AVAILABLE, AVAILABLE));
+        reject(() -> reconnect.require(JOLT), "awaiting");
+        reconnect.accept(new Report(reconnect.id, AVAILABLE, AVAILABLE, AVAILABLE));
+        reconnect.require(JOLT);
         UUID ticket = reconnect.reserve(RAPIER, 11, false);
         reconnect.tick(610);
         reject(() -> reconnect.require(FROSTFLEEE), "mutual collision");
@@ -69,7 +86,7 @@ public final class RagdollClientsTest {
         reject(() -> reconnect.require(FROSTFLEEE), "timed out");
         reject(() -> reconnect.requireCompatible(JOLT, Mode.SERVER), "timed out");
         var floating = new Session(null, 0);
-        floating.accept(new Report(floating.id, AVAILABLE, AVAILABLE));
+        floating.accept(new Report(floating.id, AVAILABLE, AVAILABLE, AVAILABLE));
         UUID flying = floating.reserve(FROSTFLEEE, 11, true);
         floating.tick(611);
         reject(() -> floating.requireCompatible(JOLT, Mode.SERVER), "mutual collision");
@@ -87,7 +104,14 @@ public final class RagdollClientsTest {
         reject(() -> b.require(RAPIER), "UNSUPPORTED_PLATFORM");
         var late = new Session(null, 0);
         late.tick(400);
-        late.accept(new Report(late.id, AVAILABLE, AVAILABLE));
+        late.accept(new Report(late.id, AVAILABLE, AVAILABLE, AVAILABLE));
+        reject(() -> late.require(JOLT), "timed out");
+        var timeout = new Session(null, 0);
+        timeout.accept(new Report(timeout.id, AVAILABLE, AVAILABLE, AVAILABLE));
+        timeout.reserve(JOLT, 11, false);
+        timeout.tick(611);
+        reject(() -> timeout.require(JOLT), "timed out");
+        reject(() -> timeout.requireCompatible(JOLT, Mode.SERVER), "timed out");
         reject(() -> late.require(RAPIER), "timed out");
         System.out.println(
                 "RAGDOLL_SESSIONS handshake, mixed capability, conflict, duplicate, failure, reconnect and timeout passed");

@@ -36,9 +36,19 @@ import java.util.stream.Collectors;
 
 /** 描述适配器已提供的接口，不将碰撞响应等同于已通过承重验收。客户端平台只能由目标客户端核对。 */
 public enum RagdollBackend {
-    JOLT(Mode.SERVER, Map.of(Mode.SERVER, new Capabilities(EnumSet.allOf(Kind.class), true, true, true, false))),
-    RAPIER(Mode.CLIENT, Map.of(Mode.CLIENT, new Capabilities(Kind.localKinds(), true, true, false, false))),
-    FROSTFLEEE(Mode.CLIENT, Map.of(Mode.CLIENT, new Capabilities(Kind.localKinds(), true, true, false, false)));
+    JOLT(
+            Mode.SERVER,
+            Map.of(
+                    Mode.SERVER,
+                    new Capabilities(EnumSet.allOf(Kind.class), true, true, true, false),
+                    Mode.CLIENT,
+                    local())),
+    RAPIER(Mode.CLIENT, Map.of(Mode.CLIENT, local())),
+    FROSTFLEEE(Mode.CLIENT, Map.of(Mode.CLIENT, local()));
+
+    private static Capabilities local() {
+        return new Capabilities(EnumSet.allOf(Kind.class), true, true, false, false);
+    }
 
     // 注册表冻结前不得解析实体类型。两种弦共用注册项，按类型投放时默认使用小型骨架。
     public enum Kind {
@@ -84,7 +94,7 @@ public enum RagdollBackend {
             this.corpse = corpse;
         }
 
-        boolean standardZombie() {
+        public boolean standardZombie() {
             return this == ZOMBIE || this == LOYAL_ZOMBIE;
         }
 
@@ -93,12 +103,6 @@ public enum RagdollBackend {
                 case FOREST_RANGER, LIVING_ARMOR, GHAST_ELITE, GHAST_FRUITY, VIRTUAL_IMAGE -> true;
                 default -> false;
             };
-        }
-
-        private static EnumSet<Kind> localKinds() {
-            var kinds = EnumSet.allOf(Kind.class);
-            kinds.removeIf(Kind::standardZombie);
-            return kinds;
         }
 
         public RagdollSkeleton serverSkeleton() {

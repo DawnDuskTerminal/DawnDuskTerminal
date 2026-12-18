@@ -128,8 +128,7 @@ final class RagdollRig {
             case GHASLIME, GHASLIME_HATCHLING -> slime(mob.getBbWidth(), kind == Kind.GHASLIME_HATCHLING);
             case FOREST_RANGER -> humanoid(height, true, true);
             case TOWER_GHAST -> humanoid(height, true, true).floating();
-            case LIVING_ARMOR, VIRTUAL_IMAGE -> humanoid(height, false, false);
-            case ZOMBIE, LOYAL_ZOMBIE -> throw new IllegalArgumentException("No local rig: " + kind);
+            case LIVING_ARMOR, VIRTUAL_IMAGE, ZOMBIE, LOYAL_ZOMBIE -> humanoid(height, false, false);
         };
     }
 

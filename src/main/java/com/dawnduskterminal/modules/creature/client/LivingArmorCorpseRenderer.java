@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -64,6 +65,7 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
     private final HumanoidModel<LivingEntity> outer;
     private final HumanoidModel<LivingEntity> inner;
     private final ItemRenderer itemRenderer;
+    private static LocalZombie localZombie;
 
     private LivingArmorCorpseRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -78,13 +80,23 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
         event.registerEntityRenderer(LivingArmorCorpse.TYPE.get(), LivingArmorCorpseRenderer::new);
     }
 
+    @SubscribeEvent
+    public static void bakeLocal(EntityRenderersEvent.AddLayers event) {
+        localZombie = new LocalZombie(event.getContext());
+    }
+
     /** 尸体已同步到可渲染的姿态时，抑制原实体的原版倒地表现。 */
     @SubscribeEvent
     public static void replaceOriginal(RenderLivingEvent.Pre<?, ?> event) {
-        if (!(event.getEntity() instanceof Mob mob) || !mob.isDeadOrDying()) return;
+        if (!(event.getEntity() instanceof Mob mob)) return;
         var kind = RagdollBackend.Kind.of(mob);
-        if (kind != null && kind.serverSkeleton() == SKELETON && DeathRagdoll.hasServerCorpse(mob))
+        if (kind == null || kind.serverSkeleton() != SKELETON) return;
+        if (kind.standardZombie() && DeathRagdoll.active(mob)) {
+            localZombie.render(mob, kind, event);
             event.setCanceled(true);
+        } else if (mob.isDeadOrDying() && DeathRagdoll.hasServerCorpse(mob)) {
+            event.setCanceled(true);
+        }
     }
 
     @Override
@@ -106,7 +118,7 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
         stack.translate(offset.x, offset.y, offset.z);
         if (appearance != HumanoidAppearance.ARMOR) {
             // 暮色森林的 LoyalZombieModel 将红色和蓝色通道乘以 0.25。
-            int tint = appearance.kind == RagdollBackend.Kind.LOYAL_ZOMBIE ? 0xff3fff3f : -1;
+            int tint = zombieTint(appearance.kind);
             var buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(ZOMBIE));
             renderPiece(new Piece(zombie.head, Segment.HEAD), pose, stack, buffer, light, tint);
             renderPiece(new Piece(zombie.hat, Segment.HEAD), pose, stack, buffer, light, tint);
@@ -136,12 +148,27 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
             return;
         }
         Segment segment = arm == HumanoidArm.RIGHT ? Segment.RIGHT_FOREARM : Segment.LEFT_FOREARM;
+        stack.pushPose();
+        transform(stack, pose, segment);
+        held(itemRenderer, entity, outer, stack, buffers, light, item, arm);
+        stack.popPose();
+    }
+
+    private static void held(
+            ItemRenderer itemRenderer,
+            Entity entity,
+            HumanoidModel<?> model,
+            PoseStack stack,
+            MultiBufferSource buffers,
+            int light,
+            ItemStack item,
+            HumanoidArm arm) {
+        if (item.isEmpty()) return;
         boolean left = arm == HumanoidArm.LEFT;
         ItemDisplayContext context =
                 left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         stack.pushPose();
-        transform(stack, pose, segment);
-        (left ? outer.leftArm : outer.rightArm).translateAndRotate(stack);
+        (left ? model.leftArm : model.rightArm).translateAndRotate(stack);
         // 以下三步偏移与旋转照抄原版 ItemInHandLayer#renderArmWithItem。
         stack.mulPose(Axis.XP.rotationDegrees(-90.0F));
         stack.mulPose(Axis.YP.rotationDegrees(180.0F));
@@ -158,6 +185,70 @@ public final class LivingArmorCorpseRenderer extends EntityRenderer<RagdollCorps
                 OverlayTexture.NO_OVERLAY,
                 entity.getId() + context.ordinal());
         stack.popPose();
+    }
+
+    static int zombieTint(RagdollBackend.Kind kind) {
+        return kind == RagdollBackend.Kind.LOYAL_ZOMBIE ? 0xff3fff3f : -1;
+    }
+
+    // 本地骨架没有肘、膝分段。模型与服务端遗体分开，避免局部旋转污染十段模型。
+    private static final class LocalZombie {
+        private final HumanoidModel<LivingEntity> model, outer, inner;
+        private final ItemRenderer items;
+
+        LocalZombie(EntityRendererProvider.Context context) {
+            model = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE));
+            outer = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_OUTER_ARMOR));
+            inner = new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR));
+            items = context.getItemRenderer();
+        }
+
+        void render(Mob mob, RagdollBackend.Kind kind, RenderLivingEvent.Pre<?, ?> event) {
+            var body = DeathRagdoll.pose(mob, event.getPartialTick());
+            var gear = body.gear();
+            var stack = event.getPoseStack();
+            var buffers = event.getMultiBufferSource();
+            int light = event.getPackedLight();
+            stack.pushPose();
+            try {
+                body.transform(mob, stack);
+                stack.scale(-1, -1, 1);
+                stack.translate(0, -MODEL_ORIGIN, 0);
+                body.apply(model);
+                model.renderToBuffer(
+                        stack,
+                        buffers.getBuffer(RenderType.entityCutoutNoCull(ZOMBIE)),
+                        light,
+                        OverlayTexture.NO_OVERLAY,
+                        zombieTint(kind));
+                for (var slot :
+                        List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
+                    var item = gear.slots().get(slot);
+                    if (!(item.getItem() instanceof ArmorItem armor)) continue;
+                    var texture = texture(armor, slot);
+                    if (texture == null) continue;
+                    var layer = slot == EquipmentSlot.LEGS ? inner : outer;
+                    model.copyPropertiesTo(layer);
+                    var buffer = ItemRenderer.getArmorFoilBuffer(
+                            buffers, RenderType.armorCutoutNoCull(texture), item.hasFoil());
+                    for (var piece : pieces(layer, slot))
+                        piece.part.render(stack, buffer, light, OverlayTexture.NO_OVERLAY);
+                }
+                var main = gear.leftHanded() ? HumanoidArm.LEFT : HumanoidArm.RIGHT;
+                held(items, mob, model, stack, buffers, light, gear.slots().get(EquipmentSlot.MAINHAND), main);
+                held(
+                        items,
+                        mob,
+                        model,
+                        stack,
+                        buffers,
+                        light,
+                        gear.slots().get(EquipmentSlot.OFFHAND),
+                        main.getOpposite());
+            } finally {
+                stack.popPose();
+            }
+        }
     }
 
     private void renderSlot(

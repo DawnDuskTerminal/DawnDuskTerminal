@@ -135,7 +135,7 @@ public final class RagdollSettings extends SavedData {
         }
         return prefix + " (" + state + ")\nSolver for new deaths: "
                 + (mode == Mode.OFF ? "none (simulation disabled)" : state.equals("available") ? engine : "none")
-                + "\nJolt ReleaseDp: server, Windows x64 or Linux/macOS x64/arm64, "
+                + "\nJolt ReleaseDp: server or client, Windows x64 or Linux/macOS x64/arm64, "
                 + RagdollBackend.JOLT.supportedKinds(Mode.SERVER) + "; no client fallback."
                 + "\nRapier f64: client, Windows x64 or Linux (glibc)/macOS x64/arm64, "
                 + RagdollBackend.RAPIER.supportedKinds(Mode.CLIENT) + "."

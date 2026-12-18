@@ -68,15 +68,17 @@ public final class RagdollClients {
         }
     }
 
-    public record Report(UUID session, Result rapier, Result frostfleee) implements CustomPacketPayload {
+    public record Report(UUID session, Result rapier, Result frostfleee, Result jolt) implements CustomPacketPayload {
         public static final Type<Report> TYPE = new Type<>(DawnDuskTerminal.id("ragdoll_report"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Report> CODEC = StreamCodec.of(
                 (b, p) -> {
                     b.writeUUID(p.session);
                     b.writeEnum(p.rapier);
                     b.writeEnum(p.frostfleee);
+                    b.writeEnum(p.jolt);
                 },
-                b -> new Report(b.readUUID(), b.readEnum(Result.class), b.readEnum(Result.class)));
+                b -> new Report(
+                        b.readUUID(), b.readEnum(Result.class), b.readEnum(Result.class), b.readEnum(Result.class)));
 
         public static void handle(Report report, IPayloadContext context) {
             Session session = RagdollClients.session((ServerPlayer) context.player());
@@ -135,7 +137,7 @@ public final class RagdollClients {
             Result result = switch (engine) {
                 case RAPIER -> report.rapier;
                 case FROSTFLEEE -> report.frostfleee;
-                case JOLT -> throw new IllegalStateException("Jolt has no client adapter");
+                case JOLT -> report.jolt;
             };
             if (result != Result.AVAILABLE) throw new IllegalStateException(engine.id() + ": " + result);
             requireCompatible(engine, Mode.CLIENT);
@@ -165,9 +167,9 @@ public final class RagdollClients {
             Ticket ticket = tickets.remove(reply.ticket);
             if (ticket == null || !reply.failed) return;
             report = switch (ticket.backend) {
-                case RAPIER -> new Report(id, Result.SOLVER_FAILED, report.frostfleee);
-                case FROSTFLEEE -> new Report(id, report.rapier, Result.SOLVER_FAILED);
-                case JOLT -> throw new IllegalStateException("Jolt has no client adapter");
+                case RAPIER -> new Report(id, Result.SOLVER_FAILED, report.frostfleee, report.jolt);
+                case FROSTFLEEE -> new Report(id, report.rapier, Result.SOLVER_FAILED, report.jolt);
+                case JOLT -> new Report(id, report.rapier, report.frostfleee, Result.SOLVER_FAILED);
             };
         }
 

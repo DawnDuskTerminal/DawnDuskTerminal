@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.creature.jolt.isolated;
 
 import com.dawnduskterminal.modules.creature.entity.RagdollSolver;
+import com.dawnduskterminal.modules.creature.jolt.JoltLocalWorld;
 import com.dawnduskterminal.modules.creature.jolt.JoltRuntime.Binding;
 import com.github.stephengold.joltjni.Jolt;
 
@@ -43,6 +44,11 @@ public final class JoltBinding implements Binding {
     @Override
     public RagdollSolver createWorld(Runnable release) {
         return new JoltWorld(release);
+    }
+
+    @Override
+    public JoltLocalWorld createLocalWorld(Runnable release) {
+        return new JoltLocalBinding(release);
     }
 
     @Override

@@ -149,7 +149,8 @@ final class JoltRig implements RagdollSolver.Rig {
 
     /** 多足支撑时只耗散整体滚动，不对关节相对运动施加阻力。动态支撑受等大反向力。 */
     void dampRolling() {
-        if (skeleton != RagdollSkeleton.GHAST_ELITE || sleeping()) return;
+        // 恶果自转着地时，锚点较低的两条飘带先承重。主体绕支点摆动会使质心持续横移。
+        if ((skeleton != RagdollSkeleton.GHAST_ELITE && skeleton != RagdollSkeleton.GHAST_FRUITY) || sleeping()) return;
         for (var hit : obstacles()) {
             if (hit.normal().y >= -0.6) continue;
             JoltRig support = (JoltRig) hit.other();

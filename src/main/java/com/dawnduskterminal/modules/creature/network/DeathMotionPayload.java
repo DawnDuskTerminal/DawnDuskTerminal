@@ -34,12 +34,14 @@ public record DeathMotionPayload(
         Mode mode,
         RagdollBackend backend,
         UUID session,
-        UUID ticket)
+        UUID ticket,
+        ZombieGear gear)
         implements CustomPacketPayload {
     public DeathMotionPayload {
         if (!Decision.valid(mode, backend)
                 || (session == null) != (ticket == null)
-                || (mode == Mode.CLIENT) != (ticket != null)) {
+                || (mode == Mode.CLIENT) != (ticket != null)
+                || (gear != null && mode != Mode.CLIENT)) {
             throw new IllegalArgumentException("Invalid death route");
         }
     }
@@ -53,6 +55,7 @@ public record DeathMotionPayload(
     }
 
     static DeathMotionPayload from(LivingEntity source, Decision decision, UUID session, UUID ticket) {
+        Pending pending = source.getExistingDataOrNull(ModAttachments.PENDING_DEATH.get());
         return new DeathMotionPayload(
                 source.getId(),
                 source.getUUID(),
@@ -62,7 +65,8 @@ public record DeathMotionPayload(
                 decision.route(),
                 decision.backend(),
                 session,
-                ticket);
+                ticket,
+                pending != null && pending.decision.equals(decision) ? pending.gear : null);
     }
 
     public static final class Pending {
@@ -71,9 +75,11 @@ public record DeathMotionPayload(
         private final ServerLevel level;
         private final Decision decision;
         private final int tick;
+        private final ZombieGear gear;
         private boolean sent;
 
-        private Pending(LivingDeathEvent event, ServerLevel level, Decision decision) {
+        private Pending(LivingDeathEvent event, ServerLevel level, Decision decision, ZombieGear gear) {
+            this.gear = gear;
             this.event = event;
             this.level = level;
             this.decision = decision;
@@ -121,7 +127,9 @@ public record DeathMotionPayload(
                 DawnDuskTerminal.LOGGER.warn("世界 {} 拒绝死亡模拟：{}", level.dimension(), unavailable.getMessage());
                 decision = Decision.DISABLED;
             }
-            Pending pending = new Pending(event, level, decision);
+            ZombieGear gear =
+                    decision.route() == Mode.CLIENT && kind.standardZombie() ? ZombieGear.capture(source) : null;
+            Pending pending = new Pending(event, level, decision, gear);
             source.setData(ModAttachments.PENDING_DEATH, pending);
             if (decision.route() == Mode.CLIENT) LOCAL.put(source, pending);
             return decision;
@@ -141,6 +149,8 @@ public record DeathMotionPayload(
                 if (p.mode == Mode.CLIENT) {
                     b.writeUUID(p.session);
                     b.writeUUID(p.ticket);
+                    b.writeBoolean(p.gear != null);
+                    if (p.gear != null) ZombieGear.CODEC.encode(b, p.gear);
                 }
             },
             b -> {
@@ -159,7 +169,8 @@ public record DeathMotionPayload(
                         mode,
                         b.readNullable(buf -> buf.readEnum(RagdollBackend.class)),
                         mode == Mode.CLIENT ? b.readUUID() : null,
-                        mode == Mode.CLIENT ? b.readUUID() : null);
+                        mode == Mode.CLIENT ? b.readUUID() : null,
+                        mode == Mode.CLIENT && b.readBoolean() ? ZombieGear.CODEC.decode(b) : null);
             });
 
     public static void send(LivingEntity source, Decision decision) {

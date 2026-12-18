@@ -59,7 +59,7 @@ public final class RapierSceneTest {
         System.out.println("Routes, missing library, ABI, unsupported platforms and mod conflicts verified");
         droneAnchors();
         floatingLaunch();
-        for (var backend : List.of(RagdollBackend.FROSTFLEEE, engine)) {
+        for (var backend : RagdollBackend.values()) {
             collision(backend);
             slimes(backend);
         }
@@ -171,7 +171,7 @@ public final class RapierSceneTest {
             double ratio = (20.375 - flying.position(0).y) / (21 - normal.position(0).y);
             double dx = flying.position(0).x - x;
             double angle = flying.rotation(0).angle();
-            // 将一秒内的位移与转角同连续阻尼解比较，容差覆盖两个后端的离散积分误差。
+            // 将一秒内的位移与转角同连续阻尼解比较，容差覆盖各后端的离散积分误差。
             double travel = (1 - Math.exp(-.9)) / .9;
             check(Math.abs(ratio - 2 * .09 * (1 - travel) / .9) < .005, engine + " gravity ratio " + ratio);
             check(Math.abs(dx - 2 * travel) < .03, engine + " linear drag " + dx);

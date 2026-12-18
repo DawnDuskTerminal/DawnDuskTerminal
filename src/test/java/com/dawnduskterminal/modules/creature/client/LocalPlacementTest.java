@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
+import com.dawnduskterminal.modules.creature.jolt.JoltRuntime;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -13,6 +14,35 @@ public final class LocalPlacementTest {
     public static void main(String[] args) {
         checkScene(RagdollBackend.FROSTFLEEE);
         checkScene(RagdollBackend.RAPIER);
+        checkScene(RagdollBackend.JOLT);
+        checkJoltLeases();
+    }
+
+    private static void checkJoltLeases() {
+        var floor = new ArrayList<AABB>();
+        floor.add(new AABB(-10, -1, -10, 10, 0, 10));
+        try (var client = LocalRagdollScene.open(RagdollBackend.JOLT, (bounds, out) -> floor.forEach(out), CACHE)) {
+            var rig = RagdollRig.slime(1, false);
+            rig.spawn(new Vec3(0, 2, 0), Vec3.ZERO, 180);
+            rig.parts.getFirst().spin.zero();
+            try (var pose = client.add(rig)) {
+                try (var server = JoltRuntime.openWorld(CACHE)) {
+                    server.terrain(new AABB(-10, 1, -10, 10, 2, 10));
+                    server.step();
+                    if (pose.position(0).y != 2.5) throw new AssertionError("Server advanced client");
+                    client.step();
+                    double drop = 2.5 - pose.position(0).y;
+                    if (Math.abs(drop - 9.81 * 6 / 3600) > .00001) throw new AssertionError("Substeps: " + drop);
+                    for (int i = 0; i < 150 && !pose.sleeping(); i++) client.step();
+                    if (!pose.sleeping() || Math.abs(pose.position(0).y - .5) > .02)
+                        throw new AssertionError("Jolt sleep or world isolation");
+                }
+                floor.clear();
+                for (int i = 0; i < 12; i++) client.step();
+                if (pose.sleeping() || pose.position(0).y >= 0) throw new AssertionError("Jolt support removal");
+            }
+            if (!client.empty()) throw new AssertionError("Jolt body leak");
+        }
     }
 
     private static RagdollRig ranger(Vec3 origin) {
