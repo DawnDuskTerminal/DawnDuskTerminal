@@ -138,7 +138,7 @@ public final class RagdollSettings extends SavedData {
                 + RagdollBackend.JOLT.supportedKinds(Mode.SERVER) + "; no client fallback."
                 + "\nRapier f64: server or client, Windows x64 or Linux (glibc)/macOS x64/arm64, "
                 + RagdollBackend.RAPIER.supportedKinds(Mode.CLIENT) + "."
-                + "\nFrostfleee: Java client, " + RagdollBackend.FROSTFLEEE.supportedKinds(Mode.CLIENT) + "."
+                + "\nFrostfleee: Java server or client, " + RagdollBackend.FROSTFLEEE.supportedKinds(Mode.CLIENT) + "."
                 + "\nConflicting mods disable local simulation."
                 + "\nOther skeletons retain original death. Load-bearing not verified.";
     }

@@ -33,7 +33,12 @@ public final class RapierSceneTest {
                 () -> RagdollBackend.JOLT.requireRoute(Mode.SERVER, Kind.STRING_SMALL, false),
                 "missing server skeleton");
         check(engine.requireRoute(Mode.SERVER, Kind.FOREST_RANGER, true) == Mode.SERVER, "Rapier server route");
-        reject(() -> RagdollBackend.FROSTFLEEE.requireRoute(Mode.SERVER, Kind.FOREST_RANGER, true), "server");
+        check(
+                RagdollBackend.FROSTFLEEE.requireRoute(Mode.SERVER, Kind.FOREST_RANGER, true) == Mode.SERVER,
+                "Frostfleee server route");
+        reject(
+                () -> RagdollBackend.FROSTFLEEE.requireRoute(Mode.SERVER, Kind.FOREST_RANGER, false),
+                "missing server skeleton");
         check(engine.requireRoute(Mode.CLIENT, Kind.STRING_LARGE, true) == Mode.CLIENT, "large ring route");
         reject(() -> engine.requireRoute(Mode.SERVER, Kind.LOYAL_ZOMBIE, false), "LOYAL_ZOMBIE");
         platform("Windows 11", "amd64", "/native/windows-x86_64/ddt_rapier.dll");

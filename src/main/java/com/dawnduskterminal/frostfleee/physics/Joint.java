@@ -7,11 +7,12 @@ package com.dawnduskterminal.frostfleee.physics;
  * <p>A hinge turns about one axis only, between {@link #lo} and {@link #hi} (a knee, an elbow, a quadruped's leg).
  * A ball swings away from the rest direction and twists about it (a neck, a shoulder, a hip). Its swing limit is an
  * ellipse that can differ on each side: {@code swing1} is the swing about the reference axis given at creation,
- * {@code swing2} the swing about the third axis (twist axis × reference axis). Angles are radians.
+ * {@code swing2} the swing about the third axis (twist axis × reference axis). A pyramid limits those swings
+ * independently; a universal joint locks the third axis. All angles are in radians, child relative to parent.
  */
 public final class Joint {
 	public enum Type {
-		BALL, HINGE
+		BALL, HINGE, UNIVERSAL, PYRAMID
 	}
 
 	public final Type type;
@@ -29,6 +30,10 @@ public final class Joint {
 	public double twistLo = -Math.PI, twistHi = Math.PI;
 	/** How fast the joint loses relative spin, per second: the stiffness of dead flesh. */
 	public double damping;
+	/** Dry friction around the free hinge axis, in kg·blocks²/s². The hinge leaves limit2 free for this row. */
+	public double hingeFriction;
+	double swingFriction;
+	AngleRow[] frictionRows;
 	/** The joint snaps when the pull on it passes this force (kg·blocks/s²); zero never breaks. */
 	public double breakForce;
 	public boolean broken;
@@ -41,6 +46,7 @@ public final class Joint {
 		double acc;
 		/** For the hinge's axis rows the misalignment; for a limit the room left before the stop (negative past it). */
 		double c;
+		/** Zero for bilateral locks, ±1 for unilateral stops. */
 		int dir;
 		boolean active;
 	}
@@ -60,6 +66,36 @@ public final class Joint {
 		this.type = type;
 		this.a = a;
 		this.b = b;
+	}
+
+	/**
+	 * In the bind pose pass a world anchor and the two perpendicular world axes in skeleton order. The child's
+	 * relative rotation is swing(first) × twist(second), with symmetric stops ±limit1 and ±limit2 respectively.
+	 * For a posed rig restore the bind frame, not a new frame measured from the bent limbs.
+	 */
+	public static Joint universal(Body a, Body b, double anchorX, double anchorY, double anchorZ,
+			double firstX, double firstY, double firstZ, double secondX, double secondY, double secondZ,
+			double limit1, double limit2) {
+		return new Joint(Type.UNIVERSAL, a, b).frame(anchorX, anchorY, anchorZ, secondX, secondY, secondZ, firstX, firstY, firstZ)
+				.swing(-limit1, limit1, 0, 0).twist(-limit2, limit2);
+	}
+
+	/** A bind-pose world frame as for {@link #ball}, but with two independent swing stops instead of an ellipse. */
+	public static Joint pyramid(Body a, Body b, double anchorX, double anchorY, double anchorZ,
+			double twistX, double twistY, double twistZ, double refX, double refY, double refZ,
+			double twistLimit, double swingLimit) {
+		return new Joint(Type.PYRAMID, a, b).frame(anchorX, anchorY, anchorZ, twistX, twistY, twistZ, refX, refY, refZ)
+				.swing(-swingLimit, swingLimit, -swingLimit, swingLimit).twist(-twistLimit, twistLimit);
+	}
+
+	/**
+	 * One edge of a ring, including the last-to-first edge. In the bind pose the centre line A → B is the twist
+	 * axis, the ring's world normal (local +Z) the swing reference. The anchor is the shared vertex, not the midpoint.
+	 */
+	public static Joint ring(Body a, Body b, double anchorX, double anchorY, double anchorZ,
+			double normalX, double normalY, double normalZ, double twistLimit, double swingLimit) {
+		return pyramid(a, b, anchorX, anchorY, anchorZ, b.x - a.x, b.y - a.y, b.z - a.z,
+				normalX, normalY, normalZ, twistLimit, swingLimit);
 	}
 
 	/** A ball joint at a world anchor, with the limb's rest direction and a reference axis, both in world space. */
@@ -188,6 +224,21 @@ public final class Joint {
 		return motorTorque > 0.0;
 	}
 
+	/** Dry friction per free axis in kg·blocks²/s², with no preferred joint angle. */
+	public void friction(double torque) {
+		if (!Double.isFinite(torque) || torque < 0.0) throw new IllegalArgumentException("invalid friction torque");
+		if (type == Type.HINGE) {
+			hingeFriction = torque;
+			limit2.acc = 0.0;
+			return;
+		}
+		swingFriction = torque;
+		frictionRows = torque == 0.0 ? null : new AngleRow[type == Type.UNIVERSAL ? 2 : 3];
+		if (frictionRows != null) {
+			for (int i = 0; i < frictionRows.length; i++) frictionRows[i] = new AngleRow();
+		}
+	}
+
 	public Joint damping(double perSecond) {
 		damping = perSecond;
 		return this;
@@ -253,6 +304,47 @@ public final class Joint {
 		}
 		double rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
 		return new double[] {tx, ty, tz, rx / rl, ry / rl, rz / rl};
+	}
+
+	/**
+	 * X is A's twist axis, Y its reference, Z = X × Y. U and V are B's corresponding X and Y, all in world space.
+	 * For U = (x,y,z) in A's frame the two swing half-angle tangents are -z/(1+x) and y/(1+x). These are the
+	 * components of swing in the decomposition swing × twist, not successive Euler angles.
+	 */
+	void preparePyramid(double xx, double xy, double xz, double yx, double yy, double yz,
+			double ux, double uy, double uz, double vx, double vy, double vz) {
+		double d = 1.0 + xx * ux + xy * uy + xz * uz;
+		if (d < 1.0e-8) {
+			// At opposite axes twist is undefined. Reduce the half-turn about Y before measuring it again.
+			axis1.active = limit2.active = false;
+			axis1.acc = limit1.acc = limit2.acc = 0.0;
+			PhysicsWorld.setLimit(limit1, a, b, yx, yy, yz, Math.PI, swing1Lo, swing1Hi);
+			return;
+		}
+		double zx = xy * yz - xz * yy, zy = xz * yx - xx * yz, zz = xx * yy - xy * yx;
+		double y = ux * yx + uy * yy + uz * yz, z = ux * zx + uy * zy + uz * zz;
+		double nx = xx + ux, ny = xy + uy, nz = xz + uz;
+		// The shortest swing transports Y and Z to Y' = Y - y(X+U)/d and Z' = Z - z(X+U)/d.
+		// These are also the unit gradients of the swing angles. Scale the angular gaps by the inverse gradient
+		// lengths so the solver sees the correct distance along each unit row, even near a pyramid corner.
+		double syx = yx - y / d * nx, syy = yy - y / d * ny, syz = yz - y / d * nz;
+		double szx = zx - z / d * nx, szy = zy - z / d * ny, szz = zz - z / d * nz;
+		double scaleY = 0.5 * (d + z * z / d), scaleZ = 0.5 * (d + y * y / d);
+		double swingY = 2.0 * Math.atan2(-z, d), swingZ = 2.0 * Math.atan2(y, d);
+		PhysicsWorld.setLimit(limit1, a, b, syx, syy, syz, swingY * scaleY, swing1Lo * scaleY, swing1Hi * scaleY);
+		// V measured in the transported plane leaves only twist.
+		double twist = Math.atan2(vx * szx + vy * szy + vz * szz, vx * syx + vy * syy + vz * syz);
+		if (type == Type.UNIVERSAL) {
+			PhysicsWorld.setLimit(axis1, a, b, szx, szy, szz, swingZ * scaleZ, 0, 0);
+			// With Z locked the allowed angular velocities are along Y and U. The twist gradient projected
+			// onto that plane is U itself, so reaching the twist stop need not push against the lock.
+			PhysicsWorld.setLimit(limit2, a, b, ux, uy, uz, twist, twistLo, twistHi);
+		} else {
+			PhysicsWorld.setLimit(axis1, a, b, szx, szy, szz, swingZ * scaleZ, swing2Lo * scaleZ, swing2Hi * scaleZ);
+			// With both swings free the full twist gradient is (X+U)/d.
+			double inv = 1.0 / Math.sqrt(2.0 * d), scale = d * inv;
+			PhysicsWorld.setLimit(limit2, a, b, nx * inv, ny * inv, nz * inv, twist * scale, twistLo * scale, twistHi * scale);
+		}
 	}
 
 	/** The hinge's current angle. For tests and debugging: it allocates. */

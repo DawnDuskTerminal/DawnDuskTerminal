@@ -534,7 +534,11 @@ public final class PhysicsWorld {
 				boolean buried = b.x > d[at] && b.x < d[at + 3] && b.y > d[at + 1] && b.y < d[at + 4] && b.z > d[at + 2] && b.z < d[at + 5]
 						&& !covered(boxes, b.x, d[at + 4] + 0.01, b.z);
 				boolean touching = buried ? col.collideUpward(b.margin) : col.collide(b.margin);
-				if (touching && !buried && col.ny < 0.99 && onTopEdge(d[at + 4]) && !(thin(b) && outerEdge(boxes, d[at + 4]))) {
+				// A rounded end can rest on an exposed edge, but the rim between coplanar blocks is not an obstacle.
+				if (touching && !buried && b.capsule != null && col.ny > 0 && col.ny < 1 - 1e-12
+						&& onTopEdge(d[at + 4]) && !outerEdge(boxes, d[at + 4])) {
+					touching = col.collideUpward(b.margin);
+				} else if (touching && !buried && b.capsule == null && col.ny < 0.99 && onTopEdge(d[at + 4]) && !(thin(b) && outerEdge(boxes, d[at + 4]))) {
 					// Caught on the top edge of a block it is lying on: that is resting on the block, so it is pushed
 					// straight up. A tilted push there acts like a bump at every seam between blocks. Not for a thin part
 					// at an outer edge (open air past it): there the side of the block is real, and an enderman's arm
@@ -646,7 +650,6 @@ public final class PhysicsWorld {
 		Body[] bodies = is.bodies;
 		for (int i = 0; i < bodies.length; i++) {
 			Body a = bodies[i];
-			next:
 			for (int j = i + 1; j < bodies.length; j++) {
 				Body b = bodies[j];
 				boolean near = a.overlaps(b);
@@ -675,12 +678,7 @@ public final class PhysicsWorld {
 				if ((a.im == 0.0 && b.im == 0.0) || !near) {
 					continue;
 				}
-				for (int linked : a.linked) {
-					if (linked == j) {
-						continue next;
-					}
-				}
-				bodyContact(a, b);
+				if (!a.linkedTo(j)) bodyContact(a, b);
 			}
 		}
 	}
@@ -964,6 +962,20 @@ public final class PhysicsWorld {
 		double sbx = b.r00 * j.sbx + b.r01 * j.sby + b.r02 * j.sbz;
 		double sby = b.r10 * j.sbx + b.r11 * j.sby + b.r12 * j.sbz;
 		double sbz = b.r20 * j.sbx + b.r21 * j.sby + b.r22 * j.sbz;
+		if (j.frictionRows != null) {
+			// A universal joint turns about A's reference and B's twist, not the locked third axis.
+			setAngle(j.frictionRows[0], a, b, sax, say, saz);
+			if (j.type == Joint.Type.UNIVERSAL) {
+				setAngle(j.frictionRows[1], a, b, tbx, tby, tbz);
+			} else {
+				setAngle(j.frictionRows[1], a, b, tax, tay, taz);
+				setAngle(j.frictionRows[2], a, b, tay * saz - taz * say, taz * sax - tax * saz, tax * say - tay * sax);
+			}
+		}
+		if (j.type == Joint.Type.UNIVERSAL || j.type == Joint.Type.PYRAMID) {
+			j.preparePyramid(tax, tay, taz, sax, say, saz, tbx, tby, tbz, sbx, sby, sbz);
+			return;
+		}
 		// The turn that carries A's axis onto B's: its direction is the swing axis, its size (the sine of) the angle.
 		double cx = tay * tbz - taz * tby, cy = taz * tbx - tax * tbz, cz = tax * tby - tay * tbx;
 
@@ -981,6 +993,7 @@ public final class PhysicsWorld {
 				j.limit1.active = false;
 			}
 			j.limit2.active = false;
+			if (j.hingeFriction > 0) setAngle(j.limit2, a, b, tax, tay, taz);
 			return;
 		}
 
@@ -1137,7 +1150,7 @@ public final class PhysicsWorld {
 		return Math.atan2(cx * nx + cy * ny + cz * nz, ux * vx + uy * vy + uz * vz);
 	}
 
-	private static void setAngle(Joint.AngleRow r, Body a, Body b, double nx, double ny, double nz) {
+	static void setAngle(Joint.AngleRow r, Body a, Body b, double nx, double ny, double nz) {
 		r.nx = nx;
 		r.ny = ny;
 		r.nz = nz;
@@ -1152,17 +1165,20 @@ public final class PhysicsWorld {
 	}
 
 	/** Readies a limit row for whichever end of the range the angle is nearer to. */
-	private static void setLimit(Joint.AngleRow r, Body a, Body b, double nx, double ny, double nz, double angle, double lo, double hi) {
+	static void setLimit(Joint.AngleRow r, Body a, Body b, double nx, double ny, double nz, double angle, double lo, double hi) {
 		double room;
 		int dir;
-		if (hi - angle < angle - lo) {
+		if (lo == hi) {
+			room = angle - lo;
+			dir = 0;
+		} else if (hi - angle < angle - lo) {
 			room = hi - angle;
 			dir = 1;
 		} else {
 			room = angle - lo;
 			dir = -1;
 		}
-		if (room > LIMIT_RANGE) {
+		if (dir != 0 && room > LIMIT_RANGE) {
 			r.active = false;
 			r.acc = 0.0;
 			return;
@@ -1184,16 +1200,26 @@ public final class PhysicsWorld {
 			turn(j.motor2, a, b, j.motor2.acc);
 			turn(j.motor3, a, b, j.motor3.acc);
 		}
+		if (j.frictionRows != null) {
+			for (Joint.AngleRow row : j.frictionRows) turn(row, a, b, row.acc);
+		}
 		if (j.type == Joint.Type.HINGE) {
+			if (j.hingeFriction > 0) turn(j.limit2, a, b, j.limit2.acc);
 			turn(j.axis1, a, b, j.axis1.acc);
 			turn(j.axis2, a, b, j.axis2.acc);
+		} else if (j.axis1.active) {
+			warmLimit(j.axis1, a, b);
 		}
 		if (j.limit1.active) {
-			turn(j.limit1, a, b, -j.limit1.dir * j.limit1.acc);
+			warmLimit(j.limit1, a, b);
 		}
 		if (j.limit2.active) {
-			turn(j.limit2, a, b, -j.limit2.dir * j.limit2.acc);
+			warmLimit(j.limit2, a, b);
 		}
+	}
+
+	private static void warmLimit(Joint.AngleRow r, Body a, Body b) {
+		turn(r, a, b, r.dir == 0 ? r.acc : -r.dir * r.acc);
 	}
 
 	/** An impulse on A's anchor point, and the opposite one on B's. */
@@ -1236,9 +1262,15 @@ public final class PhysicsWorld {
 		if (j.motorTorque > 0.0) {
 			solveMuscle(j, a, b);
 		}
+		if (j.frictionRows != null) {
+			for (Joint.AngleRow row : j.frictionRows) solveFriction(row, a, b, j.swingFriction * substep);
+		}
 		if (j.type == Joint.Type.HINGE) {
+			if (j.hingeFriction > 0) solveFriction(j.limit2, a, b, j.hingeFriction * substep);
 			solveAxis(j.axis1, a, b, useBias, massScale, impulseScale);
 			solveAxis(j.axis2, a, b, useBias, massScale, impulseScale);
+		} else if (j.axis1.active) {
+			solveLimit(j.axis1, a, b, useBias, invH);
 		}
 		if (j.limit1.active) {
 			solveLimit(j.limit1, a, b, useBias, invH);
@@ -1275,6 +1307,13 @@ public final class PhysicsWorld {
 		applyPin(j, a, b, px, py, pz);
 	}
 
+	private static void solveFriction(Joint.AngleRow r, Body a, Body b, double max) {
+		double speed = (b.wx - a.wx) * r.nx + (b.wy - a.wy) * r.ny + (b.wz - a.wz) * r.nz;
+		double next = Math.clamp(r.acc - r.mass * speed, -max, max);
+		turn(r, a, b, next - r.acc);
+		r.acc = next;
+	}
+
 	private void solveAxis(Joint.AngleRow r, Body a, Body b, boolean useBias, double massScale, double impulseScale) {
 		double rel = (b.wx - a.wx) * r.nx + (b.wy - a.wy) * r.ny + (b.wz - a.wz) * r.nz;
 		double bias = useBias ? r.c * jointBias : 0.0;
@@ -1288,6 +1327,11 @@ public final class PhysicsWorld {
 	 * not through it, and eases back a part that is already past.
 	 */
 	private void solveLimit(Joint.AngleRow r, Body a, Body b, boolean useBias, double invH) {
+		if (r.dir == 0) {
+			// A locked coordinate has no travel to absorb compliance, even on a single substep.
+			solveAxis(r, a, b, useBias, 1.0, 0.0);
+			return;
+		}
 		double closing = -r.dir * ((b.wx - a.wx) * r.nx + (b.wy - a.wy) * r.ny + (b.wz - a.wz) * r.nz);
 		double bias = 0.0, massScale = 1.0, impulseScale = 0.0;
 		if (r.c > 0.0) {

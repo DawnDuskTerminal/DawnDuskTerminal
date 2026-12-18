@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 public enum RagdollBackend {
     JOLT(Mode.SERVER, Map.of(Mode.SERVER, server(), Mode.CLIENT, local())),
     RAPIER(Mode.CLIENT, Map.of(Mode.SERVER, server(), Mode.CLIENT, local())),
-    FROSTFLEEE(Mode.CLIENT, Map.of(Mode.CLIENT, local()));
+    FROSTFLEEE(Mode.CLIENT, Map.of(Mode.SERVER, server(), Mode.CLIENT, local()));
 
     private static Capabilities server() {
         return new Capabilities(EnumSet.allOf(Kind.class), true, true, true, false);
@@ -50,7 +50,7 @@ public enum RagdollBackend {
         return switch (this) {
             case JOLT -> JoltRuntime.openWorld(cache);
             case RAPIER -> new RapierSolver(cache);
-            case FROSTFLEEE -> throw new IllegalStateException(name() + " does not support server");
+            case FROSTFLEEE -> new FrostfleeeSolver();
         };
     }
 

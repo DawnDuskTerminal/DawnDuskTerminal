@@ -84,7 +84,9 @@ public final class JoltRangerTests {
                 settings.mode() == RagdollSettings.Mode.OFF && settings.selected() == RagdollBackend.JOLT,
                 "拒绝后必须保留原设置。");
         helper.assertTrue(command(helper, "ragdoll mode server") == 1, "Jolt 启用失败。");
-        helper.assertTrue(command(helper, "ragdoll engine frostfleee") == 0, "服务端模式不得使用 Frostfleee。");
+        helper.assertTrue(
+                command(helper, "ragdoll engine frostfleee") == 1 && settings.selected() == RagdollBackend.FROSTFLEEE,
+                "服务端 Frostfleee 启用失败。");
         helper.assertTrue(
                 command(helper, "ragdoll engine rapier") == 1 && settings.selected() == RagdollBackend.RAPIER,
                 "服务端 Rapier 启用失败。");

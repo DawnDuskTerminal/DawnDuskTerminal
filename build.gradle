@@ -247,6 +247,14 @@ tasks.register('ragdollModeCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.modules.creature.entity.RagdollSettingsTest'
 }
 
+tasks.register('frostfleeeSolverCheck', JavaExec) {
+    group = 'verification'
+    description = '验证 Frostfleee 胶囊碰撞、关节与服务端求解契约'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.modules.creature.entity.FrostfleeeSolverTest'
+}
+
 tasks.register('ragdollCheck', JavaExec) {
     group = 'verification'
     description = '验证死亡击退、落地与墙面碰撞'
@@ -299,7 +307,7 @@ tasks.named('check') {
     dependsOn tasks.named('ysmHeadTrackingCheck')
     dependsOn tasks.named('lunarTreeCheck'), tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
         tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck'),
-        tasks.named('ragdollCheck'), tasks.named('ragdollModeCheck'), tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
+        tasks.named('frostfleeeSolverCheck'), tasks.named('ragdollCheck'), tasks.named('ragdollModeCheck'), tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
 }
 
 repositories {
