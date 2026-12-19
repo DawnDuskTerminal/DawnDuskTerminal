@@ -39,6 +39,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -69,6 +70,8 @@ public final class RagdollPhysicsWorld {
     private static final RagdollSkeleton.TerrainWindow CARRIER_LIMB = new RagdollSkeleton.TerrainWindow(4, 4, 4);
     private static final int SUBSTEPS = 3;
     private static final double MAX_PUSH_SPEED = 3.2;
+    private static final double PUSH_SPEED = MAX_PUSH_SPEED;
+    private static final int PUSH_COOLDOWN_TICKS = 5;
     private static final double PLAYER_CONTACT_MARGIN = 0.08;
     private static final double REST_LINEAR = 0.05;
 
@@ -98,7 +101,7 @@ public final class RagdollPhysicsWorld {
 
     public static void setLifetimeSeconds(int seconds) {
         if (seconds != NO_EXPIRY_SECONDS && (seconds < MIN_LIFETIME_SECONDS || seconds > MAX_LIFETIME_SECONDS)) {
-            throw new IllegalArgumentException("Lifetime seconds must be -1 or within 1.." + MAX_LIFETIME_SECONDS);
+            throw new IllegalArgumentException("寿命秒数须为 -1 或 1.." + MAX_LIFETIME_SECONDS);
         }
         lifetimeSeconds = seconds;
     }
@@ -123,8 +126,7 @@ public final class RagdollPhysicsWorld {
             if (scene.level.getServer() == server
                     && (mode != Mode.SERVER || scene.backend != backend)
                     && (!scene.corpses.isEmpty() || !scene.pending.isEmpty())) {
-                throw new IllegalStateException(
-                        "active or pending server corpses require mutual collision and support");
+                throw new IllegalStateException("存在活动或待结算的服务端遗体，需要互碰撞与支持");
             }
         }
     }
@@ -271,6 +273,78 @@ public final class RagdollPhysicsWorld {
         return scene != null && scene.grips.remove(player) != null;
     }
 
+    /**
+     * 按玩家视线选取最近的遗体分段。
+     *
+     * <p>分段质心距眼睛不超过 5 格，到视线垂距不超过 1.0 格，命中多个时取与视线夹角最小者；无命中返回 -1。
+     */
+    public static int segmentAt(ServerPlayer player, RagdollCorpseEntity entity) {
+        Doll doll = findDoll(entity);
+        if (doll == null || doll.expired() || entity.currentPose() == null || !usableViewer(player, doll)) return -1;
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        if (!finite(eye) || !finite(look) || Math.abs(look.lengthSqr() - 1) > 0.001) return -1;
+        int best = -1;
+        double bestCos = -2;
+        for (int part = 0; part < doll.skeleton.size(); part++) {
+            Vec3 offset = doll.rig.position(part).subtract(eye);
+            if (!finite(offset)) continue;
+            double distance = offset.length();
+            if (distance > 5.0) continue;
+            double along = offset.dot(look);
+            if (along <= 0) continue;
+            double perpendicular = offset.subtract(look.scale(along)).length();
+            if (perpendicular > 1.0) continue;
+            double cosine = distance < 1e-9 ? 1.0 : along / distance;
+            if (cosine > bestCos) {
+                bestCos = cosine;
+                best = part;
+            }
+        }
+        return best;
+    }
+
+    /** 主手空手右键遗体：已拖这具则松开，否则按准星选取最近分段开始拖拽。 */
+    public static boolean toggleDrag(ServerPlayer player, RagdollCorpseEntity entity) {
+        var scene = WORLDS.get(player.level());
+        if (scene == null) return false;
+        Doll doll = findDoll(entity);
+        Grip current = scene.grips.get(player);
+        if (current != null && current.doll == doll) {
+            scene.grips.remove(player);
+            return true;
+        }
+        if (doll == null || doll.expired() || entity.currentPose() == null) return false;
+        int part = segmentAt(player, entity);
+        if (part < 0) return false;
+        Grip grip = new Grip(doll, part);
+        if (grip.target(player) == null) return false;
+        scene.grips.put(player, grip);
+        return true;
+    }
+
+    /** 左键遗体：沿玩家视线对命中分段施加受限冲量，同一具遗体冷却 5 刻。 */
+    public static boolean push(ServerPlayer player, RagdollCorpseEntity entity) {
+        Doll doll = findDoll(entity);
+        if (doll == null || doll.expired() || entity.currentPose() == null) return false;
+        int part = segmentAt(player, entity);
+        if (part < 0) return false;
+        long now = player.serverLevel().getGameTime();
+        if (now - doll.lastPushTick < PUSH_COOLDOWN_TICKS) return false;
+        doll.rig.pull(part, player.getLookAngle().scale(PUSH_SPEED), PUSH_SPEED);
+        doll.lastPushTick = now;
+        return true;
+    }
+
+    @SubscribeEvent
+    public static void onAttack(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!(event.getTarget() instanceof RagdollCorpseEntity corpse)) return;
+        // 取消原版攻击，避免伤害、掉落、耐久与饥饿变化，只施加沿视线的受限推动。
+        event.setCanceled(true);
+        push(player, corpse);
+    }
+
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) release(player);
@@ -283,16 +357,19 @@ public final class RagdollPhysicsWorld {
         }
     }
 
+    private static boolean usableViewer(ServerPlayer player, Doll doll) {
+        return player.level() == doll.entity.level()
+                && player.isAlive()
+                && !player.isSpectator()
+                && !player.hasDisconnected()
+                && player.server.getPlayerList().getPlayer(player.getUUID()) == player
+                && Float.isFinite(player.getXRot())
+                && Float.isFinite(player.getYRot());
+    }
+
     private record Grip(Doll doll, int part) {
         Vec3 target(ServerPlayer player) {
-            if (player.level() != doll.entity.level()
-                    || !player.isAlive()
-                    || player.isSpectator()
-                    || player.hasDisconnected()
-                    || player.server.getPlayerList().getPlayer(player.getUUID()) != player
-                    || !player.hasPermissions(2)
-                    || !Float.isFinite(player.getXRot())
-                    || !Float.isFinite(player.getYRot())) return null;
+            if (!usableViewer(player, doll)) return null;
             return dragPoint(player.getEyePosition(), player.getLookAngle(), doll.rig.position(part));
         }
     }
@@ -332,7 +409,7 @@ public final class RagdollPhysicsWorld {
     public static void setPersistent(RagdollCorpseEntity entity, boolean enabled) {
         Doll doll = findDoll(entity);
         if (doll == null || entity.currentPose() == null) {
-            throw new IllegalStateException("target must be an active server corpse");
+            throw new IllegalStateException("目标必须是活动的服务端遗体");
         }
         if (enabled && doll.archive == null) {
             var archive = RagdollArchive.get(entity.getServer());
@@ -1187,6 +1264,7 @@ public final class RagdollPhysicsWorld {
         private Vec3 origin;
         private boolean posePublished;
         private boolean sleepPosePublished;
+        private long lastPushTick = -PUSH_COOLDOWN_TICKS;
         private RagdollArchive archive;
 
         // 恢复已发布的姿态，不再次施加死亡时的倾倒与击退冲量，也不强制休眠。

@@ -70,7 +70,7 @@ public final class DdtCommands {
             source.sendFailure(Component.literal(rejected.getMessage()));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("Ragdoll mode: " + mode.id() + ", engine: " + engine.id()), true);
+        source.sendSuccess(() -> Component.literal("布娃娃模式：" + mode.id() + "，引擎：" + engine.id()), true);
         return 1;
     }
 
@@ -95,7 +95,7 @@ public final class DdtCommands {
                     source.sendFailure(Component.literal(rejected.getMessage()));
                     return 0;
                 }
-                source.sendSuccess(() -> Component.literal("Ragdoll engine: " + engine.id()), true);
+                source.sendSuccess(() -> Component.literal("布娃娃引擎：" + engine.id()), true);
                 return 1;
             }));
         }
@@ -110,7 +110,7 @@ public final class DdtCommands {
                     source.sendFailure(Component.literal(rejected.getMessage()));
                     return 0;
                 }
-                source.sendSuccess(() -> Component.literal("Ragdoll mode: " + mode.id()), true);
+                source.sendSuccess(() -> Component.literal("布娃娃模式：" + mode.id()), true);
                 return 1;
             });
             modes.then(choice);

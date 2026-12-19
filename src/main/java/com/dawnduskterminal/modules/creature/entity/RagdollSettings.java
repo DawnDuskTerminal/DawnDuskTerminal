@@ -65,8 +65,7 @@ public final class RagdollSettings extends SavedData {
         for (var backend : RagdollBackend.values()) {
             if (backend.id().equals(engine)) return backend;
         }
-        throw new IllegalStateException(
-                engine.isEmpty() ? "missing engine; select one explicitly" : "unknown engine: " + engine);
+        throw new IllegalStateException(engine.isEmpty() ? "缺少引擎，须显式选择" : "未知引擎：" + engine);
     }
 
     public void select(MinecraftServer server, RagdollBackend backend) {
@@ -111,7 +110,7 @@ public final class RagdollSettings extends SavedData {
             verifiedServer = backend;
             serverFailure = null;
         } catch (RuntimeException | LinkageError failure) {
-            String message = backend.id() + " initialization failed: " + failure;
+            String message = backend.id() + " 初始化失败：" + failure;
             if (verifiedServer == backend) verifiedServer = null;
             if (verifiedServer == null) serverFailure = message;
             throw new IllegalStateException(message, failure);
@@ -119,24 +118,28 @@ public final class RagdollSettings extends SavedData {
     }
 
     public String status(MinecraftServer server) {
-        String prefix = "Ragdoll mode: " + mode.id() + "\nSelected engine: " + (engine.isEmpty() ? "none" : engine);
+        String prefix = "布娃娃模式：" + mode.id() + "\n已选引擎：" + (engine.isEmpty() ? "无" : engine);
         String state;
+        boolean available;
         try {
             var backend = selected();
             verify(server, backend, mode);
-            state = "available";
+            state = "可用";
+            available = true;
         } catch (IllegalStateException unavailable) {
-            state = "unavailable: " + unavailable.getMessage();
+            state = "不可用：" + unavailable.getMessage();
+            available = false;
         }
-        return prefix + " (" + state + ")\nSolver for new deaths: "
-                + (mode == Mode.OFF ? "none (simulation disabled)" : state.equals("available") ? engine : "none")
-                + "\nJolt ReleaseDp: server or client, Windows x64 or Linux/macOS x64/arm64, "
-                + RagdollBackend.JOLT.supportedKinds(Mode.SERVER) + "; no client fallback."
-                + "\nRapier f64: server or client, Windows x64 or Linux (glibc)/macOS x64/arm64, "
-                + RagdollBackend.RAPIER.supportedKinds(Mode.CLIENT) + "."
-                + "\nFrostfleee: Java server or client, " + RagdollBackend.FROSTFLEEE.supportedKinds(Mode.CLIENT) + "."
-                + "\nConflicting mods disable local simulation."
-                + "\nOther skeletons retain original death. Load-bearing not verified.";
+        return prefix + "（" + state + "）\n新死亡求解端："
+                + (mode == Mode.OFF ? "无（模拟已关闭）" : available ? engine : "无")
+                + "\nJolt ReleaseDp：支持服务端或客户端，平台为 Windows x64 或 Linux/macOS x64/arm64，支持："
+                + RagdollBackend.JOLT.supportedKinds(Mode.SERVER) + "；无客户端回退。"
+                + "\nRapier f64：支持服务端或客户端，平台为 Windows x64 或 Linux（glibc）/macOS x64/arm64，支持："
+                + RagdollBackend.RAPIER.supportedKinds(Mode.CLIENT) + "。"
+                + "\nFrostfleee：Java 服务端或客户端，支持：" + RagdollBackend.FROSTFLEEE.supportedKinds(Mode.CLIENT)
+                + "。"
+                + "\n存在冲突模组时禁用本地模拟。"
+                + "\n其他骨架保留原版死亡。未验证承重。";
     }
 
     public Decision decide(MinecraftServer server, RagdollBackend.Kind kind) {
@@ -146,17 +149,17 @@ public final class RagdollSettings extends SavedData {
         if (route == Mode.CLIENT) {
             RagdollClients.require(server, backend);
         } else if (verifiedServer != backend) {
-            throw new IllegalStateException(serverFailure == null ? "server engine not verified" : serverFailure);
+            throw new IllegalStateException(serverFailure == null ? "服务端引擎尚未验证" : serverFailure);
         }
         return new Decision(route, backend);
     }
 
     public Decision direct(MinecraftServer server, RagdollSkeleton skeleton) {
-        if (mode != Mode.SERVER) throw new IllegalStateException("corpse spawn requires server mode");
+        if (mode != Mode.SERVER) throw new IllegalStateException("投放遗体需要服务端模式");
         for (var kind : RagdollBackend.Kind.values()) {
             if (kind.serverSkeleton() == skeleton) return decide(server, kind);
         }
-        throw new IllegalStateException("unsupported server skeleton: " + skeleton.id());
+        throw new IllegalStateException("不支持的服务端骨架：" + skeleton.id());
     }
 
     static RagdollSettings load(CompoundTag tag) {

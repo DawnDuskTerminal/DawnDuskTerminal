@@ -155,7 +155,8 @@ public final class JoltSkeletonTests {
                                     == RagdollBackend.JOLT,
                     "切换被拒绝后原设置或验证状态失效。");
         }
-        helper.assertTrue(JoltRangerTests.command(helper, "corpse spawn dawnduskterminal:tower_ghast 1") == 1, "投放失败。");
+        helper.assertTrue(
+                JoltRangerTests.command(helper, "ragdoll spawn dawnduskterminal:tower_ghast 1") == 1, "投放失败。");
         helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch rapier") == 0, "不得绕过投放队列。");
         helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch rapier server") == 0, "服务端切换不得绕过投放队列。");
         helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch frostfleee server") == 0, "服务端切换不得绕过投放队列。");
@@ -179,7 +180,7 @@ public final class JoltSkeletonTests {
 
     @GameTest(template = "ddt_empty", batch = "ring_command", timeoutTicks = 80)
     public static void ringCommandKeepsVariant(GameTestHelper helper) {
-        String prefix = "corpse spawn dawnduskterminal:";
+        String prefix = "ragdoll spawn dawnduskterminal:";
         helper.assertTrue(JoltRangerTests.command(helper, prefix + "virtual_image 1 large") == 0, "非弦实体不得接受大型参数。");
         helper.assertTrue(JoltRangerTests.command(helper, prefix + "string 1") == 1, "小型弦未入队。");
         helper.runAfterDelay(
@@ -200,7 +201,7 @@ public final class JoltSkeletonTests {
 
     @GameTest(template = "ddt_empty", batch = "ghaslime_command", timeoutTicks = 80)
     public static void ghaslimeCommandDefaultsToMedium(GameTestHelper helper) {
-        String command = "corpse spawn dawnduskterminal:ghaslime 1";
+        String command = "ragdoll spawn dawnduskterminal:ghaslime 1";
         helper.assertTrue(JoltRangerTests.command(helper, command + " large") == 0, "大型参数仅适用于弦。");
         helper.assertTrue(JoltRangerTests.command(helper, command) == 1, "史莱姆遗体未入队。");
         helper.runAfterDelay(4, () -> {

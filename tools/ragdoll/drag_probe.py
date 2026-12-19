@@ -26,10 +26,16 @@ def instrument(root, run):
             try {
                 var id = Files.readString(Path.of("../server/start"));
                 if (id.length() != 36) return;
-                String segment = Integer.getInteger("tester") == 1 ? "left_forearm" : "right_forearm";
-                String cmd = "ddt corpse drag " + id + " " + segment;
-                player.connection.sendCommand(cmd);
-                Live.trace.println(time+"\\tsent\\t"+cmd);
+                RagdollCorpseEntity hit = null;
+                for (var entity : mc.level.entitiesForRendering()) {
+                    if (entity instanceof RagdollCorpseEntity corpse && corpse.getUUID().toString().equals(id)) {
+                        hit = corpse;
+                        break;
+                    }
+                }
+                if (hit == null) return;
+                mc.gameMode.interact(player, hit, net.minecraft.world.InteractionHand.MAIN_HAND);
+                Live.trace.println(time+"\\tsent\\t"+id);
                 sent = true;
             } catch (Exception error) { throw new RuntimeException(error); }
         }'''), ('if (remaining > 0) {', 'if (remaining > 0 || frame % 10 == 0) {'))

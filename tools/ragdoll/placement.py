@@ -32,8 +32,8 @@ def check_route(run, engine, side):
     if (server / 'done').read_text() != 'ok':
         raise ValueError('服务端场景未完成。')
     status = (server / 'status.txt').read_text().splitlines()
-    if status[:3] != [f'Ragdoll mode: {side}', f'Selected engine: {engine} (available)',
-                     f'Solver for new deaths: {engine}']:
+    if status[:3] != [f'布娃娃模式：{side}', f'已选引擎：{engine}（可用）',
+                     f'新死亡求解端：{engine}']:
         raise ValueError(status)
     for index in (1, 2):
         client = run / f'client{index}'

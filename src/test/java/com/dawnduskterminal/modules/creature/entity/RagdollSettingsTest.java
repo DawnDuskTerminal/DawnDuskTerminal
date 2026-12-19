@@ -72,14 +72,14 @@ public final class RagdollSettingsTest {
             var restored = RagdollSettings.load(tag);
             check(restored.mode() == mode && restored.selected() == backend, "reload " + mode);
             if (mode == Mode.SERVER) {
-                reject(() -> restored.decide(null, RagdollBackend.Kind.FOREST_RANGER), "not verified");
-                reject(() -> restored.decide(null, RagdollBackend.Kind.STRING_SMALL), "not verified");
-                reject(() -> restored.decide(null, RagdollBackend.Kind.STRING_LARGE), "not verified");
-                reject(() -> restored.decide(null, RagdollBackend.Kind.TOWER_GHAST), "not verified");
-                reject(() -> restored.decide(null, RagdollBackend.Kind.GHAYELLIUPITER), "not verified");
-                reject(() -> restored.decide(null, RagdollBackend.Kind.GHASBIGAIL), "not verified");
-                reject(() -> restored.decide(null, RagdollBackend.Kind.GHASLIME), "not verified");
-                reject(() -> restored.decide(null, RagdollBackend.Kind.GHASLIME_HATCHLING), "not verified");
+                reject(() -> restored.decide(null, RagdollBackend.Kind.FOREST_RANGER), "尚未验证");
+                reject(() -> restored.decide(null, RagdollBackend.Kind.STRING_SMALL), "尚未验证");
+                reject(() -> restored.decide(null, RagdollBackend.Kind.STRING_LARGE), "尚未验证");
+                reject(() -> restored.decide(null, RagdollBackend.Kind.TOWER_GHAST), "尚未验证");
+                reject(() -> restored.decide(null, RagdollBackend.Kind.GHAYELLIUPITER), "尚未验证");
+                reject(() -> restored.decide(null, RagdollBackend.Kind.GHASBIGAIL), "尚未验证");
+                reject(() -> restored.decide(null, RagdollBackend.Kind.GHASLIME), "尚未验证");
+                reject(() -> restored.decide(null, RagdollBackend.Kind.GHASLIME_HATCHLING), "尚未验证");
             }
         }
         check(RagdollSettings.load(new CompoundTag()).mode() == Mode.CLIENT, "missing mode");
@@ -89,17 +89,26 @@ public final class RagdollSettingsTest {
         RagdollCorpseCommands.register(event);
         var root = dispatcher.getRoot().getChild("ddt");
         var ragdoll = root.getChild("ragdoll");
-        check(root.getChild("corpse") != null, "corpse command");
-        var corpse = root.getChild("corpse");
+        check(root.getChild("corpse") == null, "corpse command merged into ragdoll");
+        for (String name : new String[] {"spawn", "lifetime", "persist", "clear", "count", "help"}) {
+            check(ragdoll.getChild(name) != null, name + " command");
+            check(ragdoll.getChild(name).canUse(mergedSource(2)), name + " permission");
+            check(!ragdoll.getChild(name).canUse(mergedSource(1)), name + " low permission");
+        }
+        check(ragdoll.getChild("spawn").getChild("entity").getChild("count").getCommand() != null, "spawn leaf");
+        check(ragdoll.getChild("lifetime").getChild("seconds").getCommand() != null, "lifetime leaf");
+        check(ragdoll.getChild("clear").getCommand() != null, "clear leaf");
+        check(ragdoll.getChild("count").getCommand() != null, "count leaf");
+        check(ragdoll.getChild("help").getCommand() != null, "help leaf");
         check(
-                corpse.getChild("persist")
+                ragdoll.getChild("persist")
                                 .getChild("target")
                                 .getChild("enabled")
                                 .getCommand()
                         != null,
                 "persist command");
-        check(corpse.getChild("drag").getChild("target").getChild("segment").getCommand() != null, "drag segment");
-        check(corpse.getChild("release").getCommand() != null, "release own grip");
+        check(ragdoll.getChild("drag") == null, "drag command removed");
+        check(ragdoll.getChild("release") == null, "release command removed");
         for (var kind : new RagdollBackend.Kind[] {RagdollBackend.Kind.ZOMBIE, RagdollBackend.Kind.LOYAL_ZOMBIE}) {
             check(kind.serverSkeleton() == RagdollSkeleton.LIVING_ARMOR, "standard humanoid " + kind);
             check(RagdollBackend.JOLT.requireRoute(Mode.SERVER, kind, true) == Mode.SERVER, "Jolt " + kind);
@@ -161,10 +170,8 @@ public final class RagdollSettingsTest {
             backend.checkMode(side);
         }
         for (int level : new int[] {1, 2}) {
-            var source = new CommandSourceStack(
-                    CommandSource.NULL, Vec3.ZERO, Vec2.ZERO, null, level, "test", Component.empty(), null, null);
+            var source = mergedSource(level);
             check((root.canUse(source) && ragdoll.canUse(source)) == (level >= 2), "permission " + level);
-            check(corpse.canUse(source) == (level >= 2), "corpse permission " + level);
             var parsed = dispatcher.parse("ddt ragdoll switch jolt", source);
             check((parsed.getContext().getCommand() != null) == (level >= 2), "switch permission " + level);
             for (var engine : RagdollBackend.values()) {
@@ -195,18 +202,15 @@ public final class RagdollSettingsTest {
         var settings = RagdollSettings.load(stored);
         var kind = RagdollBackend.Kind.FOREST_RANGER;
         String initial = settings.status(null);
-        check(initial.contains("(available)"), initial);
+        check(initial.contains("（可用）"), initial);
         var decision = settings.decide(null, kind);
         String arch = System.getProperty("os.arch");
         try {
             System.setProperty("os.arch", "unsupported-test-arch");
-            reject(() -> settings.switchTo(null, RagdollBackend.RAPIER, Mode.SERVER), "rapier initialization failed");
+            reject(() -> settings.switchTo(null, RagdollBackend.RAPIER, Mode.SERVER), "rapier 初始化失败");
             check(settings.decide(null, kind).equals(decision), "failed switch revoked Jolt");
             String status = settings.status(null);
-            check(
-                    status.contains("unavailable: jolt initialization failed")
-                            && status.contains("unsupported-test-arch"),
-                    status);
+            check(status.contains("不可用：jolt 初始化失败") && status.contains("unsupported-test-arch"), status);
             reject(() -> settings.decide(null, kind), "unsupported-test-arch");
             reject(() -> settings.direct(null, kind.serverSkeleton()), "unsupported-test-arch");
             check(!settings.isDirty() && stored.equals(settings.save(new CompoundTag(), null)), "changed settings");
@@ -216,6 +220,11 @@ public final class RagdollSettingsTest {
         }
         check(settings.status(null).equals(initial), "Jolt revalidation failed");
         check(settings.direct(null, kind.serverSkeleton()).equals(decision), "Jolt authorization not restored");
+    }
+
+    private static CommandSourceStack mergedSource(int permission) {
+        return new CommandSourceStack(
+                CommandSource.NULL, Vec3.ZERO, Vec2.ZERO, null, permission, "test", Component.empty(), null, null);
     }
 
     private static void rejectPacket(Mode mode, RagdollBackend backend, boolean local) {
@@ -241,18 +250,16 @@ public final class RagdollSettingsTest {
     private static void checkStatus() {
         var settings = new RagdollSettings(false);
         String client = settings.status(null);
+        check(client.startsWith("布娃娃模式：client\n") && client.contains("不可用：缺少引擎"), "client mode");
         check(
-                client.startsWith("Ragdoll mode: client\n") && client.contains("unavailable: missing engine"),
-                "client mode");
-        check(
-                client.contains("Jolt ReleaseDp: server or client")
-                        && client.contains("no client fallback")
-                        && client.contains("Rapier f64: server or client, Windows x64 or Linux (glibc)/macOS x64/arm64")
-                        && client.contains("Frostfleee: Java server or client")
-                        && client.contains("Load-bearing not verified"),
+                client.contains("Jolt ReleaseDp：支持服务端或客户端")
+                        && client.contains("无客户端回退")
+                        && client.contains("Rapier f64：支持服务端或客户端，平台为 Windows x64 或 Linux（glibc）/macOS x64/arm64")
+                        && client.contains("Frostfleee：Java 服务端或客户端")
+                        && client.contains("未验证承重"),
                 "capability limits");
         var lines = client.lines()
-                .filter(line -> line.contains("x64") || line.startsWith("Frostfleee:"))
+                .filter(line -> line.contains("x64") || line.startsWith("Frostfleee："))
                 .toList();
         check(lines.size() == 3, "status backends");
         for (String line : lines) {
@@ -265,26 +272,26 @@ public final class RagdollSettingsTest {
                     line);
             check(line.contains("minecraft:zombie") && line.contains("loyal_zombie"), line);
         }
-        reject(() -> settings.setMode(null, Mode.CLIENT), "missing engine");
+        reject(() -> settings.setMode(null, Mode.CLIENT), "缺少引擎");
         var server = new RagdollSettings(true);
-        reject(() -> server.decide(null, RagdollBackend.Kind.FOREST_RANGER), "missing engine");
-        reject(() -> server.direct(null, RagdollSkeleton.FOREST_RANGER), "missing engine");
-        reject(() -> server.setMode(null, Mode.SERVER), "missing engine");
+        reject(() -> server.decide(null, RagdollBackend.Kind.FOREST_RANGER), "缺少引擎");
+        reject(() -> server.direct(null, RagdollSkeleton.FOREST_RANGER), "缺少引擎");
+        reject(() -> server.setMode(null, Mode.SERVER), "缺少引擎");
         check(!server.isDirty(), "rejected engine selection");
         check(!settings.isDirty(), "read-only status and rejected selections");
         var legacy = new CompoundTag();
         legacy.putString("mode", "server");
         var missing = RagdollSettings.load(legacy);
-        check(missing.status(null).contains("missing engine"), "legacy save must not auto-select");
-        reject(() -> missing.direct(null, RagdollSkeleton.FOREST_RANGER), "missing engine");
+        check(missing.status(null).contains("缺少引擎"), "legacy save must not auto-select");
+        reject(() -> missing.direct(null, RagdollSkeleton.FOREST_RANGER), "缺少引擎");
         legacy.putString("engine", "foreign");
         var unknown = RagdollSettings.load(legacy);
-        check(unknown.status(null).contains("unknown engine: foreign"), "diagnose unrecognized engine");
-        reject(() -> unknown.decide(null, RagdollBackend.Kind.FOREST_RANGER), "unknown engine: foreign");
+        check(unknown.status(null).contains("未知引擎：foreign"), "diagnose unrecognized engine");
+        reject(() -> unknown.decide(null, RagdollBackend.Kind.FOREST_RANGER), "未知引擎：foreign");
         unknown.setMode(null, Mode.OFF);
         check(RagdollSettings.Decision.DISABLED.equals(unknown.decide(null, RagdollBackend.Kind.FOREST_RANGER)), "off");
         check(
-                unknown.status(null).contains("none (simulation disabled)")
+                unknown.status(null).contains("无（模拟已关闭）")
                         && unknown.save(new CompoundTag(), null)
                                 .getString("engine")
                                 .equals("foreign"),
@@ -292,7 +299,7 @@ public final class RagdollSettingsTest {
         legacy.putString("engine", "rapier");
         var rapier = RagdollSettings.load(legacy);
         check(rapier.mode() == Mode.SERVER && rapier.selected() == RagdollBackend.RAPIER, "stored Rapier server");
-        reject(() -> rapier.decide(null, RagdollBackend.Kind.ZOMBIE), "not verified");
+        reject(() -> rapier.decide(null, RagdollBackend.Kind.ZOMBIE), "尚未验证");
         legacy.putString("engine", "frostfleee");
         var frostfleee = RagdollSettings.load(legacy);
         check(
@@ -300,7 +307,7 @@ public final class RagdollSettingsTest {
                         && frostfleee.selected() == RagdollBackend.FROSTFLEEE
                         && !frostfleee.isDirty(),
                 "stored Frostfleee server");
-        reject(() -> frostfleee.decide(null, RagdollBackend.Kind.ZOMBIE), "not verified");
+        reject(() -> frostfleee.decide(null, RagdollBackend.Kind.ZOMBIE), "尚未验证");
         legacy.putString("mode", "invalid");
         check(RagdollSettings.load(legacy).mode() == Mode.CLIENT, "invalid mode");
     }

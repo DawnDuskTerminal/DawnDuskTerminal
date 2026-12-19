@@ -24,7 +24,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.UUID;
 
-/** `/ddt corpse` 指令与寿命的最小回归：队列、清空、寿命与会话状态。 */
+/** `/ddt ragdoll` 指令与寿命的最小回归：队列、清空、寿命与会话状态。 */
 @GameTestHolder("dawnduskterminalragdoll")
 @PrefixGameTestTemplate(false)
 public final class RagdollCorpseCommandTests {
@@ -35,9 +35,9 @@ public final class RagdollCorpseCommandTests {
         helper.runAtTickTime(1, () -> {
             setFloor(helper);
             FakePlayer player = commandPlayer(helper);
-            run(player, "ddt corpse clear");
-            run(player, "ddt corpse lifetime 25");
-            int result = run(player, "ddt corpse spawn dawnduskterminal:forest_ranger 5");
+            run(player, "ddt ragdoll clear");
+            run(player, "ddt ragdoll lifetime 25");
+            int result = run(player, "ddt ragdoll spawn dawnduskterminal:forest_ranger 5");
             helper.assertTrue(result == 1, "spawn 指令应接受已支持的生物");
             helper.assertTrue(RagdollPhysicsWorld.countAll() == 0, "指令应把投放排入队列，而不是同刻全部创建");
             helper.runAfterDelay(2, () -> {
@@ -64,7 +64,7 @@ public final class RagdollCorpseCommandTests {
                                     .getEntitiesOfClass(ItemEntity.class, area)
                                     .isEmpty(),
                             "指令不得产生掉落物");
-                    run(player, "ddt corpse clear");
+                    run(player, "ddt ragdoll clear");
                     helper.succeed();
                 });
             });
@@ -76,11 +76,11 @@ public final class RagdollCorpseCommandTests {
         helper.runAtTickTime(1, () -> {
             setFloor(helper);
             FakePlayer player = commandPlayer(helper);
-            run(player, "ddt corpse clear");
-            run(player, "ddt corpse spawn dawnduskterminal:forest_ranger 5");
+            run(player, "ddt ragdoll clear");
+            run(player, "ddt ragdoll spawn dawnduskterminal:forest_ranger 5");
             helper.runAfterDelay(2, () -> {
                 helper.assertTrue(RagdollPhysicsWorld.countAll() > 0, "清空前队列应已生成部分尸体");
-                run(player, "ddt corpse clear");
+                run(player, "ddt ragdoll clear");
                 helper.assertTrue(RagdollPhysicsWorld.countAll() == 0, "clear 后所有维度不应保留尸体");
                 helper.runAfterDelay(10, () -> {
                     helper.assertTrue(RagdollPhysicsWorld.countAll() == 0, "clear 应取消尚未处理的投放队列");
@@ -95,9 +95,9 @@ public final class RagdollCorpseCommandTests {
         helper.runAtTickTime(1, () -> {
             setFloor(helper);
             FakePlayer player = commandPlayer(helper);
-            run(player, "ddt corpse clear");
-            run(player, "ddt corpse lifetime 1");
-            run(player, "ddt corpse spawn dawnduskterminal:forest_ranger 1");
+            run(player, "ddt ragdoll clear");
+            run(player, "ddt ragdoll lifetime 1");
+            run(player, "ddt ragdoll spawn dawnduskterminal:forest_ranger 1");
             helper.runAfterDelay(2, () -> {
                 List<RagdollCorpseEntity> spawned =
                         helper.getLevel().getEntitiesOfClass(RagdollCorpseEntity.class, area(helper));
@@ -106,15 +106,15 @@ public final class RagdollCorpseCommandTests {
                 RagdollTestEngine.requireBound(helper, corpse);
                 helper.runAfterDelay(5, () -> {
                     helper.assertTrue(!corpse.isRemoved(), "1 秒寿命未满时尸体应保留");
-                    run(player, "ddt corpse lifetime -1");
+                    run(player, "ddt ragdoll lifetime -1");
                     helper.runAfterDelay(25, () -> {
                         helper.assertTrue(!corpse.isRemoved(), "-1 应关闭自然到期，包括修改前已有的尸体");
-                        run(player, "ddt corpse lifetime 1");
+                        run(player, "ddt ragdoll lifetime 1");
                         helper.runAfterDelay(22, () -> {
                             helper.assertTrue(corpse.isRemoved(), "改回 1 秒后，已存在的尸体应随即到期");
                             helper.assertTrue(RagdollPhysicsWorld.countAll() == 0, "到期后应清理物理资源与计数");
-                            run(player, "ddt corpse lifetime 25");
-                            run(player, "ddt corpse clear");
+                            run(player, "ddt ragdoll lifetime 25");
+                            run(player, "ddt ragdoll clear");
                             helper.succeed();
                         });
                     });
@@ -130,14 +130,14 @@ public final class RagdollCorpseCommandTests {
                 helper.setBlock(pos, Blocks.STONE);
             }
             FakePlayer player = commandPlayerAt(helper, new Vec3(4, 3, 4));
-            run(player, "ddt corpse clear");
-            run(player, "ddt corpse lifetime 25");
+            run(player, "ddt ragdoll clear");
+            run(player, "ddt ragdoll lifetime 25");
             player.setPos(helper.absoluteVec(new Vec3(4, 3, 4)));
-            run(player, "ddt corpse spawn dawnduskterminal:forest_ranger 1");
+            run(player, "ddt ragdoll spawn dawnduskterminal:forest_ranger 1");
             player.setPos(helper.absoluteVec(new Vec3(28, 3, 28)));
-            run(player, "ddt corpse spawn dawnduskterminal:living_armor 1");
+            run(player, "ddt ragdoll spawn dawnduskterminal:living_armor 1");
             player.setPos(helper.absoluteVec(new Vec3(16, 14, 16)));
-            run(player, "ddt corpse spawn dawnduskterminal:ghast_elite 1");
+            run(player, "ddt ragdoll spawn dawnduskterminal:ghast_elite 1");
             helper.runAfterDelay(6, () -> {
                 List<RagdollCorpseEntity> corpses = helper.getLevel()
                         .getEntitiesOfClass(
@@ -157,7 +157,7 @@ public final class RagdollCorpseCommandTests {
                     if (corpse.skeleton() == RagdollSkeleton.GHAST_ELITE) ghast = true;
                 }
                 helper.assertTrue(ranger && armor && ghast, "三种骨架都应被 spawn 指令支持");
-                run(player, "ddt corpse clear");
+                run(player, "ddt ragdoll clear");
                 helper.succeed();
             });
         });
@@ -168,9 +168,9 @@ public final class RagdollCorpseCommandTests {
         helper.runAtTickTime(1, () -> {
             setFloor(helper);
             FakePlayer player = commandPlayerAt(helper, new Vec3(7.5, 6, 7.5));
-            run(player, "ddt corpse clear");
-            run(player, "ddt corpse lifetime 25");
-            int result = run(player, "ddt corpse spawn dawnduskterminal:ghastfruity 1");
+            run(player, "ddt ragdoll clear");
+            run(player, "ddt ragdoll lifetime 25");
+            int result = run(player, "ddt ragdoll spawn dawnduskterminal:ghastfruity 1");
             helper.assertTrue(result == 1, "spawn 指令应接受恶果");
             helper.runAfterDelay(6, () -> {
                 List<RagdollCorpseEntity> corpses = helper.getLevel()
@@ -182,7 +182,7 @@ public final class RagdollCorpseCommandTests {
                 RagdollTestEngine.requireBound(helper, corpse);
                 helper.assertTrue(corpse.getType() == GhastFruityCorpse.TYPE.get(), "应生成恶果尸体类型");
                 helper.assertTrue(corpse.skeleton() == RagdollSkeleton.GHAST_FRUITY, "应使用恶果骨架");
-                run(player, "ddt corpse clear");
+                run(player, "ddt ragdoll clear");
                 helper.succeed();
             });
         });
@@ -193,21 +193,21 @@ public final class RagdollCorpseCommandTests {
         helper.runAtTickTime(1, () -> {
             setFloor(helper);
             FakePlayer player = commandPlayer(helper);
-            run(player, "ddt corpse clear");
-            helper.assertTrue(run(player, "ddt corpse lifetime 0") == 0, "0 秒不是合法寿命");
+            run(player, "ddt ragdoll clear");
+            helper.assertTrue(run(player, "ddt ragdoll lifetime 0") == 0, "0 秒不是合法寿命");
             helper.assertTrue(
                     RagdollPhysicsWorld.lifetimeSeconds() == RagdollPhysicsWorld.DEFAULT_LIFETIME_SECONDS,
                     "非法寿命不得修改会话寿命");
-            helper.assertTrue(run(player, "ddt corpse spawn minecraft:pig 1") == 0, "不支持的生物应被拒绝");
-            helper.assertTrue(run(player, "ddt corpse spawn dawnduskterminal:missing 1") == 0, "未知生物应被拒绝");
+            helper.assertTrue(run(player, "ddt ragdoll spawn minecraft:pig 1") == 0, "不支持的生物应被拒绝");
+            helper.assertTrue(run(player, "ddt ragdoll spawn dawnduskterminal:missing 1") == 0, "未知生物应被拒绝");
             helper.assertTrue(RagdollPhysicsWorld.countAll() == 0, "被拒绝的指令不得生成尸体");
             helper.assertTrue(
-                    rejectedBySyntax(player, "ddt corpse spawn dawnduskterminal:forest_ranger 0"), "数量 0 应被参数范围拒绝");
+                    rejectedBySyntax(player, "ddt ragdoll spawn dawnduskterminal:forest_ranger 0"), "数量 0 应被参数范围拒绝");
             helper.assertTrue(
-                    rejectedBySyntax(player, "ddt corpse spawn dawnduskterminal:forest_ranger 65"), "数量 65 应被参数范围拒绝");
-            helper.assertTrue(rejectedBySyntax(player, "ddt corpse lifetime -2"), "小于 -1 的寿命应被拒绝");
-            helper.assertTrue(rejectedByPermission(player, "ddt corpse count"), "普通权限不得执行管理指令");
-            helper.assertTrue(run(player, "ddt corpse lifetime 25") == 1, "寿命应可恢复为默认值");
+                    rejectedBySyntax(player, "ddt ragdoll spawn dawnduskterminal:forest_ranger 65"), "数量 65 应被参数范围拒绝");
+            helper.assertTrue(rejectedBySyntax(player, "ddt ragdoll lifetime -2"), "小于 -1 的寿命应被拒绝");
+            helper.assertTrue(rejectedByPermission(player, "ddt ragdoll count"), "普通权限不得执行管理指令");
+            helper.assertTrue(run(player, "ddt ragdoll lifetime 25") == 1, "寿命应可恢复为默认值");
             helper.succeed();
         });
     }

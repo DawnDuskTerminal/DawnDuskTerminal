@@ -248,7 +248,7 @@ public class Live {
             throw new IllegalStateException("首次换端失败。");
         command(server, "ragdoll switch " + ENGINE + " " + SIDE, 1);
         command(server, "ragdoll status", 1);
-        if (SERVER) command(server, "corpse lifetime 14", 1);
+        if (SERVER) command(server, "ragdoll lifetime 14", 1);
         Files.writeString(Path.of("status.txt"), settings.status(server));
         var tag = settings.save(new net.minecraft.nbt.CompoundTag(), null);
         var saved = RagdollSettings.load(tag);
@@ -414,8 +414,8 @@ public class Live {
                 rejectVariants(level);
             }
             // 仅母体需要额外时间等待长触须落地、休眠及第二观察者重连。
-            if (SERVER && index == MOTHER) command(server, "corpse lifetime 30", 1);
-            if (SERVER && index == MOTHER + 1) command(server, "corpse lifetime 14", 1);
+            if (SERVER && index == MOTHER) command(server, "ragdoll lifetime 30", 1);
+            if (SERVER && index == MOTHER + 1) command(server, "ragdoll lifetime 14", 1);
             if (SERVER && RagdollPhysicsWorld.lifetimeSeconds() != (index == MOTHER ? 30 : 14))
                 throw new IllegalStateException("指令未设置预期遗体寿命。");
             for (var player : players) {
@@ -462,7 +462,7 @@ public class Live {
             throw new IllegalStateException("遗体或物理场景尚未释放。");
         phase(source.getUUID(), "released", level.getGameTime(), ENGINE);
         if (++index == COUNT) Files.writeString(Path.of("done"), "ok");
-        else command(server, "corpse clear", 1);
+        else command(server, "ragdoll clear", 1);
         age = 0;
         blocked = null;
         body = null;

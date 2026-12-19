@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -71,7 +72,9 @@ public class Live {
         Vec3 root = target.position();
         player.connection.teleport(root.x + offset, 100, root.z + z, 180, 18);
     }
-    static String drag(String part) { return "corpse drag " + target.getUUID() + " " + part; }
+    static boolean click(ServerPlayer player) {
+        return target.interact(player, InteractionHand.MAIN_HAND).consumesAction();
+    }
     static void grips(int count) {
         int actual = RagdollPhysicsWorld.gripCount(level);
         check(actual == count, "grips=" + count + " actual=" + actual);
@@ -83,7 +86,7 @@ public class Live {
         if (level == null) {
             level = l;
             check(command(null, "ragdoll engine jolt") == 1, "Jolt");
-            check(command(null, "corpse lifetime -1") == 1, "session lifetime");
+            check(command(null, "ragdoll lifetime -1") == 1, "session lifetime");
             for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++)
                 l.setBlockAndUpdate(new BlockPos(x, 99, z), Blocks.STONE.defaultBlockState());
         }
@@ -125,10 +128,8 @@ public class Live {
                         "loyal zombie");
                 check(target.mainHandItem().is(Items.APPLE) && target.armor(EquipmentSlot.HEAD).is(Items.IRON_HELMET),
                         "equipment");
-                check(!RagdollPhysicsWorld.drag(a, target, "head"), "non-operator denied");
-                check(command(null, drag("head")) == 0, "console cannot impersonate player");
-                players.op(a.getGameProfile()); players.op(b.getGameProfile());
-                check(command(a, drag("NaN")) == 0, "non-segment input");
+                park(a, -0.55, 3.1);
+                check(RagdollPhysicsWorld.segmentAt(a, target) >= 0, "no operator required");
                 var eye = a.getEyePosition();
                 var look = a.getLookAngle();
                 check(RagdollPhysicsWorld.dragPoint(eye, look, target.position()) != null, "finite view");
@@ -141,13 +142,13 @@ public class Live {
             }
             case 55 -> {
                 park(b, 0.55, 3.1);
-                check(command(b, drag("head")) == 1, "before dimension transfer");
+                check(click(b), "before dimension transfer");
                 grips(1);
                 var nether = l.getServer().getLevel(net.minecraft.world.level.Level.NETHER);
                 b.teleportTo(nether, 0.5, 80, 0.5, 180, 0);
                 check(b.level() == nether, "changed dimension");
                 grips(0);
-                check(!RagdollPhysicsWorld.drag(b, target, "head"), "foreign world");
+                check(RagdollPhysicsWorld.segmentAt(b, target) < 0, "foreign world");
             }
             case 85 -> {
                 b.teleportTo(l, 0.7, 100, 3.8, 180, 17);
@@ -156,24 +157,22 @@ public class Live {
             }
             case 110 -> {
                 park(b, 0.55, 3.1);
-                check(command(b, drag("head")) == 1, "before spectator");
+                check(click(b), "before spectator");
                 b.setGameMode(GameType.SPECTATOR);
             }
             case 115 -> {
                 grips(0);
-                check(command(b, drag("head")) == 0, "spectator rejected");
+                check(!click(b), "spectator rejected");
                 b.setGameMode(GameType.CREATIVE);
             }
             case 145 -> {
                 check(RagdollPhysicsWorld.isSleeping(target), "resting before drag");
                 before = target.position();
                 park(a, -0.55, 3.1); park(b, 0.55, 3.1);
-                check(command(a, drag("missing")) == 0, "unknown segment");
-                check(command(a, "corpse drag @s head") == 0, "not a corpse");
-                check(command(a, "corpse release") == 0, "no grip");
-                check(l.getServer().getCommands().getDispatcher().execute(
-                        "execute as " + b.getScoreboardName() + " run ddt " + drag("head"),
-                        a.createCommandSourceStack()) == 0, "operator cannot drag for another player");
+                check(RagdollPhysicsWorld.segmentAt(a, target) >= 0
+                        && RagdollPhysicsWorld.segmentAt(b, target) >= 0, "aim hits corpse");
+                check(RagdollPhysicsWorld.push(a, target), "left click push");
+                check(!RagdollPhysicsWorld.push(a, target), "push cooldown 5 ticks");
                 grips(0);
             }
             case 160 -> Files.writeString(Path.of("start"), target.getUUID().toString());
@@ -182,34 +181,32 @@ public class Live {
                 check(!RagdollPhysicsWorld.isSleeping(target), "awake");
                 double moved = target.position().distanceTo(before);
                 check(moved > 0.1, "dual drag displacement=" + moved);
-                check(command(a, drag("invalid")) == 0, "rejection preserves current grip");
+                check(RagdollPhysicsWorld.segmentAt(a, target) >= 0, "aim on corpse");
                 grips(2);
                 a.connection.teleport(a.getX(),100,a.getZ(),195,-8);
                 b.connection.teleport(b.getX(),100,b.getZ(),195,-8);
             }
             case 200 -> {
-                check(command(a, drag("torso")) == 1 && command(b, drag("torso")) == 1, "shared segment");
+                park(a, -0.55, 3.1); park(b, 0.55, 3.1);
+                check(!click(a) && !click(b), "toggle releases both");
+                grips(0);
+                check(click(a) && click(b), "reacquire both");
                 grips(2);
             }
             case 210 -> {
-                check(l.getServer().getCommands().getDispatcher().execute(
-                        "execute as " + a.getScoreboardName() + " run ddt corpse release",
-                        b.createCommandSourceStack()) == 0, "operator cannot release another player");
-                grips(2);
-                check(command(b, "corpse release") == 1 && command(b, "corpse release") == 0, "release only own grip");
+                check(click(b), "release own grip");
                 grips(1);
-                players.deop(a.getGameProfile());
             }
             case 212 -> {
+                check(!click(a), "release a");
                 grips(0);
-                check(!RagdollPhysicsWorld.drag(a, target, "head"), "revoked");
-                players.op(a.getGameProfile());
-                check(command(a, drag("head")) == 1, "reacquire");
+                check(click(a), "reacquire a");
+                grips(1);
                 park(a, 0, 9);
             }
             case 215 -> {
                 grips(0);
-                check(command(a, drag("head")) == 0, "out of reach");
+                check(RagdollPhysicsWorld.segmentAt(a, target) < 0, "out of reach");
                 park(a, -0.55, 3.2); park(b, 0.55, 3.2);
             }
             case 410 -> {
@@ -220,7 +217,7 @@ public class Live {
             }
             case 415 -> {
                 check(RagdollPhysicsWorld.isSleeping(target), "physical sleep after release");
-                check(command(b, drag("right_shin")) == 1, "before disconnect");
+                check(click(b), "before disconnect");
             }
             case 420 -> {
                 grips(1);
@@ -230,14 +227,15 @@ public class Live {
                 check(players.getPlayer(b.getUUID()) == null, "disconnected");
                 grips(0);
                 check(!RagdollPhysicsWorld.drag(b, target, "head"), "stale player rejected");
-                check(command(a, drag("head")) == 1, "before expiry");
-                check(command(null, "corpse lifetime 1") == 1, "expire");
+                park(a, -0.55, 3.1);
+                check(click(a), "before expiry");
+                check(command(null, "ragdoll lifetime 1") == 1, "expire");
             }
             case 435 -> {
                 check(target.isRemoved() && second.isRemoved() && !RagdollPhysicsWorld.hasWorld(l), "expired and closed");
                 check(!RagdollPhysicsWorld.drag(a, target, "head"), "discarded target rejected");
                 grips(0);
-                check(command(null, "corpse lifetime -1") == 1, "new session bodies");
+                check(command(null, "ragdoll lifetime -1") == 1, "new session bodies");
                 vanilla = EntityType.ZOMBIE.create(l);
                 spawn(vanilla, a.getX());
                 vanilla.hurt(l.damageSources().genericKill(), 1000);
@@ -245,11 +243,11 @@ public class Live {
             case 440 -> {
                 target = corpse(vanilla);
                 park(a, 0, 3.2);
-                check(command(a, drag("torso")) == 1, "before clear");
+                check(click(a), "before clear");
             }
             case 445 -> {
                 grips(1);
-                command(null, "corpse clear");
+                command(null, "ragdoll clear");
                 check(!RagdollPhysicsWorld.hasWorld(l) && target.isRemoved(), "clear");
                 grips(0);
             }

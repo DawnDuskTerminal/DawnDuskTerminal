@@ -120,7 +120,7 @@ def logs(game, console, stage):
             continue
         require(f'Failed to read from {LOCAL}/publickeys due to Connection refused' in text, path)
         if stage == 'suite':
-            for marker in ['JOLT_SUITE Ragdoll mode: server', 'jolt_marked_target',
+            for marker in ['JOLT_SUITE 布娃娃模式：server', 'jolt_marked_target',
                            'RAGDOLL_MATRIX ids=11 variants=14 cells=84 zombies=2',
                            'FROSTFLEEE_SERVER saved=1 mismatch=preserved restored=1 released=true',
                            'FROSTFLEEE_PUSH players=2 wall=true sleeping=true released=true',

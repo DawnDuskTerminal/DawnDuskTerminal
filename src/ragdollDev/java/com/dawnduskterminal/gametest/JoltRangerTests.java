@@ -72,9 +72,9 @@ public final class JoltRangerTests {
     private static void select(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var settings = RagdollSettings.get(server);
-        helper.assertTrue(settings.status(server).contains("missing engine"), "缺少选择时不得自动指定后端。");
+        helper.assertTrue(settings.status(server).contains("缺少引擎"), "缺少选择时不得自动指定后端。");
         helper.assertTrue(command(helper, "ragdoll mode server") == 0, "缺少后端时不得启用求解。");
-        helper.assertTrue(command(helper, "corpse spawn dawnduskterminal:forest_ranger 1") == 0, "不得绕过选择。");
+        helper.assertTrue(command(helper, "ragdoll spawn dawnduskterminal:forest_ranger 1") == 0, "不得绕过选择。");
         helper.assertTrue(command(helper, "ragdoll mode off") == 1, "关闭模拟不得依赖后端。");
         helper.assertTrue(command(helper, "ragdoll engine frostfleee") == 0, "无在线客户端时不得确认可用。");
         helper.assertTrue(command(helper, "ragdoll engine jolt") == 1, "关闭状态下应允许预选已验证的后端。");
@@ -93,10 +93,10 @@ public final class JoltRangerTests {
         helper.assertTrue(
                 command(helper, "ragdoll engine jolt") == 1 && settings.selected() == RagdollBackend.JOLT,
                 "未能恢复 Jolt。");
-        helper.assertTrue(command(helper, "corpse spawn minecraft:zombie_villager 1") == 0, "不得替换不支持的骨架。");
+        helper.assertTrue(command(helper, "ragdoll spawn minecraft:zombie_villager 1") == 0, "不得替换不支持的骨架。");
         helper.assertTrue(
                 settings.status(server).contains("Jolt ReleaseDp")
-                        && settings.status(server).contains("no client fallback"),
+                        && settings.status(server).contains("无客户端回退"),
                 "Jolt 范围声明错误。");
     }
 
@@ -110,7 +110,7 @@ public final class JoltRangerTests {
         int ground = helper.absolutePos(new BlockPos(7, 5, 7)).getY();
         UUID source = kill(helper);
         helper.assertTrue(command(helper, "ragdoll mode off") == 1, "关闭失败。");
-        helper.assertTrue(command(helper, "corpse spawn dawnduskterminal:forest_ranger 1") == 0, "关闭后不得新增投放。");
+        helper.assertTrue(command(helper, "ragdoll spawn dawnduskterminal:forest_ranger 1") == 0, "关闭后不得新增投放。");
         long start = level.getGameTime();
         long[] contact = {-1}, sleep = {-1};
         helper.onEachTick(() -> {
@@ -187,11 +187,11 @@ public final class JoltRangerTests {
 
     private static void checkQueuedAndFailure(GameTestHelper helper) {
         var level = helper.getLevel();
-        helper.assertTrue(command(helper, "corpse spawn dawnduskterminal:forest_ranger 2") == 1, "指令排队失败。");
+        helper.assertTrue(command(helper, "ragdoll spawn dawnduskterminal:forest_ranger 2") == 1, "指令排队失败。");
         helper.assertTrue(command(helper, "ragdoll mode off") == 1, "指令排队后关闭失败。");
         helper.runAfterDelay(4, () -> {
             helper.assertTrue(RagdollPhysicsWorld.count(level) == 2, "切换后指令队列丢失或重复。");
-            helper.assertTrue(command(helper, "corpse clear") == 1 && !RagdollPhysicsWorld.hasWorld(level), "清除失败。");
+            helper.assertTrue(command(helper, "ragdoll clear") == 1 && !RagdollPhysicsWorld.hasWorld(level), "清除失败。");
             helper.assertTrue(command(helper, "ragdoll mode server") == 1, "无法重启 Jolt。");
             UUID fault = kill(helper);
             helper.runAfterDelay(1, () -> {

@@ -26,7 +26,7 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
 配置文件为 `dawnduskterminal.ragdoll.mixins.json`，由 `neoforge.mods.toml` 声明，随正式 jar 分发。
 服务端每刻更新附近地形，休眠遗体附近的方块变化会唤醒接触中的尸体。
 每个维度正常死亡最多保留 8 具服务端尸体，待结算死亡与现有尸体合计不超过该上限。
-尸体默认寿命 25 秒，`/ddt corpse lifetime` 可在当前服务端会话内修改，`-1` 表示不自然到期。
+尸体默认寿命 25 秒，`/ddt ragdoll lifetime` 可在当前服务端会话内修改，`-1` 表示不自然到期。
 调试指令投放不受上述 8 具上限约束。
 
 ### 骨架与实体
@@ -54,30 +54,28 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
 精英恶魂、恶果、测试恶魂、母体、无人机和幼体保留初速度，以 9% 重力缓降，运动时由客户端释放红石粒子。
 三个后端均使用 0.9 的线性阻尼和 1.4 的角阻尼；地面史莱姆不缓降，分裂或存活转换不额外生成遗体。
 
-### 指令与权限
+### 指令与交互
 
-`/ddt ragdoll` 与 `/ddt corpse` 均随正式版注册，要求命令权限等级不低于 2。
+`/ddt ragdoll` 随正式版注册，要求权限等级不低于 2；原 `/ddt corpse` 已并入该指令，不保留别名。
 `/ddt ragdoll switch <engine> [server|client]` 同时选择引擎与求解端，校验失败时两者均不变。
 省略求解端时，`jolt` 默认采用 `server`，`rapier` 与 `frostfleee` 默认采用 `client`，不沿用当前端。
-可用 `/ddt ragdoll switch jolt client` 或 `/ddt ragdoll switch frostfleee server` 覆盖默认端。
-用 `/ddt ragdoll status` 核对当前模式、所选后端、可用性与新死亡事件的求解器。
-`/ddt ragdoll mode client|server|off` 仅改变模式，`/ddt ragdoll engine jolt|rapier|frostfleee` 仅选择后端。
-`/ddt corpse spawn <entity> <count>` 在服务端模式投放 1 至 64 具遗体，不接受上述两种僵尸。
-`/ddt corpse lifetime <seconds>` 设置本次会话内已有及后续普通尸体的寿命，参数为 `-1` 或正整数。
-`/ddt corpse persist <target> <true|false>` 对单具服务端尸体启用或取消长期保存。
-`/ddt corpse drag <target> <segment>` 拖动同维度内一具服务端尸体的指定分段。
-例如，`/ddt corpse drag @e[type=dawnduskterminal:living_armor_corpse,limit=1,sort=nearest] left_forearm` 拖动左前臂。
-分段名按目标骨架补全；`/ddt corpse release` 仅松开执行者自己的分段。
-服务端每个子步检查玩家身份、权限、存活状态、视线数值与眼睛至分段质心的距离，距离上限为 5 格。
-目标点位于视线前方 2.5 格，冲量受限，不能直接改写分段姿态。
-每人同时只能拖动一段，多人可分别拖动不同段，同段则按目标点的平均位置施力。
-断线、跨维度、失去权限、进入旁观模式、超距或尸体销毁时停止拖动，拖动关系不写入存档。
-`/ddt corpse count` 分别统计各维度的现存尸体与队列，另以 `saved` 显示所有保存记录的总数。
-**切换后端时勿使用 `/ddt corpse clear`。**
-该指令清除所有维度的尸体、待投放请求与全部保存记录，包括尚未恢复的记录。
+`/ddt ragdoll mode client|server|off` 仅改变模式，`/ddt ragdoll engine` 仅选择后端。
+`/ddt ragdoll status` 显示当前模式、所选后端与可用性，`/ddt ragdoll help` 列出全部中文用法。
+`/ddt ragdoll spawn <entity> <count> [large]` 在服务端模式投放 1 至 64 具遗体，不接受上述两种僵尸。
+投放基点为执行者水平朝向前方 3 格的表面，向下最多搜索 8 格，找不到时退回玩家位置上方。
+`/ddt ragdoll lifetime <seconds>` 设置本次会话内已有与后续遗体的寿命，参数为 `-1` 或正整数。
+`/ddt ragdoll persist <target> <true|false>` 与 `count` 分别设置长期保存、统计遗体与保存记录。
+**切换后端时勿使用 `/ddt ragdoll clear`。**
+该子命令清除所有维度的遗体、待投放请求与全部保存记录，包括尚未恢复的记录。
 投放队列每刻在每个维度处理一项，未处理请求上限为 256，单次请求上限为 64。
 指令投放不触发真实生物死亡或掉落，不生成经验与战利品；活体盔甲投放附带铁木盔甲四件。
 维度卸载、服务端启动与停服时会清理待投放队列。
+主手空手右键服务端遗体开始拖拽，再次右键同一具即松开；左键遗体沿视线方向推动命中分段。
+分段按准星选取：质心距眼睛不超过 5 格、到视线垂距不超过 1.0 格，取与视线夹角最小者。
+两项操作不需要命令权限，只要求执行者存活、非旁观、与遗体同维度且视线数值有效。
+服务端每个子步复核身份与距离；目标点在视线前方 2.5 格，冲量受限，不能改写分段姿态。
+每人同时只能拖动一段，多人可各拖不同段；断线、跨维度、旁观、超距或遗体销毁时停止，关系不写入存档。
+推动的速度预算上限为 3.2 格每秒，同一具遗体冷却 5 刻，不产生伤害与掉落。
 
 ### 模式与后端选择
 
@@ -118,7 +116,7 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
 管理员可用以下指令长期保存最近的一具游侠尸体。
 
 ```text
-/ddt corpse persist @e[type=dawnduskterminal:ranger_corpse,sort=nearest,limit=1] true
+/ddt ragdoll persist @e[type=dawnduskterminal:ranger_corpse,sort=nearest,limit=1] true
 ```
 
 将末尾参数改为 `false` 可取消保存，并按本次会话内的原有年龄重新计算到期条件。
@@ -129,7 +127,7 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
 服务端从最近有效的同步姿态、外观与装备重新建立刚体，不重放死亡、初始冲量或掉落。
 后端暂不可用、维度缺失、姿态无效或位置受阻时不生成尸体，也不删除保存记录。
 切换引擎或求解端不会迁移已保存的记录，关闭模拟也不会清理现存遗体。
-已存在的普通服务端尸体继续按当前寿命结束，或由 `/ddt corpse clear` 清除。
+已存在的普通服务端尸体继续按当前寿命结束，或由 `/ddt ragdoll clear` 清除。
 旧客户端遗体会在世界卸载、到期或实体复活判定时移除。
 实体离开事件在尚未收到白烟时也会移除旧客户端遗体。
 服务端重启后普通尸体清空，模式与后端仍从存档读回，寿命设置恢复默认 25 秒。
