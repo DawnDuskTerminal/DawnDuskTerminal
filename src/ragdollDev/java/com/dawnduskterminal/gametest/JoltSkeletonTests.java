@@ -156,7 +156,7 @@ public final class JoltSkeletonTests {
                     "切换被拒绝后原设置或验证状态失效。");
         }
         helper.assertTrue(
-                JoltRangerTests.command(helper, "ragdoll spawn dawnduskterminal:tower_ghast 1") == 1, "投放失败。");
+                JoltRangerTests.command(helper, "ragdoll spawn dawnduskterminal:tower_ghast 1 jolt") == 1, "投放失败。");
         helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch rapier") == 0, "不得绕过投放队列。");
         helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch rapier server") == 0, "服务端切换不得绕过投放队列。");
         helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch frostfleee server") == 0, "服务端切换不得绕过投放队列。");
@@ -178,31 +178,9 @@ public final class JoltSkeletonTests {
         });
     }
 
-    @GameTest(template = "ddt_empty", batch = "ring_command", timeoutTicks = 80)
-    public static void ringCommandKeepsVariant(GameTestHelper helper) {
-        String prefix = "ragdoll spawn dawnduskterminal:";
-        helper.assertTrue(JoltRangerTests.command(helper, prefix + "virtual_image 1 large") == 0, "非弦实体不得接受大型参数。");
-        helper.assertTrue(JoltRangerTests.command(helper, prefix + "string 1") == 1, "小型弦未入队。");
-        helper.runAfterDelay(
-                12,
-                () -> helper.assertTrue(JoltRangerTests.command(helper, prefix + "string 1 large") == 1, "大型弦未入队。"));
-        helper.runAfterDelay(16, () -> {
-            var area = AABB.ofSize(helper.absoluteVec(new Vec3(8, 9, 8)), 20, 32, 20);
-            var corpses = helper.getLevel().getEntitiesOfClass(RagdollCorpseEntity.class, area);
-            var sizes = corpses.stream()
-                    .map(c -> c.currentPose().parts().size())
-                    .sorted()
-                    .toList();
-            helper.assertTrue(sizes.equals(java.util.List.of(8, 12)), "指令投放的分段数量不符：" + sizes);
-            corpses.forEach(RagdollCorpseEntity::discard);
-            helper.succeed();
-        });
-    }
-
     @GameTest(template = "ddt_empty", batch = "ghaslime_command", timeoutTicks = 80)
     public static void ghaslimeCommandDefaultsToMedium(GameTestHelper helper) {
-        String command = "ragdoll spawn dawnduskterminal:ghaslime 1";
-        helper.assertTrue(JoltRangerTests.command(helper, command + " large") == 0, "大型参数仅适用于弦。");
+        String command = "ragdoll spawn dawnduskterminal:ghaslime 1 jolt";
         helper.assertTrue(JoltRangerTests.command(helper, command) == 1, "史莱姆遗体未入队。");
         helper.runAfterDelay(4, () -> {
             var area = AABB.ofSize(helper.absoluteVec(new Vec3(8, 8, 8)), 16, 16, 16);

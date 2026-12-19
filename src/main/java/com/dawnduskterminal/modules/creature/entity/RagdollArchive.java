@@ -111,22 +111,23 @@ final class RagdollArchive extends SavedData {
             var skeleton = skeleton(tag.getString("skeleton"));
             int version = tag.getInt("version");
             String engine = tag.getString("engine");
+            RagdollBackend backend = backend(engine);
             if (!tag.contains("version", Tag.TAG_INT)
                     || !(version == 2
                             || version == 1 && RagdollBackend.JOLT.id().equals(engine))
                     || !tag.hasUUID("corpse")
-                    || skeleton == null) {
+                    || skeleton == null
+                    || backend == null) {
                 reject(level, key);
                 continue;
             }
             RagdollSettings.Decision decision;
             try {
-                decision = settings.direct(server, skeleton);
+                decision = settings.direct(server, backend, skeleton);
             } catch (IllegalStateException unavailable) {
-                return;
+                continue;
             }
-            if (!decision.backend().id().equals(engine)) continue;
-            Frame frame = decode(key, tag.getCompound("pose"), skeleton, decision.backend());
+            Frame frame = decode(key, tag.getCompound("pose"), skeleton, backend);
             if (frame == null || !level.isInWorldBounds(BlockPos.containing(frame.root()))) {
                 reject(level, key);
                 continue;
@@ -196,6 +197,13 @@ final class RagdollArchive extends SavedData {
         for (var kind : RagdollBackend.Kind.values()) {
             var skeleton = kind.serverSkeleton();
             if (skeleton != null && skeleton.id().equals(id)) return skeleton;
+        }
+        return null;
+    }
+
+    private static RagdollBackend backend(String id) {
+        for (var backend : RagdollBackend.values()) {
+            if (backend.id().equals(id)) return backend;
         }
         return null;
     }

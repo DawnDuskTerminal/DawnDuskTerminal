@@ -94,7 +94,14 @@ public final class RagdollSettingsTest {
             check(ragdoll.getChild(name).canUse(mergedSource(2)), name + " permission");
             check(!ragdoll.getChild(name).canUse(mergedSource(1)), name + " low permission");
         }
-        check(ragdoll.getChild("spawn").getChild("entity").getChild("count").getCommand() != null, "spawn leaf");
+        check(
+                ragdoll.getChild("spawn")
+                                .getChild("entity")
+                                .getChild("count")
+                                .getChild("engine")
+                                .getCommand()
+                        != null,
+                "spawn leaf");
         check(ragdoll.getChild("lifetime").getChild("seconds").getCommand() != null, "lifetime leaf");
         check(ragdoll.getChild("clear").getCommand() != null, "clear leaf");
         check(ragdoll.getChild("count").getCommand() != null, "count leaf");

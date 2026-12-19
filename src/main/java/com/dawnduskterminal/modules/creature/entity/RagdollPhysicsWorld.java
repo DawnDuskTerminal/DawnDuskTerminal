@@ -52,6 +52,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -86,7 +87,19 @@ public final class RagdollPhysicsWorld {
     public static final int NO_EXPIRY_SECONDS = -1;
     private static volatile int lifetimeSeconds = DEFAULT_LIFETIME_SECONDS;
 
-    private static final Map<ServerLevel, RagdollPhysicsWorld> WORLDS = new IdentityHashMap<>();
+    private static final Map<ServerLevel, Map<RagdollBackend, RagdollPhysicsWorld>> WORLDS = new IdentityHashMap<>();
+
+    private static List<RagdollPhysicsWorld> allScenes() {
+        List<RagdollPhysicsWorld> scenes = new ArrayList<>();
+        for (var byBackend : WORLDS.values()) scenes.addAll(byBackend.values());
+        return scenes;
+    }
+
+    private static List<RagdollPhysicsWorld> scenesOf(Level level) {
+        Map<RagdollBackend, RagdollPhysicsWorld> byBackend =
+                level instanceof ServerLevel serverLevel ? WORLDS.get(serverLevel) : null;
+        return byBackend == null ? List.of() : new ArrayList<>(byBackend.values());
+    }
 
     public enum SpawnOutcome {
         SPAWNED,
@@ -117,15 +130,16 @@ public final class RagdollPhysicsWorld {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         lifetimeSeconds = DEFAULT_LIFETIME_SECONDS;
-        for (var scene : List.copyOf(WORLDS.values())) {
+        for (var scene : allScenes()) {
             if (scene.level.getServer() == event.getServer()) scene.close();
         }
     }
 
     static void requireCompatible(MinecraftServer server, RagdollBackend backend, Mode mode) {
-        for (var scene : WORLDS.values()) {
+        for (var scene : allScenes()) {
             if (scene.level.getServer() == server
-                    && (mode != Mode.SERVER || scene.backend != backend)
+                    && scene.backend == backend
+                    && mode != Mode.SERVER
                     && (!scene.corpses.isEmpty() || !scene.pending.isEmpty())) {
                 throw new IllegalStateException("存在活动或待结算的服务端遗体，需要互碰撞与支持");
             }
@@ -138,12 +152,15 @@ public final class RagdollPhysicsWorld {
             return null;
         }
         var existing = WORLDS.get(level);
-        if (existing != null) return existing.backend == decision.backend() ? existing : null;
+        if (existing != null && existing.get(decision.backend()) != null) return existing.get(decision.backend());
         try {
             var scene = new RagdollPhysicsWorld(level, decision.backend());
-            WORLDS.put(level, scene);
+            WORLDS.computeIfAbsent(level, ignored -> new EnumMap<>(RagdollBackend.class))
+                    .put(decision.backend(), scene);
             return scene;
         } catch (LinkageError | RuntimeException failure) {
+            var scenes = WORLDS.get(level);
+            if (scenes != null && scenes.isEmpty()) WORLDS.remove(level);
             DawnDuskTerminal.LOGGER.error("{} 世界 {} 初始化失败。", decision, level.dimension(), failure);
             return null;
         }
@@ -179,8 +196,7 @@ public final class RagdollPhysicsWorld {
         // 同一次死亡仅进入一个队列。后续切换模式或尸体数量达到上限均不重新选择路径。
         Decision decision = DeathMotionPayload.Pending.capture(source, event, kind);
         if (decision == null) return;
-        var existing = WORLDS.get(level);
-        if (existing != null) existing.pending.remove(source);
+        for (var scene : scenesOf(level)) scene.pending.remove(source);
         if (decision.route() != Mode.SERVER) return;
         RagdollSkeleton skeleton = kind.serverSkeleton();
         RagdollPhysicsWorld scene = sceneFor(level, decision, skeleton);
@@ -222,13 +238,14 @@ public final class RagdollPhysicsWorld {
         if (event.getLevel() instanceof ServerLevel level && level.getGameTime() % 20 == 0) {
             RagdollArchive.get(level.getServer()).restore(level);
         }
-        RagdollPhysicsWorld scene = WORLDS.get(event.getLevel());
-        if (scene == null) return;
-        try {
-            scene.tick();
-            scene.closeIfIdle();
-        } catch (LinkageError | RuntimeException failure) {
-            scene.fail(failure);
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        for (RagdollPhysicsWorld scene : scenesOf(level)) {
+            try {
+                scene.tick();
+                scene.closeIfIdle();
+            } catch (LinkageError | RuntimeException failure) {
+                scene.fail(failure);
+            }
         }
     }
 
@@ -263,7 +280,7 @@ public final class RagdollPhysicsWorld {
             if (!doll.skeleton.segment(part).name().equals(segment)) continue;
             Grip grip = new Grip(doll, part);
             if (grip.target(player) == null) return false;
-            RagdollPhysicsWorld scene = WORLDS.get(entity.level());
+            RagdollPhysicsWorld scene = doll.world();
             scene.grips.put(player, grip);
             scene.gripHeard.put(player, scene.level.getGameTime());
             return true;
@@ -272,10 +289,12 @@ public final class RagdollPhysicsWorld {
     }
 
     public static boolean release(ServerPlayer player) {
-        var scene = WORLDS.get(player.level());
-        if (scene == null) return false;
-        scene.gripHeard.remove(player);
-        return scene.grips.remove(player) != null;
+        boolean released = false;
+        for (RagdollPhysicsWorld scene : allScenes()) {
+            scene.gripHeard.remove(player);
+            if (scene.grips.remove(player) != null) released = true;
+        }
+        return released;
     }
 
     /**
@@ -322,19 +341,26 @@ public final class RagdollPhysicsWorld {
      */
     public static boolean dragHeartbeat(ServerPlayer player, int entityId) {
         if (player == null || !(player.level() instanceof ServerLevel level)) return false;
-        RagdollPhysicsWorld scene = WORLDS.get(level);
-        if (scene == null) return false;
         long now = level.getGameTime();
-        Grip existing = scene.grips.get(player);
+        RagdollPhysicsWorld holder = null;
+        Grip existing = null;
+        for (RagdollPhysicsWorld scene : scenesOf(level)) {
+            Grip grip = scene.grips.get(player);
+            if (grip != null) {
+                holder = scene;
+                existing = grip;
+                break;
+            }
+        }
         if (existing != null) {
             if (existing.doll.entity.getId() == entityId
                     && !existing.doll.expired()
                     && player.getMainHandItem().isEmpty()
                     && usableViewer(player, existing.doll)) {
-                scene.gripHeard.put(player, now);
+                holder.gripHeard.put(player, now);
                 return true;
             }
-            scene.removeGrip(player);
+            holder.removeGrip(player);
         }
         Entity target = level.getEntity(entityId);
         if (!(target instanceof RagdollCorpseEntity corpse)
@@ -349,6 +375,7 @@ public final class RagdollPhysicsWorld {
         if (doll == null) return false;
         Grip grip = new Grip(doll, part);
         if (grip.target(player) == null) return false;
+        RagdollPhysicsWorld scene = doll.world();
         scene.grips.put(player, grip);
         scene.gripHeard.put(player, now);
         return true;
@@ -384,7 +411,7 @@ public final class RagdollPhysicsWorld {
     @SubscribeEvent
     public static void changeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            for (var scene : WORLDS.values()) scene.removeGrip(player);
+            for (var scene : allScenes()) scene.removeGrip(player);
         }
     }
 
@@ -475,10 +502,12 @@ public final class RagdollPhysicsWorld {
         var scene = sceneFor(level, decision, base);
         if (scene == null) return;
         try {
-            if (scene.corpses.stream().anyMatch(doll -> doll.sourceId.equals(frame.source()))
-                    || scene.pending.keySet().stream()
-                            .anyMatch(mob -> mob.getUUID().equals(frame.source()))) {
-                return;
+            for (RagdollPhysicsWorld existing : scenesOf(level)) {
+                if (existing.corpses.stream().anyMatch(doll -> doll.sourceId.equals(frame.source()))
+                        || existing.pending.keySet().stream()
+                                .anyMatch(mob -> mob.getUUID().equals(frame.source()))) {
+                    return;
+                }
             }
             var entity = corpseType(base).create(level);
             if (entity == null) return;
@@ -514,21 +543,31 @@ public final class RagdollPhysicsWorld {
     /** 所有维度当前的实际尸体数量。 */
     public static int countAll() {
         int total = 0;
-        for (RagdollPhysicsWorld scene : WORLDS.values()) {
+        for (RagdollPhysicsWorld scene : allScenes()) {
             total += scene.corpses.size();
         }
         return total;
     }
 
     public static int count(ServerLevel level) {
-        RagdollPhysicsWorld scene = WORLDS.get(level);
-        return scene == null ? 0 : scene.corpses.size();
+        int total = 0;
+        for (RagdollPhysicsWorld scene : scenesOf(level)) total += scene.corpses.size();
+        return total;
+    }
+
+    /** 所有维度中绑定到指定引擎的当前遗体数量。 */
+    public static int count(RagdollBackend backend) {
+        int total = 0;
+        for (RagdollPhysicsWorld scene : allScenes()) {
+            if (scene.backend == backend) total += scene.corpses.size();
+        }
+        return total;
     }
 
     /** 清除所有维度的尸体、待结算死亡与缓存的刚体资源。 */
     public static int clearAll() {
         int removed = 0;
-        for (RagdollPhysicsWorld scene : new ArrayList<>(WORLDS.values())) {
+        for (RagdollPhysicsWorld scene : allScenes()) {
             removed += scene.corpses.size();
             scene.close();
         }
@@ -557,11 +596,12 @@ public final class RagdollPhysicsWorld {
 
     static RagdollBackend boundEngine(RagdollCorpseEntity entity) {
         Doll doll = ownedDoll(entity);
-        return doll == null ? null : WORLDS.get(entity.level()).backend;
+        return doll == null ? null : doll.world().backend;
     }
 
     public static boolean hasWorld(ServerLevel level) {
-        return WORLDS.containsKey(level);
+        var scenes = WORLDS.get(level);
+        return scenes != null && !scenes.isEmpty();
     }
 
     private static Doll findDoll(RagdollCorpseEntity entity) {
@@ -569,8 +609,7 @@ public final class RagdollPhysicsWorld {
     }
 
     private static Doll ownedDoll(RagdollCorpseEntity entity) {
-        RagdollPhysicsWorld scene = WORLDS.get(entity.level());
-        if (scene != null) {
+        for (RagdollPhysicsWorld scene : scenesOf(entity.level())) {
             for (Doll doll : scene.corpses) {
                 if (doll.entity == entity) {
                     return doll;
@@ -583,8 +622,7 @@ public final class RagdollPhysicsWorld {
     @SubscribeEvent
     public static void onTeleport(EntityTeleportEvent event) {
         Entity actor = event.getEntity();
-        RagdollPhysicsWorld scene = WORLDS.get(actor.level());
-        if (scene != null) {
+        for (RagdollPhysicsWorld scene : scenesOf(actor.level())) {
             scene.origins.remove(actor);
             scene.planned.remove(actor);
         }
@@ -592,8 +630,9 @@ public final class RagdollPhysicsWorld {
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
-        RagdollPhysicsWorld scene = WORLDS.get(event.getLevel());
-        if (scene != null) scene.close();
+        if (event.getLevel() instanceof ServerLevel level) {
+            for (RagdollPhysicsWorld scene : scenesOf(level)) scene.close();
+        }
     }
 
     private void fail(Throwable failure) {
@@ -606,7 +645,10 @@ public final class RagdollPhysicsWorld {
     }
 
     private void close() {
-        if (!WORLDS.remove(level, this)) return;
+        Map<RagdollBackend, RagdollPhysicsWorld> scenes = WORLDS.get(level);
+        if (scenes == null || scenes.get(backend) != this) return;
+        scenes.remove(backend);
+        if (scenes.isEmpty()) WORLDS.remove(level);
         grips.clear();
         gripHeard.clear();
         try {
@@ -744,43 +786,54 @@ public final class RagdollPhysicsWorld {
     }
 
     static boolean hasCorpses(Level level) {
-        RagdollPhysicsWorld scene = WORLDS.get(level);
-        return scene != null && !scene.corpses.isEmpty();
+        for (RagdollPhysicsWorld scene : scenesOf(level)) {
+            if (!scene.corpses.isEmpty()) return true;
+        }
+        return false;
     }
 
     static void recordMove(Entity actor) {
-        WORLDS.get(actor.level()).origins.putIfAbsent(actor, actor.position());
+        for (RagdollPhysicsWorld scene : scenesOf(actor.level())) {
+            scene.origins.putIfAbsent(actor, actor.position());
+        }
     }
 
     public static void recordPlannedMove(Entity actor, MoverType type, Vec3 movement) {
         if (!(actor.level() instanceof ServerLevel level)) return;
-        RagdollPhysicsWorld scene = WORLDS.get(level);
-        if (scene == null || scene.corpses.isEmpty() || !eligible(actor)) return;
+        if (!eligible(actor)) return;
         if (!(movement.lengthSqr() > 1e-8) || !finite(movement)) return;
         long now = level.getGameTime();
         boolean playerPacket = actor instanceof ServerPlayer && type == MoverType.PLAYER;
-        PlannedMove existing = scene.planned.get(actor);
-        if (existing != null && existing.tick == now) {
-            // 同一份击退既参与玩家的服务端试移，也会随客户端位置包返回。只合并同源移动，位置包优先。
-            if (existing.playerPacket && !playerPacket) return;
-            if (existing.playerPacket == playerPacket) {
-                scene.planned.put(
-                        actor, new PlannedMove(existing.box, existing.delta.add(movement), now, playerPacket));
-                return;
+        for (RagdollPhysicsWorld scene : scenesOf(level)) {
+            if (scene.corpses.isEmpty()) continue;
+            PlannedMove existing = scene.planned.get(actor);
+            if (existing != null && existing.tick == now) {
+                // 同一份击退既参与玩家的服务端试移，也会随客户端位置包返回。只合并同源移动，位置包优先。
+                if (existing.playerPacket && !playerPacket) continue;
+                if (existing.playerPacket == playerPacket) {
+                    scene.planned.put(
+                            actor, new PlannedMove(existing.box, existing.delta.add(movement), now, playerPacket));
+                    continue;
+                }
             }
+            scene.planned.put(actor, new PlannedMove(actor.getBoundingBox(), movement, now, playerPacket));
         }
-        scene.planned.put(actor, new PlannedMove(actor.getBoundingBox(), movement, now, playerPacket));
     }
 
     public static void recordInput(ServerPlayer player, float xxa, float zza, boolean jumping, boolean shiftKeyDown) {
         if (player == null || !(player.level() instanceof ServerLevel level)) return;
-        RagdollPhysicsWorld scene = WORLDS.get(level);
-        if (scene == null) return;
-        if (!Float.isFinite(xxa) || !Float.isFinite(zza) || xxa < -1.0F || xxa > 1.0F || zza < -1.0F || zza > 1.0F) {
-            scene.inputs.remove(player.getUUID());
-            return;
+        for (RagdollPhysicsWorld scene : scenesOf(level)) {
+            if (!Float.isFinite(xxa)
+                    || !Float.isFinite(zza)
+                    || xxa < -1.0F
+                    || xxa > 1.0F
+                    || zza < -1.0F
+                    || zza > 1.0F) {
+                scene.inputs.remove(player.getUUID());
+                continue;
+            }
+            scene.inputs.put(player.getUUID(), new PlayerInput(xxa, zza, level.getGameTime()));
         }
-        scene.inputs.put(player.getUUID(), new PlayerInput(xxa, zza, level.getGameTime()));
     }
 
     private static boolean eligible(Entity actor) {
@@ -1135,7 +1188,7 @@ public final class RagdollPhysicsWorld {
     public static boolean touchesBlock(RagdollCorpseEntity entity, RagdollCorpseEntity.Segment part, BlockPos pos) {
         Doll doll = findDoll(entity);
         if (doll == null) return false;
-        RagdollPhysicsWorld scene = WORLDS.get(entity.level());
+        RagdollPhysicsWorld scene = doll.world();
         Terrain block = scene.terrain.get(pos);
         if (block == null) return false;
         int index = doll.skeleton.index(part);
@@ -1353,6 +1406,10 @@ public final class RagdollPhysicsWorld {
             Vec3 velocity =
                     new Vec3(Mth.clamp(impulse.x, -12, 12), Mth.clamp(impulse.y, -8, 8), Mth.clamp(impulse.z, -12, 12));
             rig = solver.create(skeleton, at, facing, velocity, new Vec3(tilt.x, tilt.y, tilt.z));
+        }
+
+        private RagdollPhysicsWorld world() {
+            return RagdollPhysicsWorld.this;
         }
 
         private Vec3 position(int i) {

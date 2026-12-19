@@ -247,18 +247,20 @@ public final class RagdollArchiveTests {
                 helper.runAfterDelay(2, () -> {
                     var loaded = new RagdollArchive(snapshot.copy());
                     loaded.restore(level);
-                    settings.switchTo(server, RagdollBackend.JOLT, mode);
-                    loaded.restore(level);
                     helper.assertTrue(
                             !RagdollPhysicsWorld.hasWorld(level)
                                     && level.getEntity(corpse.getUUID()) == null
                                     && loaded.save(new CompoundTag(), level.registryAccess())
                                             .equals(snapshot),
-                            "关闭或引擎不匹配时不得建体或改写存档。");
-                    settings.switchTo(server, backend, mode);
+                            "关闭时不得建体或改写存档。");
+                    settings.switchTo(server, RagdollBackend.JOLT, mode);
                     loaded.restore(level);
                     loaded.restore(level);
                     var restored = (RagdollCorpseEntity) level.getEntity(corpse.getUUID());
+                    helper.assertTrue(
+                            restored != null && RagdollPhysicsWorld.boundEngine(restored) == backend,
+                            backend + " 恢复时未按记录引擎绑定，不受当前所选引擎影响。");
+                    settings.switchTo(server, backend, mode);
                     helper.assertTrue(
                             restored != null
                                     && RagdollPhysicsWorld.boundEngine(restored) == backend

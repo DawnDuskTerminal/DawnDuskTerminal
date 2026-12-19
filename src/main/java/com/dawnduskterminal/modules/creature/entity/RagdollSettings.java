@@ -8,7 +8,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.fml.loading.FMLPaths;
 
+import java.util.EnumSet;
 import java.util.Locale;
+import java.util.Set;
 
 public final class RagdollSettings extends SavedData {
     public enum Mode {
@@ -43,7 +45,7 @@ public final class RagdollSettings extends SavedData {
             new Factory<>(RagdollSettings::new, (tag, registries) -> load(tag), null);
     private Mode mode;
     private String engine = "";
-    private RagdollBackend verifiedServer;
+    private final Set<RagdollBackend> verifiedServers = EnumSet.noneOf(RagdollBackend.class);
     private String serverFailure;
 
     RagdollSettings() {
@@ -104,12 +106,12 @@ public final class RagdollSettings extends SavedData {
             try (var probe = backend.openServer(FMLPaths.GAMEDIR.get())) {
                 probe.step();
             }
-            verifiedServer = backend;
+            verifiedServers.add(backend);
             serverFailure = null;
         } catch (RuntimeException | LinkageError failure) {
             String message = backend.id() + " 初始化失败：" + failure;
-            if (verifiedServer == backend) verifiedServer = null;
-            if (verifiedServer == null) serverFailure = message;
+            verifiedServers.remove(backend);
+            serverFailure = message;
             throw new IllegalStateException(message, failure);
         }
     }
@@ -145,7 +147,7 @@ public final class RagdollSettings extends SavedData {
         Mode route = backend.requireRoute(mode, kind, kind.serverSkeleton() != null);
         if (route == Mode.CLIENT) {
             RagdollClients.require(server, backend);
-        } else if (verifiedServer != backend) {
+        } else if (!verifiedServers.contains(backend)) {
             throw new IllegalStateException(serverFailure == null ? "服务端引擎尚未验证" : serverFailure);
         }
         return new Decision(route, backend);
@@ -157,6 +159,28 @@ public final class RagdollSettings extends SavedData {
             if (kind.serverSkeleton() == skeleton) return decide(server, kind);
         }
         throw new IllegalStateException("不支持的服务端骨架：" + skeleton.id());
+    }
+
+    /** 按指定引擎校验骨架并通过服务端验证，不改变当前选择的引擎。 */
+    public Decision direct(MinecraftServer server, RagdollBackend backend, RagdollSkeleton skeleton) {
+        if (mode != Mode.SERVER) throw new IllegalStateException("投放遗体需要服务端模式");
+        if (engine.isEmpty()) throw new IllegalStateException("缺少引擎，须显式选择");
+        if (backend == null) throw new IllegalStateException("缺少引擎");
+        RagdollBackend.Kind kind = null;
+        for (var candidate : RagdollBackend.Kind.values()) {
+            if (candidate.serverSkeleton() == skeleton) {
+                kind = candidate;
+                break;
+            }
+        }
+        if (kind == null) throw new IllegalStateException("不支持的服务端骨架：" + skeleton.id());
+        try {
+            backend.requireRoute(Mode.SERVER, kind, true);
+        } catch (IllegalStateException unsupported) {
+            throw new IllegalStateException("引擎 " + backend.id() + " 不支持该骨架：" + skeleton.id(), unsupported);
+        }
+        if (!verifiedServers.contains(backend)) verify(server, backend, Mode.SERVER);
+        return new Decision(Mode.SERVER, backend);
     }
 
     static RagdollSettings load(CompoundTag tag) {
