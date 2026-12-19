@@ -13,7 +13,6 @@ public final class LocalPlacementTest {
 
     public static void main(String[] args) {
         checkScene(RagdollBackend.FROSTFLEEE);
-        checkScene(RagdollBackend.RAPIER);
         checkScene(RagdollBackend.JOLT);
         checkJoltLeases();
     }

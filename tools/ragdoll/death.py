@@ -10,7 +10,6 @@ from placement import SCENES, check_route, resolve_side
 
 SERVER_SOLVERS = {
     'jolt': 'com.dawnduskterminal.modules.creature.jolt.isolated.JoltWorld',
-    'rapier': 'com.dawnduskterminal.modules.creature.entity.RapierSolver',
     'frostfleee': 'com.dawnduskterminal.modules.creature.entity.FrostfleeeSolver',
 }
 ZOMBIES = {'ZOMBIE', 'LOYAL_ZOMBIE'}
@@ -437,7 +436,7 @@ def check(run, engine, side=None):
     mode = resolve_side(engine, side)
     check_route(run, engine, mode)
     remote = mode == 'server'
-    other = 'rapier client' if remote else 'jolt server'
+    other = ('frostfleee' if engine == 'jolt' else 'jolt') + (' client' if remote else ' server')
     # 本地后端另测高空幼体，验证运动中达到 600 刻上限，不占用地面用例。
     cases = CASES if remote else CASES + [CASES[15]]
     require((server / 'switch.txt').read_text() == f'{other}->{mode}:{engine}', server)

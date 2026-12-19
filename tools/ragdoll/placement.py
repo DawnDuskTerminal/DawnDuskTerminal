@@ -4,7 +4,6 @@ from pathlib import Path
 
 SCENES = {
     'jolt': 'com.dawnduskterminal.modules.creature.client.JoltLocalScene',
-    'rapier': 'com.dawnduskterminal.modules.creature.client.RapierScene',
     'frostfleee': 'com.dawnduskterminal.modules.creature.client.FrostfleeeScene',
 }
 

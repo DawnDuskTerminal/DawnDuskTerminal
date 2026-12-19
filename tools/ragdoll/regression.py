@@ -105,10 +105,6 @@ def preflight(mode, assets, port):
     zig = re.search(r'^ddt_zig_version=(.+)$', (ROOT / 'gradle.properties').read_text(), re.M)[1]
     executable = home / 'ddt-zig' / zig / 'zig'
     require(os.access(executable, os.X_OK), executable)
-    rust = re.search(r"^def version = '([^']+)'", (ROOT / 'gradle/rapier.gradle').read_text(), re.M)[1]
-    for name in ('cargo', 'rustc', 'rust-std'):
-        archive = home / 'ddt-rapier' / rust / f'{name}-{rust}-x86_64-unknown-linux-gnu.tar.xz'
-        require(archive.is_file(), archive)
     for name in ('bash', 'tar'):
         require(shutil.which(name), name)
     if mode in ('live', 'performance'):
@@ -284,7 +280,7 @@ def main():
             (out / 'preflight.json').write_text(json.dumps(meta, indent=2) + '\n')
             os.environ.update(JAVA_TOOL_OPTIONS=' '.join(network_options(port)[:5]), DDT_PORT=str(port),
                               DDT_ASSETS=meta['assets'], RAGDOLL_GRADLE=meta['gradle'], TMPDIR=str(out),
-                              CARGO_NET_OFFLINE='true', PYTHONDONTWRITEBYTECODE='1')
+                              PYTHONDONTWRITEBYTECODE='1')
             if args.mode != 'preflight':
                 regression(out, meta, True)
             code = 0

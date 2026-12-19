@@ -10,7 +10,7 @@ def parse_test_engine(argv, script):
     if argv and argv[0] != 'test':
         return None
     if len(argv) != 2 or argv[1] not in SCENES:
-        raise SystemExit('请显式指定测试引擎 jolt、rapier 或 frostfleee。\n'
+        raise SystemExit('请显式指定测试引擎 jolt 或 frostfleee。\n'
                          f'示例：uv run --offline --no-project tools/ragdoll/{script} test jolt')
     return argv[1]
 

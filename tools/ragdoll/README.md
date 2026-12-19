@@ -205,7 +205,7 @@ bash tools/ragdoll/check.sh -Pddt_ragdoll_engine=jolt spotlessCheck ragdollPhysi
 `run.py` 直接调用 `javac` 编译开发源集与探针，并启动 GameTest 服务端，不经过 Gradle。
 `probe.java.inc` 为推压场景探针，`RangerCorpseTests.java` 提供地面与投放辅助方法。
 模式为 `test`、`prepare` 或 `compile`，输出目录为 `$RAGDOLL_OUT/stack-XXXXXXXX`。
-`run.py test` 与 `live.py test` 必须显式指定 `jolt`、`rapier` 或 `frostfleee`，不传参数时显示用法。
+`run.py test` 与 `live.py test` 必须显式指定 `jolt` 或 `frostfleee`，不传参数时显示用法。
 两者均检查 `RAGDOLL_SUITE` 的引擎和服务端模式，并要求测试全部通过。
 前者以 18 项堆叠探针替换 29 项游侠用例，共 37 项；后者运行完整的 48 项普通开发测试。
 `compile` 仅编译，`prepare` 生成双端启动文件，两种模式均不指定测试引擎。
@@ -213,7 +213,7 @@ bash tools/ragdoll/check.sh -Pddt_ragdoll_engine=jolt spotlessCheck ragdollPhysi
 
 ```bash
 source tools/ragdoll/env.sh
-uv run --offline --no-project tools/ragdoll/run.py test rapier
+uv run --offline --no-project tools/ragdoll/run.py test frostfleee
 uv run --offline --no-project tools/ragdoll/live.py test frostfleee
 uv run --offline --no-project tools/ragdoll/run.py compile --out=/path/to/output
 ```

@@ -67,18 +67,18 @@ public final class RagdollCorpseCommands {
     private static final int SPAWN_SURFACE_DROP = 8;
     private static final List<String> HELP_LINES = List.of(
             "/ddt ragdoll 指令需要权限等级 2。",
-            "/ddt ragdoll switch <jolt|rapier|frostfleee> [client|server]：选择求解引擎与求解端。",
-            "/ddt ragdoll engine <jolt|rapier|frostfleee>：只切换求解引擎，沿用当前求解端。",
+            "/ddt ragdoll switch <jolt|frostfleee> [client|server]：选择求解引擎与求解端。",
+            "/ddt ragdoll engine <jolt|frostfleee>：只切换求解引擎，沿用当前求解端。",
             "/ddt ragdoll mode <client|server|off>：设置求解端，off 关闭模拟。",
             "/ddt ragdoll status：显示当前模式、已选引擎、可用性与各引擎支持范围。",
-            "/ddt ragdoll spawn <entity> <count> <jolt|rapier|frostfleee>：把指定生物的遗体排入指定引擎的队列，每刻投放一具，队列上限 256。",
+            "/ddt ragdoll spawn <entity> <count> <jolt|frostfleee>：把指定生物的遗体排入指定引擎的队列，每刻投放一具，队列上限 256。",
             "/ddt ragdoll lifetime <seconds>：设置现有与后续遗体的自然寿命，-1 表示永不自然到期。",
             "/ddt ragdoll persist <target> <true|false>：设置单具遗体是否保存并在重载后恢复。",
             "/ddt ragdoll clear：清除所有维度的全部引擎遗体，删除全部保存记录并取消尚待投放的队列。",
             "/ddt ragdoll count：显示总数、队列数量、寿命、保存记录数，并按引擎分行显示现存遗体数与待投放数。",
             "/ddt ragdoll help：显示本帮助。",
-            "三个引擎（jolt、rapier、frostfleee）的遗体可在同一维度共存，各自独立步进与碰撞。",
-            "默认求解端：三个引擎均为 server。",
+            "两个引擎（jolt、frostfleee）的遗体可在同一维度共存，各自独立步进与碰撞。",
+            "默认求解端：两个引擎均为 server。",
             "警告：clear 会清除所有维度的尸体与保存记录，且无法撤销。",
             "玩法：主手空手按住右键遗体，按准星选择 5 格内最近的分段拖拽，松开即停止。",
             "玩法：左键遗体沿视线方向推动命中分段，同一具遗体冷却 5 刻。");
@@ -227,7 +227,7 @@ public final class RagdollCorpseCommands {
             }
         }
         if (backend == null) {
-            replyFailure(source, "未知的求解引擎：" + engineId + "（可选：jolt、rapier、frostfleee）");
+            replyFailure(source, "未知的求解引擎：" + engineId + "（可选：jolt、frostfleee）");
             return 0;
         }
         Registry<EntityType<?>> registry = source.getServer().registryAccess().registryOrThrow(Registries.ENTITY_TYPE);

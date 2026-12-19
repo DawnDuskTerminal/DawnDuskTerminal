@@ -17,7 +17,7 @@ source tools/ragdoll/env.sh
 run python -B -m unittest discover -s tools/ragdoll -p 'test_*.py'
 ./gradlew --offline -Porg.gradle.java.installations.auto-download=false spotlessCheck build
 failed=0
-for engine in jolt rapier frostfleee; do
+for engine in jolt frostfleee; do
   rc=0
   bash tools/ragdoll/check.sh -Pddt_ragdoll_engine="$engine" ragdollPhysicsProbe runGameTestServer --continue || rc=$?
   printf '%s 退出码：%s\n' "$engine" "$rc"
@@ -36,7 +36,7 @@ JarJar 仅登记 c2me，Jolt 私有库不属于 JarJar 模组，旧 ODE4j 文件
 ## 受限入口
 
 1. 使用 Linux x86_64 glibc、Bash、uv、Python 3.12 以上版本和 `JAVA_HOME` 指向的 JDK 21。
-2. 准备已校验的 Gradle 发行版与依赖、NeoForm、Zig、Rust 组件归档、Cargo 缓存和资源索引 17 的全部对象。
+2. 准备已校验的 Gradle 发行版与依赖、NeoForm、Zig 和资源索引 17 的全部对象。
    `GRADLE_USER_HOME` 默认为 `~/.gradle`，其中不得存在覆盖 JVM 网络参数的配置或额外初始化脚本。
    资源根目录 `ASSETS` 下须有 `indexes/17.json` 和 `objects/`。
    仓库与缓存路径不得包含空白、冒号、引号、井号或反斜杠。
@@ -60,38 +60,37 @@ run "$reg" performance --assets "$ASSETS"
 完整依赖和工具链由本轮离线构建检查，缺件即失败，不得改用在线构建补齐。
 
 入口直接使用 Wrapper 对应版本的已缓存 Gradle，禁止引导下载、JDK 自动下载、安装 Zig 和资源下载任务。
-Gradle 与 Cargo 均使用离线模式，NeoForm 的缓存节点名称不等于发生了网络下载。
+Gradle 使用离线模式，NeoForm 的缓存节点名称不等于发生了网络下载。
 [restricted.gradle](restricted.gradle) 核验独立构建目录、资源配置与本次 JVM 代理。
 游戏禁用版本检查，认证地址为回环地址，HTTP 与 HTTPS 代理指向由本轮占用但不监听的回环端口。
 预检标记、启动参数、控制台与 `logs/latest.log` 均须核对；这些限制不是系统级断网证明。
 
-三个子命令均先执行 `joltRangerCheck`、`joltRuntimeCheck`、`localPlacementCheck`、`rapierSceneCheck`、
+三个子命令均先执行 `joltRangerCheck`、`joltRuntimeCheck`、`localPlacementCheck`、
 `frostfleeeSolverCheck`、`ragdollCheck`、`ragdollModeCheck` 和 `spotlessCheck`。
-`jolt` 分进程运行套件 76 项与卸载 1 项，不传普通回归引擎，核对标记目标、预期故障、重开和卸载。
-专用套件从 Jolt 开始，推墙用例显式切换至 Rapier 或 Frostfleee 并检查绑定，独立卸载则从未选引擎开始。
+`jolt` 分进程运行套件 74 项与卸载 1 项，不传普通回归引擎，核对标记目标、预期故障、重开和卸载。
+专用套件从 Jolt 开始，推墙用例显式切换至 Frostfleee 并检查绑定，独立卸载则从未选引擎开始。
 套件独立枚举 11 个模组生物注册 ID，区分大小弦后逐项核对 12 种适配项，另测两种成年僵尸。
-`RAGDOLL_CELL` 记录正式路由、求解端和实际段数，六种引擎与求解端组合共 84 项均须满足 `adapterOnly=false`。
+`RAGDOLL_CELL` 记录正式路由、求解端和实际段数，四种引擎与求解端组合共 56 项均须满足 `adapterOnly=false`。
 `RAGDOLL_MATRIX` 汇总结果，`JOLT_TOWER`、`JOLT_FAMILY` 与 `JOLT_SWITCH` 记录恢复及切换保护。
-`RAPIER_SERVER` 记录跨引擎保护、恢复与卸载处理，`RAPIER_PUSH` 记录两名模拟玩家推墙后的休眠和释放。
-`FROSTFLEEE_SERVER` 与 `FROSTFLEEE_PUSH` 记录同类检查。
+`FROSTFLEEE_SERVER` 与 `FROSTFLEEE_PUSH` 记录跨引擎保护、恢复与卸载处理。
 `FROSTFLEEE_SUPPORT` 与 `FROSTFLEEE_TERRAIN` 分别核对承重与脱困。
-史莱姆另测尺寸 4，合计 90 次实际建体，逐段核对姿态与释放，并在第 8 刻记录质量加权质心的下落量。
+史莱姆另测尺寸 4，合计 60 次实际建体，逐段核对姿态与释放，并在第 8 刻记录质量加权质心的下落量。
 普通遗体须下落超过 0.1 格；飞行遗体根据线性阻尼修正理论位移，重力倍率须在 49% 至 51% 之间。
 空地形下的建体不代替双端真实死亡、渲染或地形碰撞验收。
 另将主类与本轮未插桩构建比对，检查模组目录、类加载来源及顺序、解压的 Jolt 原生库与内置库的一致性。
 
 ## 双端试放与速度
 
-`live` 使用本轮隔离构建的 `moddev` 参数、类路径与资源，按以下顺序串行运行十二轮，每轮使用独立新档。
-每组依次测试 Jolt、Rapier 和 Frostfleee，求解端通过 `live.py --side=server` 或 `--side=client` 显式指定。
+`live` 使用本轮隔离构建的 `moddev` 参数、类路径与资源，按以下顺序串行运行八轮，每轮使用独立新档。
+每组依次测试 Jolt 和 Frostfleee，求解端通过 `live.py --side=server` 或 `--side=client` 显式指定。
 
 | 场景 | 求解端 | 轮数 |
 |---|---|---:|
-| `placement` 试放 | 客户端 | 3 |
-| `motion` 速度 | 客户端 | 3 |
-| `death` 真实死亡 | 每种引擎先服务端，再客户端 | 6 |
+| `placement` 试放 | 客户端 | 2 |
+| `motion` 速度 | 客户端 | 2 |
+| `death` 真实死亡 | 每种引擎先服务端，再客户端 | 4 |
 
-`death.SERVER_SOLVERS` 登记了服务端实际步进类 `JoltWorld`、`RapierSolver` 和 `FrostfleeeSolver` 的全限定名。
+`death.SERVER_SOLVERS` 登记了服务端实际步进类 `JoltWorld` 和 `FrostfleeeSolver` 的全限定名。
 登记缺失时，`live` 预检和复查均拒绝通过，不得跳过该组合或用客户端类替代。
 所有登记类均须存在于本轮主类目录，且隔离副本中的求解器字节码须与原件一致。
 上述轮次为验收要求，不代表已经完成实机验证。

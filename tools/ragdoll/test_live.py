@@ -17,8 +17,7 @@ ROOT = BASE.parents[1]
 class LiveTest(unittest.TestCase):
     def test_default_side(self):
         self.assertEqual(placement.resolve_side('jolt'), 'server')
-        for engine in ('rapier', 'frostfleee'):
-            self.assertEqual(placement.resolve_side(engine), 'client')
+        self.assertEqual(placement.resolve_side('frostfleee'), 'client')
         for engine in placement.SCENES:
             self.assertRaises(ValueError, placement.resolve_side, engine, 'off')
             self.assertRaises(ValueError, placement.local_scene, engine, 'server')
@@ -33,7 +32,7 @@ class LiveTest(unittest.TestCase):
                         [row[:3] + ['jolt', placement.SCENES['jolt']] for row in steps]):
             self.assertRaises(ValueError, death.check_solver, invalid, 'source', 'corpse', 'jolt', 10, 12)
         for source, corpse, engine in [('other', 'corpse', 'jolt'), ('source', 'other', 'jolt'),
-                                       ('source', 'corpse', 'rapier'), ('source', 'corpse', 'unknown')]:
+                                       ('source', 'corpse', 'frostfleee'), ('source', 'corpse', 'unknown')]:
             self.assertRaises(ValueError, death.check_solver, steps, source, corpse, engine, 10, 12)
 
     def instrument(self, module, *options):

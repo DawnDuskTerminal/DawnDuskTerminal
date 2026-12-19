@@ -10,7 +10,6 @@ import com.dawnduskterminal.modules.creature.entity.RagdollScene;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.dawnduskterminal.modules.creature.entity.RagdollSolver;
-import com.dawnduskterminal.modules.creature.entity.RapierSolver;
 import com.dawnduskterminal.modules.creature.entity.StringEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,14 +38,11 @@ public final class RagdollBackendTests {
         int ids = 0, cells = 0;
         var level = helper.getLevel();
         try (var jolt = RagdollBackend.JOLT.openServer(FMLPaths.GAMEDIR.get());
-                var rapier = RagdollBackend.RAPIER.openServer(FMLPaths.GAMEDIR.get());
                 var frostfleee = RagdollBackend.FROSTFLEEE.openServer(FMLPaths.GAMEDIR.get())) {
             String solver = "com.dawnduskterminal.modules.creature.jolt.isolated.JoltWorld";
             check(jolt.getClass().getName().equals(solver), "未使用 Jolt 求解器。");
-            check(rapier.getClass() == RapierSolver.class, "未使用 Rapier 求解器。");
             check(frostfleee.getClass() == FrostfleeeSolver.class, "未使用 Frostfleee 求解器。");
-            var world = Map.of(
-                    RagdollBackend.JOLT, jolt, RagdollBackend.RAPIER, rapier, RagdollBackend.FROSTFLEEE, frostfleee);
+            var world = Map.of(RagdollBackend.JOLT, jolt, RagdollBackend.FROSTFLEEE, frostfleee);
             for (var entry : BuiltInRegistries.ENTITY_TYPE.entrySet()) {
                 var id = entry.getKey().location();
                 if (!id.getNamespace().equals(DawnDuskTerminal.MOD_ID)) continue;
@@ -87,12 +83,12 @@ public final class RagdollBackendTests {
                     }
                 }
             }
-            check(ids == 11 && cells == 72, "生物注册数或核对项数不符：" + ids + "/" + cells);
+            check(ids == 11 && cells == 48, "生物注册数或核对项数不符：" + ids + "/" + cells);
             var zombie = EntityType.ZOMBIE.create(level);
             var loyal = TFEntities.LOYAL_ZOMBIE.get().create(level);
             cells += sample(world, zombie, Kind.ZOMBIE);
             cells += sample(world, loyal, Kind.LOYAL_ZOMBIE);
-            check(cells == 84, "双端实际建体数不符：" + cells);
+            check(cells == 56, "双端实际建体数不符：" + cells);
             loyal.setBaby(true);
             check(Kind.of(loyal) == null, "不得接管幼年忠诚僵尸。");
             loyal.setBaby(false);
@@ -105,7 +101,7 @@ public final class RagdollBackendTests {
             check(Kind.of(zombie) == null, "不得接管体型异常的成年僵尸。");
             check(Kind.of(EntityType.ZOMBIE_VILLAGER.create(level)) == null, "不得按继承关系接管僵尸村民。");
         }
-        DawnDuskTerminal.LOGGER.info("RAGDOLL_MATRIX ids={} variants={} cells={} zombies=2", ids, cells / 6, cells);
+        DawnDuskTerminal.LOGGER.info("RAGDOLL_MATRIX ids={} variants={} cells={} zombies=2", ids, cells / 4, cells);
         helper.succeed();
     }
 
@@ -240,7 +236,6 @@ public final class RagdollBackendTests {
         try (var scene = LocalRagdollScene.open(backend, (bounds, out) -> {}, cache)) {
             var expected = switch (backend) {
                 case JOLT -> JoltLocalScene.class;
-                case RAPIER -> RapierScene.class;
                 case FROSTFLEEE -> FrostfleeeScene.class;
             };
             check(scene.getClass() == expected, "本地求解器与所选后端不符：" + backend);

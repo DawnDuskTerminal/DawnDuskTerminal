@@ -199,11 +199,6 @@ public final class RagdollArchiveTests {
         });
     }
 
-    @GameTest(template = "ddt_empty", batch = "rapier_archive_restore", timeoutTicks = 100)
-    public static void rapierDeathAndEngineBoundRestore(GameTestHelper helper) {
-        deathAndEngineBoundRestore(helper, RagdollBackend.RAPIER);
-    }
-
     @GameTest(template = "ddt_empty", batch = "frostfleee_archive_restore", timeoutTicks = 100)
     public static void frostfleeeDeathAndEngineBoundRestore(GameTestHelper helper) {
         deathAndEngineBoundRestore(helper, RagdollBackend.FROSTFLEEE);
@@ -334,7 +329,7 @@ public final class RagdollArchiveTests {
                 loaded.update(new Frame(armor, origin, saved.parts(), saved.source(), 0, true), RagdollBackend.JOLT);
                 loaded.update(
                         new Frame(armor, saved.root(), invalid.parts(), saved.source(), 0, false), RagdollBackend.JOLT);
-                loaded.update(saved, RagdollBackend.RAPIER);
+                loaded.update(saved, RagdollBackend.FROSTFLEEE);
                 var next = loaded.save(new CompoundTag(), level.registryAccess());
                 helper.assertTrue(next.size() == 2 && bad.equals(next.getCompound(badKey)), "被拒绝的原始记录已改变。");
                 helper.assertTrue(

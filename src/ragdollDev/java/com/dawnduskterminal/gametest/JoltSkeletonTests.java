@@ -101,11 +101,6 @@ public final class JoltSkeletonTests {
         fall(helper, source, RagdollSkeleton.STRING_LARGE, 1.11f);
     }
 
-    @GameTest(template = "ddt_empty", batch = "rapier_push", timeoutTicks = 455)
-    public static void rapierSprintingPlayersCannotPushThroughWall(GameTestHelper helper) {
-        sprintingPlayers(helper, RagdollBackend.RAPIER);
-    }
-
     @GameTest(template = "ddt_empty", batch = "frostfleee_push", timeoutTicks = 455)
     public static void frostfleeeSprintingPlayersCannotPushThroughWall(GameTestHelper helper) {
         sprintingPlayers(helper, RagdollBackend.FROSTFLEEE);
@@ -146,7 +141,7 @@ public final class JoltSkeletonTests {
                 saved.getString("mode").equals("server")
                         && saved.getString("engine").equals("jolt"),
                 "未保存完整的切换结果。");
-        for (String target : new String[] {"rapier", "frostfleee"}) {
+        for (String target : new String[] {"frostfleee"}) {
             helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch " + target) == 0, "无在线客户端时不得切换。");
             helper.assertTrue(
                     settings.save(new CompoundTag(), level.registryAccess()).equals(saved)
@@ -157,8 +152,7 @@ public final class JoltSkeletonTests {
         }
         helper.assertTrue(
                 JoltRangerTests.command(helper, "ragdoll spawn dawnduskterminal:tower_ghast 1 jolt") == 1, "投放失败。");
-        helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch rapier") == 0, "不得绕过投放队列。");
-        helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch rapier server") == 0, "服务端切换不得绕过投放队列。");
+        helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch frostfleee") == 0, "不得绕过投放队列。");
         helper.assertTrue(JoltRangerTests.command(helper, "ragdoll switch frostfleee server") == 0, "服务端切换不得绕过投放队列。");
         helper.runAfterDelay(4, () -> {
             var corpses = level.getEntitiesOfClass(RagdollCorpseEntity.class, area);
@@ -169,7 +163,6 @@ public final class JoltSkeletonTests {
                             && !corpse.currentPose().source().equals(source.getUUID())
                             && JoltRangerTests.command(helper, "ragdoll switch frostfleee") == 0
                             && JoltRangerTests.command(helper, "ragdoll switch frostfleee server") == 0
-                            && JoltRangerTests.command(helper, "ragdoll switch rapier server") == 0
                             && RagdollPhysicsWorld.ownsJoltRig(corpse),
                     "切换不得移除或替换已投放的遗体。");
             corpse.discard();

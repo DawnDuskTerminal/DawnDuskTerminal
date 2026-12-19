@@ -4,7 +4,6 @@ import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.dawnduskterminal.modules.creature.entity.RagdollSolver;
 import com.dawnduskterminal.modules.creature.entity.RagdollSolver.Obstacle;
 import com.dawnduskterminal.modules.creature.entity.RagdollSolver.Rig;
-import com.dawnduskterminal.modules.creature.entity.RapierSolver;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -63,7 +62,6 @@ public final class RagdollPhysicsProbe {
         boolean matches = switch (backend) {
             case JOLT ->
                 solver.getClass().getName().equals("com.dawnduskterminal.modules.creature.jolt.isolated.JoltWorld");
-            case RAPIER -> solver.getClass() == RapierSolver.class;
             case FROSTFLEEE -> solver.getClass() == FrostfleeeSolver.class;
         };
         if (!matches) {

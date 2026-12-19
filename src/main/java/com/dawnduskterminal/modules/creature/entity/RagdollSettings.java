@@ -133,8 +133,6 @@ public final class RagdollSettings extends SavedData {
                 + (mode == Mode.OFF ? "无（模拟已关闭）" : available ? engine : "无")
                 + "\nJolt ReleaseDp：支持服务端或客户端，平台为 Windows x64 或 Linux/macOS x64/arm64，支持："
                 + RagdollBackend.JOLT.supportedKinds(Mode.SERVER) + "；无客户端回退。"
-                + "\nRapier f64：支持服务端或客户端，平台为 Windows x64 或 Linux（glibc）/macOS x64/arm64，支持："
-                + RagdollBackend.RAPIER.supportedKinds(Mode.CLIENT) + "。"
                 + "\nFrostfleee：Java 服务端或客户端，支持：" + RagdollBackend.FROSTFLEEE.supportedKinds(Mode.CLIENT)
                 + "。"
                 + "\n存在冲突模组时禁用本地模拟。"

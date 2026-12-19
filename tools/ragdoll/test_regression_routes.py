@@ -10,7 +10,7 @@ import test_live
 
 class RegressionRoutesTest(unittest.TestCase):
     def test_rounds(self):
-        engines = ('jolt', 'rapier', 'frostfleee')
+        engines = ('jolt', 'frostfleee')
         expected = [(case, engine, 'client') for case in ('placement', 'motion') for engine in engines]
         expected += [('death', engine, side) for engine in engines for side in ('server', 'client')]
         self.assertEqual(audit.ROUNDS, expected)
@@ -35,21 +35,21 @@ class RegressionRoutesTest(unittest.TestCase):
 
     def test_backend(self):
         run = Path('run')
-        solver = audit.route('death', 'rapier', 'server')['solver']
-        header = 'seed=471203 requested=rapier engine=rapier side=server'
+        solver = audit.route('death', 'frostfleee', 'server')['solver']
+        header = 'seed=471203 requested=frostfleee engine=frostfleee side=server'
         line = f'active8 id class {solver} class com.example.Rig class loader\n'
         with patch.object(Path, 'read_text', return_value=f'{header}\n{line}'):
-            regression.backend(run, 'rapier', solver)
+            regression.backend(run, 'frostfleee', solver)
         for invalid in (
                 f'junk\n{line}',
-                f'{header.replace("requested=rapier", "requested=jolt")}\n{line}',
-                f'{header.replace("engine=rapier", "engine=jolt")}\n{line}',
+                f'{header.replace("requested=frostfleee", "requested=jolt")}\n{line}',
+                f'{header.replace("engine=frostfleee", "engine=jolt")}\n{line}',
                 f'{header.replace("side=server", "side=client")}\n{line}',
                 f'{header.replace("seed=471203", "seed=1")}\n{line}',
                 f'{header}\n',
                 f'{header}\n{line.replace(solver, audit.route("death", "jolt", "server")["solver"])}'):
             with patch.object(Path, 'read_text', return_value=invalid), self.assertRaises(ValueError):
-                regression.backend(run, 'rapier', solver)
+                regression.backend(run, 'frostfleee', solver)
 
     def test_performance_rejects_invalid_launch(self):
         out = Path('in-memory')

@@ -51,7 +51,6 @@ public class ServerLoad {
     static void register(UUID id, RagdollSolver.Rig rig, RagdollSolver solver, RagdollBackend backend) {
         String impl = switch (requested) {
             case JOLT -> "jolt.isolated.JoltWorld";
-            case RAPIER -> "entity.RapierSolver";
             case FROSTFLEEE -> "entity.FrostfleeeSolver";
         };
         if (backend != requested || rig == null || solver == null || !solver.getClass().getName().equals(

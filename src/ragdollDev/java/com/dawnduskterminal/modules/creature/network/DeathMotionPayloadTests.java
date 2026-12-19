@@ -94,7 +94,7 @@ public final class DeathMotionPayloadTests {
         if (knockback > 0) source.knockback(knockback, -1, 0);
         helper.assertTrue(source.getDeltaMovement().equals(new Vec3(0.25, 0, 0)), "来源速度与夹具不符。");
 
-        var client = new Decision(Mode.CLIENT, RagdollBackend.RAPIER);
+        var client = new Decision(Mode.CLIENT, RagdollBackend.FROSTFLEEE);
         var payload = DeathMotionPayload.from(source, client, UUID.randomUUID(), UUID.randomUUID());
         var expected = noAi ? Vec3.ZERO : source.getDeltaMovement();
         helper.assertTrue(payload.velocity().equals(expected), "客户端死亡速度异常：" + payload.velocity());

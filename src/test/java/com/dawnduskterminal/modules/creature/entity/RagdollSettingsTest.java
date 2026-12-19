@@ -39,7 +39,7 @@ public final class RagdollSettingsTest {
         for (Mode mode : Mode.values()) {
             var stored = new CompoundTag();
             stored.putString("mode", mode.id());
-            var backend = mode == Mode.SERVER ? RagdollBackend.JOLT : RagdollBackend.RAPIER;
+            var backend = mode == Mode.SERVER ? RagdollBackend.JOLT : RagdollBackend.FROSTFLEEE;
             stored.putString("engine", backend.id());
             settings = RagdollSettings.load(stored);
             var captured = new DeathMotionPayload(
@@ -130,7 +130,7 @@ public final class RagdollSettingsTest {
         check(ragdoll.getChild("off").getCommand() != null, "off");
         rejectPacket(Mode.SERVER, null, false);
         rejectPacket(Mode.OFF, RagdollBackend.JOLT, false);
-        rejectPacket(Mode.CLIENT, RagdollBackend.RAPIER, false);
+        rejectPacket(Mode.CLIENT, RagdollBackend.FROSTFLEEE, false);
         rejectPacket(Mode.SERVER, RagdollBackend.JOLT, true);
         for (Mode mode : Mode.values()) {
             check(ragdoll.getChild("mode").getChild(mode.id()).getCommand() != null, mode.id());
@@ -153,13 +153,12 @@ public final class RagdollSettingsTest {
             stored.putString("engine", backend.id());
             stored.putString("mode", side.id());
             var original = RagdollSettings.load(stored);
-            // 六种组合均已有实现。使用不支持的平台验证初始化失败时的原子性。
+            // 两种引擎与求解端组合均已有实现。使用不支持的平台验证初始化失败时的原子性。
             String arch = System.setProperty("os.arch", "unsupported");
             try {
-                reject(() -> original.switchTo(null, RagdollBackend.RAPIER, Mode.SERVER), "Unsupported Rapier");
-                if (side == Mode.SERVER)
-                    reject(() -> original.select(null, RagdollBackend.RAPIER), "Unsupported Rapier");
-                if (backend == RagdollBackend.RAPIER) reject(() -> original.setMode(null, side), "Unsupported Rapier");
+                reject(() -> original.switchTo(null, RagdollBackend.JOLT, Mode.SERVER), "Jolt 不支持此平台");
+                if (side == Mode.SERVER) reject(() -> original.select(null, RagdollBackend.JOLT), "Jolt 不支持此平台");
+                if (backend == RagdollBackend.JOLT) reject(() -> original.setMode(null, side), "Jolt 不支持此平台");
             } finally {
                 System.setProperty("os.arch", arch);
             }
@@ -213,8 +212,7 @@ public final class RagdollSettingsTest {
         String arch = System.getProperty("os.arch");
         try {
             System.setProperty("os.arch", "unsupported-test-arch");
-            reject(() -> settings.switchTo(null, RagdollBackend.RAPIER, Mode.SERVER), "rapier 初始化失败");
-            check(settings.decide(null, kind).equals(decision), "failed switch revoked Jolt");
+            reject(() -> settings.switchTo(null, RagdollBackend.JOLT, Mode.SERVER), "jolt 初始化失败");
             String status = settings.status(null);
             check(status.contains("不可用：jolt 初始化失败") && status.contains("unsupported-test-arch"), status);
             reject(() -> settings.decide(null, kind), "unsupported-test-arch");
@@ -260,14 +258,13 @@ public final class RagdollSettingsTest {
         check(
                 client.contains("Jolt ReleaseDp：支持服务端或客户端")
                         && client.contains("无客户端回退")
-                        && client.contains("Rapier f64：支持服务端或客户端，平台为 Windows x64 或 Linux（glibc）/macOS x64/arm64")
                         && client.contains("Frostfleee：Java 服务端或客户端")
                         && client.contains("未验证承重"),
                 "capability limits");
         var lines = client.lines()
-                .filter(line -> line.contains("x64") || line.startsWith("Frostfleee："))
+                .filter(line -> line.startsWith("Jolt ReleaseDp：") || line.startsWith("Frostfleee："))
                 .toList();
-        check(lines.size() == 3, "status backends");
+        check(lines.size() == 2, "status backends");
         for (String line : lines) {
             check(line.contains("tower_ghast") && line.contains("string_large") && line.contains("string_small"), line);
             check(
@@ -302,10 +299,6 @@ public final class RagdollSettingsTest {
                                 .getString("engine")
                                 .equals("foreign"),
                 "off preserves unknown choice");
-        legacy.putString("engine", "rapier");
-        var rapier = RagdollSettings.load(legacy);
-        check(rapier.mode() == Mode.SERVER && rapier.selected() == RagdollBackend.RAPIER, "stored Rapier server");
-        reject(() -> rapier.decide(null, RagdollBackend.Kind.ZOMBIE), "尚未验证");
         legacy.putString("engine", "frostfleee");
         var frostfleee = RagdollSettings.load(legacy);
         check(

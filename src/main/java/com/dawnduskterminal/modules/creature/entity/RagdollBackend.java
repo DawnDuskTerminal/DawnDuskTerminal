@@ -38,7 +38,6 @@ import java.util.stream.Collectors;
 /** 描述适配器已提供的接口，不将碰撞响应等同于已通过承重验收。客户端平台只能由目标客户端核对。 */
 public enum RagdollBackend {
     JOLT(Mode.SERVER, Map.of(Mode.SERVER, server(), Mode.CLIENT, local())),
-    RAPIER(Mode.SERVER, Map.of(Mode.SERVER, server(), Mode.CLIENT, local())),
     FROSTFLEEE(Mode.SERVER, Map.of(Mode.SERVER, server(), Mode.CLIENT, local()));
 
     private static Capabilities server() {
@@ -49,7 +48,6 @@ public enum RagdollBackend {
         Path cache = gameDirectory.resolve("ddt-" + id());
         return switch (this) {
             case JOLT -> JoltRuntime.openWorld(cache);
-            case RAPIER -> new RapierSolver(cache);
             case FROSTFLEEE -> new FrostfleeeSolver();
         };
     }
@@ -211,24 +209,6 @@ public enum RagdollBackend {
 
     public void checkPlatform(String os, String arch) {
         if (this == JOLT) JoltRuntime.checkPlatform(os, arch);
-        if (this == RAPIER) rapierLibrary(os, arch);
-    }
-
-    public static String rapierLibrary(String os, String arch) {
-        String name = os.toLowerCase(Locale.ROOT);
-        boolean x64 = arch.equalsIgnoreCase("amd64") || arch.equalsIgnoreCase("x86_64");
-        boolean arm = arch.equalsIgnoreCase("aarch64") || arch.equalsIgnoreCase("arm64");
-        if (x64 && (name.equals("windows") || name.startsWith("windows "))) {
-            return "/native/windows-x86_64/ddt_rapier.dll";
-        }
-        if (x64 || arm) {
-            String cpu = arm ? "aarch64" : "x86_64";
-            if (name.equals("linux")) return "/native/linux-" + cpu + "/libddt_rapier.so";
-            if (name.equals("mac os x") || name.equals("darwin")) {
-                return "/native/macos-" + cpu + "/libddt_rapier.dylib";
-            }
-        }
-        throw new IllegalStateException("Unsupported Rapier platform: " + os + "/" + arch);
     }
 
     public Mode requireRoute(Mode mode, Kind kind, boolean hasServerSkeleton) {

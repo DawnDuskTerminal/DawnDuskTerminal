@@ -13,7 +13,7 @@ import sync_load
 class ServerLoadTest(unittest.TestCase):
     def test_arguments(self):
         self.assertEqual(vars(server_load.arguments([])), {'engine': 'jolt', 'side': 'server'})
-        for engine in ('jolt', 'rapier', 'frostfleee'):
+        for engine in ('jolt', 'frostfleee'):
             options = server_load.arguments(['--engine', engine, '--side', 'server'])
             self.assertEqual((options.engine, options.side), (engine, 'server'))
         for args in (['--engine', 'ode'], ['--side', 'client'], ['--side', 'off']):
@@ -21,7 +21,7 @@ class ServerLoadTest(unittest.TestCase):
                 server_load.arguments(args)
 
     def test_instrument(self):
-        for engine in ('jolt', 'rapier', 'frostfleee'):
+        for engine in ('jolt', 'frostfleee'):
             with self.subTest(engine=engine), TemporaryDirectory() as out:
                 files = {p.name: p.read_text() for p in server_load.instrument(Path(out), engine)}
                 self.assertIn(f'RagdollBackend.valueOf("{engine.upper()}")', files['ServerLoad.java'])
@@ -46,9 +46,9 @@ class ServerLoadTest(unittest.TestCase):
             self.assertRaisesRegex(ValueError, '唯一观测点', server_load.instrument, Path(out), 'jolt')
 
     def test_ticks(self):
-        options = server_load.arguments(['--engine', 'rapier'])
+        options = server_load.arguments(['--engine', 'frostfleee'])
         header = 'scene,age,players,seen,engine,side,solverSteps,solverNs,tickNs,frames\n'
-        ticks = header + ''.join(f'active8,{age},0,8,rapier,server,2,17,100,1\n' for age in range(-80, 140))
+        ticks = header + ''.join(f'active8,{age},0,8,frostfleee,server,2,17,100,1\n' for age in range(-80, 140))
 
         def check(text, done='ok'):
             with patch.object(Path, 'read_text', return_value=done), patch.object(Path, 'open', return_value=StringIO(text)):
@@ -57,7 +57,7 @@ class ServerLoadTest(unittest.TestCase):
         check(ticks)
         with self.assertRaises(ValueError):
             check(ticks, '')
-        for invalid in (header, ticks[:-40], ticks.replace('rapier', 'jolt', 1), ticks.replace('server', 'client', 1),
+        for invalid in (header, ticks[:-40], ticks.replace('frostfleee', 'jolt', 1), ticks.replace('server', 'client', 1),
                         ticks.replace('2,17,100', '0,0,100'), ticks.replace('100,1', '100,0')):
             with self.assertRaises(ValueError):
                 check(invalid)

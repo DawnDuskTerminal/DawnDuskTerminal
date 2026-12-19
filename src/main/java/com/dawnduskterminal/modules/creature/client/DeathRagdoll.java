@@ -119,10 +119,7 @@ public final class DeathRagdoll {
         if (probe.clear()) clear(level);
         sessions.put(level, probe.session());
         return new RagdollClients.Report(
-                probe.session(),
-                check(level, RagdollBackend.RAPIER),
-                check(level, RagdollBackend.FROSTFLEEE),
-                check(level, RagdollBackend.JOLT));
+                probe.session(), check(level, RagdollBackend.FROSTFLEEE), check(level, RagdollBackend.JOLT));
     }
 
     private static Result check(Level level, RagdollBackend backend) {

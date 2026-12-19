@@ -14,7 +14,7 @@ SRC = ROOT / 'src/main/java/com/dawnduskterminal/modules/creature'
 
 def arguments(argv=None):
     parser = argparse.ArgumentParser(allow_abbrev=False)
-    parser.add_argument('--engine', choices=('jolt', 'rapier', 'frostfleee'), default='jolt')
+    parser.add_argument('--engine', choices=('jolt', 'frostfleee'), default='jolt')
     parser.add_argument('--side', choices=('server',), default='server')
     return parser.parse_args(argv)
 

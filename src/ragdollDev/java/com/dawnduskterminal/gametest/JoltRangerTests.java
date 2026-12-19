@@ -78,7 +78,6 @@ public final class JoltRangerTests {
         helper.assertTrue(command(helper, "ragdoll mode off") == 1, "关闭模拟不得依赖后端。");
         helper.assertTrue(command(helper, "ragdoll engine frostfleee") == 0, "无在线客户端时不得确认可用。");
         helper.assertTrue(command(helper, "ragdoll engine jolt") == 1, "关闭状态下应允许预选已验证的后端。");
-        helper.assertTrue(command(helper, "ragdoll engine rapier") == 0, "无在线客户端时不得改写预选。");
         helper.assertTrue(command(helper, "ragdoll mode client") == 0, "Jolt 没有客户端适配器。");
         helper.assertTrue(
                 settings.mode() == RagdollSettings.Mode.OFF && settings.selected() == RagdollBackend.JOLT,
@@ -87,9 +86,6 @@ public final class JoltRangerTests {
         helper.assertTrue(
                 command(helper, "ragdoll engine frostfleee") == 1 && settings.selected() == RagdollBackend.FROSTFLEEE,
                 "服务端 Frostfleee 启用失败。");
-        helper.assertTrue(
-                command(helper, "ragdoll engine rapier") == 1 && settings.selected() == RagdollBackend.RAPIER,
-                "服务端 Rapier 启用失败。");
         helper.assertTrue(
                 command(helper, "ragdoll engine jolt") == 1 && settings.selected() == RagdollBackend.JOLT,
                 "未能恢复 Jolt。");

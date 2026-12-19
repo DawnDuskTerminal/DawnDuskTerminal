@@ -24,7 +24,6 @@ interface LocalRagdollScene extends RagdollScene {
         backend.checkPlatform(System.getProperty("os.name"), System.getProperty("os.arch"));
         return switch (backend) {
             case FROSTFLEEE -> new FrostfleeeScene(terrain);
-            case RAPIER -> new RapierScene(terrain, cache);
             case JOLT -> new JoltLocalScene(terrain, cache);
         };
     }

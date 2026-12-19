@@ -59,8 +59,8 @@ def ragdollTestEngine = providers.gradleProperty('ddt_ragdoll_engine').orNull
 if (ragdollTestEngine != null) {
     if (!ragdollDevEnabled) throw new GradleException('ddt_ragdoll_engine 要求启用 -Pddt_ragdoll_dev=true。')
     if (joltGameTests) throw new GradleException('独立卸载检查必须从未选择引擎的状态开始，不得指定 ddt_ragdoll_engine。')
-    if (!(ragdollTestEngine in ['jolt', 'rapier', 'frostfleee'])) {
-        throw new GradleException('ddt_ragdoll_engine 必须为 jolt、rapier 或 frostfleee。')
+    if (!(ragdollTestEngine in ['jolt', 'frostfleee'])) {
+        throw new GradleException('ddt_ragdoll_engine 必须为 jolt 或 frostfleee。')
     }
     if (joltSuite && ragdollTestEngine != 'jolt') {
         throw new GradleException("骨架回归从 Jolt 开始。请改用 -Pddt_ragdoll_dev=true -Pddt_ragdoll_engine=${ragdollTestEngine}。")
@@ -176,7 +176,7 @@ neoForge {
 if (ragdollDevEnabled && !joltSuite && !joltGameTests && ragdollTestEngine == null) {
     tasks.named('runGameTestServer') {
         doFirst {
-            throw new GradleException('开发套件须指定 -Pddt_ragdoll_engine=jolt、rapier 或 frostfleee。')
+            throw new GradleException('开发套件须指定 -Pddt_ragdoll_engine=jolt 或 frostfleee。')
         }
     }
 }
@@ -882,21 +882,8 @@ def buildNative = tasks.register('buildNative') {
     }
 }
 
-ext.rapierHost = zigHost
-ext.rapierZig = zigExecutableFile
-ext.rapierTargets = nativeTargets.collectEntries { platform, target ->
-    [(platform): [triple: target.triple, path: "native/${platform}/${target.lib.replace('ddt_native', 'ddt_rapier')}".toString()]]
-}
-apply from: 'gradle/rapier.gradle'
-apply from: 'gradle/rapier-verification.gradle'
-def rapierBundle = tasks.named('buildRapier')
-def rapierFiles = rapierBundle.map { it.outputs.files.singleFile }
-def rapierPaths = rapierTargets.collectEntries { platform, spec -> [(platform): spec.path] }
-def checkRapierEntry = verifyRapierEntry
-def checkRapierLicense = verifyRapierLicense
 processResources {
     dependsOn buildNative
-    from(rapierBundle)
     from(configurations.joltBundle) { into joltResourceRoot }
     from(nativeOutput) {
         into 'native'
@@ -991,9 +978,8 @@ def officialC2meJar = configurations.c2meCompat.elements.map { files ->
 def distributionVersion = c2meBundleVersion
 def verifyDistributionJar = tasks.register('verifyDistributionJar') {
     group = 'verification'
-    description = '校验最终 jar 的五平台 native、Jolt、Rapier、完整 c2me 与 JarJar 元数据'
+    description = '校验最终 jar 的五平台 native、Jolt、完整 c2me 与 JarJar 元数据'
     def joltFiles = configurations.joltBundle.elements
-    inputs.dir(rapierFiles)
     inputs.files(joltFiles)
     inputs.file(distributionJar)
     inputs.file(officialC2meJar)
@@ -1001,11 +987,6 @@ def verifyDistributionJar = tasks.register('verifyDistributionJar') {
     doLast {
         verifyDistributionArchive(distributionJar.get().asFile, officialC2meJar.get(), distributionVersion)
         new java.util.zip.ZipFile(distributionJar.get().asFile).withCloseable { zip ->
-            checkRapierLicense(zip, rapierFiles.get())
-            rapierPaths.each { platform, path -> checkRapierEntry(zip, rapierFiles.get(), platform, path) }
-            def expectedRapier = rapierPaths.values().collectMany { [it, it + '.sha256'] }
-            def packaged = zip.entries().findAll { it.name.startsWith('native/') && it.name.contains('ddt_rapier') }*.name
-            if (packaged.sort() != expectedRapier.sort()) throw new GradleException('Rapier 资源重复或平台集合不匹配')
             def files = joltFiles.get()*.asFile
             if (files*.name.sort() != expectedJoltFiles.sort(false) || !zip.getEntry('META-INF/licenses/jolt-jni.txt')?.size) {
                 throw new GradleException('Jolt 官方依赖或许可文件不完整')
@@ -1017,7 +998,7 @@ def verifyDistributionJar = tasks.register('verifyDistributionJar') {
                 }
             }
         }
-        logger.lifecycle('Distribution verified: 5 mesh libraries, 5 Jolt ReleaseDp libraries and API, 5 Rapier f64 libraries, c2me and JarJar metadata')
+        logger.lifecycle('Distribution verified: 5 mesh libraries, 5 Jolt ReleaseDp libraries and API, c2me and JarJar metadata')
     }
 }
 
@@ -1051,15 +1032,6 @@ tasks.register('joltRangerCheck', JavaExec) {
     workingDir = layout.buildDirectory.dir('jolt-ranger-check').get().asFile
     doFirst { workingDir.mkdirs() }
 }
-tasks.register('rapierSceneCheck', JavaExec) {
-    group = 'verification'
-    description = '从正式单文件产物验证客户端后端登记、Rapier f64 接地、撤地与资源释放'
-    classpath = files(sourceSets.test.output, distributionJar, sourceSets.test.runtimeClasspath - sourceSets.main.output)
-    mainClass = 'com.dawnduskterminal.modules.creature.client.RapierSceneTest'
-    jvmArgs '-Xcheck:jni'
-    workingDir = layout.buildDirectory.dir('rapier-scene-check').get().asFile
-    doFirst { workingDir.mkdirs() }
-}
 tasks.register('localPlacementCheck', JavaExec) {
     group = 'verification'
     description = '验证两种本地后端的遗体试放、绑定姿态与拒绝后的场景隔离'
@@ -1069,7 +1041,7 @@ tasks.register('localPlacementCheck', JavaExec) {
     workingDir = layout.buildDirectory.dir('local-placement-check').get().asFile
     doFirst { workingDir.mkdirs() }
 }
-tasks.named('check') { dependsOn 'joltRuntimeCheck', 'joltRangerCheck', 'rapierSceneCheck', 'localPlacementCheck' }
+tasks.named('check') { dependsOn 'joltRuntimeCheck', 'joltRangerCheck', 'localPlacementCheck' }
 
 // 使用小型构造产物检查失败路径，不改写或删除正式 jar。
 def distributionCheckDirectory = layout.buildDirectory.dir('distribution-check-test').get().asFile
@@ -1077,7 +1049,6 @@ def distributionCheckVersion = c2meBundleVersion
 tasks.register('distributionJarCheckTest') {
     group = 'verification'
     description = '检查完整分发 jar 校验器的成功与拒绝路径'
-    inputs.dir(rapierFiles)
     doLast {
         distributionCheckDirectory.mkdirs()
         def source = new File(distributionCheckDirectory, 'c2me.jar')
@@ -1111,53 +1082,6 @@ tasks.register('distributionJarCheckTest') {
         }
         verifyDistributionArchive(writeArchive('complete', entries), source, distributionCheckVersion)
         logger.lifecycle('PASS complete distribution')
-        // 逐平台使用真实产物，避免其他缺失条目使负例误通过。
-        def bundle = rapierFiles.get()
-        def rejectRapier = { String name, Map contents, String reason, Closure verify ->
-            new java.util.zip.ZipFile(writeArchive('rapier-' + name, contents)).withCloseable { zip ->
-                try {
-                    verify(zip)
-                } catch (GradleException failure) {
-                    if (!failure.message.contains(reason)) throw failure
-                    logger.lifecycle("PASS Rapier ${name}: ${failure.message}")
-                    return
-                }
-                throw new GradleException("错误的 Rapier 资源未被拒绝：${name}")
-            }
-        }
-        rejectRapier('missing-license', [:], '许可') { zip -> checkRapierLicense(zip, bundle) }
-        rapierPaths.each { platform, path ->
-            def digest = path + '.sha256'
-            byte[] library = new File(bundle, path).bytes
-            byte[] sha = new File(bundle, digest).bytes
-            def verify = { zip -> checkRapierEntry(zip, bundle, platform, path) }
-            rejectRapier(platform + '-missing', [(digest): sha], '资源缺失', verify)
-            rejectRapier(platform + '-missing-sha', [(path): library], '资源缺失', verify)
-            rejectRapier(platform + '-bad-sha', [(path): library, (digest): 'invalid'.bytes], '摘要错误', verify)
-            // 重新计算摘要，以确保命中二进制校验而不是仅由摘要检查拒绝。
-            def altered = { String name, int index, int mask, String reason ->
-                byte[] other = Arrays.copyOf(library, library.length)
-                other[index] = (byte) (other[index] ^ mask)
-                def hash = java.security.MessageDigest.getInstance('SHA-256').digest(other).encodeHex().toString()
-                rejectRapier(platform + '-' + name, [(path): other, (digest): hash.getBytes('US-ASCII')], reason, verify)
-            }
-            if (platform == 'windows-x86_64') {
-                int pe = java.nio.ByteBuffer.wrap(library).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(60)
-                altered('wrong-machine', pe + 4, 1, '架构')
-                altered('no-aslr', pe + 24 + 70, 0x40, '防护标志')
-            } else if (platform.startsWith('macos-')) {
-                altered('wrong-machine', 4, 1, '架构')
-                if (platform == 'macos-aarch64') altered('bad-signature', library.length - 1, 1, '签名页摘要')
-            } else {
-                altered('wrong-machine', 18, 1, '架构')
-                int symbol = new String(library, 'ISO-8859-1').indexOf('Java_com_dawnduskterminal_modules_creature_client_RapierNative_abi')
-                if (symbol < 0) throw new GradleException('Rapier 负例缺少目标符号')
-                altered('missing-export', symbol, 1, 'JNI 导出 abi')
-                altered('rehash', library.length - 1, 1, '与构建产物不一致')
-            }
-            library[library.length - 1] = (byte) (library[library.length - 1] ^ 1)
-            rejectRapier(platform + '-tampered', [(path): library, (digest): sha], '摘要错误', verify)
-        }
         def rejected = { String name, Map contents, String reason ->
             try {
                 verifyDistributionArchive(writeArchive(name, contents), source, distributionCheckVersion)

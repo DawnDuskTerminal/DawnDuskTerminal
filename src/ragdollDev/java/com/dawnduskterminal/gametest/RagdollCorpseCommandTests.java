@@ -222,7 +222,7 @@ public final class RagdollCorpseCommandTests {
     }
 
     @GameTest(template = "ddt_empty", batch = "ragdoll_command_engines", timeoutTicks = 120)
-    public static void threeEnginesCoexistInSameDimension(GameTestHelper helper) {
+    public static void enginesCoexistInSameDimension(GameTestHelper helper) {
         helper.runAtTickTime(1, () -> {
             setFloor(helper);
             FakePlayer player = commandPlayer(helper);
@@ -234,29 +234,23 @@ public final class RagdollCorpseCommandTests {
             helper.runAfterDelay(2, () -> {
                 player.setPos(helper.absoluteVec(new Vec3(7, 3, 7)));
                 helper.assertTrue(
-                        run(player, "ddt ragdoll spawn dawnduskterminal:forest_ranger 1 rapier") == 1, "rapier 投放应入队");
-                helper.runAfterDelay(2, () -> {
-                    player.setPos(helper.absoluteVec(new Vec3(10, 3, 10)));
-                    helper.assertTrue(
-                            run(player, "ddt ragdoll spawn dawnduskterminal:forest_ranger 1 frostfleee") == 1,
-                            "frostfleee 投放应入队");
-                    helper.runAfterDelay(4, () -> {
-                        List<RagdollCorpseEntity> corpses =
-                                helper.getLevel().getEntitiesOfClass(RagdollCorpseEntity.class, area(helper));
-                        helper.assertTrue(corpses.size() == 3, "三个引擎的尸体应同时存在，实际：" + corpses.size());
-                        for (RagdollBackend backend : RagdollBackend.values()) {
-                            helper.assertTrue(
-                                    RagdollPhysicsWorld.count(backend) == 1,
-                                    backend + " 应有一具遗体，实际：" + RagdollPhysicsWorld.count(backend));
-                        }
-                        run(player, "ddt ragdoll clear");
-                        helper.assertTrue(RagdollPhysicsWorld.countAll() == 0, "clear 后不应保留任何引擎的遗体");
-                        for (RagdollBackend backend : RagdollBackend.values()) {
-                            helper.assertTrue(
-                                    RagdollPhysicsWorld.count(backend) == 0, "clear 后 " + backend + " 的遗体数应为零");
-                        }
-                        helper.succeed();
-                    });
+                        run(player, "ddt ragdoll spawn dawnduskterminal:forest_ranger 1 frostfleee") == 1,
+                        "frostfleee 投放应入队");
+                helper.runAfterDelay(4, () -> {
+                    List<RagdollCorpseEntity> corpses =
+                            helper.getLevel().getEntitiesOfClass(RagdollCorpseEntity.class, area(helper));
+                    helper.assertTrue(corpses.size() == 2, "两个引擎的尸体应同时存在，实际：" + corpses.size());
+                    for (RagdollBackend backend : RagdollBackend.values()) {
+                        helper.assertTrue(
+                                RagdollPhysicsWorld.count(backend) == 1,
+                                backend + " 应有一具遗体，实际：" + RagdollPhysicsWorld.count(backend));
+                    }
+                    run(player, "ddt ragdoll clear");
+                    helper.assertTrue(RagdollPhysicsWorld.countAll() == 0, "clear 后不应保留任何引擎的遗体");
+                    for (RagdollBackend backend : RagdollBackend.values()) {
+                        helper.assertTrue(RagdollPhysicsWorld.count(backend) == 0, "clear 后 " + backend + " 的遗体数应为零");
+                    }
+                    helper.succeed();
                 });
             });
         });

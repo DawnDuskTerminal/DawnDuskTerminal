@@ -6,7 +6,6 @@ import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastEliteCorpse;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
-import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
@@ -42,19 +41,8 @@ import java.util.UUID;
 public final class GhastEliteCorpseTests {
     /** 五条腿悬在脚底下方约 9 格，低于该高度时投放点与地形重叠。 */
     private static final double SPAWN_HEIGHT = 24.0;
-    // 三种引擎均使用大恶魂骨架的缓降参数。降低交互场景的投放高度，为推压和撤地保留观察时间。
+    // 大恶魂骨架使用缓降参数。降低交互场景的投放高度，为推压和撤地保留观察时间。
     private static final double INTERACTION_HEIGHT = 20.0;
-    // 0.5 悬浮重力下 rapier 的肢体靠阻尼缓慢沉降，整具协同休眠需约 760 至 1600 刻，超过默认 200 刻观察窗口。
-    // 以下窗口与临时寿命仅在 rapier 下生效，其余引擎仍按原 200 刻断言，玩法默认寿命保持 25 秒。
-    private static final int RAPIER_FALLING_WINDOW_TICKS = 1200;
-    private static final int RAPIER_PUSH_WINDOW_TICKS = 1200;
-    private static final int RAPIER_STACK_LOWER_WINDOW_TICKS = 1000;
-    private static final int RAPIER_STEPPED_WINDOW_TICKS = 1800;
-    // 临时寿命须覆盖放宽后的总观察时长，避免遗体在断言前被默认 25 秒寿命移除。
-    private static final int RAPIER_FALLING_LIFETIME_SECONDS = 180;
-    private static final int RAPIER_PUSH_LIFETIME_SECONDS = 150;
-    private static final int RAPIER_STACK_LIFETIME_SECONDS = 150;
-    private static final int RAPIER_STEPPED_LIFETIME_SECONDS = 150;
 
     private GhastEliteCorpseTests() {}
 
@@ -104,26 +92,23 @@ public final class GhastEliteCorpseTests {
     @GameTest(template = "ddt_large", batch = "ghast_stack", timeoutTicks = 3200, skyAccess = true)
     public static void stackedGhastsSleepUntilLowerExpires(GameTestHelper helper) {
         releaseFinishedCorpses(helper);
-        extendLifetimeForRapier(RAPIER_STACK_LIFETIME_SECONDS);
-        int upperTick = rapierEngine() ? RAPIER_STACK_LOWER_WINDOW_TICKS + 40 : 240;
-        int loopStart = rapierEngine() ? RAPIER_STACK_LIFETIME_SECONDS * 20 - 60 : 440;
-        int loopEnd = rapierEngine() ? RAPIER_STACK_LIFETIME_SECONDS * 20 : 500;
+        int upperTick = 240;
+        int loopStart = 440;
+        int loopEnd = 500;
         int finalTick = loopEnd + 32;
         GhastEliteEntity[] sources = new GhastEliteEntity[2];
         double[] upperHeight = new double[1];
         helper.runAtTickTime(3, () -> {
             setFloor(helper);
-            // 0.5 悬浮重力下 rapier 从交互高度直落会缓慢塌坐并横向滑移，改用贴近地面的投放高度保持直立静置。
-            sources[0] = spawnElite(helper, 15.5, rapierEngine() ? 12 : INTERACTION_HEIGHT, 16.5);
+            sources[0] = spawnElite(helper, 15.5, INTERACTION_HEIGHT, 16.5);
             sources[0].setYBodyRot(0);
             killElite(helper, sources[0]);
         });
-        // 上层从支撑面上方约 6 格缓降，须在下层原定寿命内完成堆叠；rapier 下下层休眠较慢，投放时刻随之后移。
+        // 上层从支撑面上方约 6 格缓降，须在下层原定寿命内完成堆叠。
         helper.runAtTickTime(upperTick, () -> {
             RagdollCorpseEntity lower = corpseFor(helper, sources[0]);
             helper.assertTrue(RagdollPhysicsWorld.isSleeping(lower), "上层投放前下层尸体应已物理休眠");
-            // 0.5 悬浮重力下 rapier 静置形态较矮，上层对准下层中心并贴近顶部投放，避免长距离坠落时向侧面滚落。
-            sources[1] = spawnElite(helper, rapierEngine() ? 15.5 : 17.5, rapierEngine() ? 28 : 34, 16.5);
+            sources[1] = spawnElite(helper, 17.5, 34, 16.5);
             sources[1].setYBodyRot(180);
             killElite(helper, sources[1]);
         });
@@ -156,7 +141,6 @@ public final class GhastEliteCorpseTests {
             RagdollCorpseEntity upper = corpseFor(helper, sources[1]);
             helper.assertTrue(upperHeight[0] - upper.currentPose().root().y >= 0.5, "失去支撑后上层尸体应下落");
             upper.discard();
-            restoreLifetimeForRapier();
             clearFloor(helper);
             helper.succeed();
         });
@@ -165,9 +149,8 @@ public final class GhastEliteCorpseTests {
     @GameTest(template = "ddt_large", batch = "ghast_fall", timeoutTicks = 2800)
     public static void fallingGhastSleepsThenTakesRangerContact(GameTestHelper helper) {
         releaseFinishedCorpses(helper);
-        extendLifetimeForRapier(RAPIER_FALLING_LIFETIME_SECONDS);
-        int sleepWindow = rapierEngine() ? RAPIER_FALLING_WINDOW_TICKS : 200;
-        long lifetimeTicks = rapierEngine() ? RAPIER_FALLING_LIFETIME_SECONDS * 20L : RagdollCorpseEntity.LIFE_TICKS;
+        int sleepWindow = 200;
+        long lifetimeTicks = RagdollCorpseEntity.LIFE_TICKS;
         GhastEliteEntity[] elite = new GhastEliteEntity[1];
         double[] startHeight = {Double.NaN};
         RagdollCorpseEntity[] corpse = new RagdollCorpseEntity[1];
@@ -187,7 +170,7 @@ public final class GhastEliteCorpseTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(
                         corpseFor(helper, elite[0]).currentPose().root().y < startHeight[0] - 8.0, "失去悬浮后应自然坠落"))
-                // 从下降八格起限时观察休眠，休眠后立即开始接触试验，避免空等耗尽遗体寿命；rapier 窗口为 1200 刻。
+                // 从下降八格起限时观察休眠，休眠后立即开始接触试验，避免空等耗尽遗体寿命。
                 .thenExecute(() -> sleepCheck[0] = helper.getTick() + sleepWindow)
                 .thenWaitUntil(() ->
                         helper.assertTrue(RagdollPhysicsWorld.isSleeping(corpseFor(helper, elite[0])), "等待首次接地休眠。"))
@@ -253,8 +236,6 @@ public final class GhastEliteCorpseTests {
                     helper.assertTrue(
                             RagdollPhysicsWorld.isSleeping(corpse[0]), "再次落地后 " + sleepWindow + " 刻内应重新进入物理休眠");
                 })
-                // 断言完成后恢复默认 25 秒寿命，使遗体按默认寿命立即到期，且不污染后续批次的寿命断言。
-                .thenExecute(() -> restoreLifetimeForRapier())
                 .thenWaitUntil(() -> helper.assertTrue(corpse[0] != null && corpse[0].isRemoved(), "寿命届满时尸体应被移除"))
                 // 共享世界：结构与后续批次可能落在同一网格位置，铺出的地形必须还原。
                 .thenExecute(() -> clearFloor(helper))
@@ -264,8 +245,7 @@ public final class GhastEliteCorpseTests {
     @GameTest(template = "ddt_large", batch = "ghast_push", timeoutTicks = 2600)
     public static void playerPushWakesGroupSleepingCorpse(GameTestHelper helper) {
         releaseFinishedCorpses(helper);
-        extendLifetimeForRapier(RAPIER_PUSH_LIFETIME_SECONDS);
-        int sleepWindow = rapierEngine() ? RAPIER_PUSH_WINDOW_TICKS : 200;
+        int sleepWindow = 200;
         GhastEliteEntity[] elite = new GhastEliteEntity[1];
         RagdollCorpseEntity[] corpse = new RagdollCorpseEntity[1];
         double[] startX = {Double.NaN};
@@ -304,10 +284,7 @@ public final class GhastEliteCorpseTests {
                 .thenIdle(sleepWindow + 20)
                 .thenExecute(() -> helper.assertTrue(
                         RagdollPhysicsWorld.isSleeping(corpse[0]), "玩家离开后 " + sleepWindow + " 刻内应重新进入物理休眠"))
-                .thenExecute(() -> {
-                    corpse[0].discard();
-                    restoreLifetimeForRapier();
-                })
+                .thenExecute(() -> corpse[0].discard())
                 .thenExecute(() -> clearFloor(helper))
                 .thenSucceed();
     }
@@ -315,8 +292,7 @@ public final class GhastEliteCorpseTests {
     @GameTest(template = "ddt_large", batch = "ghast_terrain", timeoutTicks = 2500)
     public static void steppedCornerLandingSleeps(GameTestHelper helper) {
         releaseFinishedCorpses(helper);
-        extendLifetimeForRapier(RAPIER_STEPPED_LIFETIME_SECONDS);
-        int sleepWindow = rapierEngine() ? RAPIER_STEPPED_WINDOW_TICKS : 200;
+        int sleepWindow = 200;
         GhastEliteEntity[] elite = new GhastEliteEntity[1];
         RagdollCorpseEntity[] corpse = new RagdollCorpseEntity[1];
         double[] startHeight = {Double.NaN};
@@ -348,17 +324,12 @@ public final class GhastEliteCorpseTests {
                     AABB bounds = RagdollPhysicsWorld.physicsBounds(ghast);
                     double wallX = helper.absolutePos(new BlockPos(27, 2, 16)).getX();
                     double wallZ = helper.absolutePos(new BlockPos(16, 2, 27)).getZ();
-                    // 0.5 悬浮重力下 rapier 的静置位置与其它引擎相差约 1.05 格，属于静置位置差异而非穿墙；
-                    // 穿透已由上面的地形穿透断言覆盖，因此 rapier 仅放宽触手到墙面的距离。
-                    double wallReach = rapierEngine() ? 1.5 : 1.0;
+                    double wallReach = 1.0;
                     helper.assertTrue(
                             bounds.maxX > wallX - wallReach || bounds.maxZ > wallZ - wallReach,
                             "至少一侧触手应触及墙面：" + (bounds.maxX - wallX) + "、" + (bounds.maxZ - wallZ));
                 })
-                .thenExecute(() -> {
-                    corpse[0].discard();
-                    restoreLifetimeForRapier();
-                })
+                .thenExecute(() -> corpse[0].discard())
                 .thenExecute(() -> clearFloor(helper))
                 .thenSucceed();
     }
@@ -442,21 +413,6 @@ public final class GhastEliteCorpseTests {
         helper.assertTrue(matches.size() == 1, "每次死亡应只生成一具尸体，实际数量：" + matches.size() + "，刻：" + helper.getTick());
         RagdollTestEngine.requireBound(helper, matches.getFirst());
         return matches.getFirst();
-    }
-
-    /** 当前回归引擎是否为 rapier。 */
-    private static boolean rapierEngine() {
-        return RagdollTestEngine.expected() == RagdollBackend.RAPIER;
-    }
-
-    /** 仅在 rapier 下临时延长会话寿命，避免 0.5 悬浮重力下的缓慢沉降被默认 25 秒寿命提前移除。 */
-    private static void extendLifetimeForRapier(int seconds) {
-        if (rapierEngine()) RagdollPhysicsWorld.setLifetimeSeconds(seconds);
-    }
-
-    /** 用例结束前恢复默认会话寿命，避免污染后续批次的寿命断言。 */
-    private static void restoreLifetimeForRapier() {
-        if (rapierEngine()) RagdollPhysicsWorld.setLifetimeSeconds(RagdollPhysicsWorld.DEFAULT_LIFETIME_SECONDS);
     }
 
     /** 同一维度的物理场景由全部批次共用，先让前一批次的尸体退出，避免触碰每维度 8 具的运行上限。 */

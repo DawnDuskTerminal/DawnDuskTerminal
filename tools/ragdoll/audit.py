@@ -18,10 +18,10 @@ PROFILE_REFUSED = re.compile(
     r'com\.mojang\.authlib\.exceptions\.MinecraftClientException: Failed to read from '
     + re.escape(LOCAL) + r'/session/minecraft/profile/[0-9a-f]{32}\?unsigned=false '
     r'due to Connection refused \(connect failed\)')
-CHECKS = ['joltRangerCheck', 'joltRuntimeCheck', 'localPlacementCheck', 'rapierSceneCheck',
+CHECKS = ['joltRangerCheck', 'joltRuntimeCheck', 'localPlacementCheck',
           'frostfleeeSolverCheck', 'ragdollCheck', 'ragdollModeCheck', 'spotlessCheck']
 PREPARE = ['prepareClientRun', 'prepareServerRun', 'prepareGameTestServerRun']
-ENGINES = ('jolt', 'rapier', 'frostfleee')
+ENGINES = ('jolt', 'frostfleee')
 ROUNDS = [(case, engine, 'client') for case in ('placement', 'motion') for engine in ENGINES]
 ROUNDS += [('death', engine, side) for engine in ENGINES for side in ('server', 'client')]
 
@@ -60,7 +60,6 @@ def matrix(text, path):
         if ':' not in mob:
             mob = 'dawnduskterminal:' + mob
         for backend, mode, parts in [('JOLT', 'SERVER', server), ('JOLT', 'CLIENT', local),
-                                     ('RAPIER', 'SERVER', server), ('RAPIER', 'CLIENT', local),
                                      ('FROSTFLEEE', 'SERVER', server), ('FROSTFLEEE', 'CLIENT', local)]:
             expected.append(f'{mob} / {kind} / {backend} / {mode} declared=true routed=true parts={parts} adapterOnly=false')
             for size in ((2, 4) if kind == 'GHASLIME' else (0,)):
@@ -121,15 +120,13 @@ def logs(game, console, stage):
         require(f'Failed to read from {LOCAL}/publickeys due to Connection refused' in text, path)
         if stage == 'suite':
             for marker in ['JOLT_SUITE 布娃娃模式：server', 'jolt_marked_target',
-                           'RAGDOLL_MATRIX ids=11 variants=14 cells=84 zombies=2',
+                           'RAGDOLL_MATRIX ids=11 variants=14 cells=56 zombies=2',
                            'FROSTFLEEE_SERVER saved=1 mismatch=preserved restored=1 released=true',
                            'FROSTFLEEE_PUSH players=2 wall=true sleeping=true released=true',
                            'FROSTFLEEE_SUPPORT response=', 'FROSTFLEEE_TERRAIN escaped=true dropped=true',
-                           'RAPIER_SERVER saved=1 mismatch=preserved restored=1 released=true',
                            'JOLT_TOWER death=1 parts=10 falling=true restored=1',
                            'JOLT_SWITCH off=true saved=true rejected=true queue=true active=true',
-                           'RAPIER_PUSH players=2 wall=true sleeping=true released=true',
-                           'All 76 required tests passed']:
+                           'All 74 required tests passed']:
                 require(marker in text, f'{path} 缺少 {marker}')
             matrix(text, path)
             require('求解失败' not in text, path)

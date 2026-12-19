@@ -62,7 +62,7 @@ public class Live {
     static final String ENGINE = "ENGINE_ID";
     static final String SIDE = "SIDE_ID";
     static final boolean SERVER = SIDE.equals("server");
-    static final String OTHER = SERVER ? "rapier client" : "jolt server";
+    static final String OTHER = (ENGINE.equals("jolt") ? "frostfleee" : "jolt") + (SERVER ? " client" : " server");
     static final PrintWriter solvers = log("solvers.tsv");
     static final int Y = 100, MOTHER = 11, HIGH = 18, COUNT = SERVER ? HIGH : HIGH + 1;
     public static final int SKY = 2048;
@@ -259,7 +259,7 @@ public class Live {
 
     private static void reject(MinecraftServer server, String phase) throws Exception {
         command(server, "ragdoll switch " + OTHER, 0);
-        if (!SERVER) command(server, "ragdoll switch " + (ENGINE.equals("rapier") ? "frostfleee" : "rapier") + " client", 0);
+        if (!SERVER) command(server, "ragdoll switch " + (ENGINE.equals("jolt") ? "frostfleee" : "jolt") + " client", 0);
         var settings = RagdollSettings.get(server);
         var decision = settings.decide(server, RagdollBackend.Kind.of(source));
         if (!decision.backend().id().equals(ENGINE) || !decision.route().id().equals(SIDE))
@@ -312,7 +312,7 @@ public class Live {
                         || RagdollPhysicsWorld.hasWorld(level) || level.getEntity(body.getUUID()) != null
                         || !Files.exists(Path.of("../client2/late-" + id)))
                     throw new IllegalStateException("服务端遗体未按寿命释放或晚加入尚未完成。");
-                RagdollClients.require(level.getServer(), RagdollBackend.RAPIER);
+                RagdollClients.require(level.getServer(), RagdollBackend.FROSTFLEEE);
                 phase(id, "expired", now, body.getUUID() + "\t" + handshakes.get(second.getId()));
                 expired = true;
             }
