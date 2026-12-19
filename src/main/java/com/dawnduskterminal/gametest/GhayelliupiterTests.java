@@ -220,7 +220,8 @@ public final class GhayelliupiterTests {
         });
     }
 
-    @GameTest(template = "ddt_large", batch = "player_tear_kin")
+    // 泪滴出生点距目标的水平距离可达约 18.2 格。复用 64 格空模板，确保整条轨迹均在执行实体刻的区块内。
+    @GameTest(template = "ddt_treehouse_test", batch = "player_tear_kin")
     public static void playerWeaponTearDamagesKin(GameTestHelper h) {
         var level = h.getLevel();
         var drone = h.spawnWithNoFreeWill(Ghasbigail.DRONE.get(), 24, 8, 24);

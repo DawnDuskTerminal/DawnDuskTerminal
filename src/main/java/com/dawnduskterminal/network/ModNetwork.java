@@ -2,6 +2,8 @@ package com.dawnduskterminal.network;
 
 import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.creature.network.GhastEliteTearPayload;
+import com.dawnduskterminal.modules.creature.network.RagdollClients;
+import com.dawnduskterminal.modules.creature.network.RagdollPushPayload;
 import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment055RayPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
@@ -19,7 +21,14 @@ public final class ModNetwork {
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
-        registrar.playToClient(DeathMotionPayload.TYPE, DeathMotionPayload.CODEC, DeathMotionPayload::handle);
+        registrar
+                .versioned("5")
+                .playToClient(DeathMotionPayload.TYPE, DeathMotionPayload.CODEC, DeathMotionPayload::handle)
+                .playToClient(RagdollPushPayload.TYPE, RagdollPushPayload.CODEC, RagdollPushPayload::handle)
+                .playToClient(RagdollClients.Probe.TYPE, RagdollClients.Probe.CODEC, RagdollClients.Probe::handle)
+                .playToServer(RagdollClients.Report.TYPE, RagdollClients.Report.CODEC, RagdollClients.Report::handle)
+                .playToServer(
+                        RagdollClients.Finished.TYPE, RagdollClients.Finished.CODEC, RagdollClients.Finished::handle);
         registrar.playToClient(ChronoLinePayload.TYPE, ChronoLinePayload.STREAM_CODEC, ChronoLinePayload::handle);
         registrar.playToClient(
                 GhastEliteTearPayload.TYPE, GhastEliteTearPayload.STREAM_CODEC, GhastEliteTearPayload::handle);

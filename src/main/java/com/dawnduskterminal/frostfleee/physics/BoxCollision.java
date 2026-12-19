@@ -1,12 +1,12 @@
 package com.dawnduskterminal.frostfleee.physics;
 
 /**
- * Contact points between two oriented boxes, by the separating-axis test. Box A is always a body; box B is another
- * body or a fixed world box. The result is a shared normal pointing from B to A and up to eight point pairs, one point
- * on each box's surface. Boxes that are apart by less than the margin still give contacts (with a positive distance),
+ * Reusable contact query for boxes and capsules. A is always a body; B is another body or a fixed world box.
+ * The result is a shared unit normal pointing from B to A and up to eight world-space point pairs, one point
+ * on each surface. Shapes that are apart by less than the margin still give contacts (with a positive distance),
  * so a fast body knows about the floor before it reaches it.
  */
-final class BoxCollision {
+public final class BoxCollision {
 	final double[] ca = new double[3], cb = new double[3];
 	/** The three axes of each box in world space, one per row. */
 	final double[] xa = new double[9], xb = new double[9];
@@ -18,18 +18,23 @@ final class BoxCollision {
 	/** Signed distance of each pair along the normal: negative when the boxes overlap there. */
 	final double[] depth = new double[8];
 
+	private Body.Capsule capsuleA, capsuleB;
+	private CapsuleCollision capsules;
 	private final double[] ar = new double[9];
 	private double[] polyIn = new double[48], polyOut = new double[48];
 
-	void setA(Body b) {
+	public void setA(Body b) {
+		capsuleA = b.capsule;
 		fill(b, ca, xa, ha);
 	}
 
-	void setB(Body b) {
+	public void setB(Body b) {
+		capsuleB = b.capsule;
 		fill(b, cb, xb, hb);
 	}
 
-	void setB(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+	public void setB(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+		capsuleB = null;
 		cb[0] = (minX + maxX) * 0.5;
 		cb[1] = (minY + maxY) * 0.5;
 		cb[2] = (minZ + maxZ) * 0.5;
@@ -66,6 +71,12 @@ final class BoxCollision {
 		x[6] = 2 * (xz + wy);
 		x[7] = 2 * (yz - wx);
 		x[8] = 1 - 2 * (xx + yy);
+		if (b.capsule != null) {
+			// A capsule needs only its axis, the shape's local +Y in world space.
+			for (int i = 0; i < 3; i++) {
+				x[3 + i] = x[3 + i] * b.capsule.cos - x[i] * b.capsule.sin;
+			}
+		}
 	}
 
 	/**
@@ -75,6 +86,9 @@ final class BoxCollision {
 	 */
 	boolean collideUpward(double margin) {
 		count = 0;
+		if (capsuleA != null) {
+			return capsules().box(this, capsuleA, true, margin, true);
+		}
 		forcedSign = 1;
 		faceContacts(false, 1, margin);
 		forcedSign = 0;
@@ -84,8 +98,45 @@ final class BoxCollision {
 	/** When not zero, the side of the reference box the contact is made on, instead of the side facing the other box. */
 	private int forcedSign;
 
-	boolean collide(double margin) {
+	/** For box pairs, tests the separating axes without constructing a contact manifold. */
+	public boolean overlaps(double tolerance) {
+		return collide(-tolerance, false);
+	}
+
+	/** Queries the poses captured by setA and setB. Margin is the maximum separation in blocks. */
+	public boolean collide(double margin) {
+		return collide(margin, true);
+	}
+
+	public int count() { return count; }
+	public double normalX() { return nx; }
+	public double normalY() { return ny; }
+	public double normalZ() { return nz; }
+	public double pointAX(int i) { return pa[3 * java.util.Objects.checkIndex(i, count)]; }
+	public double pointAY(int i) { return pa[3 * java.util.Objects.checkIndex(i, count) + 1]; }
+	public double pointAZ(int i) { return pa[3 * java.util.Objects.checkIndex(i, count) + 2]; }
+	public double pointBX(int i) { return pb[3 * java.util.Objects.checkIndex(i, count)]; }
+	public double pointBY(int i) { return pb[3 * java.util.Objects.checkIndex(i, count) + 1]; }
+	public double pointBZ(int i) { return pb[3 * java.util.Objects.checkIndex(i, count) + 2]; }
+
+	/** Positive for penetration, negative for a gap, in blocks. */
+	public double penetrationDepth(int i) {
+		return -depth[java.util.Objects.checkIndex(i, count)];
+	}
+
+	private CapsuleCollision capsules() {
+		if (capsules == null) capsules = new CapsuleCollision();
+		return capsules;
+	}
+
+	private boolean collide(double margin, boolean contacts) {
 		count = 0;
+		if (capsuleA != null && capsuleB != null) {
+			return capsules().pair(this, capsuleA, capsuleB, margin);
+		}
+		if (capsuleA != null || capsuleB != null) {
+			return capsules().box(this, capsuleA != null ? capsuleA : capsuleB, capsuleA != null, margin, false);
+		}
 		double tx = cb[0] - ca[0], ty = cb[1] - ca[1], tz = cb[2] - ca[2];
 		for (int i = 0; i < 3; i++) {
 			for (int j = 0; j < 3; j++) {
@@ -153,6 +204,9 @@ final class BoxCollision {
 					ez = lz * s;
 				}
 			}
+		}
+		if (!contacts) {
+			return true;
 		}
 		// Faces give a steadier, multi-point contact, so an edge pair must be clearly the better axis to win.
 		if (ei >= 0 && bestEdge > best + 0.005 + 0.05 * Math.abs(best)) {

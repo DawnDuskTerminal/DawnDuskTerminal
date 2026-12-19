@@ -1,6 +1,7 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.portal.logic.PortalState;
 import com.dawnduskterminal.progression.BossProgress;
 import com.dawnduskterminal.world.HuiVitals;
@@ -41,6 +42,13 @@ public final class ModAttachments {
             "client_animation",
             () -> AttachmentType.<ClientAnimation>builder(() -> {
                         throw new IllegalStateException("Client animation must be assigned by its renderer");
+                    })
+                    .build());
+
+    public static final Supplier<AttachmentType<DeathMotionPayload.Pending>> PENDING_DEATH = ATTACHMENTS.register(
+            "pending_death",
+            () -> AttachmentType.<DeathMotionPayload.Pending>builder(() -> {
+                        throw new IllegalStateException("Death route must be assigned by the server");
                     })
                     .build());
 

@@ -5,11 +5,14 @@ import com.dawnduskterminal.client.animation.YsmAnimatable;
 import com.dawnduskterminal.client.animation.YsmEntityRenderer;
 import com.dawnduskterminal.client.animation.YsmPacks;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
+import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.entity.TowerGhastEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+import java.util.Set;
 
 /**
  * 高塔恶魂的客户端接线
@@ -24,6 +27,36 @@ public final class TowerGhastRenderer {
     private TowerGhastRenderer() {}
 
     static final ResourceLocation PACK = DawnDuskTerminal.id("tower_ghast");
+
+    // 静态绑定不运行 pre_parallel0 和 pre_parallel2，须排除默认人形未显示的服装、发型与表情。
+    private static final Set<String> ALTERNATES = Set.of(
+            "bra",
+            "Tri",
+            "Hat",
+            "LeftTear",
+            "RightTear",
+            "X",
+            "laugh",
+            "v",
+            "delta",
+            "Read",
+            "w",
+            "p",
+            "ForeType2",
+            "Bung");
+
+    static void bindCorpse(AnimatedGeoModel model) {
+        // 预览、死亡特效和其他形态使用独立根节点，不能绑定到人形躯干。
+        for (var root : model.topLevelBones()) {
+            if (!root.getName().equals("Root")) root.setHidden(true);
+        }
+        // 死亡通知可能迟于 death 片段的末帧，该帧会将 AllBody 缩至零。
+        var body = model.bones().get("AllBody");
+        if (body != null) body.setScale(1, 1, 1);
+        for (var bone : model.bones().values()) {
+            if (ALTERNATES.contains(bone.getName()) || bone.getName().startsWith("ysmGlow")) bone.setHidden(true);
+        }
+    }
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(TowerGhast.TOWER_GHAST.get(), Renderer::new);

@@ -1,0 +1,3 @@
+beforeProject { p ->
+    p.layout.buildDirectory.set(new File(System.getenv('CHECK_OUT'), 'build'))
+}
