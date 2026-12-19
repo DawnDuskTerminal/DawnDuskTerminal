@@ -118,22 +118,17 @@ public final class DeathRagdoll {
     public static RagdollClients.Report probe(Level level, RagdollClients.Probe probe) {
         if (probe.clear()) clear(level);
         sessions.put(level, probe.session());
-        return new RagdollClients.Report(
-                probe.session(), check(level, RagdollBackend.FROSTFLEEE), check(level, RagdollBackend.JOLT));
+        return new RagdollClients.Report(probe.session(), check(level));
     }
 
-    private static Result check(Level level, RagdollBackend backend) {
+    private static Result check(Level level) {
         if (Compatibility.CONFLICT != null) return Result.CONFLICTING_MOD;
-        try {
-            backend.checkPlatform(System.getProperty("os.name"), System.getProperty("os.arch"));
-        } catch (IllegalStateException unsupported) {
-            return Result.UNSUPPORTED_PLATFORM;
-        }
-        try (var scene = createWorld(level, backend)) {
+        try (var scene = createWorld(level, RagdollBackend.FROSTFLEEE)) {
             scene.step();
             return Result.AVAILABLE;
         } catch (RuntimeException | LinkageError failure) {
-            DawnDuskTerminal.LOGGER.warn("客户端世界 {} 的 {} 初始化检查失败。", level.dimension(), backend, failure);
+            DawnDuskTerminal.LOGGER.warn(
+                    "客户端世界 {} 的 {} 初始化检查失败。", level.dimension(), RagdollBackend.FROSTFLEEE, failure);
             return Result.INITIALIZATION_FAILED;
         }
     }

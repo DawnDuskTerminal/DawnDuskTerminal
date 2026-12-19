@@ -400,7 +400,8 @@ public final class RangerCorpseTests {
         var source = dropRanger(helper, 7.5, 2.05, 8.2, 180);
         whenSleeping(helper, source, target -> {
             helper.assertTrue(
-                    !target.hadCorpseContact() && RagdollPhysicsWorld.ownsJoltRig(target), "目标应为未接触的 Jolt 遗体。");
+                    !target.hadCorpseContact() && RagdollPhysicsWorld.boundEngine(target) == RagdollBackend.FROSTFLEEE,
+                    "目标应为未接触的遗体。");
             var first = dropAbove(helper, target);
             helper.runAfterDelay(30, () -> {
                 var impact = corpseFor(helper, first);
@@ -412,7 +413,9 @@ public final class RangerCorpseTests {
                     helper.runAfterDelay(1, () -> {
                         var fresh = corpseFor(helper, next);
                         helper.assertTrue(
-                                !fresh.hadCorpseContact() && RagdollPhysicsWorld.ownsJoltRig(fresh), "新遗体应尚未接触。");
+                                !fresh.hadCorpseContact()
+                                        && RagdollPhysicsWorld.boundEngine(fresh) == RagdollBackend.FROSTFLEEE,
+                                "新遗体应尚未接触。");
                         helper.runAfterDelay(29, () -> {
                             helper.assertTrue(fresh.hadCorpseContact(), "新遗体与已标记目标相撞后应获得标记。");
                             fresh.discard();
@@ -613,7 +616,7 @@ public final class RangerCorpseTests {
 
     private static void whenSleeping(
             GameTestHelper helper, ForestRangerEntity source, Consumer<RagdollCorpseEntity> stimulus) {
-        whenSleeping(helper, source, RagdollTestEngine.expected(), stimulus);
+        whenSleeping(helper, source, RagdollBackend.FROSTFLEEE, stimulus);
     }
 
     private static void whenSleeping(
@@ -779,7 +782,7 @@ public final class RangerCorpseTests {
 
     @GameTest(template = "ddt_empty", batch = "ragdoll_push", timeoutTicks = 455)
     public static void sprintingPlayersCannotPushThroughWall(GameTestHelper helper) {
-        sprintingPlayers(helper, RagdollTestEngine.expected(), helper::succeed);
+        sprintingPlayers(helper, RagdollBackend.FROSTFLEEE, helper::succeed);
     }
 
     static void sprintingPlayers(GameTestHelper helper, RagdollBackend expected, Runnable done) {
@@ -1081,7 +1084,7 @@ public final class RangerCorpseTests {
     }
 
     private static RagdollCorpseEntity corpseFor(GameTestHelper helper, ForestRangerEntity source) {
-        return corpseFor(helper, source, RagdollTestEngine.expected());
+        return corpseFor(helper, source, RagdollBackend.FROSTFLEEE);
     }
 
     private static RagdollCorpseEntity corpseFor(

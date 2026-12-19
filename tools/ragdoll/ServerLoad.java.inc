@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @EventBusSubscriber(modid = "dawnduskterminal")
 public class ServerLoad {
     static final String[] scenes = {"warm8", "empty0", "still8", "active8", "dense8", "still4", "active4", "dense4", "still1", "active1", "dense1"};
-    static final RagdollBackend requested = RagdollBackend.valueOf("JOLT");
+    static final RagdollBackend requested = RagdollBackend.valueOf("ENGINE");
     static final RagdollSettings.Mode side = RagdollSettings.Mode.SERVER;
     static final int SETTLE = 80, WINDOW = 80, RECOVERY = 60;
     static int scene, age = -SETTLE - 60, count;
@@ -50,7 +50,6 @@ public class ServerLoad {
     }
     static void register(UUID id, RagdollSolver.Rig rig, RagdollSolver solver, RagdollBackend backend) {
         String impl = switch (requested) {
-            case JOLT -> "jolt.isolated.JoltWorld";
             case FROSTFLEEE -> "entity.FrostfleeeSolver";
         };
         if (backend != requested || rig == null || solver == null || !solver.getClass().getName().equals(
@@ -84,7 +83,7 @@ public class ServerLoad {
         var s = l.getServer();
         if (l.getSeed()!=471203) throw new IllegalStateException("种子不符。");
         var settings = RagdollSettings.get(s);
-        settings.switchTo(s, requested, side);
+        settings.setMode(s, side);
         l.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,s);
         for(int x=-1;x<=0;x++) for(int z=-1;z<=0;z++) l.setChunkForced(x,z,true);
         for(int x=-14;x<=11;x++) for(int z=-13;z<=13;z++) {
@@ -98,7 +97,7 @@ public class ServerLoad {
         Files.writeString(Path.of("cows.csv"),"scene,slot,entityId,uuid\n");
         bodies.println("scene,age,slot,source,x,y,z,sleep");
         Files.writeString(Path.of("backend.txt"),"seed="+l.getSeed()+" requested="+requested.id()
-                +" engine="+settings.selected().id()+" side="+settings.mode().id()+"\n");
+                +" engine="+requested.id()+" side="+settings.mode().id()+"\n");
     }
     static boolean dense() { return count>1 && (name.startsWith("dense") || name.startsWith("warm")); }
     static Vec3 place(int i) {
@@ -159,7 +158,7 @@ public class ServerLoad {
         var s = e.getServer();
         if (age < -SETTLE) { age++; return; }
         var settings = RagdollSettings.get(s);
-        if (settings.selected()!=requested || settings.mode()!=side) throw new IllegalStateException("后端或计算端不符。");
+        if (settings.mode()!=side) throw new IllegalStateException("计算端不符。");
         RagdollPhysicsWorld.snapshot(s.overworld());
         var actors = new HashSet<>(pushes);
         actors.addAll(loads);
@@ -168,7 +167,7 @@ public class ServerLoad {
             throw new IllegalStateException("检测到非驱动实体的推压或响应。");
         int tick = s.getTickCount();
         long elapsed = s.getTickTimesNanos()[tick%100];
-        ticks.println(name+","+age+","+tick+","+s.overworld().getGameTime()+","+elapsed+","+ns[1]+","+ns[2]+","+ns[3]+","+ns[4]+","+ns[5]+","+ns[6]+","+seen+","+awake+","+steps+","+collisions+","+frames+","+candidates+","+pushes.size()+","+loads.size()+","+actors.size()+","+Long.bitCount(pairs)+","+pairs+","+terrainHits+","+selfHits+","+otherHits+","+cows.size()+",\""+pushes+"\",\""+loads+"\",\""+replies+"\","+replies.size()+","+moves+","+s.getPlayerCount()+","+settings.selected().id()+","+settings.mode().id()+","+solverSteps+","+solverNs);
+        ticks.println(name+","+age+","+tick+","+s.overworld().getGameTime()+","+elapsed+","+ns[1]+","+ns[2]+","+ns[3]+","+ns[4]+","+ns[5]+","+ns[6]+","+seen+","+awake+","+steps+","+collisions+","+frames+","+candidates+","+pushes.size()+","+loads.size()+","+actors.size()+","+Long.bitCount(pairs)+","+pairs+","+terrainHits+","+selfHits+","+otherHits+","+cows.size()+",\""+pushes+"\",\""+loads+"\",\""+replies+"\","+replies.size()+","+moves+","+s.getPlayerCount()+","+requested.id()+","+settings.mode().id()+","+solverSteps+","+solverNs);
         if (age%20==0 && (ticks.checkError() || bodies.checkError())) throw new IOException("写入失败。");
         if (count!=seen || elapsed<=0 || kind!=0) throw new IllegalStateException("观测不完整："+name+" "+age+" "+seen);
         if (++age == WINDOW+RECOVERY) {

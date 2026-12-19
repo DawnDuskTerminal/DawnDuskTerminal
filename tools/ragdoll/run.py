@@ -19,9 +19,10 @@ main=build/'classes/java/main'
 folders=[main,build/'resources/main',classes,dev/'resources',build/'resources/ragdollDev']
 for path in folders+extra: assert path.exists(),path
 cp=lambda target: list(dict.fromkeys((md/f'{target}LegacyClasspath.txt').read_text().splitlines()+list(map(str,extra))))
-# 以堆叠探针替换游侠用例；专用套件的 JoltSkeletonTests 依赖被替换的原夹具。
+# 以堆叠探针替换游侠用例；依赖被替换夹具的骨架用例不参与快速夹具。
 tests=dev/'java/com/dawnduskterminal/gametest/RangerCorpseTests.java'
-src=[f for f in (dev/'java').rglob('*.java') if f not in (tests,tests.with_name('JoltSkeletonTests.java'))]
+excluded=(tests,tests.with_name('FrostfleeeSkeletonTests.java'))
+src=[f for f in (dev/'java').rglob('*.java') if f not in excluded]
 t=tests.read_text(); methods=''
 for speed in [20,35,50]:
  for r in range(1,4):
@@ -43,4 +44,4 @@ for name in (['gameTestServer'] if mode=='test' else ['server','client1','client
  args+='-cp\n'+':'.join(runtime)+'\n'
  args+=program_args(md,target,name)
  (d/'launch.args').write_text(args)
- if mode=='test': launch_test(d,engine,37)
+ if mode=='test': launch_test(d,engine,49)

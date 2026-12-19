@@ -68,15 +68,14 @@ public final class RagdollClients {
         }
     }
 
-    public record Report(UUID session, Result frostfleee, Result jolt) implements CustomPacketPayload {
+    public record Report(UUID session, Result frostfleee) implements CustomPacketPayload {
         public static final Type<Report> TYPE = new Type<>(DawnDuskTerminal.id("ragdoll_report"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Report> CODEC = StreamCodec.of(
                 (b, p) -> {
                     b.writeUUID(p.session);
                     b.writeEnum(p.frostfleee);
-                    b.writeEnum(p.jolt);
                 },
-                b -> new Report(b.readUUID(), b.readEnum(Result.class), b.readEnum(Result.class)));
+                b -> new Report(b.readUUID(), b.readEnum(Result.class)));
 
         public static void handle(Report report, IPayloadContext context) {
             Session session = RagdollClients.session((ServerPlayer) context.player());
@@ -132,10 +131,7 @@ public final class RagdollClients {
         void require(RagdollBackend engine) {
             if (timedOut) throw new IllegalStateException("client timed out; reconnect or clear corpses");
             if (report == null) throw new IllegalStateException("awaiting client capability report");
-            Result result = switch (engine) {
-                case FROSTFLEEE -> report.frostfleee;
-                case JOLT -> report.jolt;
-            };
+            Result result = report.frostfleee;
             if (result != Result.AVAILABLE) throw new IllegalStateException(engine.id() + ": " + result);
             requireCompatible(engine, Mode.CLIENT);
         }
@@ -163,10 +159,7 @@ public final class RagdollClients {
             if (!id.equals(reply.session)) return;
             Ticket ticket = tickets.remove(reply.ticket);
             if (ticket == null || !reply.failed) return;
-            report = switch (ticket.backend) {
-                case FROSTFLEEE -> new Report(id, Result.SOLVER_FAILED, report.jolt);
-                case JOLT -> new Report(id, report.frostfleee, Result.SOLVER_FAILED);
-            };
+            report = new Report(id, Result.SOLVER_FAILED);
         }
 
         void tick(int tick) {

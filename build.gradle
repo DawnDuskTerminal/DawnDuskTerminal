@@ -44,7 +44,6 @@ sourceSets {
             include 'RagdollPhysicsProbe.java'
         }
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-        // Jolt 绑定仅供编译。运行时由正式加载器从主资源中读取私有依赖。
         runtimeClasspath += sourceSets.main.runtimeClasspath
     }
     ragdollDev {
@@ -52,43 +51,14 @@ sourceSets {
     }
 }
 
-def joltGameTests = ragdollDevEnabled && providers.gradleProperty('ddt_ragdoll_jolt').map { it.toBoolean() }.getOrElse(false)
-def joltSuite = ragdollDevEnabled && providers.gradleProperty('ddt_ragdoll_jolt_suite').map { it.toBoolean() }.getOrElse(false)
-if (joltSuite && joltGameTests) throw new GradleException('Jolt 卸载检查与骨架回归须使用独立进程。')
-def ragdollTestEngine = providers.gradleProperty('ddt_ragdoll_engine').orNull
-if (ragdollTestEngine != null) {
-    if (!ragdollDevEnabled) throw new GradleException('ddt_ragdoll_engine 要求启用 -Pddt_ragdoll_dev=true。')
-    if (joltGameTests) throw new GradleException('独立卸载检查必须从未选择引擎的状态开始，不得指定 ddt_ragdoll_engine。')
-    if (!(ragdollTestEngine in ['jolt', 'frostfleee'])) {
-        throw new GradleException('ddt_ragdoll_engine 必须为 jolt 或 frostfleee。')
-    }
-    if (joltSuite && ragdollTestEngine != 'jolt') {
-        throw new GradleException("骨架回归从 Jolt 开始。请改用 -Pddt_ragdoll_dev=true -Pddt_ragdoll_engine=${ragdollTestEngine}。")
-    }
-}
-def ragdollNamespace = joltGameTests ? 'dawnduskterminaljolt' : 'dawnduskterminalragdoll'
-def defaultDevNamespaces = joltSuite ? "${ragdollNamespace},dawnduskterminaljoltrigs" : ragdollNamespace
+def ragdollNamespace = 'dawnduskterminalragdoll'
 def gameTestNamespaces = project.findProperty('gametest_namespaces') ?:
-    (ragdollDevEnabled ? defaultDevNamespaces : "${mod_id},dawnduskterminal056,dawnduskterminal057")
-if (ragdollDevEnabled) {
-    def namespaces = gameTestNamespaces.split(',')*.trim()
-    if (namespaces.contains('dawnduskterminaljolt') != joltGameTests ||
-        (joltGameTests && !namespaces.disjoint(['dawnduskterminalragdoll', 'dawnduskterminaljoltrigs']))) {
-        throw new GradleException('dawnduskterminaljolt 仅限独立卸载检查，不得与预选引擎的套件混用。')
-    }
-}
+    (ragdollDevEnabled ? ragdollNamespace : "${mod_id},dawnduskterminal056,dawnduskterminal057")
 def gameTestDirectory = project.file(providers.gradleProperty('gametest_directory')
     .getOrElse(ragdollDevEnabled ? 'run/ragdoll-gametest' : 'run/gametest'))
-def joltVersion = '8.0.0'
-def joltPlatforms = ['Linux64', 'Linux_ARM64', 'MacOSX64', 'MacOSX_ARM64', 'Windows64']
-def joltResourceRoot = 'META-INF/dawnduskterminal/jolt'
 tasks.named('processRagdollDevResources') {
     from('src/main/resources/data/dawnduskterminal/structure/ddt_empty.nbt') {
         into "data/${ragdollNamespace}/structure"
-    }
-    if (joltSuite) from('src/main/resources/data/dawnduskterminal/structure') {
-        include 'ddt_empty.nbt', 'ddt_large.nbt'
-        into 'data/dawnduskterminaljoltrigs/structure'
     }
 }
 
@@ -149,8 +119,6 @@ neoForge {
         }
         gameTestServer {
             type = "gameTestServer"
-            if (joltSuite) systemProperty 'ddt.ragdoll.joltSuite', 'true'
-            else if (ragdollTestEngine != null) systemProperty 'ddt.ragdoll.testEngine', ragdollTestEngine
             gameDirectory = gameTestDirectory
             // 默认运行主批次及 056、057 命名空间。
             // 博览轮舞那批（dawnduskterminalexpo）不进默认名单：它的第 1 档索敌不限距离，
@@ -172,15 +140,6 @@ neoForge {
     }
 }
 
-// 仅在启动开发套件时要求选择引擎，编译与准备运行环境不受影响。
-if (ragdollDevEnabled && !joltSuite && !joltGameTests && ragdollTestEngine == null) {
-    tasks.named('runGameTestServer') {
-        doFirst {
-            throw new GradleException('开发套件须指定 -Pddt_ragdoll_engine=jolt 或 frostfleee。')
-        }
-    }
-}
-
 // 校验工具独立编译，不进入玩家 jar；复用 ModDevGradle 提供的客户端编译依赖。
 sourceSets {
     animcheck {
@@ -197,13 +156,7 @@ tasks.register('ragdollPhysicsProbe', JavaExec) {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
     mainClass = 'RagdollPhysicsProbe'
     workingDir = layout.buildDirectory.dir('ragdoll-probe').get().asFile
-    if (ragdollTestEngine != null) args ragdollTestEngine
-    doFirst {
-        if (ragdollTestEngine == null || args != [ragdollTestEngine]) {
-            throw new GradleException('探针须启用 -Pddt_ragdoll_dev=true 并以 -Pddt_ragdoll_engine 指定单个引擎。')
-        }
-        workingDir.mkdirs()
-    }
+    doFirst { workingDir.mkdirs() }
 }
 
 def animationFiles = sourceSets.main.resources.matching {
@@ -347,10 +300,6 @@ repositories {
             includeGroup 'org.slf4j'
         }
     }
-    exclusiveContent {
-        forRepository { mavenCentral { name = 'JoltCentral' } }
-        filter { includeGroup 'com.github.stephengold' }
-    }
     // GeckoLib 的坐标只存在于它自己的 maven，用 exclusiveContent 把这一组从其余源里摘出来：
     // 暮色森林只有 CurseMaven 一条路：它自己的 modmaven 停更在 2024-07-06（最新 4.5.2428），
     // 1.21.1 现在用的 4.8.3345 在那个源上只有空目录。同样是第三方源，同样用 exclusiveContent 摘出来
@@ -414,11 +363,6 @@ configurations {
     c2meCompat {
         canBeConsumed = false
         canBeResolved = true
-    }
-    joltBundle {
-        canBeConsumed = false
-        canBeResolved = true
-        transitive = false
     }
 }
 
@@ -484,15 +428,6 @@ def generateJarJarMetadata = tasks.register('generateJarJarMetadata') {
 // compileOnly 供编译，runtimeOnly 让 runClient runServer runData 这些开发运行也加载它们
 // 它们都是普通模组，运行时必须装在游戏端，jar 不会被打进本模组的产物
 dependencies {
-    // 各平台共用纯 Java 绑定。运行时仅由私有类加载器读取，不向其他模组暴露 JNI 符号。
-    def joltApi = "com.github.stephengold:jolt-jni-Linux64:${joltVersion}"
-    compileOnly joltApi
-    testCompileOnly joltApi
-    joltBundle joltApi
-    joltPlatforms.each { platform ->
-        joltBundle "com.github.stephengold:jolt-jni-${platform}:${joltVersion}:ReleaseDp"
-    }
-
     // c2me 本体打进 jar，保留官方全部模块；外部安装时由 FML 的 JarJar 协商处理
     c2meCompat "maven.modrinth:c2me-neoforge:${c2me_version}"
 
@@ -884,7 +819,6 @@ def buildNative = tasks.register('buildNative') {
 
 processResources {
     dependsOn buildNative
-    from(configurations.joltBundle) { into joltResourceRoot }
     from(nativeOutput) {
         into 'native'
         includeEmptyDirs = false
@@ -913,13 +847,11 @@ tasks.named('check') {
     dependsOn verifyNativeAbi
 }
 
-// 仅允许嵌套官方 c2me 与 Jolt 私有资源，禁止重复条目掩盖残留文件。
-def expectedJoltFiles = joltPlatforms.collect { "jolt-jni-${it}-${joltVersion}-ReleaseDp.jar".toString() }
-expectedJoltFiles.add("jolt-jni-Linux64-${joltVersion}.jar".toString())
+// 仅允许嵌套官方 c2me，禁止重复条目掩盖残留文件。
 def verifyDistributionArchive = { File archive, File officialC2me, String bundledVersion ->
     new java.util.zip.ZipFile(archive).withCloseable { zip ->
         def nestedPath = "META-INF/jars/c2me-neoforge-${bundledVersion}.jar".toString()
-        def allowedJars = expectedJoltFiles.collect { "${joltResourceRoot}/${it}".toString() } + nestedPath
+        def allowedJars = [nestedPath]
         def seen = new HashSet<String>()
         zip.entries().each { entry ->
             if (entry.directory) return
@@ -978,59 +910,14 @@ def officialC2meJar = configurations.c2meCompat.elements.map { files ->
 def distributionVersion = c2meBundleVersion
 def verifyDistributionJar = tasks.register('verifyDistributionJar') {
     group = 'verification'
-    description = '校验最终 jar 的五平台 native、Jolt、完整 c2me 与 JarJar 元数据'
-    def joltFiles = configurations.joltBundle.elements
-    inputs.files(joltFiles)
+    description = '校验最终 jar 的五平台 native、完整 c2me 与 JarJar 元数据'
     inputs.file(distributionJar)
     inputs.file(officialC2meJar)
     inputs.property('c2meVersion', distributionVersion)
     doLast {
         verifyDistributionArchive(distributionJar.get().asFile, officialC2meJar.get(), distributionVersion)
-        new java.util.zip.ZipFile(distributionJar.get().asFile).withCloseable { zip ->
-            def files = joltFiles.get()*.asFile
-            if (files*.name.sort() != expectedJoltFiles.sort(false) || !zip.getEntry('META-INF/licenses/jolt-jni.txt')?.size) {
-                throw new GradleException('Jolt 官方依赖或许可文件不完整')
-            }
-            files.each { file ->
-                def entry = zip.getEntry("${joltResourceRoot}/${file.name}")
-                if (!entry || !zip.getInputStream(entry).withCloseable { it.readAllBytes() == file.bytes }) {
-                    throw new GradleException("分发 jar 中的 Jolt 资源缺失或不匹配：${file.name}")
-                }
-            }
-        }
-        logger.lifecycle('Distribution verified: 5 mesh libraries, 5 Jolt ReleaseDp libraries and API, c2me and JarJar metadata')
+        logger.lifecycle('Distribution verified: 5 mesh libraries, c2me and JarJar metadata')
     }
-}
-
-// 从正式单文件产物加载，测试进程不含 Minecraft、客户端类库或外置 Jolt。
-tasks.register('joltRuntimeCheck', JavaExec) {
-    group = 'verification'
-    description = '验证 Jolt 私有加载、双精度分段刚体与资源释放'
-    classpath = files(sourceSets.test.output.classesDirs, distributionJar)
-    mainClass = 'com.dawnduskterminal.modules.creature.jolt.JoltRuntimeTest'
-    workingDir = layout.buildDirectory.dir('jolt-runtime-check').get().asFile
-    doFirst { workingDir.mkdirs() }
-}
-// GameTest 进程在停服前已报告测试结果，卸载监听器抛出异常时退出码仍可能为零。
-if (joltGameTests) {
-    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-        doLast {
-            def log = new File(gameTestDirectory, 'logs/latest.log').getText('UTF-8')
-            if (!log.contains('JOLT_RANGER unloading=') || !log.contains('JOLT_RANGER unloaded=') ||
-                log.contains('Exception stopping the server')) {
-                throw new GradleException('未通过 Jolt 物理世界卸载检查，请核对 logs/latest.log')
-            }
-        }
-    }
-}
-
-tasks.register('joltRangerCheck', JavaExec) {
-    group = 'verification'
-    description = '检查服务端各骨架的 Jolt 近远坐标、关节、接地、休眠和撤地'
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.modules.creature.jolt.JoltRangerTest'
-    workingDir = layout.buildDirectory.dir('jolt-ranger-check').get().asFile
-    doFirst { workingDir.mkdirs() }
 }
 tasks.register('localPlacementCheck', JavaExec) {
     group = 'verification'
@@ -1041,7 +928,7 @@ tasks.register('localPlacementCheck', JavaExec) {
     workingDir = layout.buildDirectory.dir('local-placement-check').get().asFile
     doFirst { workingDir.mkdirs() }
 }
-tasks.named('check') { dependsOn 'joltRuntimeCheck', 'joltRangerCheck', 'localPlacementCheck' }
+tasks.named('check') { dependsOn 'localPlacementCheck' }
 
 // 使用小型构造产物检查失败路径，不改写或删除正式 jar。
 def distributionCheckDirectory = layout.buildDirectory.dir('distribution-check-test').get().asFile

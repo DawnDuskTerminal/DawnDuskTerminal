@@ -28,7 +28,7 @@ import twilightforest.init.TFEntities;
 import java.util.Map;
 import java.util.function.IntToDoubleFunction;
 
-@GameTestHolder("dawnduskterminaljoltrigs")
+@GameTestHolder("dawnduskterminalragdoll")
 @PrefixGameTestTemplate(false)
 public final class RagdollBackendTests {
     private static final Vec3 ORIGIN = new Vec3(0, 16, 0);
@@ -37,12 +37,9 @@ public final class RagdollBackendTests {
     public static void registeredMobAdapters(GameTestHelper helper) {
         int ids = 0, cells = 0;
         var level = helper.getLevel();
-        try (var jolt = RagdollBackend.JOLT.openServer(FMLPaths.GAMEDIR.get());
-                var frostfleee = RagdollBackend.FROSTFLEEE.openServer(FMLPaths.GAMEDIR.get())) {
-            String solver = "com.dawnduskterminal.modules.creature.jolt.isolated.JoltWorld";
-            check(jolt.getClass().getName().equals(solver), "未使用 Jolt 求解器。");
+        try (var frostfleee = RagdollBackend.FROSTFLEEE.openServer(FMLPaths.GAMEDIR.get())) {
             check(frostfleee.getClass() == FrostfleeeSolver.class, "未使用 Frostfleee 求解器。");
-            var world = Map.of(RagdollBackend.JOLT, jolt, RagdollBackend.FROSTFLEEE, frostfleee);
+            var world = Map.of(RagdollBackend.FROSTFLEEE, frostfleee);
             for (var entry : BuiltInRegistries.ENTITY_TYPE.entrySet()) {
                 var id = entry.getKey().location();
                 if (!id.getNamespace().equals(DawnDuskTerminal.MOD_ID)) continue;
@@ -83,12 +80,12 @@ public final class RagdollBackendTests {
                     }
                 }
             }
-            check(ids == 11 && cells == 48, "生物注册数或核对项数不符：" + ids + "/" + cells);
+            check(ids == 11 && cells == 24, "生物注册数或核对项数不符：" + ids + "/" + cells);
             var zombie = EntityType.ZOMBIE.create(level);
             var loyal = TFEntities.LOYAL_ZOMBIE.get().create(level);
             cells += sample(world, zombie, Kind.ZOMBIE);
             cells += sample(world, loyal, Kind.LOYAL_ZOMBIE);
-            check(cells == 56, "双端实际建体数不符：" + cells);
+            check(cells == 28, "双端实际建体数不符：" + cells);
             loyal.setBaby(true);
             check(Kind.of(loyal) == null, "不得接管幼年忠诚僵尸。");
             loyal.setBaby(false);
@@ -101,7 +98,7 @@ public final class RagdollBackendTests {
             check(Kind.of(zombie) == null, "不得接管体型异常的成年僵尸。");
             check(Kind.of(EntityType.ZOMBIE_VILLAGER.create(level)) == null, "不得按继承关系接管僵尸村民。");
         }
-        DawnDuskTerminal.LOGGER.info("RAGDOLL_MATRIX ids={} variants={} cells={} zombies=2", ids, cells / 4, cells);
+        DawnDuskTerminal.LOGGER.info("RAGDOLL_MATRIX ids={} variants={} cells={} zombies=2", ids, cells / 2, cells);
         helper.succeed();
     }
 
@@ -110,7 +107,7 @@ public final class RagdollBackendTests {
         check(RagdollPhysicsWorld.supported(mob) && Kind.of(mob) == kind, "生物与骨架类型不符：" + id + " / " + kind);
         int cells = 0;
         for (var backend : RagdollBackend.values()) {
-            check(backend.defaultMode() == Mode.SERVER, "旧指令默认端不符：" + backend);
+            check(backend.defaultMode() == Mode.SERVER, "默认求解端不符：" + backend);
             for (var mode : new Mode[] {Mode.CLIENT, Mode.SERVER}) {
                 String label = id + " / " + kind + " / " + backend + " / " + mode;
                 boolean routed = route(backend, mode, kind);
@@ -234,11 +231,7 @@ public final class RagdollBackendTests {
         rig.spawn(ORIGIN, Vec3.ZERO, mob.yBodyRot);
         var cache = FMLPaths.GAMEDIR.get().resolve("ddt-" + backend.id());
         try (var scene = LocalRagdollScene.open(backend, (bounds, out) -> {}, cache)) {
-            var expected = switch (backend) {
-                case JOLT -> JoltLocalScene.class;
-                case FROSTFLEEE -> FrostfleeeScene.class;
-            };
-            check(scene.getClass() == expected, "本地求解器与所选后端不符：" + backend);
+            check(scene.getClass() == FrostfleeeScene.class, "本地求解器与所选后端不符：" + backend);
             try (var pose = scene.add(rig)) {
                 fall(scene::step, pose, count, i -> rig.parts.get(i).mass, backend, Mode.CLIENT, kind, size);
                 check(!pose.failed() && !scene.empty(), "本地建体失败：" + kind);
@@ -277,7 +270,7 @@ public final class RagdollBackendTests {
             default -> false;
         };
         // 八刻内阻力不能忽略。用线性阻尼运动方程的解析位移还原重力倍率，保留子步积分误差范围。
-        double gravity = backend == RagdollBackend.FROSTFLEEE ? 32 : 9.81;
+        double gravity = 32;
         double distance = flying ? (0.4 + Math.expm1(-0.9 * 0.4) / 0.9) / 0.9 : 0.5 * 0.4 * 0.4;
         double ratio = centerDrop / (gravity * distance);
         String detail = "分段平均下落量为 " + meanDrop + " 格，质心下落量为 " + centerDrop + " 格。";

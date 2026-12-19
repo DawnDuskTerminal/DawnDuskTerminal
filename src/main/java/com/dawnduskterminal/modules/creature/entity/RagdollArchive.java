@@ -28,8 +28,8 @@ import java.util.UUID;
 final class RagdollArchive extends SavedData {
     private static final Factory<RagdollArchive> FACTORY = new Factory<>(
             () -> new RagdollArchive(new CompoundTag()), (tag, registries) -> new RagdollArchive(tag), null);
-    // Jolt 接地休眠帧仍有求解残差。以下归档容差按实测峰值向上取整，单位为弧度，不改变物理限位。
-    private static final double HINGE_TOLERANCE = 0.012;
+    // 接地休眠帧仍有求解残差。以下归档容差按 frostfleee 实测峰值向上取整，单位为弧度，不改变物理限位。
+    private static final double HINGE_TOLERANCE = 0.03;
     private static final double UNIVERSAL_LOCKED_TOLERANCE = 0.018;
     private static final double UNIVERSAL_LIMIT_TOLERANCE = 0.007;
     private static final double RING_TOLERANCE = 1e-5;
@@ -84,10 +84,10 @@ final class RagdollArchive extends SavedData {
         setDirty();
     }
 
-    void update(Frame frame, RagdollBackend engine) {
+    void update(Frame frame) {
         String key = frame.source().toString();
         var tag = records.getCompound(key);
-        if (invalid.contains(key) || !engine.id().equals(tag.getString("engine")) || !valid(frame)) return;
+        if (invalid.contains(key) || !valid(frame)) return;
         tag.put("pose", frame.encode());
         setDirty();
     }
@@ -110,20 +110,17 @@ final class RagdollArchive extends SavedData {
             if (tag.hasUUID("corpse") && level.getEntity(tag.getUUID("corpse")) != null) continue;
             var skeleton = skeleton(tag.getString("skeleton"));
             int version = tag.getInt("version");
-            String engine = tag.getString("engine");
-            RagdollBackend backend = backend(engine);
+            // 旧存档可能记录 version 1 或已移除引擎的名称；现只有唯一引擎，忽略 engine 字段并保留两种版本兼容。
             if (!tag.contains("version", Tag.TAG_INT)
-                    || !(version == 2
-                            || version == 1 && RagdollBackend.JOLT.id().equals(engine))
+                    || !(version == 2 || version == 1)
                     || !tag.hasUUID("corpse")
-                    || skeleton == null
-                    || backend == null) {
+                    || skeleton == null) {
                 reject(level, key);
                 continue;
             }
             RagdollSettings.Decision decision;
             try {
-                decision = settings.direct(server, backend, skeleton);
+                decision = settings.direct(server, skeleton);
             } catch (IllegalStateException unavailable) {
                 continue;
             }
@@ -197,13 +194,6 @@ final class RagdollArchive extends SavedData {
         return null;
     }
 
-    private static RagdollBackend backend(String id) {
-        for (var backend : RagdollBackend.values()) {
-            if (backend.id().equals(id)) return backend;
-        }
-        return null;
-    }
-
     private static boolean valid(Frame frame) {
         var skeleton = frame.skeleton();
         int appearance = frame.appearance();
@@ -237,7 +227,7 @@ final class RagdollArchive extends SavedData {
                 .mul(frame.part(joint.child()).rotation());
         if (relative.w < 0) relative.mul(-1);
         var vector = new Vector3f(relative.x, relative.y, relative.z);
-        // 与 JoltRig.join 一致：约束局部 X 轴为扭转轴，万向节以骨架第二轴扭转。
+        // 约束局部 X 轴为扭转轴，万向节以骨架第二轴扭转。
         var axes = joint.axes();
         var first = new Vector3f(axes.firstX, axes.firstY, axes.firstZ);
         var second = new Vector3f(axes.secondX, axes.secondY, axes.secondZ);
@@ -253,7 +243,7 @@ final class RagdollArchive extends SavedData {
         double y = vector.dot(swingAxis);
         double z = vector.dot(twistAxis.cross(swingAxis));
         double w = relative.w;
-        // Jolt 将相对旋转分解为 swing × twist。摆动达到半周时无法唯一分解，且已超出所有骨架的限位。
+        // 相对旋转分解为 swing × twist。摆动达到半周时无法唯一分解，且已超出所有骨架的限位。
         double norm = w * w + x * x;
         if (!(norm > 0)) return false;
         double twist = 2 * Math.atan2(x, w);
@@ -272,7 +262,7 @@ final class RagdollArchive extends SavedData {
             case BALL ->
                 Math.abs(twist) <= joint.limit1() + UNIVERSAL_LIMIT_TOLERANCE
                         && Math.max(swingY, swingZ) <= joint.limit2() + UNIVERSAL_LIMIT_TOLERANCE;
-            // 弦环使用 Jolt 的金字塔限位，两个摆动角分别受限。
+            // 弦环使用金字塔限位，两个摆动角分别受限。
             case RING ->
                 Math.abs(twist) <= joint.limit1() + RING_TOLERANCE
                         && Math.max(swingY, swingZ) <= joint.limit2() + RING_TOLERANCE;

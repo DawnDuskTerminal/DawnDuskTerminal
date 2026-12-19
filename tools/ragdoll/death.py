@@ -9,7 +9,6 @@ from placement import SCENES, check_route, resolve_side
 
 
 SERVER_SOLVERS = {
-    'jolt': 'com.dawnduskterminal.modules.creature.jolt.isolated.JoltWorld',
     'frostfleee': 'com.dawnduskterminal.modules.creature.entity.FrostfleeeSolver',
 }
 ZOMBIES = {'ZOMBIE', 'LOYAL_ZOMBIE'}
@@ -385,7 +384,7 @@ def check_bounds(samples, detail, engine, parts, floating, last, rest=None, high
         dt = 3 / 20
         acceleration = (2 * b - a - c) / dt ** 2
         velocity = (a - c) / (2 * dt)
-        scale = (acceleration + .9 * velocity) / (32 if engine == 'frostfleee' else 9.81)
+        scale = (acceleration + .9 * velocity) / 32
         require(abs(scale - .5) < .01, f'缓降重力比例错误：{scale}，质心高度：{a}, {b}, {c}')
         gravity = f' gravity={scale:.5f} comY[2,5,8]={a},{b},{c}'
 
@@ -436,10 +435,9 @@ def check(run, engine, side=None):
     mode = resolve_side(engine, side)
     check_route(run, engine, mode)
     remote = mode == 'server'
-    other = ('frostfleee' if engine == 'jolt' else 'jolt') + (' client' if remote else ' server')
     # 本地后端另测高空幼体，验证运动中达到 600 刻上限，不占用地面用例。
     cases = CASES if remote else CASES + [CASES[15]]
-    require((server / 'switch.txt').read_text() == f'{other}->{mode}:{engine}', server)
+    require((server / 'switch.txt').read_text() == f'mode:{mode}:{engine}', server)
     trace = rows(server)
     ids = [str(UUID(r[0])) for r in trace if r[1] == 'death']
     require(len(ids) == len(set(ids)) == len(cases), trace)

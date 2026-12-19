@@ -85,7 +85,7 @@ public class Live {
         var players = l.getServer().getPlayerList();
         if (level == null) {
             level = l;
-            check(command(null, "ragdoll engine jolt") == 1, "Jolt");
+            check(command(null, "ragdoll mode server") == 1, "server mode");
             check(command(null, "ragdoll lifetime -1") == 1, "session lifetime");
             for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++)
                 l.setBlockAndUpdate(new BlockPos(x, 99, z), Blocks.STONE.defaultBlockState());

@@ -895,7 +895,7 @@ public final class RagdollSkeleton {
         return spawn;
     }
 
-    /** Jolt 使用大恶魂的角阻尼参数抑制多足支撑时的整体滚动。 */
+    /** 大恶魂使用该角阻尼参数抑制多足支撑时的整体滚动。 */
     public Damping limbDamping() {
         return limbDamping;
     }
@@ -911,7 +911,7 @@ public final class RagdollSkeleton {
         return selfCollision;
     }
 
-    /** Jolt 根据此标志选择分段摩擦系数，实际休眠状态由求解器判定。 */
+    /** 分段摩擦系数参考该标志，实际休眠状态由求解器判定。 */
     public boolean groupSleep() {
         return groupSleep;
     }

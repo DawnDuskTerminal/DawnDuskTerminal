@@ -14,7 +14,7 @@ SRC = ROOT / 'src/main/java/com/dawnduskterminal/modules/creature'
 
 def arguments(argv=None):
     parser = argparse.ArgumentParser(allow_abbrev=False)
-    parser.add_argument('--engine', choices=('jolt', 'frostfleee'), default='jolt')
+    parser.add_argument('--engine', choices=('frostfleee',), default='frostfleee')
     parser.add_argument('--side', choices=('server',), default='server')
     return parser.parse_args(argv)
 
@@ -44,7 +44,7 @@ def validate(run, options, scenes):
             raise ValueError('采样记录为空或超出预定场景。')
 
 
-def instrument(run, engine='jolt'):
+def instrument(run, engine='frostfleee'):
     files = []
 
     def copy(name, edits):
@@ -66,33 +66,19 @@ def instrument(run, engine='jolt'):
         public static void update(int n) { ServerLoad.steps++; ServerLoad.collisions += n; }
     }
     Rig create(''')])
-    copy('jolt/isolated/JoltRig.java', [('point.zz());', 'point.zz()); RagdollSolver.Meter.applied(this);')])
-    copy('jolt/isolated/JoltWorld.java', [
-        ('    JoltWorld(Runnable release)', '''    private final Map<Long, Rig> observed = new HashMap<>();
-    private final class Contacts extends com.github.stephengold.joltjni.CustomContactListener {
-        @Override public void onContactAdded(long a, long b, long manifold, long settings) {
-            int prev = Meter.enter(5);
-            Meter.hit(observed.get(a), observed.get(b));
-            Meter.enter(prev);
-        }
-        @Override public void onContactPersisted(long a, long b, long manifold, long settings) {
-            onContactAdded(a, b, manifold, settings);
-        }
-    }
-    private void flushTerrain() {
-        int prev = Meter.enter(1);
-        blocks.flush();
-        Meter.enter(prev);
-    }
-    JoltWorld(Runnable release)'''),
-        ('system = own(new PhysicsSystem());', 'var listener = own(new Contacts()); system = own(new PhysicsSystem());'),
-        ('system.setGravity(', 'system.setContactListener(listener); system.setGravity('),
-        ('if (part != null) parts.put(id, part);', 'if (part != null) { parts.put(id, part); observed.put(body.va(),part.rig()); }'),
-        ('parts.remove(id);', 'observed.remove(body.va()); parts.remove(id);'),
-        ('blocks.flush();\n        // Jolt', 'flushTerrain();\n        // Jolt'),
-        ('blocks.flush();\n        hits.reset();', 'flushTerrain();\n        hits.reset();'),
-        ('int error = system.update(', 'Meter.update(collisionSteps); int previous = Meter.enter(3); int error = system.update('),
-        ('collisionSteps, allocator, jobs);', 'collisionSteps, allocator, jobs); Meter.enter(previous);'),
+    copy('entity/FrostfleeeSolver.java', [
+        ('    public void step() {\n        check();\n        world.step();', '''    public void step() {
+        check();
+        int previous = Meter.enter(3);
+        RagdollSolver.Meter.update(0);
+        world.step();
+        RagdollSolver.Meter.enter(previous);'''),
+        ('            b.applyImpulse(impulse.x, impulse.y, impulse.z, p.x, p.y, p.z);',
+         '            b.applyImpulse(impulse.x, impulse.y, impulse.z, p.x, p.y, p.z);\n            RagdollSolver.Meter.applied(this);'),
+        ('                result.add(new Contact(rig, i, point, normal(), speed));', '''                result.add(new Contact(rig, i, point, normal(), speed));
+                int previous = RagdollSolver.Meter.enter(5);
+                RagdollSolver.Meter.hit(rig, null);
+                RagdollSolver.Meter.enter(previous);'''),
     ])
     copy('entity/RagdollPhysicsWorld.java', [
         ('    private void tick() {', '''    static void snapshot(ServerLevel level) {
@@ -150,14 +136,14 @@ def instrument(run, engine='jolt'):
     ])
     dest = run / 'ServerLoad.java'
     template = (BASE / 'ServerLoad.java.inc').read_text()
-    marker = 'RagdollBackend.valueOf("JOLT")'
+    marker = 'RagdollBackend.valueOf("ENGINE")'
     if template.count(marker) != 1:
         raise ValueError('未找到唯一的后端选择点。')
     dest.write_text(template.replace(marker, f'RagdollBackend.valueOf("{engine.upper()}")'))
     return files + [dest]
 
 
-def prepare(engine='jolt', restricted=False):
+def prepare(engine='frostfleee', restricted=False):
     build = Path(os.environ['CHECK_OUT']).resolve() / 'build'
     command = [sys.executable, '-B', BASE / 'live.py', 'prepare']
     if restricted:
@@ -176,8 +162,7 @@ def prepare(engine='jolt', restricted=False):
         f.write('level-seed=471203\n')
         f.write('generator-settings={"biome":"minecraft:plains","layers":[{"block":"minecraft:bedrock","height":1},'
                 '{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}]}\n')
-    api, = (build / 'resources/main/META-INF/dawnduskterminal/jolt').glob('jolt-jni-Linux64-*[0-9].jar')
-    cp = (server / 'legacy.txt').read_text().splitlines() + [str(classes), str(api)]
+    cp = (server / 'legacy.txt').read_text().splitlines() + [str(classes)]
     cmd = ['javac', '-J-XX:-UsePerfData', f'-J-Djava.io.tmpdir={run}', '-proc:none', '-cp', ':'.join(cp),
            '-d', classes, *instrument(run, engine)]
     with (run / 'load-compile.log').open('w') as log:

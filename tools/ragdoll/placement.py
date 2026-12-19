@@ -3,7 +3,6 @@ from pathlib import Path
 
 
 SCENES = {
-    'jolt': 'com.dawnduskterminal.modules.creature.client.JoltLocalScene',
     'frostfleee': 'com.dawnduskterminal.modules.creature.client.FrostfleeeScene',
 }
 
@@ -12,7 +11,7 @@ def resolve_side(engine, side=None):
     if engine not in SCENES:
         raise ValueError(f'未知求解器：{engine}')
     if side is None:
-        return 'server' if engine == 'jolt' else 'client'
+        return 'client'
     if side not in ('server', 'client'):
         raise ValueError(f'未知求解端：{side}')
     return side
@@ -31,8 +30,7 @@ def check_route(run, engine, side):
     if (server / 'done').read_text() != 'ok':
         raise ValueError('服务端场景未完成。')
     status = (server / 'status.txt').read_text().splitlines()
-    if status[:3] != [f'布娃娃模式：{side}', f'已选引擎：{engine}（可用）',
-                     f'新死亡求解端：{engine}']:
+    if status[:2] != [f'布娃娃模式：{side}（可用）', f'新死亡求解端：{engine}']:
         raise ValueError(status)
     for index in (1, 2):
         client = run / f'client{index}'

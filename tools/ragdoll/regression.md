@@ -7,8 +7,7 @@
 
 普通回归与下文的受限入口分别验收。
 `check.sh` 自动启用 `-Pddt_ragdoll_dev=true`，每次创建独立的构建、缓存和游戏目录。
-普通 GameTest 与 `ragdollPhysicsProbe` 均须通过 `-Pddt_ragdoll_engine` 指定单个引擎。
-单独编译或准备运行参数时不要求指定引擎。
+普通 GameTest 与 `ragdollPhysicsProbe` 均固定使用 `frostfleee` 引擎，无需额外引擎属性。
 以下命令要求完整离线缓存，须逐组保留输出目录、退出码与日志。
 
 ```bash
@@ -16,22 +15,18 @@ set -e
 source tools/ragdoll/env.sh
 run python -B -m unittest discover -s tools/ragdoll -p 'test_*.py'
 ./gradlew --offline -Porg.gradle.java.installations.auto-download=false spotlessCheck build
-failed=0
-for engine in jolt frostfleee; do
-  rc=0
-  bash tools/ragdoll/check.sh -Pddt_ragdoll_engine="$engine" ragdollPhysicsProbe runGameTestServer --continue || rc=$?
-  printf '%s 退出码：%s\n' "$engine" "$rc"
-  if (( rc )); then failed=1; fi
-done
-test "$failed" = 0
+rc=0
+bash tools/ragdoll/check.sh ragdollPhysicsProbe runGameTestServer --continue || rc=$?
+printf '退出码：%s\n' "$rc"
+test "$rc" = 0
 ```
 
-每组均须退出 0，核对 `gradle.log` 的探针求解器类及该轮 `gametest/logs/latest.log`。
-普通组须分别记录 `RAGDOLL_SUITE engine=<本轮引擎> mode=server` 和 `All 48 required tests passed`。
-`RagdollTestEngine` 在服务端选择引擎，共享夹具另行核对实际绑定，不能用总数或双端接地场景替代。
+该组须退出 0，核对 `gradle.log` 的探针求解器类及该轮 `gametest/logs/latest.log`。
+普通组须记录 `RAGDOLL_SUITE engine=frostfleee mode=server` 和 `All 71 required tests passed`。
+`RagdollTestEngine` 在服务端固定使用 Frostfleee，共享夹具另行核对实际绑定，不能用总数或双端接地场景替代。
 `check.sh` 不提供下文的运行时网络防护。
 `build` 包括 `verifyDistributionJar` 与 `distributionJarCheckTest`，须核对发行包与拒绝用例。
-JarJar 仅登记 c2me，Jolt 私有库不属于 JarJar 模组，旧 ODE4j 文件或坐标均须被拒绝。
+JarJar 仅登记 c2me，旧 ODE4j 文件或坐标均须被拒绝。
 
 ## 受限入口
 
@@ -49,14 +44,13 @@ set -e
 source tools/ragdoll/env.sh
 reg=tools/ragdoll/regression.py
 run "$reg" preflight --assets "${ASSETS:?请指定本地资源根目录}"
-run "$reg" jolt --assets "$ASSETS"
 run "$reg" live --assets "$ASSETS"
 run "$reg" performance --assets "$ASSETS"
 ```
 
 首行输出本次新建的 `tmp/ragdoll/regression-*` 目录。
 `preflight` 仅检查基础环境、组件路径与资源对象，不启动 Gradle 或游戏。
-`jolt`、`live` 与 `performance` 各自重新预检，写入 `preflight.json`，以相对路径和内容摘要标识本次源码。
+`live` 与 `performance` 各自重新预检，写入 `preflight.json`，以相对路径和内容摘要标识本次源码。
 完整依赖和工具链由本轮离线构建检查，缺件即失败，不得改用在线构建补齐。
 
 入口直接使用 Wrapper 对应版本的已缓存 Gradle，禁止引导下载、JDK 自动下载、安装 Zig 和资源下载任务。
@@ -65,32 +59,30 @@ Gradle 使用离线模式，NeoForm 的缓存节点名称不等于发生了网�
 游戏禁用版本检查，认证地址为回环地址，HTTP 与 HTTPS 代理指向由本轮占用但不监听的回环端口。
 预检标记、启动参数、控制台与 `logs/latest.log` 均须核对；这些限制不是系统级断网证明。
 
-三个子命令均先执行 `joltRangerCheck`、`joltRuntimeCheck`、`localPlacementCheck`、
-`frostfleeeSolverCheck`、`ragdollCheck`、`ragdollModeCheck` 和 `spotlessCheck`。
-`jolt` 分进程运行套件 74 项与卸载 1 项，不传普通回归引擎，核对标记目标、预期故障、重开和卸载。
-专用套件从 Jolt 开始，推墙用例显式切换至 Frostfleee 并检查绑定，独立卸载则从未选引擎开始。
-套件独立枚举 11 个模组生物注册 ID，区分大小弦后逐项核对 12 种适配项，另测两种成年僵尸。
-`RAGDOLL_CELL` 记录正式路由、求解端和实际段数，四种引擎与求解端组合共 56 项均须满足 `adapterOnly=false`。
-`RAGDOLL_MATRIX` 汇总结果，`JOLT_TOWER`、`JOLT_FAMILY` 与 `JOLT_SWITCH` 记录恢复及切换保护。
-`FROSTFLEEE_SERVER` 与 `FROSTFLEEE_PUSH` 记录跨引擎保护、恢复与卸载处理。
+`live` 与 `performance` 两个子命令均先执行 `localPlacementCheck`、`frostfleeeSolverCheck`、`ragdollCheck`、
+`ragdollModeCheck` 和 `spotlessCheck`。
+普通开发套件枚举 11 个模组生物注册 ID，区分大小弦后逐项核对 12 种适配项，另测两种成年僵尸。
+`RAGDOLL_CELL` 记录正式路由、求解端和实际段数，Frostfleee 的服务端与客户端组合共 28 项均须满足 `adapterOnly=false`。
+`RAGDOLL_MATRIX` 汇总结果，`RAGDOLL_TOWER` 与 `RAGDOLL_FAMILY` 记录恢复。
+`FROSTFLEEE_SERVER` 与 `FROSTFLEEE_PUSH` 记录保护、恢复与卸载处理。
 `FROSTFLEEE_SUPPORT` 与 `FROSTFLEEE_TERRAIN` 分别核对承重与脱困。
-史莱姆另测尺寸 4，合计 60 次实际建体，逐段核对姿态与释放，并在第 8 刻记录质量加权质心的下落量。
+史莱姆另测尺寸 4，合计 30 次实际建体，逐段核对姿态与释放，并在第 8 刻记录质量加权质心的下落量。
 普通遗体须下落超过 0.1 格；飞行遗体根据线性阻尼修正理论位移，重力倍率须在 49% 至 51% 之间。
 空地形下的建体不代替双端真实死亡、渲染或地形碰撞验收。
-另将主类与本轮未插桩构建比对，检查模组目录、类加载来源及顺序、解压的 Jolt 原生库与内置库的一致性。
+另将主类与本轮未插桩构建比对，检查模组目录、类加载来源及顺序。
 
 ## 双端试放与速度
 
-`live` 使用本轮隔离构建的 `moddev` 参数、类路径与资源，按以下顺序串行运行八轮，每轮使用独立新档。
-每组依次测试 Jolt 和 Frostfleee，求解端通过 `live.py --side=server` 或 `--side=client` 显式指定。
+`live` 使用本轮隔离构建的 `moddev` 参数、类路径与资源，按以下顺序串行运行四轮，每轮使用独立新档。
+求解端通过 `live.py --side=server` 或 `--side=client` 显式指定。
 
 | 场景 | 求解端 | 轮数 |
 |---|---|---:|
-| `placement` 试放 | 客户端 | 2 |
-| `motion` 速度 | 客户端 | 2 |
-| `death` 真实死亡 | 每种引擎先服务端，再客户端 | 4 |
+| `placement` 试放 | 客户端 | 1 |
+| `motion` 速度 | 客户端 | 1 |
+| `death` 真实死亡 | 先服务端，再客户端 | 2 |
 
-`death.SERVER_SOLVERS` 登记了服务端实际步进类 `JoltWorld` 和 `FrostfleeeSolver` 的全限定名。
+`death.SERVER_SOLVERS` 登记了服务端实际步进类 `FrostfleeeSolver` 的全限定名。
 登记缺失时，`live` 预检和复查均拒绝通过，不得跳过该组合或用客户端类替代。
 所有登记类均须存在于本轮主类目录，且隔离副本中的求解器字节码须与原件一致。
 上述轮次为验收要求，不代表已经完成实机验证。
@@ -112,7 +104,7 @@ Gradle 使用离线模式，NeoForm 的缓存节点名称不等于发生了网�
 ## 真实死亡、切换与释放
 
 [DeathLive.java.inc](DeathLive.java.inc) 在新档中建立平台，[death.py](death.py) 仅对编译副本插桩。
-每轮先用 `switch` 跨模式切换，核对 `status` 与 `server/switch.txt` 中保存后读回的选择。
+每轮先用 `mode` 关闭再启用目标求解端，核对 `status` 与 `server/switch.txt` 中保存后读回的选择。
 随后按来源 UUID 复核 18 个正例。
 前 11 例依次为三种游侠、活盔甲、大恶魂、普通与持块恶果、虚像、大小弦和测试恶魂 591。
 其后依次为母体、无人机、尺寸 2 与 4 的史莱姆、幼体、原版僵尸和暮色森林忠诚僵尸。
@@ -120,7 +112,7 @@ Gradle 使用离线模式，NeoForm 的缓存节点名称不等于发生了网�
 大恶魂、母体与无人机的试放高度分别为 12、24 和 4 格，保证所有分段初始悬空。
 缓降用例核验触地前第 2、5、8 刻的质心位移、50% 重力及客户端红石粒子。
 新增生物的渲染观测以顶点实际写入为准，不能仅检查渲染入口。
-每例均在死亡待结算和遗体存在时尝试切换，要求拒绝且原路由不变。
+每例均在死亡待结算和遗体存在时尝试切换求解端，要求拒绝且原路由不变。
 
 1. 服务端求解时，`server/solvers.tsv` 须从下落至休眠逐刻记录来源、遗体、引擎和求解器全限定名。
    专服与两端的 `tickets.tsv` 均须为空。
@@ -144,8 +136,8 @@ Gradle 使用离线模式，NeoForm 的缓存节点名称不等于发生了网�
 
 ## 本机性能与同步
 
-`performance` 在新建的离线构建目录中生成启动参数，按引擎依次启动独立专服和双客户端同步试验。
-每轮重新复制主类并插桩，检查 `backend.txt` 首行的种子 471203、请求与实际引擎、求解端及后续求解器类。
+`performance` 在新建的离线构建目录中生成启动参数，启动独立专服和双客户端同步试验。
+每轮重新复制主类并插桩，检查 `backend.txt` 首行的种子 471203、引擎、求解端及后续求解器类。
 `solverNs` 记录完整步进，`contactNs` 分别统计接触采集、子步施力与回写，不含步进本身。
 专服每轮采集 11 组共 2420 刻，同步每轮采集 26 组共 5720 刻。
 每组活动与密集场景的前 80 刻须有求解计时、步数和姿态发布。
@@ -156,7 +148,7 @@ Gradle 使用离线模式，NeoForm 的缓存节点名称不等于发生了网�
 
 保留整个目录，包括各阶段退出码、`gradle.log`、启动参数、控制台、截图和检查结果。
 失败轮次保留 `run.exit` 和故障记录，不得覆盖后重试。
-将 `OUT` 设为 `jolt`、`live` 或 `performance` 输出的原始目录，在同一路径、同一份源码下复查。
+将 `OUT` 设为 `live` 或 `performance` 输出的原始目录，在同一路径、同一份源码下复查。
 复查不启动构建、游戏或证据目录内的命令，双端检查结果须与 `check.log` 一致。
 `preflight.json` 的 `rounds` 按序列出场景、引擎、求解端和预期实现全限定名。
 逐轮核对 `<场景>-<引擎>-<求解端>/live-*/route.txt`、插桩源码、编译副本与运行记录。
@@ -170,7 +162,7 @@ uv run --offline --no-project tools/ragdoll/regression.py verify "${OUT:?请指�
 
 以下仅为原有同步观测入口，不具备上述受限启动防护，不可用作受限回归。
 `live.py` 在 `$RAGDOLL_OUT/live-XXXXXXXX` 下生成轻量服务端、两个客户端与运行参数。
-`Live.java.inc` 在新档中通过命令选择 Jolt，先投放精英恶魂，再在另一场景投放精英恶魂与森林游侠。
+`Live.java.inc` 在新档中通过命令选择服务端模式，先投放精英恶魂，再在另一场景投放精英恶魂与森林游侠。
 `Driver.java.inc` 记录两个客户端收到的姿态、渲染时刻的插值及初次追踪时的连续截图。
 使用 `check.gradle` 隔离构建时，设置 `CHECK_OUT` 为本轮 `build` 的父目录。
 普通入口的启动参数仍取自仓库 `build/moddev`。

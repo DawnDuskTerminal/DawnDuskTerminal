@@ -21,11 +21,7 @@ interface LocalRagdollScene extends RagdollScene {
     }
 
     static LocalRagdollScene open(RagdollBackend backend, Terrain terrain, Path cache) {
-        backend.checkPlatform(System.getProperty("os.name"), System.getProperty("os.arch"));
-        return switch (backend) {
-            case FROSTFLEEE -> new FrostfleeeScene(terrain);
-            case JOLT -> new JoltLocalScene(terrain, cache);
-        };
+        return new FrostfleeeScene(terrain);
     }
 
     LocalPose add(RagdollRig rig);

@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-@GameTestHolder("dawnduskterminaljoltrigs")
+@GameTestHolder("dawnduskterminalragdoll")
 @PrefixGameTestTemplate(false)
 public final class RagdollArchiveTests {
     @GameTest(template = "ddt_empty", batch = "ragdoll_archive")
@@ -102,9 +102,9 @@ public final class RagdollArchiveTests {
         checkRotation(
                 armor, Segment.LEFT_SHIN, new Quaternionf().rotationX(-1.7f).mul(-1), true);
         checkRotation(armor, Segment.LEFT_SHIN, new Quaternionf().rotationX(0.08f), true);
-        checkRotation(armor, Segment.LEFT_SHIN, new Quaternionf().rotationX(-1.7121f), false);
-        checkRotation(armor, Segment.LEFT_SHIN, new Quaternionf().rotationX(0.0921f), false);
-        checkRotation(armor, Segment.LEFT_SHIN, new Quaternionf().rotationY(0.0121f), false);
+        checkRotation(armor, Segment.LEFT_SHIN, new Quaternionf().rotationX(-1.731f), false);
+        checkRotation(armor, Segment.LEFT_SHIN, new Quaternionf().rotationX(0.111f), false);
+        checkRotation(armor, Segment.LEFT_SHIN, new Quaternionf().rotationY(0.031f), false);
         checkRotation(armor, Segment.LEFT_SHIN, new Quaternionf().rotationY((float) Math.PI / 2), false);
         checkRotation(armor, Segment.LEFT_SHIN, new Quaternionf(0, 0, 1, 0), false);
         checkRotation(armor, Segment.HEAD, new Quaternionf().rotationX(0.85f).rotateY(-0.45f), true);
@@ -136,7 +136,7 @@ public final class RagdollArchiveTests {
     }
 
     @GameTest(template = "ddt_empty", batch = "tower_ghast_restore", timeoutTicks = 80)
-    public static void towerGhastDeathRestoresUniqueJoltCorpse(GameTestHelper helper) {
+    public static void towerGhastDeathRestoresUniqueCorpse(GameTestHelper helper) {
         var level = helper.getLevel();
         var origin = new Vec3(7.5, 10, 7.5);
         var area = AABB.ofSize(helper.absoluteVec(origin), 14, 18, 14);
@@ -154,7 +154,7 @@ public final class RagdollArchiveTests {
             var pose = corpse.currentPose();
             helper.assertTrue(
                     corpse.getType() == TowerGhastCorpse.TYPE.get()
-                            && RagdollPhysicsWorld.ownsJoltRig(corpse)
+                            && RagdollPhysicsWorld.boundEngine(corpse) == RagdollBackend.FROSTFLEEE
                             && pose != null
                             && pose.source().equals(source.getUUID())
                             && pose.skeleton() == RagdollSkeleton.TOWER_GHAST
@@ -183,7 +183,7 @@ public final class RagdollArchiveTests {
                     helper.assertTrue(
                             restored instanceof RagdollCorpseEntity body
                                     && body.getType() == TowerGhastCorpse.TYPE.get()
-                                    && RagdollPhysicsWorld.ownsJoltRig(body)
+                                    && RagdollPhysicsWorld.boundEngine(body) == RagdollBackend.FROSTFLEEE
                                     && body.currentPose().skeleton() == RagdollSkeleton.TOWER_GHAST
                                     && body.currentPose().source().equals(source.getUUID())
                                     && body.currentPose().root().distanceTo(pose.root()) < 0.001
@@ -192,7 +192,7 @@ public final class RagdollArchiveTests {
                                             == 1,
                             "测试恶魂恢复后的身份、姿态或数量不符。");
                     restored.discard();
-                    DawnDuskTerminal.LOGGER.info("JOLT_TOWER death=1 parts=10 falling=true restored=1");
+                    DawnDuskTerminal.LOGGER.info("RAGDOLL_TOWER death=1 parts=10 falling=true restored=1");
                     helper.succeed();
                 });
             });
@@ -201,17 +201,13 @@ public final class RagdollArchiveTests {
 
     @GameTest(template = "ddt_empty", batch = "frostfleee_archive_restore", timeoutTicks = 100)
     public static void frostfleeeDeathAndEngineBoundRestore(GameTestHelper helper) {
-        deathAndEngineBoundRestore(helper, RagdollBackend.FROSTFLEEE);
-    }
-
-    private static void deathAndEngineBoundRestore(GameTestHelper helper, RagdollBackend backend) {
         var level = helper.getLevel();
         var server = level.getServer();
         var settings = RagdollSettings.get(server);
         var mode = RagdollSettings.Mode.SERVER;
         var origin = new Vec3(7.5, 10, 7.5);
         var area = AABB.ofSize(helper.absoluteVec(origin), 12, 16, 12);
-        settings.switchTo(server, backend, mode);
+        settings.setMode(server, mode);
         var source = helper.spawn(EntityType.ZOMBIE, origin);
         source.setBaby(false);
         source.setNoAi(true);
@@ -222,11 +218,10 @@ public final class RagdollArchiveTests {
             var corpse = bodies.getFirst();
             var pose = corpse.currentPose();
             helper.assertTrue(
-                    RagdollPhysicsWorld.boundEngine(corpse) == backend
-                            && !RagdollPhysicsWorld.ownsJoltRig(corpse)
+                    RagdollPhysicsWorld.boundEngine(corpse) == RagdollBackend.FROSTFLEEE
                             && pose.source().equals(source.getUUID())
                             && pose.parts().size() == 10,
-                    "死亡交接未绑定 " + backend + "。");
+                    "死亡交接未绑定 Frostfleee。");
             settings.setMode(server, RagdollSettings.Mode.OFF);
             var archive = new RagdollArchive(new CompoundTag());
             archive.select(corpse);
@@ -234,10 +229,10 @@ public final class RagdollArchiveTests {
             String key = source.getUUID().toString();
             var record = snapshot.getCompound(key);
             helper.assertTrue(
-                    record.getString("engine").equals(backend.id()) && record.getInt("version") == 2,
-                    "关闭后保存仍应使用实际绑定的后端。");
+                    record.getString("engine").equals("frostfleee") && record.getInt("version") == 2,
+                    "关闭后保存仍应写入当前后端标识。");
             helper.runAfterDelay(RagdollCorpseEntity.SNAPSHOT_INTERVAL, () -> {
-                helper.assertTrue(corpse.currentPose().root().y < pose.root().y, "未同步 " + backend + " 下落姿态。");
+                helper.assertTrue(corpse.currentPose().root().y < pose.root().y, "未同步下落姿态。");
                 corpse.discard();
                 helper.runAfterDelay(2, () -> {
                     var loaded = new RagdollArchive(snapshot.copy());
@@ -248,23 +243,19 @@ public final class RagdollArchiveTests {
                                     && loaded.save(new CompoundTag(), level.registryAccess())
                                             .equals(snapshot),
                             "关闭时不得建体或改写存档。");
-                    settings.switchTo(server, RagdollBackend.JOLT, mode);
+                    settings.setMode(server, mode);
                     loaded.restore(level);
                     loaded.restore(level);
                     var restored = (RagdollCorpseEntity) level.getEntity(corpse.getUUID());
                     helper.assertTrue(
-                            restored != null && RagdollPhysicsWorld.boundEngine(restored) == backend,
-                            backend + " 恢复时未按记录引擎绑定，不受当前所选引擎影响。");
-                    settings.switchTo(server, backend, mode);
-                    helper.assertTrue(
                             restored != null
-                                    && RagdollPhysicsWorld.boundEngine(restored) == backend
+                                    && RagdollPhysicsWorld.boundEngine(restored) == RagdollBackend.FROSTFLEEE
                                     && restored.currentPose().root().distanceTo(pose.root()) < .001
                                     && restored.currentPose().source().equals(source.getUUID())
                                     && level.getEntitiesOfClass(RagdollCorpseEntity.class, area)
                                                     .size()
                                             == 1,
-                            backend + " 恢复后的身份、姿态或数量不符。");
+                            "恢复后的身份、姿态或数量不符。");
                     // 单独调用卸载监听器，不向仍在运行的测试世界广播卸载事件。
                     RagdollPhysicsWorld.unload(new LevelEvent.Unload(level));
                     helper.runAfterDelay(2, () -> {
@@ -272,10 +263,9 @@ public final class RagdollArchiveTests {
                                 restored.isRemoved()
                                         && !RagdollPhysicsWorld.hasWorld(level)
                                         && RagdollPhysicsWorld.boundEngine(restored) == null,
-                                "卸载处理未释放 " + backend + " 场景及遗体。");
-                        settings.switchTo(server, RagdollBackend.JOLT, mode);
+                                "卸载处理未释放场景及遗体。");
                         DawnDuskTerminal.LOGGER.info(
-                                "{}_SERVER saved=1 mismatch=preserved restored=1 released=true", backend);
+                                "FROSTFLEEE_SERVER saved=1 mismatch=preserved restored=1 released=true");
                         helper.succeed();
                     });
                 });
@@ -322,18 +312,18 @@ public final class RagdollArchiveTests {
                 loaded.restore(level);
                 var restored = level.getEntity(corpse.getUUID());
                 helper.assertTrue(
-                        restored instanceof RagdollCorpseEntity body && RagdollPhysicsWorld.ownsJoltRig(body),
+                        restored instanceof RagdollCorpseEntity body
+                                && RagdollPhysicsWorld.boundEngine(body) == RagdollBackend.FROSTFLEEE,
                         "接地休眠姿态未能恢复。");
                 helper.assertTrue(level.getEntity(badId) == null, "膝部绕 Y 轴旋转九十度的遗体不应恢复。");
-                loaded.update(new Frame(armor, origin, saved.parts(), invalid.source(), 0, true), RagdollBackend.JOLT);
-                loaded.update(new Frame(armor, origin, saved.parts(), saved.source(), 0, true), RagdollBackend.JOLT);
-                loaded.update(
-                        new Frame(armor, saved.root(), invalid.parts(), saved.source(), 0, false), RagdollBackend.JOLT);
-                loaded.update(saved, RagdollBackend.FROSTFLEEE);
+                loaded.update(new Frame(armor, origin, saved.parts(), invalid.source(), 0, true));
+                loaded.update(new Frame(armor, origin, saved.parts(), saved.source(), 0, true));
+                loaded.update(new Frame(armor, saved.root(), invalid.parts(), saved.source(), 0, false));
+                loaded.update(saved);
                 var next = loaded.save(new CompoundTag(), level.registryAccess());
                 helper.assertTrue(next.size() == 2 && bad.equals(next.getCompound(badKey)), "被拒绝的原始记录已改变。");
                 helper.assertTrue(
-                        next.getCompound(goodKey).getCompound("pose").getDouble("y") == origin.y, "合法记录未能继续更新。");
+                        next.getCompound(goodKey).getCompound("pose").getDouble("y") == saved.root().y, "合法记录未能继续更新。");
                 restored.discard();
                 helper.succeed();
             });

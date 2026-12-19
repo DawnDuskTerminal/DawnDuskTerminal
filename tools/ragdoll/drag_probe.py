@@ -49,11 +49,12 @@ def instrument(root, run):
         Live.trace.println(Live.age+"\\timpulse\\t"+index+"\\t"+impulse+"\\t"+speed+"\\t"+error);
     }
     Rig create('''))
-    probe('jolt/isolated/JoltRig.java',
-          ('world.bodies.addImpulse(body.getId(), (float) impulse.x, (float) impulse.y, (float) impulse.z);', '''var prior = JoltWorld.vector(body.getLinearVelocity());
-        world.bodies.addImpulse(body.getId(), (float) impulse.x, (float) impulse.y, (float) impulse.z);
-        var measured = JoltWorld.vector(body.getLinearVelocity()).subtract(prior);
-        RagdollSolver.measured(index, impulse.length(), measured.length(), measured.scale(mass).distanceTo(impulse));'''))
+    probe('entity/FrostfleeeSolver.java',
+          ('            addVelocity(index, delta, Vec3.ZERO);', '''var prior = new Vec3(b.vx, b.vy, b.vz);
+            addVelocity(index, delta, Vec3.ZERO);
+            var measured = new Vec3(b.vx, b.vy, b.vz).subtract(prior);
+            RagdollSolver.measured(index, delta.length() * b.mass, measured.length(),
+                    measured.scale(b.mass).distanceTo(delta.scale(b.mass)));'''))
     probe('client/HumanoidLimbVertices.java', ('            parent.addVertex(', '''            if (!position.isFinite() || !normal.isFinite() || !Float.isFinite(s) || !Float.isFinite(t)) throw new AssertionError("nonfinite limb");
             com.dawnduskterminal.modules.creature.entity.Live.vertices++;
             parent.addVertex('''))

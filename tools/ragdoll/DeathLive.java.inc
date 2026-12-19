@@ -62,7 +62,6 @@ public class Live {
     static final String ENGINE = "ENGINE_ID";
     static final String SIDE = "SIDE_ID";
     static final boolean SERVER = SIDE.equals("server");
-    static final String OTHER = (ENGINE.equals("jolt") ? "frostfleee" : "jolt") + (SERVER ? " client" : " server");
     static final PrintWriter solvers = log("solvers.tsv");
     static final int Y = 100, MOTHER = 11, HIGH = 18, COUNT = SERVER ? HIGH : HIGH + 1;
     public static final int SKY = 2048;
@@ -243,23 +242,19 @@ public class Live {
 
     private static void select(MinecraftServer server) throws Exception {
         var settings = RagdollSettings.get(server);
-        command(server, "ragdoll switch " + OTHER, 1);
-        if (!OTHER.equals(settings.selected().id() + " " + settings.mode().id()))
-            throw new IllegalStateException("首次换端失败。");
-        command(server, "ragdoll switch " + ENGINE + " " + SIDE, 1);
+        command(server, "ragdoll mode off", 1);
+        command(server, "ragdoll mode " + SIDE, 1);
         command(server, "ragdoll status", 1);
         if (SERVER) command(server, "ragdoll lifetime 14", 1);
         Files.writeString(Path.of("status.txt"), settings.status(server));
         var tag = settings.save(new net.minecraft.nbt.CompoundTag(), null);
         var saved = RagdollSettings.load(tag);
-        if (!saved.selected().id().equals(ENGINE) || !saved.mode().id().equals(SIDE))
-            throw new IllegalStateException("换端结果未保存。");
-        Files.writeString(Path.of("switch.txt"), OTHER + "->" + saved.mode().id() + ":" + saved.selected().id());
+        if (!saved.mode().id().equals(SIDE)) throw new IllegalStateException("模式切换结果未保存。");
+        Files.writeString(Path.of("switch.txt"), "mode:" + saved.mode().id() + ":" + ENGINE);
     }
 
     private static void reject(MinecraftServer server, String phase) throws Exception {
-        command(server, "ragdoll switch " + OTHER, 0);
-        if (!SERVER) command(server, "ragdoll switch " + (ENGINE.equals("jolt") ? "frostfleee" : "jolt") + " client", 0);
+        command(server, "ragdoll mode " + (SERVER ? "client" : "server"), 0);
         var settings = RagdollSettings.get(server);
         var decision = settings.decide(server, RagdollBackend.Kind.of(source));
         if (!decision.backend().id().equals(ENGINE) || !decision.route().id().equals(SIDE))
@@ -374,11 +369,11 @@ public class Live {
         }
         if ((blocked != null && !blocked.isRemoved()) || !both("released")) return false;
         try {
-            RagdollClients.requireCompatible(level.getServer(), RagdollBackend.JOLT, RagdollSettings.Mode.SERVER);
+            RagdollClients.requireCompatible(level.getServer(), RagdollBackend.FROSTFLEEE, RagdollSettings.Mode.SERVER);
         } catch (IllegalStateException pending) {
             return false;
         }
-        RagdollClients.require(level.getServer(), RagdollSettings.get(level.getServer()).selected());
+        RagdollClients.require(level.getServer(), RagdollBackend.FROSTFLEEE);
         if (blocked != null) for (int y = bottom; y <= bottom + 6; y++)
             level.setBlockAndUpdate(new BlockPos(BARRIER_X, y, BARRIER_Z), Blocks.AIR.defaultBlockState());
         return true;

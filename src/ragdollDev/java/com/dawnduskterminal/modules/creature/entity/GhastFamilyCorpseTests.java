@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("dawnduskterminaljoltrigs")
+@GameTestHolder("dawnduskterminalragdoll")
 @PrefixGameTestTemplate(false)
 public final class GhastFamilyCorpseTests {
     private static final Vec3 ORIGIN = new Vec3(16, 16, 16);
@@ -117,7 +117,7 @@ public final class GhastFamilyCorpseTests {
                         "来源移除后应保留同一具下落的遗体：" + base.id());
                 corpse.discard();
                 helper.runAfterDelay(2, () -> {
-                    helper.assertTrue(!RagdollPhysicsWorld.ownsJoltRig(corpse), "删除遗体后未释放 Jolt 刚体。");
+                    helper.assertTrue(RagdollPhysicsWorld.boundEngine(corpse) == null, "删除遗体后未释放刚体绑定。");
                     var loaded = new RagdollArchive(saved.copy());
                     loaded.restore(level);
                     loaded.restore(level);
@@ -129,7 +129,10 @@ public final class GhastFamilyCorpseTests {
                             "重复恢复后遗体的标识或位置不符：" + base.id());
                     restored.discard();
                     DawnDuskTerminal.LOGGER.info(
-                            "JOLT_FAMILY {} appearance={} parts={} death=1 restored=1", base.id(), appearance, count);
+                            "RAGDOLL_FAMILY {} appearance={} parts={} death=1 restored=1",
+                            base.id(),
+                            appearance,
+                            count);
                     helper.succeed();
                 });
             });
@@ -150,7 +153,7 @@ public final class GhastFamilyCorpseTests {
         var pose = body.currentPose();
         helper.assertTrue(
                 body.getType() == type
-                        && RagdollPhysicsWorld.ownsJoltRig(body)
+                        && RagdollPhysicsWorld.boundEngine(body) == RagdollBackend.FROSTFLEEE
                         && pose != null
                         && pose.source().equals(source.getUUID())
                         && pose.skeleton().id().equals(base.id())

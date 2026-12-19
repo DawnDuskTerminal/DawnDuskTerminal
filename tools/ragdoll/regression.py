@@ -17,7 +17,7 @@ import time
 import traceback
 
 sys.dont_write_bytecode = True
-from audit import (CHECKS, ENGINES, PREPARE, ROOT, ROUNDS, classes, gradle, jolt, live_args, live_probes, logs,
+from audit import (CHECKS, ENGINES, PREPARE, ROOT, ROUNDS, classes, gradle, live_args, live_probes, logs,
                    network_options, require, result, route)
 
 BASE = ROOT / 'tools/ragdoll'
@@ -134,10 +134,10 @@ def build(out, stage, meta):
                '-x', 'downloadAssets', '--continue']
     if stage == 'checks':
         command += ['classes', 'processRagdollDevResources', *CHECKS]
-        command += PREPARE if meta['mode'] in ('live', 'performance') else ['-Pddt_ragdoll_jolt_suite=true']
+        if meta['mode'] in ('live', 'performance'):
+            command += PREPARE
     else:
-        prop = 'ddt_ragdoll_jolt_suite' if stage == 'suite' else 'ddt_ragdoll_jolt'
-        command += [f'-P{prop}=true', 'runGameTestServer']
+        command += ['runGameTestServer']
     execute(directory, 'gradle', command)
     return gradle(directory, meta)
 
@@ -230,7 +230,7 @@ def regression(out, meta, run_now):
         require(source_id() == meta['source'], '源码与本轮输入不一致。')
         return build(out, name, meta) if run_now else gradle(out / name, meta)
 
-    require(meta['mode'] in ('jolt', 'live', 'performance'), '预检记录不是回归证据。')
+    require(meta['mode'] in ('live', 'performance'), '预检记录不是回归证据。')
     require(isinstance(meta['port'], int) and 0 < meta['port'] < 65536, '回环端口无效。')
     if meta['mode'] == 'live':
         require(meta.get('rounds') == [route(*item) for item in ROUNDS], '实机轮次或求解器记录不符。')
@@ -239,10 +239,6 @@ def regression(out, meta, run_now):
     require(main, reference)
     if meta['mode'] == 'performance':
         performance(out, reference, meta, run_now)
-    elif meta['mode'] == 'jolt':
-        for name in ('suite', 'unload'):
-            jolt(stage(name), name, main)
-            print(name, 'OK', flush=True)
     else:
         for item in meta['rounds']:
             require(item['solver'].replace('.', '/') + '.class' in main, item)
@@ -256,7 +252,7 @@ def regression(out, meta, run_now):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='mode', required=True)
-    for mode in ('preflight', 'jolt', 'live', 'performance'):
+    for mode in ('preflight', 'live', 'performance'):
         commands.add_parser(mode).add_argument('--assets', type=Path, required=True)
     commands.add_parser('verify').add_argument('directory', type=Path)
     args = parser.parse_args()

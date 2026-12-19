@@ -30,11 +30,8 @@ public final class RagdollPhysicsProbe {
     }
 
     public static void main(String[] args) {
-        if (args.length != 1) throw new IllegalArgumentException("每次探测须指定一个引擎。");
-        var backend = Arrays.stream(RagdollBackend.values())
-                .filter(candidate -> candidate.id().equals(args[0]))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("未知的探测引擎：" + args[0]));
+        if (args.length != 0) throw new IllegalArgumentException("探测不接收引擎参数。");
+        var backend = RagdollBackend.FROSTFLEEE;
         var failures = new ArrayList<AssertionError>();
         var probe = new RagdollPhysicsProbe(backend);
         probe.check(failures, "站立与撤地", probe::checkStanding);
@@ -59,12 +56,7 @@ public final class RagdollPhysicsProbe {
 
     private RagdollSolver open() {
         var solver = backend.openServer(Path.of("."));
-        boolean matches = switch (backend) {
-            case JOLT ->
-                solver.getClass().getName().equals("com.dawnduskterminal.modules.creature.jolt.isolated.JoltWorld");
-            case FROSTFLEEE -> solver.getClass() == FrostfleeeSolver.class;
-        };
-        if (!matches) {
+        if (solver.getClass() != FrostfleeeSolver.class) {
             solver.close();
             throw new AssertionError("求解器与指定引擎不符：" + solver.getClass());
         }

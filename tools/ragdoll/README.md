@@ -1,6 +1,6 @@
 # 布娃娃回归与历史配对压测
 
-当前三引擎回归见[验收命令](regression.md)，快速夹具与双端观测见[实验脚本](#实验脚本)。
+当前单引擎（Frostfleee）回归见[验收命令](regression.md)，快速夹具与双端观测见[实验脚本](#实验脚本)。
 
 ## 历史配对压测
 
@@ -197,7 +197,7 @@ source tools/ragdoll/env.sh
 输出目录为 `$RAGDOLL_OUT/check-XXXXXXXX`，标准输出给出目录路径，日志写入其 `gradle.log`。
 
 ```bash
-bash tools/ragdoll/check.sh -Pddt_ragdoll_engine=jolt spotlessCheck ragdollPhysicsProbe runGameTestServer --continue
+bash tools/ragdoll/check.sh spotlessCheck ragdollPhysicsProbe runGameTestServer --continue
 ```
 
 ### 快速夹具：run.py
@@ -205,9 +205,9 @@ bash tools/ragdoll/check.sh -Pddt_ragdoll_engine=jolt spotlessCheck ragdollPhysi
 `run.py` 直接调用 `javac` 编译开发源集与探针，并启动 GameTest 服务端，不经过 Gradle。
 `probe.java.inc` 为推压场景探针，`RangerCorpseTests.java` 提供地面与投放辅助方法。
 模式为 `test`、`prepare` 或 `compile`，输出目录为 `$RAGDOLL_OUT/stack-XXXXXXXX`。
-`run.py test` 与 `live.py test` 必须显式指定 `jolt` 或 `frostfleee`，不传参数时显示用法。
+`run.py test` 与 `live.py test` 必须显式指定 `frostfleee`，不传参数时显示用法。
 两者均检查 `RAGDOLL_SUITE` 的引擎和服务端模式，并要求测试全部通过。
-前者以 18 项堆叠探针替换 29 项游侠用例，共 37 项；后者运行完整的 48 项普通开发测试。
+前者以 18 项堆叠探针替换 29 项游侠用例，共 49 项；后者运行完整的 71 项普通开发测试。
 `compile` 仅编译，`prepare` 生成双端启动文件，两种模式均不指定测试引擎。
 该夹具来自 P2 推压实验，探针已改为当前实体类 `RagdollCorpseEntity`，其余辅助方法沿用当前源码。
 
@@ -220,7 +220,7 @@ uv run --offline --no-project tools/ragdoll/run.py compile --out=/path/to/output
 
 ### 双客户端实机：live.py、launch.sh、analyze.py
 
-[受限回归与实机用法](regression.md)列出离线预检、Jolt 套件、独立卸载和双客户端启动条件。
+[受限回归与实机用法](regression.md)列出离线预检、双端实机与性能试验等启动条件。
 普通 `check.sh` 和 `launch.sh` 不提供受限入口的运行时网络防护。
 
 ### 客户端安全试放：placement.py

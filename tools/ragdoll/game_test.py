@@ -10,8 +10,8 @@ def parse_test_engine(argv, script):
     if argv and argv[0] != 'test':
         return None
     if len(argv) != 2 or argv[1] not in SCENES:
-        raise SystemExit('请显式指定测试引擎 jolt 或 frostfleee。\n'
-                         f'示例：uv run --offline --no-project tools/ragdoll/{script} test jolt')
+        raise SystemExit('请显式指定测试引擎 frostfleee。\n'
+                         f'示例：uv run --offline --no-project tools/ragdoll/{script} test frostfleee')
     return argv[1]
 
 
@@ -25,13 +25,12 @@ def dependencies(md):
 def vm_args(md, target, legacy, engine):
     args = (md / f'{target}RunVmArgs.txt').read_text().replace(str(md / f'{target}LegacyClasspath.txt'), str(legacy))
     # 准备参数可能来自先前的专用套件，不能沿用当时的命名空间或选择。
-    keys = ('-Dddt.ragdoll.testEngine=', '-Dddt.ragdoll.joltSuite=', '-Dneoforge.enabledGameTestNamespaces=')
+    keys = ('-Dddt.ragdoll.testEngine=', '-Dneoforge.enabledGameTestNamespaces=')
     lines = [line for line in args.splitlines() if not line.startswith(keys)]
     if target == 'gameTestServer':
         if engine not in SCENES:
             raise ValueError('普通回归缺少有效引擎。')
-        lines.extend(['-Dneoforge.enabledGameTestNamespaces=dawnduskterminalragdoll',
-                      f'-Dddt.ragdoll.testEngine={engine}'])
+        lines.append('-Dneoforge.enabledGameTestNamespaces=dawnduskterminalragdoll')
     return '\n'.join(lines) + '\n'
 
 

@@ -56,8 +56,8 @@ public class Live {
     }
     static void build(ServerLevel l) throws Exception {
         var server=l.getServer();
-        if(server.getCommands().getDispatcher().execute("ddt ragdoll engine jolt",server.createCommandSourceStack())!=1)
-            throw new IllegalStateException("无法选择 Jolt。");
+        if(server.getCommands().getDispatcher().execute("ddt ragdoll mode server",server.createCommandSourceStack())!=1)
+            throw new IllegalStateException("无法选择服务端模式。");
         for(int x=-15;x<=15;x++) for(int z=-13;z<=12;z++) {
             l.setBlockAndUpdate(new BlockPos(x,99,z),Blocks.STONE.defaultBlockState());
             if(z>=-4 && z<=-2 && x>=0) l.setBlockAndUpdate(new BlockPos(x,100,z),Blocks.STONE_SLAB.defaultBlockState());

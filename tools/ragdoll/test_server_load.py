@@ -12,30 +12,29 @@ import sync_load
 
 class ServerLoadTest(unittest.TestCase):
     def test_arguments(self):
-        self.assertEqual(vars(server_load.arguments([])), {'engine': 'jolt', 'side': 'server'})
-        for engine in ('jolt', 'frostfleee'):
-            options = server_load.arguments(['--engine', engine, '--side', 'server'])
-            self.assertEqual((options.engine, options.side), (engine, 'server'))
-        for args in (['--engine', 'ode'], ['--side', 'client'], ['--side', 'off']):
+        self.assertEqual(vars(server_load.arguments([])), {'engine': 'frostfleee', 'side': 'server'})
+        options = server_load.arguments(['--engine', 'frostfleee', '--side', 'server'])
+        self.assertEqual((options.engine, options.side), ('frostfleee', 'server'))
+        for args in (['--engine', 'ode'], ['--engine', 'jolt'], ['--side', 'client'], ['--side', 'off']):
             with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
                 server_load.arguments(args)
 
     def test_instrument(self):
-        for engine in ('jolt', 'frostfleee'):
-            with self.subTest(engine=engine), TemporaryDirectory() as out:
-                files = {p.name: p.read_text() for p in server_load.instrument(Path(out), engine)}
-                self.assertIn(f'RagdollBackend.valueOf("{engine.upper()}")', files['ServerLoad.java'])
-                self.assertIn('solver.getClass().getName()', files['ServerLoad.java'])
-                world = files['RagdollPhysicsWorld.java']
-                self.assertEqual(world.count('            ServerLoad.sample('), 1)
-                self.assertEqual(world.count('entity.publish(frame); ServerLoad.frames++;'), 1)
-                self.assertEqual(world.count('solver.step();'), 1)
-                start = world.index('int previous = ServerLoad.enter(2);')
-                step = world.index('solver.step();', start)
-                self.assertIn('ServerLoad.enter(previous);', world[start:step])
-                end = world.index('ServerLoad.enter(2);', step)
-                self.assertIn('ServerLoad.solverNs +=', world[step:end])
-                self.assertIn('ServerLoad.enter(previous);', world[end:world.index('pushMobs();', end)])
+        with TemporaryDirectory() as out:
+            files = {p.name: p.read_text() for p in server_load.instrument(Path(out), 'frostfleee')}
+            self.assertIn('RagdollBackend.valueOf("FROSTFLEEE")', files['ServerLoad.java'])
+            self.assertIn('solver.getClass().getName()', files['ServerLoad.java'])
+            self.assertIn('RagdollSolver.Meter.applied(this)', files['FrostfleeeSolver.java'])
+            world = files['RagdollPhysicsWorld.java']
+            self.assertEqual(world.count('            ServerLoad.sample('), 1)
+            self.assertEqual(world.count('entity.publish(frame); ServerLoad.frames++;'), 1)
+            self.assertEqual(world.count('solver.step();'), 1)
+            start = world.index('int previous = ServerLoad.enter(2);')
+            step = world.index('solver.step();', start)
+            self.assertIn('ServerLoad.enter(previous);', world[start:step])
+            end = world.index('ServerLoad.enter(2);', step)
+            self.assertIn('ServerLoad.solverNs +=', world[step:end])
+            self.assertIn('ServerLoad.enter(previous);', world[end:world.index('pushMobs();', end)])
 
     def test_duplicate_step_rejected(self):
         read = Path.read_text
@@ -43,7 +42,7 @@ class ServerLoadTest(unittest.TestCase):
             return read(path) + ('\n            solver.step();' if path.name == 'RagdollPhysicsWorld.java' else '')
 
         with TemporaryDirectory() as out, patch.object(Path, 'read_text', duplicate):
-            self.assertRaisesRegex(ValueError, '唯一观测点', server_load.instrument, Path(out), 'jolt')
+            self.assertRaisesRegex(ValueError, '唯一观测点', server_load.instrument, Path(out), 'frostfleee')
 
     def test_ticks(self):
         options = server_load.arguments(['--engine', 'frostfleee'])

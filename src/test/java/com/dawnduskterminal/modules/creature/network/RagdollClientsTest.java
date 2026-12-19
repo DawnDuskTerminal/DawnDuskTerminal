@@ -1,7 +1,6 @@
 package com.dawnduskterminal.modules.creature.network;
 
 import static com.dawnduskterminal.modules.creature.entity.RagdollBackend.FROSTFLEEE;
-import static com.dawnduskterminal.modules.creature.entity.RagdollBackend.JOLT;
 import static com.dawnduskterminal.modules.creature.network.RagdollClients.Result.AVAILABLE;
 
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
@@ -22,97 +21,88 @@ public final class RagdollClientsTest {
     public static void run() {
         var a = new Session(null, 0);
         var b = new Session(null, 0);
-        var report = new Report(a.id, AVAILABLE, AVAILABLE);
+        var report = new Report(a.id, AVAILABLE);
         b.accept(report);
         reject(() -> b.require(FROSTFLEEE), "awaiting");
-        b.accept(new Report(b.id, AVAILABLE, Result.CONFLICTING_MOD));
-        b.accept(new Report(b.id, AVAILABLE, AVAILABLE));
-        reject(() -> b.require(JOLT), "CONFLICTING_MOD");
-        b.require(FROSTFLEEE);
+        b.accept(new Report(b.id, Result.CONFLICTING_MOD));
+        b.accept(new Report(b.id, AVAILABLE));
+        reject(() -> b.require(FROSTFLEEE), "CONFLICTING_MOD");
+        var available = new Session(null, 0);
+        available.accept(new Report(available.id, AVAILABLE));
+        available.require(FROSTFLEEE);
         var unsupported = new Session(null, 0);
-        unsupported.accept(new Report(unsupported.id, Result.UNSUPPORTED_PLATFORM, AVAILABLE));
+        unsupported.accept(new Report(unsupported.id, Result.UNSUPPORTED_PLATFORM));
         reject(() -> unsupported.require(FROSTFLEEE), "UNSUPPORTED_PLATFORM");
-        unsupported.require(JOLT);
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.NEOFORGE);
         try {
             buffer.writeUUID(a.id);
-            buffer.writeEnum(AVAILABLE);
             try {
                 a.accept(Report.CODEC.decode(buffer));
                 throw new AssertionError("truncated capability report accepted");
             } catch (IndexOutOfBoundsException truncated) {
-                reject(() -> a.require(JOLT), "awaiting");
+                reject(() -> a.require(FROSTFLEEE), "awaiting");
             }
             buffer.clear();
-            RagdollClients.Report.CODEC.encode(buffer, report);
-            a.accept(RagdollClients.Report.CODEC.decode(buffer));
-            UUID jolt = a.reserve(JOLT, 11, false);
-            reject(() -> a.require(FROSTFLEEE), "mutual collision");
-            reject(() -> a.requireCompatible(JOLT, Mode.SERVER), "mutual collision");
-            a.finish(new Finished(a.id, jolt, true));
-            reject(() -> a.require(JOLT), "SOLVER_FAILED");
+            Report.CODEC.encode(buffer, report);
+            a.accept(Report.CODEC.decode(buffer));
             UUID ticket = a.reserve(FROSTFLEEE, 12, false);
             a.requireCompatible(FROSTFLEEE, Mode.CLIENT);
             reject(() -> a.requireCompatible(FROSTFLEEE, Mode.SERVER), "mutual collision");
             UUID another = a.reserve(FROSTFLEEE, 13, true);
             a.finish(new Finished(b.id, ticket, false));
             a.finish(new Finished(a.id, UUID.randomUUID(), true));
-            reject(() -> a.requireCompatible(JOLT, Mode.SERVER), "mutual collision");
+            reject(() -> a.requireCompatible(FROSTFLEEE, Mode.SERVER), "mutual collision");
             Finished finished = new Finished(a.id, ticket, false);
             Finished.CODEC.encode(buffer, finished);
             a.finish(Finished.CODEC.decode(buffer));
             a.finish(finished);
-            reject(() -> a.requireCompatible(JOLT, Mode.SERVER), "mutual collision");
+            reject(() -> a.requireCompatible(FROSTFLEEE, Mode.SERVER), "mutual collision");
             a.finish(new Finished(a.id, another, true));
-            a.requireCompatible(JOLT, Mode.SERVER);
-            a.requireCompatible(FROSTFLEEE, Mode.SERVER);
             reject(() -> a.require(FROSTFLEEE), "SOLVER_FAILED");
+            a.requireCompatible(FROSTFLEEE, Mode.SERVER);
         } finally {
             buffer.release();
         }
         var reconnect = new Session(null, 10);
         reconnect.accept(report);
         reject(() -> reconnect.require(FROSTFLEEE), "awaiting");
-        reject(() -> reconnect.require(JOLT), "awaiting");
-        reconnect.accept(new Report(reconnect.id, AVAILABLE, AVAILABLE));
-        reconnect.require(JOLT);
+        reconnect.accept(new Report(reconnect.id, AVAILABLE));
+        reconnect.require(FROSTFLEEE);
         UUID ticket = reconnect.reserve(FROSTFLEEE, 11, false);
         reconnect.tick(610);
-        reject(() -> reconnect.require(JOLT), "mutual collision");
+        reject(() -> reconnect.requireCompatible(FROSTFLEEE, Mode.SERVER), "mutual collision");
         reconnect.tick(611);
         reconnect.finish(new Finished(reconnect.id, ticket, false));
         reject(() -> reconnect.require(FROSTFLEEE), "timed out");
-        reject(() -> reconnect.requireCompatible(JOLT, Mode.SERVER), "timed out");
+        reject(() -> reconnect.requireCompatible(FROSTFLEEE, Mode.SERVER), "timed out");
         var floating = new Session(null, 0);
-        floating.accept(new Report(floating.id, AVAILABLE, AVAILABLE));
+        floating.accept(new Report(floating.id, AVAILABLE));
         UUID flying = floating.reserve(FROSTFLEEE, 11, true);
         floating.tick(611);
-        reject(() -> floating.requireCompatible(JOLT, Mode.SERVER), "mutual collision");
         reject(() -> floating.requireCompatible(FROSTFLEEE, Mode.SERVER), "mutual collision");
         floating.finish(new Finished(floating.id, flying, false));
-        floating.require(JOLT);
-        floating.reserve(JOLT, 620, true);
+        floating.require(FROSTFLEEE);
+        floating.reserve(FROSTFLEEE, 620, true);
         floating.tick(1619);
-        reject(() -> floating.require(FROSTFLEEE), "mutual collision");
+        reject(() -> floating.requireCompatible(FROSTFLEEE, Mode.SERVER), "mutual collision");
         floating.tick(1620);
-        reject(() -> floating.requireCompatible(JOLT, Mode.SERVER), "timed out");
-        UUID failed = b.reserve(FROSTFLEEE, 12, false);
-        b.finish(new Finished(b.id, failed, true));
-        reject(() -> b.require(FROSTFLEEE), "SOLVER_FAILED");
-        reject(() -> b.require(JOLT), "CONFLICTING_MOD");
+        reject(() -> floating.requireCompatible(FROSTFLEEE, Mode.SERVER), "timed out");
+        var failed = new Session(null, 0);
+        failed.accept(new Report(failed.id, AVAILABLE));
+        UUID broken = failed.reserve(FROSTFLEEE, 12, false);
+        failed.finish(new Finished(failed.id, broken, true));
+        reject(() -> failed.require(FROSTFLEEE), "SOLVER_FAILED");
         var late = new Session(null, 0);
         late.tick(400);
-        late.accept(new Report(late.id, AVAILABLE, AVAILABLE));
-        reject(() -> late.require(JOLT), "timed out");
-        var timeout = new Session(null, 0);
-        timeout.accept(new Report(timeout.id, AVAILABLE, AVAILABLE));
-        timeout.reserve(JOLT, 11, false);
-        timeout.tick(611);
-        reject(() -> timeout.require(JOLT), "timed out");
-        reject(() -> timeout.requireCompatible(JOLT, Mode.SERVER), "timed out");
+        late.accept(new Report(late.id, AVAILABLE));
         reject(() -> late.require(FROSTFLEEE), "timed out");
-        System.out.println(
-                "RAGDOLL_SESSIONS handshake, mixed capability, conflict, duplicate, failure, reconnect and timeout passed");
+        var timeout = new Session(null, 0);
+        timeout.accept(new Report(timeout.id, AVAILABLE));
+        timeout.reserve(FROSTFLEEE, 11, false);
+        timeout.tick(611);
+        reject(() -> timeout.require(FROSTFLEEE), "timed out");
+        reject(() -> timeout.requireCompatible(FROSTFLEEE, Mode.SERVER), "timed out");
+        System.out.println("RAGDOLL_SESSIONS handshake, duplicate, conflict, failure, reconnect and timeout passed");
     }
 
     private static void reject(Runnable action, String message) {

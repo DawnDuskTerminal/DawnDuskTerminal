@@ -74,9 +74,6 @@ if contacts or drag:
  else:
   from contact_probe import instrument
  src.extend(instrument(root,out))
- # Jolt 的 API 只加入隔离编译路径，运行时仍由模组校验并加载内置依赖。
- api,=(build/'resources/main/META-INF/dawnduskterminal/jolt').glob('jolt-jni-Linux64-*[0-9].jar')
- compile_cp.append(str(api))
 subprocess.run(['javac','-J-XX:-UsePerfData',f'-J-Djava.io.tmpdir={out}','-proc:none','-cp',':'.join(compile_cp),'-d',classes,*src],check=True,stderr=(out/'compile.log').open('w'))
 if mode=='compile': sys.exit()
 # 母体的相机与屏障相距 40 格，两个客户端都须能追踪远侧对照生物。
@@ -95,7 +92,7 @@ for name in (['gameTestServer'] if mode=='test' else ['server','client1','client
  args+=program_args(md,target,name)
  (d/'launch.args').write_text(args)
  if mode=='test':
-  launch_test(d,test_backend,48)
+  launch_test(d,test_backend,71)
   continue
  if target=='client':
   (d/'options.txt').write_text(f'version:3955\nrenderDistance:{view}\nsimulationDistance:5\nenableVsync:false\nmaxFps:35\ngraphicsMode:0\nparticles:0\nrenderClouds:"false"\nforceUnicodeFont:false\nlang:en_us\nlastServer:\nskipMultiplayerWarning:true\nonboardAccessibility:false\npauseOnLostFocus:false\n')

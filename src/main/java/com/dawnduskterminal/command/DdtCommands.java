@@ -2,7 +2,6 @@ package com.dawnduskterminal.command;
 
 import com.dawnduskterminal.client.animation.YsmPackUser;
 import com.dawnduskterminal.config.DdtConfig;
-import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings;
 import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
@@ -62,43 +61,7 @@ public final class DdtCommands {
         return 1;
     }
 
-    private static int switchRagdoll(CommandSourceStack source, RagdollBackend engine, RagdollSettings.Mode mode) {
-        var settings = RagdollSettings.get(source.getServer());
-        try {
-            settings.switchTo(source.getServer(), engine, mode);
-        } catch (IllegalStateException rejected) {
-            source.sendFailure(Component.literal(rejected.getMessage()));
-            return 0;
-        }
-        source.sendSuccess(() -> Component.literal("布娃娃模式：" + mode.id() + "，引擎：" + engine.id()), true);
-        return 1;
-    }
-
     private static LiteralArgumentBuilder<CommandSourceStack> ragdoll() {
-        var engines = Commands.literal("engine");
-        var switches = Commands.literal("switch");
-        for (var engine : RagdollBackend.values()) {
-            var selection = Commands.literal(engine.id())
-                    .executes(ctx -> switchRagdoll(ctx.getSource(), engine, engine.defaultMode()));
-            for (var mode : RagdollSettings.Mode.values()) {
-                if (mode != RagdollSettings.Mode.OFF) {
-                    selection.then(
-                            Commands.literal(mode.id()).executes(ctx -> switchRagdoll(ctx.getSource(), engine, mode)));
-                }
-            }
-            switches.then(selection);
-            engines.then(Commands.literal(engine.id()).executes(ctx -> {
-                var source = ctx.getSource();
-                try {
-                    RagdollSettings.get(source.getServer()).select(source.getServer(), engine);
-                } catch (IllegalStateException rejected) {
-                    source.sendFailure(Component.literal(rejected.getMessage()));
-                    return 0;
-                }
-                source.sendSuccess(() -> Component.literal("布娃娃引擎：" + engine.id()), true);
-                return 1;
-            }));
-        }
         var ragdoll = Commands.literal("ragdoll").requires(source -> source.hasPermission(2));
         var modes = Commands.literal("mode");
         for (var mode : RagdollSettings.Mode.values()) {
@@ -116,16 +79,13 @@ public final class DdtCommands {
             modes.then(choice);
             if (mode == RagdollSettings.Mode.OFF) ragdoll.then(choice);
         }
-        return ragdoll.then(modes)
-                .then(engines)
-                .then(switches)
-                .then(Commands.literal("status").executes(ctx -> {
-                    var source = ctx.getSource();
-                    var settings = RagdollSettings.get(source.getServer());
-                    String status = settings.status(source.getServer());
-                    source.sendSuccess(() -> Component.literal(status), false);
-                    return 1;
-                }));
+        return ragdoll.then(modes).then(Commands.literal("status").executes(ctx -> {
+            var source = ctx.getSource();
+            var settings = RagdollSettings.get(source.getServer());
+            String status = settings.status(source.getServer());
+            source.sendSuccess(() -> Component.literal(status), false);
+            return 1;
+        }));
     }
 
     public static void register(net.neoforged.neoforge.event.RegisterCommandsEvent event) {

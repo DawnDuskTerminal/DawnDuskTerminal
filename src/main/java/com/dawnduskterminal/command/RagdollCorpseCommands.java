@@ -10,7 +10,6 @@ import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.dawnduskterminal.modules.creature.network.RagdollClients;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -45,6 +44,7 @@ import twilightforest.init.TFItems;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -67,18 +67,16 @@ public final class RagdollCorpseCommands {
     private static final int SPAWN_SURFACE_DROP = 8;
     private static final List<String> HELP_LINES = List.of(
             "/ddt ragdoll 指令需要权限等级 2。",
-            "/ddt ragdoll switch <jolt|frostfleee> [client|server]：选择求解引擎与求解端。",
-            "/ddt ragdoll engine <jolt|frostfleee>：只切换求解引擎，沿用当前求解端。",
             "/ddt ragdoll mode <client|server|off>：设置求解端，off 关闭模拟。",
-            "/ddt ragdoll status：显示当前模式、已选引擎、可用性与各引擎支持范围。",
-            "/ddt ragdoll spawn <entity> <count> <jolt|frostfleee>：把指定生物的遗体排入指定引擎的队列，每刻投放一具，队列上限 256。",
+            "/ddt ragdoll status：显示当前模式与求解引擎可用性。",
+            "/ddt ragdoll spawn <entity> <count>：把指定生物的遗体排入队列，每刻投放一具，队列上限 256。",
             "/ddt ragdoll lifetime <seconds>：设置现有与后续遗体的自然寿命，-1 表示永不自然到期。",
             "/ddt ragdoll persist <target> <true|false>：设置单具遗体是否保存并在重载后恢复。",
-            "/ddt ragdoll clear：清除所有维度的全部引擎遗体，删除全部保存记录并取消尚待投放的队列。",
-            "/ddt ragdoll count：显示总数、队列数量、寿命、保存记录数，并按引擎分行显示现存遗体数与待投放数。",
+            "/ddt ragdoll clear：清除所有维度的全部遗体，删除全部保存记录并取消尚待投放的队列。",
+            "/ddt ragdoll count：显示总数、待投放数、寿命、保存记录数与各维度明细。",
             "/ddt ragdoll help：显示本帮助。",
-            "两个引擎（jolt、frostfleee）的遗体可在同一维度共存，各自独立步进与碰撞。",
-            "默认求解端：两个引擎均为 server。",
+            "求解引擎固定为 frostfleee，支持服务端与客户端两种求解端。",
+            "默认求解端：server。",
             "警告：clear 会清除所有维度的尸体与保存记录，且无法撤销。",
             "玩法：主手空手按住右键遗体，按准星选择 5 格内最近的分段拖拽，松开即停止。",
             "玩法：左键遗体沿视线方向推动命中分段，同一具遗体冷却 5 刻。");
@@ -146,9 +144,7 @@ public final class RagdollCorpseCommands {
                 .then(Commands.argument("entity", ResourceLocationArgument.id())
                         .suggests(RagdollCorpseCommands::suggestCreatures)
                         .then(Commands.argument("count", IntegerArgumentType.integer(1, 64))
-                                .then(Commands.argument("engine", StringArgumentType.word())
-                                        .suggests(RagdollCorpseCommands::suggestEngines)
-                                        .executes(ctx -> spawn(ctx, StringArgumentType.getString(ctx, "engine"))))))
+                                .executes(RagdollCorpseCommands::spawn)))
                 .build());
         ragdoll.addChild(Commands.literal("lifetime")
                 .requires(source -> source.hasPermission(2))
@@ -189,14 +185,6 @@ public final class RagdollCorpseCommands {
         return 1;
     }
 
-    private static CompletableFuture<Suggestions> suggestEngines(
-            CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) {
-        for (RagdollBackend backend : RagdollBackend.values()) {
-            if (backend.id().startsWith(builder.getRemaining())) builder.suggest(backend.id());
-        }
-        return builder.buildFuture();
-    }
-
     private static CompletableFuture<Suggestions> suggestCreatures(
             CommandContext<CommandSourceStack> ctx, SuggestionsBuilder builder) {
         Registry<EntityType<?>> registry =
@@ -214,22 +202,11 @@ public final class RagdollCorpseCommands {
         return type == null ? null : RagdollPhysicsWorld.skeletonOfType(type);
     }
 
-    private static int spawn(CommandContext<CommandSourceStack> ctx, String engineId) {
+    private static int spawn(CommandContext<CommandSourceStack> ctx) {
         ResourceLocation id = ResourceLocationArgument.getId(ctx, "entity");
         int quantity = IntegerArgumentType.getInteger(ctx, "count");
         CommandSourceStack source = ctx.getSource();
         ServerLevel level = source.getLevel();
-        RagdollBackend backend = null;
-        for (RagdollBackend candidate : RagdollBackend.values()) {
-            if (candidate.id().equals(engineId)) {
-                backend = candidate;
-                break;
-            }
-        }
-        if (backend == null) {
-            replyFailure(source, "未知的求解引擎：" + engineId + "（可选：jolt、frostfleee）");
-            return 0;
-        }
         Registry<EntityType<?>> registry = source.getServer().registryAccess().registryOrThrow(Registries.ENTITY_TYPE);
         EntityType<?> type = registry.get(id);
         if (type == null) {
@@ -243,7 +220,7 @@ public final class RagdollCorpseCommands {
         }
         RagdollSettings.Decision decision;
         try {
-            decision = RagdollSettings.get(level.getServer()).direct(level.getServer(), backend, skeleton);
+            decision = RagdollSettings.get(level.getServer()).direct(level.getServer(), skeleton);
         } catch (IllegalStateException unavailable) {
             replyFailure(source, unavailable.getMessage());
             return 0;
@@ -272,8 +249,7 @@ public final class RagdollCorpseCommands {
         float bodyRot = source.getEntity() == null ? 0.0F : source.getEntity().getYRot();
         SpawnRequest request = new SpawnRequest(level, decision, id, skeleton, origin, bodyRot, quantity, source);
         QUEUES.computeIfAbsent(level, ignored -> new ArrayDeque<>()).addLast(request);
-        String message =
-                "已将 " + quantity + " 具 " + id + " 遗体排入 " + backend.id() + " 队列；每刻投放一具，使用 /ddt ragdoll clear 可取消";
+        String message = "已将 " + quantity + " 具 " + id + " 遗体排入队列；每刻投放一具，使用 /ddt ragdoll clear 可取消";
         replySuccess(source, message);
         return 1;
     }
@@ -370,7 +346,7 @@ public final class RagdollCorpseCommands {
         int saved = RagdollPhysicsWorld.savedCount(ctx.getSource().getServer());
         int removed = RagdollPhysicsWorld.clearAll(ctx.getSource().getServer());
         replySuccess(
-                ctx.getSource(), "已清除所有维度全部引擎的 " + removed + " 具遗体，删除 " + saved + " 条保存记录，取消 " + cancelled + " 具待投放遗体");
+                ctx.getSource(), "已清除所有维度全部的 " + removed + " 具遗体，删除 " + saved + " 条保存记录，取消 " + cancelled + " 具待投放遗体");
         return 1;
     }
 
@@ -386,14 +362,20 @@ public final class RagdollCorpseCommands {
                 .append(lifetimeDescription())
                 .append(" 保存记录=")
                 .append(RagdollPhysicsWorld.savedCount(server));
-        for (RagdollBackend backend : RagdollBackend.values()) {
-            message.append('\n')
-                    .append("引擎 ")
-                    .append(backend.id())
-                    .append("：现存遗体=")
-                    .append(RagdollPhysicsWorld.count(backend))
-                    .append(" 待投放=")
-                    .append(pendingCount(backend));
+        List<ServerLevel> levels = new ArrayList<>();
+        server.getAllLevels().forEach(levels::add);
+        levels.sort(Comparator.comparing(level -> level.dimension().location().toString()));
+        for (ServerLevel level : levels) {
+            int corpses = RagdollPhysicsWorld.count(level);
+            int pending = pendingCount(level);
+            if (corpses > 0 || pending > 0) {
+                message.append("；")
+                        .append(level.dimension().location())
+                        .append(" 遗体=")
+                        .append(corpses)
+                        .append(" 待投放=")
+                        .append(pending);
+            }
         }
         replySuccess(ctx.getSource(), message.toString());
         return 1;
@@ -514,16 +496,6 @@ public final class RagdollCorpseCommands {
         for (Deque<SpawnRequest> queue : QUEUES.values()) {
             for (SpawnRequest request : queue) {
                 pending += request.remaining();
-            }
-        }
-        return pending;
-    }
-
-    private static int pendingCount(RagdollBackend backend) {
-        int pending = 0;
-        for (Deque<SpawnRequest> queue : QUEUES.values()) {
-            for (SpawnRequest request : queue) {
-                if (request.decision.backend() == backend) pending += request.remaining();
             }
         }
         return pending;

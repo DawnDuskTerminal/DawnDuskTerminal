@@ -10,11 +10,12 @@ import test_live
 
 class RegressionRoutesTest(unittest.TestCase):
     def test_rounds(self):
-        engines = ('jolt', 'frostfleee')
+        engines = ('frostfleee',)
         expected = [(case, engine, 'client') for case in ('placement', 'motion') for engine in engines]
         expected += [('death', engine, side) for engine in engines for side in ('server', 'client')]
         self.assertEqual(audit.ROUNDS, expected)
-        self.assertRaises(ValueError, audit.route, 'motion', 'jolt', 'server')
+        self.assertRaises(ValueError, audit.route, 'motion', 'frostfleee', 'server')
+        self.assertRaises(ValueError, audit.route, 'death', 'jolt', 'server')
         self.assertEqual(audit.route('death', 'frostfleee', 'server')['solver'],
                          'com.dawnduskterminal.modules.creature.entity.FrostfleeeSolver')
         with patch.dict(audit.death.SERVER_SOLVERS):
@@ -47,7 +48,7 @@ class RegressionRoutesTest(unittest.TestCase):
                 f'{header.replace("side=server", "side=client")}\n{line}',
                 f'{header.replace("seed=471203", "seed=1")}\n{line}',
                 f'{header}\n',
-                f'{header}\n{line.replace(solver, audit.route("death", "jolt", "server")["solver"])}'):
+                f'{header}\n{line.replace(solver, audit.route("motion", "frostfleee", "client")["solver"])}'):
             with patch.object(Path, 'read_text', return_value=invalid), self.assertRaises(ValueError):
                 regression.backend(run, 'frostfleee', solver)
 
@@ -60,7 +61,7 @@ class RegressionRoutesTest(unittest.TestCase):
               patch('server_load.launch') as launch):
             meta = dict(mode='performance', port=12345)
             self.assertRaisesRegex(ValueError, 'proxy', regression.performance, out, build, meta, True)
-            prepare.assert_called_once_with('jolt', restricted=True)
+            prepare.assert_called_once_with('frostfleee', restricted=True)
             check.assert_called_once_with(prepare.return_value, build, meta, True)
             launch.assert_not_called()
             self.assertEqual(regression.os.environ['CHECK_OUT'], str(build.parent))
@@ -111,11 +112,11 @@ class RegressionRoutesTest(unittest.TestCase):
         run = Path('run')
         for case, module in [('death', audit.death), ('motion', audit.motion), ('placement', audit.placement)]:
             with patch.object(module, 'check') as check:
-                text = audit.result(run, case, 'jolt', 'client')
-                check.assert_called_once_with(run, 'jolt', 'client')
-                self.assertIn(audit.placement.SCENES['jolt'], text)
+                text = audit.result(run, case, 'frostfleee', 'client')
+                check.assert_called_once_with(run, 'frostfleee', 'client')
+                self.assertIn(audit.placement.SCENES['frostfleee'], text)
         with patch.object(Path, 'read_bytes', return_value=b'unexpected'):
-            self.assertRaisesRegex(ValueError, 'tickets.tsv', audit.result, run, 'death', 'jolt', 'server')
+            self.assertRaisesRegex(ValueError, 'tickets.tsv', audit.result, run, 'death', 'frostfleee', 'server')
 
 
 if __name__ == '__main__':

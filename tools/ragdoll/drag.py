@@ -1,4 +1,4 @@
-"""核对真实双端拖动输入、Jolt 速度变化及两种人形尸体在松开后的实际绘制结果。"""
+"""核对真实双端拖动输入、Frostfleee 速度变化及两种人形尸体在松开后的实际绘制结果。"""
 import csv
 import math
 from pathlib import Path

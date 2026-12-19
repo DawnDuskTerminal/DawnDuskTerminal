@@ -52,7 +52,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -87,18 +86,15 @@ public final class RagdollPhysicsWorld {
     public static final int NO_EXPIRY_SECONDS = -1;
     private static volatile int lifetimeSeconds = DEFAULT_LIFETIME_SECONDS;
 
-    private static final Map<ServerLevel, Map<RagdollBackend, RagdollPhysicsWorld>> WORLDS = new IdentityHashMap<>();
+    private static final Map<ServerLevel, RagdollPhysicsWorld> WORLDS = new IdentityHashMap<>();
 
     private static List<RagdollPhysicsWorld> allScenes() {
-        List<RagdollPhysicsWorld> scenes = new ArrayList<>();
-        for (var byBackend : WORLDS.values()) scenes.addAll(byBackend.values());
-        return scenes;
+        return new ArrayList<>(WORLDS.values());
     }
 
     private static List<RagdollPhysicsWorld> scenesOf(Level level) {
-        Map<RagdollBackend, RagdollPhysicsWorld> byBackend =
-                level instanceof ServerLevel serverLevel ? WORLDS.get(serverLevel) : null;
-        return byBackend == null ? List.of() : new ArrayList<>(byBackend.values());
+        RagdollPhysicsWorld scene = level instanceof ServerLevel serverLevel ? WORLDS.get(serverLevel) : null;
+        return scene == null ? List.of() : List.of(scene);
     }
 
     public enum SpawnOutcome {
@@ -151,16 +147,13 @@ public final class RagdollPhysicsWorld {
             DawnDuskTerminal.LOGGER.warn("世界 {} 拒绝不支持的尸体请求：{}。", level.dimension(), decision);
             return null;
         }
-        var existing = WORLDS.get(level);
-        if (existing != null && existing.get(decision.backend()) != null) return existing.get(decision.backend());
+        RagdollPhysicsWorld existing = WORLDS.get(level);
+        if (existing != null) return existing;
         try {
             var scene = new RagdollPhysicsWorld(level, decision.backend());
-            WORLDS.computeIfAbsent(level, ignored -> new EnumMap<>(RagdollBackend.class))
-                    .put(decision.backend(), scene);
+            WORLDS.put(level, scene);
             return scene;
         } catch (LinkageError | RuntimeException failure) {
-            var scenes = WORLDS.get(level);
-            if (scenes != null && scenes.isEmpty()) WORLDS.remove(level);
             DawnDuskTerminal.LOGGER.error("{} 世界 {} 初始化失败。", decision, level.dimension(), failure);
             return null;
         }
@@ -555,15 +548,6 @@ public final class RagdollPhysicsWorld {
         return total;
     }
 
-    /** 所有维度中绑定到指定引擎的当前遗体数量。 */
-    public static int count(RagdollBackend backend) {
-        int total = 0;
-        for (RagdollPhysicsWorld scene : allScenes()) {
-            if (scene.backend == backend) total += scene.corpses.size();
-        }
-        return total;
-    }
-
     /** 清除所有维度的尸体、待结算死亡与缓存的刚体资源。 */
     public static int clearAll() {
         int removed = 0;
@@ -589,19 +573,14 @@ public final class RagdollPhysicsWorld {
         return doll.rig.bounds();
     }
 
-    /** 停服时区块先卸载实体，LevelEvent.Unload 随后才释放对应的物理世界。 */
-    public static boolean ownsJoltRig(RagdollCorpseEntity entity) {
-        return boundEngine(entity) == RagdollBackend.JOLT;
-    }
-
-    static RagdollBackend boundEngine(RagdollCorpseEntity entity) {
+    /** 判断遗体是否绑定到指定引擎，便于测试与工具核对实际后端。 */
+    public static RagdollBackend boundEngine(RagdollCorpseEntity entity) {
         Doll doll = ownedDoll(entity);
         return doll == null ? null : doll.world().backend;
     }
 
     public static boolean hasWorld(ServerLevel level) {
-        var scenes = WORLDS.get(level);
-        return scenes != null && !scenes.isEmpty();
+        return WORLDS.containsKey(level);
     }
 
     private static Doll findDoll(RagdollCorpseEntity entity) {
@@ -645,10 +624,8 @@ public final class RagdollPhysicsWorld {
     }
 
     private void close() {
-        Map<RagdollBackend, RagdollPhysicsWorld> scenes = WORLDS.get(level);
-        if (scenes == null || scenes.get(backend) != this) return;
-        scenes.remove(backend);
-        if (scenes.isEmpty()) WORLDS.remove(level);
+        if (WORLDS.get(level) != this) return;
+        WORLDS.remove(level);
         grips.clear();
         gripHeard.clear();
         try {
@@ -1582,7 +1559,7 @@ public final class RagdollPhysicsWorld {
             entity.setPos(root);
             entity.publish(frame);
             posePublished = true;
-            if (archive != null) archive.update(frame, backend);
+            if (archive != null) archive.update(frame);
         }
 
         void destroy() {

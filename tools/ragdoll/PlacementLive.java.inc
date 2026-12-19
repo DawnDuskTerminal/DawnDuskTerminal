@@ -60,7 +60,7 @@ public class Live {
         if (warm < 80 || !Files.exists(Path.of("../client1/ready")) || !Files.exists(Path.of("../client2/ready"))) return;
         var server = level.getServer();
         if (age == 0) {
-            String command = "ddt ragdoll switch ENGINE_ID SIDE_ID";
+            String command = "ddt ragdoll mode SIDE_ID";
             if (server.getCommands().getDispatcher().execute(command, server.createCommandSourceStack()) != 1)
                 throw new IllegalStateException(command);
             Files.writeString(Path.of("status.txt"), RagdollSettings.get(server).status(server));

@@ -25,10 +25,10 @@ import twilightforest.init.TFEntities;
 
 import java.util.UUID;
 
-@GameTestHolder("dawnduskterminaljoltrigs")
+@GameTestHolder("dawnduskterminalragdoll")
 @PrefixGameTestTemplate(false)
 public final class DeathMotionPayloadTests {
-    @GameTest(template = "ddt_empty", batch = "jolt_death_motion")
+    @GameTest(template = "ddt_empty", batch = "ragdoll_death_motion")
     public static void clientVelocityMatchesServerMotion(GameTestHelper helper) {
         for (var head : new Item[] {Items.IRON_HELMET, Items.CARVED_PUMPKIN}) {
             checkGear(helper, EntityType.ZOMBIE.create(helper.getLevel()), false, head);
@@ -108,7 +108,8 @@ public final class DeathMotionPayloadTests {
                                     && payload.uuid().equals(body.currentPose().source()));
             helper.assertTrue(matches.size() == 1, "每个来源应生成唯一的遗体。");
             var body = matches.getFirst();
-            helper.assertTrue(RagdollPhysicsWorld.ownsJoltRig(body), "遗体未由 Jolt 接管。");
+            helper.assertTrue(
+                    RagdollPhysicsWorld.boundEngine(body) == RagdollBackend.FROSTFLEEE, "遗体未由 Frostfleee 接管。");
             double start = body.currentPose().root().x;
             int interval = RagdollCorpseEntity.SNAPSHOT_INTERVAL;
             helper.runAfterDelay(interval, () -> {

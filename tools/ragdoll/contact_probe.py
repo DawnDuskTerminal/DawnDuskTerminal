@@ -54,14 +54,13 @@ def instrument(root, run):
         'context.player().push(payload.x, 0, payload.z);', '''var a=context.player(); var before=a.getDeltaMovement();
         context.player().push(payload.x, 0, payload.z);
         System.out.println("ADD_RESPONSE "+a.level().getGameTime()+" "+before+" "+payload+" "+a.getDeltaMovement());'''))
-    # 通过现有共享接口传递测量结果，保持 Jolt 类加载边界不变。
+    # 通过现有共享接口传递测量结果。
     probe('entity/RagdollSolver.java', (
         '    Rig create(', '''    static void applied(int part, Vec3 point, Vec3 impulse, Vec3 measured) {Live.applied(part,point,impulse,measured);}
     Rig create('''))
-    probe('jolt/isolated/JoltRig.java', (
-        'var point = world.localPosition(contact.point());', '''var before=JoltWorld.vector(body.getLinearVelocity());
-        var point = world.localPosition(contact.point());'''), (
-        'point.zz());', '''point.zz());
-        RagdollSolver.applied(contact.part(),contact.point(),impulse,
-            JoltWorld.vector(body.getLinearVelocity()).subtract(before).scale(partMass));'''))
+    probe('entity/FrostfleeeSolver.java', (
+        '            b.applyImpulse(impulse.x, impulse.y, impulse.z, p.x, p.y, p.z);', '''var before = new Vec3(b.vx, b.vy, b.vz);
+            b.applyImpulse(impulse.x, impulse.y, impulse.z, p.x, p.y, p.z);
+            RagdollSolver.applied(contact.part(), contact.point(), impulse,
+                    new Vec3(b.vx, b.vy, b.vz).subtract(before).scale(b.mass));'''))
     return sources
