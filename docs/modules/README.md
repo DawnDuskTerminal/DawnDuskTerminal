@@ -17,4 +17,4 @@
 | [奖杯模块](trophy/README.md) | 三尊首领奖杯、十幅恶魂画与游侠雕像 |
 | [生物模块](creature/README.md) | 六种生物与液面异常 |
 | [传送门模块](portal/README.md) | 三条线路、传送门流体、瀑布与容器 |
-| [布娃娃物理](ragdoll/README.md) | 跨模块专题：遗体同步、装备渲染与三种物理后端 |
+| [布娃娃物理](ragdoll/README.md) | 跨模块专题：遗体同步、装备渲染与 Frostfleee 求解引擎 |
