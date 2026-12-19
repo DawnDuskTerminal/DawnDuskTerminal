@@ -73,6 +73,16 @@ public final class RagdollPhysicsWorld {
     private static final double PUSH_SPEED = MAX_PUSH_SPEED;
     /** 拖动速度预算与左键推动、接触推挤分开，单位为格每秒。 */
     private static final double DRAG_SPEED = 6.0;
+    /** 拖拽弹簧的角频率，单位为弧度每秒。 */
+    private static final double DRAG_FREQUENCY = 20.0;
+    /** 拖拽阻尼比，取 1 为临界阻尼。 */
+    private static final double DRAG_DAMPING_RATIO = 1.0;
+    /** 外层每刻推进三次物理子步，每个子步持续六十分之一秒。 */
+    private static final double SUBSTEP_SECONDS = 1.0 / 60.0;
+    /** 拖拽期间被拖遗体的接触摩擦系数，松手后恢复为该默认值。 */
+    private static final double DRAG_FRICTION = 0.15;
+    /** 与 Frostfleee 刚体默认摩擦系数一致。 */
+    private static final double DEFAULT_FRICTION = 0.8;
 
     private static final int PUSH_COOLDOWN_TICKS = 5;
     private static final int DRAG_HEARTBEAT_TIMEOUT = 5;
@@ -279,6 +289,7 @@ public final class RagdollPhysicsWorld {
             RagdollPhysicsWorld scene = doll.world();
             scene.grips.put(player, grip);
             scene.gripHeard.put(player, scene.level.getGameTime());
+            scene.syncDragFriction();
             return true;
         }
         return false;
@@ -288,7 +299,10 @@ public final class RagdollPhysicsWorld {
         boolean released = false;
         for (RagdollPhysicsWorld scene : allScenes()) {
             scene.gripHeard.remove(player);
-            if (scene.grips.remove(player) != null) released = true;
+            if (scene.grips.remove(player) != null) {
+                released = true;
+                scene.syncDragFriction();
+            }
         }
         return released;
     }
@@ -381,6 +395,7 @@ public final class RagdollPhysicsWorld {
         RagdollPhysicsWorld scene = doll.world();
         scene.grips.put(player, grip);
         scene.gripHeard.put(player, now);
+        scene.syncDragFriction();
         return true;
     }
 
@@ -459,16 +474,45 @@ public final class RagdollPhysicsWorld {
             targets.computeIfAbsent(grip, ignored -> new ArrayList<>()).add(target);
             return false;
         });
+        syncDragFriction();
         targets.forEach((grip, points) -> {
             var rig = grip.doll.rig;
             Vec3 center = rig.position(grip.part);
-            Vec3 error = Vec3.ZERO;
-            for (Vec3 point : points) error = error.add(point.subtract(center));
-            // 以六分之一秒为跟随时间，限制目标速度及每个子步的速度增量，仍由真实接触和关节传力。
-            Vec3 desired = error.scale(6.0 / points.size());
-            if (desired.length() > DRAG_SPEED) desired = desired.normalize().scale(DRAG_SPEED);
-            rig.pull(grip.part, desired, DRAG_SPEED);
+            double mass = grip.doll.skeleton.bone(grip.part).shape().mass();
+            Vec3 delta = dragVelocityDelta(center, rig.velocity(grip.part), points, mass);
+            rig.addVelocity(grip.part, delta, Vec3.ZERO);
         });
+    }
+
+    /**
+     * 计算一个物理子步内拖拽弹簧施加的速度增量。
+     *
+     * <p>同段多人的目标偏移按人数平均后，按临界阻尼弹簧公式
+     * {@code F = m·ω²·(target − center) − 2·ζ·ω·m·v} 求合力，再按 {@code (F/m)·dt} 折算为速度增量。
+     * 位置项限幅到 {@code 2·ζ·DRAG_SPEED/ω}，使弹簧的最大跟随速度不超过 {@link #DRAG_SPEED}。
+     */
+    static Vec3 dragVelocityDelta(Vec3 center, Vec3 velocity, List<Vec3> targets, double mass) {
+        if (targets.isEmpty()) return Vec3.ZERO;
+        Vec3 offset = Vec3.ZERO;
+        for (Vec3 target : targets) offset = offset.add(target.subtract(center));
+        offset = offset.scale(1.0 / targets.size());
+        double limit = 2.0 * DRAG_DAMPING_RATIO * DRAG_SPEED / DRAG_FREQUENCY;
+        if (offset.length() > limit) offset = offset.normalize().scale(limit);
+        Vec3 force = offset.scale(mass * DRAG_FREQUENCY * DRAG_FREQUENCY)
+                .subtract(velocity.scale(2.0 * DRAG_DAMPING_RATIO * DRAG_FREQUENCY * mass));
+        return force.scale(SUBSTEP_SECONDS / mass);
+    }
+
+    /** 被拖遗体降至 {@link #DRAG_FRICTION}，其余遗体恢复 {@link #DEFAULT_FRICTION}，只在该集合变化时写入求解器。 */
+    private void syncDragFriction() {
+        Set<Doll> dragged = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Grip grip : grips.values()) dragged.add(grip.doll);
+        for (Doll doll : corpses) {
+            boolean active = dragged.contains(doll);
+            if (doll.dragFriction == active) continue;
+            doll.dragFriction = active;
+            doll.rig.setFriction(active ? DRAG_FRICTION : DEFAULT_FRICTION);
+        }
     }
 
     public static void setPersistent(RagdollCorpseEntity entity, boolean enabled) {
@@ -590,6 +634,13 @@ public final class RagdollPhysicsWorld {
         return doll == null ? null : doll.world().backend;
     }
 
+    /** 读取指定遗体当前生效的接触摩擦系数，供回归测试核对拖拽期与松手后的取值。 */
+    static double frictionOf(RagdollCorpseEntity entity) {
+        Doll doll = ownedDoll(entity);
+        if (doll == null) return Double.NaN;
+        return doll.dragFriction ? DRAG_FRICTION : DEFAULT_FRICTION;
+    }
+
     public static boolean hasWorld(ServerLevel level) {
         return WORLDS.containsKey(level);
     }
@@ -641,7 +692,13 @@ public final class RagdollPhysicsWorld {
         gripHeard.clear();
         try {
             pending.clear();
-            for (Doll doll : corpses) doll.entity.discard();
+            for (Doll doll : corpses) {
+                if (doll.dragFriction) {
+                    doll.dragFriction = false;
+                    doll.rig.setFriction(DEFAULT_FRICTION);
+                }
+                doll.entity.discard();
+            }
             corpses.clear();
         } finally {
             try {
@@ -702,6 +759,7 @@ public final class RagdollPhysicsWorld {
     private void expireGrips(long now) {
         if (grips.isEmpty()) {
             gripHeard.clear();
+            syncDragFriction();
             return;
         }
         grips.entrySet().removeIf(entry -> {
@@ -710,11 +768,13 @@ public final class RagdollPhysicsWorld {
             gripHeard.remove(entry.getKey());
             return true;
         });
+        syncDragFriction();
     }
 
     private void removeGrip(ServerPlayer player) {
         grips.remove(player);
         gripHeard.remove(player);
+        syncDragFriction();
     }
 
     private void tick() {
@@ -1361,6 +1421,7 @@ public final class RagdollPhysicsWorld {
         private boolean posePublished;
         private boolean sleepPosePublished;
         private long lastPushTick = -PUSH_COOLDOWN_TICKS;
+        private boolean dragFriction;
         private RagdollArchive archive;
 
         // 恢复已发布的姿态，不再次施加死亡时的倾倒与击退冲量，也不强制休眠。
@@ -1574,6 +1635,10 @@ public final class RagdollPhysicsWorld {
         }
 
         void destroy() {
+            if (dragFriction) {
+                dragFriction = false;
+                rig.setFriction(DEFAULT_FRICTION);
+            }
             entity.discard();
             grips.entrySet().removeIf(entry -> {
                 if (entry.getValue().doll != this) return false;

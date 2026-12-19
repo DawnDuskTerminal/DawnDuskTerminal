@@ -278,6 +278,20 @@ public final class FrostfleeeSolver implements RagdollSolver {
         }
 
         @Override
+        public Vec3 velocity(int index) {
+            requireLive();
+            Body b = island.bodies[index];
+            return new Vec3(b.vx, b.vy, b.vz);
+        }
+
+        @Override
+        public void setFriction(double friction) {
+            requireLive();
+            if (!Double.isFinite(friction) || friction < 0) throw new IllegalArgumentException("invalid friction");
+            for (Body body : island.bodies) body.friction = friction;
+        }
+
+        @Override
         public void addVelocity(int index, Vec3 linear, Vec3 angular) {
             requireLive();
             Body b = island.bodies[index];

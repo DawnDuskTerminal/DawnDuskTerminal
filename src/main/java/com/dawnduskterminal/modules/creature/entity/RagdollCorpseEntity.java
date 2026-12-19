@@ -463,6 +463,12 @@ public final class RagdollCorpseEntity extends Entity {
         return new AABB(center, center).inflate(half.x, half.y, half.z);
     }
 
+    /** 拖拽高亮与实体拾取所用的显示包围盒：恶魂系取渲染几何占位，其余骨架回落到碰撞形状。 */
+    public static AABB partDisplayBound(Frame frame, int index) {
+        AABB display = RagdollDisplayGeometry.bound(frame, index);
+        return display != null ? display : partBound(frame, index);
+    }
+
     private static Vector3f shapeHalf(RagdollSkeleton.Shape shape, Quaternionfc q) {
         if (shape instanceof RagdollSkeleton.Box box) {
             return new Vector3f((float) box.width() / 2, 0, 0)
@@ -489,7 +495,7 @@ public final class RagdollCorpseEntity extends Entity {
         double maxY = Double.NEGATIVE_INFINITY;
         double maxZ = Double.NEGATIVE_INFINITY;
         for (int index = 0; index < frame.parts().size(); index++) {
-            AABB box = partBound(frame, index);
+            AABB box = partDisplayBound(frame, index);
             minX = Math.min(minX, box.minX);
             minY = Math.min(minY, box.minY);
             minZ = Math.min(minZ, box.minZ);
@@ -509,10 +515,18 @@ public final class RagdollCorpseEntity extends Entity {
         double maxX = Double.NEGATIVE_INFINITY;
         double maxY = Double.NEGATIVE_INFINITY;
         double maxZ = Double.NEGATIVE_INFINITY;
+        RagdollDisplayGeometry.Box[] display = RagdollDisplayGeometry.table(skeleton);
         for (int index = 0; index < skeleton.size(); index++) {
             RagdollSkeleton.Bone bone = skeleton.bone(index);
             Vec3 center = new Vec3(bone.x() - root.x(), bone.y() - root.y(), bone.z() - root.z());
-            Vector3f half = shapeHalf(bone.shape(), identity);
+            Vector3f half;
+            if (display != null && index < display.length && display[index] != null) {
+                RagdollDisplayGeometry.Box table = display[index];
+                center = center.add(table.offsetX(), table.offsetY(), table.offsetZ());
+                half = new Vector3f((float) table.halfX(), (float) table.halfY(), (float) table.halfZ());
+            } else {
+                half = shapeHalf(bone.shape(), identity);
+            }
             AABB box = new AABB(center, center).inflate(half.x, half.y, half.z);
             minX = Math.min(minX, box.minX);
             minY = Math.min(minY, box.minY);

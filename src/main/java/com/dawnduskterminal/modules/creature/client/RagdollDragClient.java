@@ -94,7 +94,7 @@ public final class RagdollDragClient {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Frame pose = corpse.interpolatedPose(partial);
         if (pose == null || targetPart >= pose.parts().size()) return;
-        AABB box = RagdollCorpseEntity.partBound(pose, targetPart);
+        AABB box = RagdollCorpseEntity.partDisplayBound(pose, targetPart);
         Vec3 camera = event.getCamera().getPosition();
         PoseStack stack = event.getPoseStack();
         var buffers = client.renderBuffers().bufferSource();

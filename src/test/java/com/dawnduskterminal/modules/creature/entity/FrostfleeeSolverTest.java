@@ -40,6 +40,7 @@ public final class FrostfleeeSolverTest {
             spinningLanding(solver, RagdollSkeleton.GHAST_ELITE, 12, 0, -6);
             eliteSupport(solver);
             supportAndDrag(solver);
+            dragFriction(solver);
             collisions(solver);
             capsuleAndJoint(solver);
             check(solver.contacts(FLOOR.inflate(10)).isEmpty(), "stale rig");
@@ -159,6 +160,46 @@ public final class FrostfleeeSolverTest {
             body.addVelocity(0, new Vec3(1, 0, 0), new Vec3(0, 1, 0));
             var changed = solver.contacts(probe).getFirst().velocity();
             check(changed.x > v.x && changed.z > v.z, "linear and angular point velocity");
+        }
+    }
+
+    private static void dragFriction(RagdollSolver solver) {
+        var floor = solver.terrain(FLOOR);
+        try {
+            double normal = slide(solver, 0.8);
+            double lowered = slide(solver, 0.15);
+            double restored = slide(solver, -1);
+            check(lowered > normal * 1.5, "drag friction " + lowered + " vs " + normal);
+            check(Math.abs(restored - normal) < 1e-6, "restored friction " + restored + " vs " + normal);
+            try (var rig = solver.create(HEAD, ORIGIN.add(0, .5, 0), new Quaternionf(), Vec3.ZERO, Vec3.ZERO)) {
+                try {
+                    rig.setFriction(-1);
+                    throw new AssertionError("negative friction accepted");
+                } catch (IllegalArgumentException expected) {
+                    check(true, "negative friction rejected");
+                }
+                rig.setFriction(.8);
+            }
+        } finally {
+            floor.run();
+        }
+    }
+
+    private static double slide(RagdollSolver solver, double friction) {
+        try (var rig = solver.create(HEAD, ORIGIN.add(0, .5, 0), new Quaternionf(), Vec3.ZERO, Vec3.ZERO)) {
+            for (int i = 0; i < 30; i++) solver.step();
+            if (friction == -1) {
+                rig.setFriction(.15);
+                rig.setFriction(.8);
+            } else {
+                rig.setFriction(friction);
+            }
+            rig.addVelocity(0, new Vec3(3, 0, 0), Vec3.ZERO);
+            check(
+                    Math.abs(rig.velocity(0).x - 3) < 0.01 && Math.abs(rig.velocity(0).y) < 0.01,
+                    "velocity getter " + rig.velocity(0));
+            for (int i = 0; i < 60; i++) solver.step();
+            return rig.position(0).x - ORIGIN.x;
         }
     }
 

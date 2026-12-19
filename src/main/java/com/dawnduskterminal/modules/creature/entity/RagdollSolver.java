@@ -42,6 +42,14 @@ public interface RagdollSolver extends RagdollScene {
         /** 在分段质心施加有限冲量，追随目标速度。 */
         void pull(int index, Vec3 desired, double maxDelta);
 
+        /** 分段当前的线速度，单位为格每秒；不支持速度查询的求解器返回零。 */
+        default Vec3 velocity(int index) {
+            return Vec3.ZERO;
+        }
+
+        /** 设置该刚体全部分段的接触摩擦系数；默认实现不改变任何状态。 */
+        default void setFriction(double friction) {}
+
         void addVelocity(int index, Vec3 linear, Vec3 angular);
 
         default void push(Contact contact, double speed) {
