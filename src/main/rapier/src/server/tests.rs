@@ -347,7 +347,7 @@ fn mother_rejects_partial_markers_and_wrong_branch_order() {
         };
     }
     let joints = mother_joints();
-    let valid = |data: &[Real]| mother::validate(&parts, data, [0.09, 0.9, 1.4], true).is_ok();
+    let valid = |data: &[Real]| mother::validate(&parts, data, [0.5, 0.9, 1.4], true).is_ok();
     for kind in [-1., 2.5, 3.5, 4.] {
         let mut bad = joints;
         bad[18] = kind;
@@ -355,11 +355,11 @@ fn mother_rejects_partial_markers_and_wrong_branch_order() {
     }
     assert!(valid(&joints));
     assert!(!valid(&joints[19..]));
-    assert!(mother::validate(&parts, &joints, [0.09, 0.9, 1.4], false).is_err());
+    assert!(mother::validate(&parts, &joints, [0.5, 0.9, 1.4], false).is_err());
     assert!(mother::validate(&parts, &joints, [1., 0., 1.5], true).is_err());
     let mut bad_part = parts;
     bad_part[13 * 18 + 16] = 6.;
-    assert!(mother::validate(&bad_part, &joints, [0.09, 0.9, 1.4], true).is_err());
+    assert!(mother::validate(&bad_part, &joints, [0.5, 0.9, 1.4], true).is_err());
     for (index, value) in [
         (18, 0.),
         (13, 1.),

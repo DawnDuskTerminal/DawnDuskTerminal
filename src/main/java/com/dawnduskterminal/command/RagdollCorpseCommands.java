@@ -79,7 +79,7 @@ public final class RagdollCorpseCommands {
             "/ddt ragdoll clear：清除所有维度的全部遗体，删除全部保存记录并取消尚待投放的队列。",
             "/ddt ragdoll count：显示总数、队列数量、寿命、保存记录数以及各维度的明细。",
             "/ddt ragdoll help：显示本帮助。",
-            "默认求解端：jolt 默认 server，rapier 与 frostfleee 默认 client。",
+            "默认求解端：三个引擎均为 server。",
             "警告：clear 会清除所有维度的尸体与保存记录，且无法撤销。",
             "玩法：主手空手时右键遗体，按准星选择 5 格内最近的分段开始拖拽，再次右键松开。",
             "玩法：左键遗体沿视线方向推动命中分段，同一具遗体冷却 5 刻。");

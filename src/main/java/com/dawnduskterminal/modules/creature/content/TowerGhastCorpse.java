@@ -13,7 +13,7 @@ public final class TowerGhastCorpse {
     public static final DeferredHolder<EntityType<?>, EntityType<RagdollCorpseEntity>> TYPE = entity(
             ID,
             EntityType.Builder.<RagdollCorpseEntity>of(
-                            (type, level) -> new RagdollCorpseEntity(type, level, RagdollSkeleton.TOWER_GHAST),
+                            (type, level) -> RagdollCorpseEntity.create(type, level, RagdollSkeleton.TOWER_GHAST),
                             MobCategory.MISC)
                     .sized(0.6F, 0.6F)
                     .noSave()

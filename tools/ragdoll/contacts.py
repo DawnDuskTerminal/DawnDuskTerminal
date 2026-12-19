@@ -76,7 +76,7 @@ for wave in range(4):
     for key, values in shares.items():
         speed = sum(s for _, s, _ in values)
         weighted = sum(s * f for _, s, f in values)
-        require(abs(weighted - min(3.2, speed)) < 1e-8, f'{wave}/{key} 分段合速度上限不符。')
+        require(abs(weighted - min(5.0, speed)) < 1e-8, f'{wave}/{key} 分段合速度上限不符。')
         if len(values) > 1:
             print(f'同段推压（刻、子步、段）{key}，实体、请求速度与份额 {values}。')
     impulses = defaultdict(list)

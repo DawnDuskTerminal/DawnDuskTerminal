@@ -16,7 +16,7 @@ pub(super) fn validate(
 ) -> Result<()> {
     if parts.len() != (JOINTS + 1) * 18
         || joints.len() != JOINTS * 19
-        || motion != [0.09, 0.9, 1.4]
+        || motion != [0.5, 0.9, 1.4]
         || !self_collision
     {
         return Err("invalid Rapier mother rig");
@@ -86,8 +86,8 @@ impl MotherDamping {
     ) {
         // 从头部经中柱至中央足端的六个关节承担整具载荷，摩擦力矩上限按每轴牛·米计。
         let torque = match self.joints.len() + 1 {
-            TRUNK2 | 14 | 31..=34 => 192.,
-            _ => 96.,
+            TRUNK2 | 14 | 31..=34 => 1067.,
+            _ => 533.,
         };
         for axis in AXES {
             joint = joint

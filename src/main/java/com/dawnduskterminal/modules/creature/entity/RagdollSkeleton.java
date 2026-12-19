@@ -18,7 +18,7 @@ import java.util.Map;
  * 数值必须与 {@code client/} 下对应渲染模型的骨点对齐，否则布娃娃的段与画出来的部件会错位。
  */
 public final class RagdollSkeleton {
-    public static final double FLOATING_GRAVITY_SCALE = .09;
+    public static final double FLOATING_GRAVITY_SCALE = .5;
     public static final double FLOATING_LINEAR_DRAG = .9;
     public static final double FLOATING_ANGULAR_DRAG = 1.4;
 

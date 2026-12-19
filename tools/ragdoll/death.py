@@ -387,7 +387,7 @@ def check_bounds(samples, detail, engine, parts, floating, last, rest=None, high
         acceleration = (2 * b - a - c) / dt ** 2
         velocity = (a - c) / (2 * dt)
         scale = (acceleration + .9 * velocity) / (32 if engine == 'frostfleee' else 9.81)
-        require(abs(scale - .09) < .01, f'缓降重力比例错误：{scale}，质心高度：{a}, {b}, {c}')
+        require(abs(scale - .5) < .01, f'缓降重力比例错误：{scale}，质心高度：{a}, {b}, {c}')
         gravity = f' gravity={scale:.5f} comY[2,5,8]={a},{b},{c}'
 
     def grounded(low):

@@ -6,7 +6,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 
 import java.util.Locale;
@@ -40,17 +39,15 @@ public final class RagdollSettings extends SavedData {
         }
     }
 
-    private static final Factory<RagdollSettings> FACTORY = new Factory<>(
-            () -> new RagdollSettings(Boolean.getBoolean("ddt.ragdoll.serverDefault") && !FMLEnvironment.production),
-            (tag, registries) -> load(tag),
-            null);
+    private static final Factory<RagdollSettings> FACTORY =
+            new Factory<>(RagdollSettings::new, (tag, registries) -> load(tag), null);
     private Mode mode;
     private String engine = "";
     private RagdollBackend verifiedServer;
     private String serverFailure;
 
-    RagdollSettings(boolean developmentServer) {
-        mode = developmentServer ? Mode.SERVER : Mode.CLIENT;
+    RagdollSettings() {
+        mode = Mode.SERVER;
     }
 
     public static RagdollSettings get(MinecraftServer server) {
@@ -163,7 +160,7 @@ public final class RagdollSettings extends SavedData {
     }
 
     static RagdollSettings load(CompoundTag tag) {
-        RagdollSettings settings = new RagdollSettings(false);
+        RagdollSettings settings = new RagdollSettings();
         for (Mode mode : Mode.values()) {
             if (mode.id().equals(tag.getString("mode"))) settings.mode = mode;
         }

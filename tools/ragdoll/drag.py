@@ -39,7 +39,7 @@ for row in server[:-1]:
     if row[1] != 'impulse':
         continue
     impulse, speed, error = map(float, row[3:])
-    assert math.isfinite(impulse) and impulse > 0 and 0 < speed <= 3.20001 and 0 <= error < 0.00001, row
+    assert math.isfinite(impulse) and impulse > 0 and 0 < speed <= 5.00001 and 0 <= error < 0.00001, row
     max_error = max(max_error, error)
     max_speed = max(max_speed, speed)
     if 160 <= age < 200:

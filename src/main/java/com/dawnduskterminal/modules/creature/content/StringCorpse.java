@@ -14,7 +14,7 @@ public final class StringCorpse {
     public static final DeferredHolder<EntityType<?>, EntityType<RagdollCorpseEntity>> TYPE = entity(
             ID,
             EntityType.Builder.<RagdollCorpseEntity>of(
-                            (type, level) -> new RagdollCorpseEntity(type, level, RagdollSkeleton.STRING_SMALL),
+                            (type, level) -> RagdollCorpseEntity.create(type, level, RagdollSkeleton.STRING_SMALL),
                             MobCategory.MISC)
                     .sized(2.25f, 2.25f)
                     .noSave()

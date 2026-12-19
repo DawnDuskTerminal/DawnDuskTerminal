@@ -94,7 +94,7 @@ public final class RapierMotherTest {
         try (var solver = new RapierSolver(cache);
                 var rig = settle(solver, facing, rate)) {
             var before = relative(rig, child - 1, child);
-            rig.pull(child, new Vec3(3.2, 0, 0), 3.2);
+            rig.pull(child, new Vec3(5.0, 0, 0), 5.0);
             check(!rig.sleeping(), "mother pull did not wake");
             double peak = 0, net = 0;
             for (var reference : control) {

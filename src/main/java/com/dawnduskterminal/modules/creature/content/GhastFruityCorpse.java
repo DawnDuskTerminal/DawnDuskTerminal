@@ -11,7 +11,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 /**
  * 恶果的尸体：与 {@link RangerCorpse} 同一套实体类，体型由 {@link RagdollSkeleton#GHAST_FRUITY} 决定。
  *
- * <p>构造时的尺寸只影响注册阶段的占位包围盒；实际追踪盒按骨架跨度生成，见
+ * <p>构造时的尺寸只影响注册阶段的占位包围盒；实际包围盒按当前姿态加 0.3 格余量生成，见
  * {@code RagdollCorpseEntity#makeBoundingBox}。持块变体与点燃状态由同步帧的 appearance 表示。
  */
 public final class GhastFruityCorpse {
@@ -19,7 +19,7 @@ public final class GhastFruityCorpse {
     public static final DeferredHolder<EntityType<?>, EntityType<RagdollCorpseEntity>> TYPE = entity(
             ID,
             EntityType.Builder.<RagdollCorpseEntity>of(
-                            (type, level) -> new RagdollCorpseEntity(type, level, RagdollSkeleton.GHAST_FRUITY),
+                            (type, level) -> RagdollCorpseEntity.create(type, level, RagdollSkeleton.GHAST_FRUITY),
                             MobCategory.MISC)
                     .sized(1.5F, 1.5F)
                     .noSave()

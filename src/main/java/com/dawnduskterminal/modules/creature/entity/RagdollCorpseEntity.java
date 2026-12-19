@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.modules.creature.client.RagdollDragClient;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -36,6 +37,8 @@ public final class RagdollCorpseEntity extends Entity {
     private static final EntityDataAccessor<CompoundTag> HAND_ITEMS =
             SynchedEntityData.defineId(RagdollCorpseEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private static final int FLOATS_PER_PART = 7;
+    private static final double BOUNDS_MARGIN = 0.3;
+    private static final ThreadLocal<RagdollSkeleton> CONSTRUCTING = new ThreadLocal<>();
     public static final int SNAPSHOT_INTERVAL = 2;
     public static final int LIFE_TICKS = 20 * 25;
 
@@ -211,6 +214,23 @@ public final class RagdollCorpseEntity extends Entity {
     public RagdollCorpseEntity(EntityType<? extends RagdollCorpseEntity> type, Level level, RagdollSkeleton skeleton) {
         super(type, level);
         this.skeleton = skeleton;
+        setBoundingBox(makeBoundingBox());
+    }
+
+    /** 供实体类型工厂调用：Entity 构造期间字段尚未赋值，静态包围盒由本线程暂存。 */
+    public static RagdollCorpseEntity create(
+            EntityType<? extends RagdollCorpseEntity> type, Level level, RagdollSkeleton skeleton) {
+        RagdollSkeleton previous = CONSTRUCTING.get();
+        CONSTRUCTING.set(skeleton);
+        try {
+            return new RagdollCorpseEntity(type, level, skeleton);
+        } finally {
+            if (previous == null) {
+                CONSTRUCTING.remove();
+            } else {
+                CONSTRUCTING.set(previous);
+            }
+        }
     }
 
     public RagdollSkeleton skeleton() {
@@ -293,7 +313,7 @@ public final class RagdollCorpseEntity extends Entity {
                         ? frame
                         : current;
                 current = frame;
-                if (previous == frame) setBoundingBox(makeBoundingBox());
+                setBoundingBox(makeBoundingBox());
                 segmentBounds = null;
                 collisionShapes = null;
                 receivedAt = tickCount;
@@ -403,37 +423,81 @@ public final class RagdollCorpseEntity extends Entity {
 
     private AABB[] boundsBySegment() {
         if (segmentBounds != null) return segmentBounds;
-        var skeleton = current.skeleton;
         segmentBounds = new AABB[current.parts.size()];
         for (int index = 0; index < current.parts().size(); index++) {
-            Segment segment = skeleton.segment(index);
-            Part part = current.parts().get(index);
-            Vec3 center = current.root.add(part.x, part.y, part.z);
-            Quaternionfc q = part.rotation;
-            Vector3f half;
-            if (skeleton.bone(segment).shape() instanceof RagdollSkeleton.Box box) {
-                half = new Vector3f((float) box.width() / 2, 0, 0)
-                        .rotate(q)
-                        .absolute()
-                        .add(new Vector3f(0, (float) box.height() / 2, 0)
-                                .rotate(q)
-                                .absolute())
-                        .add(new Vector3f(0, 0, (float) box.depth() / 2)
-                                .rotate(q)
-                                .absolute());
-            } else {
-                RagdollSkeleton.Capsule capsule =
-                        (RagdollSkeleton.Capsule) skeleton.bone(segment).shape();
-                float r = (float) capsule.radius();
-                half = new Vector3f(0, (float) capsule.length() / 2, 0)
-                        .rotateZ((float) capsule.roll())
-                        .rotate(q)
-                        .absolute()
-                        .add(r, r, r);
-            }
-            segmentBounds[index] = new AABB(center, center).inflate(half.x, half.y, half.z);
+            segmentBounds[index] = partBound(current, index);
         }
         return segmentBounds;
+    }
+
+    /** 当前同步帧中一段的轴对齐包围盒，取该段碰撞形状旋转后的外接盒。 */
+    public static AABB partBound(Frame frame, int index) {
+        Part part = frame.parts().get(index);
+        Vec3 center = frame.root().add(part.x(), part.y(), part.z());
+        Vector3f half =
+                shapeHalf(frame.skeleton().bone(frame.skeleton().segment(index)).shape(), part.rotation());
+        return new AABB(center, center).inflate(half.x, half.y, half.z);
+    }
+
+    private static Vector3f shapeHalf(RagdollSkeleton.Shape shape, Quaternionfc q) {
+        if (shape instanceof RagdollSkeleton.Box box) {
+            return new Vector3f((float) box.width() / 2, 0, 0)
+                    .rotate(q)
+                    .absolute()
+                    .add(new Vector3f(0, (float) box.height() / 2, 0).rotate(q).absolute())
+                    .add(new Vector3f(0, 0, (float) box.depth() / 2).rotate(q).absolute());
+        }
+        RagdollSkeleton.Capsule capsule = (RagdollSkeleton.Capsule) shape;
+        float r = (float) capsule.radius();
+        return new Vector3f(0, (float) capsule.length() / 2, 0)
+                .rotateZ((float) capsule.roll())
+                .rotate(q)
+                .absolute()
+                .add(r, r, r);
+    }
+
+    private static AABB poseBounds(Frame frame) {
+        if (frame == null || frame.parts().isEmpty()) return null;
+        double minX = Double.POSITIVE_INFINITY;
+        double minY = Double.POSITIVE_INFINITY;
+        double minZ = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
+        double maxZ = Double.NEGATIVE_INFINITY;
+        for (int index = 0; index < frame.parts().size(); index++) {
+            AABB box = partBound(frame, index);
+            minX = Math.min(minX, box.minX);
+            minY = Math.min(minY, box.minY);
+            minZ = Math.min(minZ, box.minZ);
+            maxX = Math.max(maxX, box.maxX);
+            maxY = Math.max(maxY, box.maxY);
+            maxZ = Math.max(maxZ, box.maxZ);
+        }
+        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    private static AABB skeletonBounds(RagdollSkeleton skeleton) {
+        RagdollSkeleton.Bone root = skeleton.bone(skeleton.root());
+        Quaternionf identity = new Quaternionf();
+        double minX = Double.POSITIVE_INFINITY;
+        double minY = Double.POSITIVE_INFINITY;
+        double minZ = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY;
+        double maxY = Double.NEGATIVE_INFINITY;
+        double maxZ = Double.NEGATIVE_INFINITY;
+        for (int index = 0; index < skeleton.size(); index++) {
+            RagdollSkeleton.Bone bone = skeleton.bone(index);
+            Vec3 center = new Vec3(bone.x() - root.x(), bone.y() - root.y(), bone.z() - root.z());
+            Vector3f half = shapeHalf(bone.shape(), identity);
+            AABB box = new AABB(center, center).inflate(half.x, half.y, half.z);
+            minX = Math.min(minX, box.minX);
+            minY = Math.min(minY, box.minY);
+            minZ = Math.min(minZ, box.minZ);
+            maxX = Math.max(maxX, box.maxX);
+            maxY = Math.max(maxY, box.maxY);
+            maxZ = Math.max(maxZ, box.maxZ);
+        }
+        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     @Override
@@ -485,15 +549,20 @@ public final class RagdollCorpseEntity extends Entity {
     }
 
     /**
-     * 追踪盒按骨架的跨度取，大恶魂的触手比人形宽一个数量级。
+     * 按当前姿态各段的实际位置与碰撞形状求外接盒，再加 0.3 格余量。
      *
-     * <p>{@code Entity} 的构造函数在建位时就会调用本方法，此刻子类字段尚未赋值，因此按默认尺寸兜底。
+     * <p>{@code Entity} 的构造函数在建位时就会调用本方法，此刻姿态字段为空，
+     * 由工厂暂存的骨架取站立姿态的静态包围盒兜底。
      */
     @Override
     protected AABB makeBoundingBox() {
-        var shape = current == null ? skeleton : current.skeleton;
-        float size = shape == null ? 4 : (float) (shape.reach() * 2);
-        return AABB.ofSize(position(), size, size, size);
+        if (current != null) {
+            AABB pose = poseBounds(current);
+            if (pose != null) return pose.inflate(BOUNDS_MARGIN);
+        }
+        RagdollSkeleton active = skeleton != null ? skeleton : CONSTRUCTING.get();
+        if (active != null) return skeletonBounds(active).move(position()).inflate(BOUNDS_MARGIN);
+        return super.makeBoundingBox();
     }
 
     @Override
@@ -518,9 +587,9 @@ public final class RagdollCorpseEntity extends Entity {
     }
 
     /**
-     * 右键交互：仅服务端、主手交互且主手空手的玩家生效。
+     * 右键交互：主手交互、主手空手且非旁观者时生效。
      *
-     * <p>已拖动这具遗体时松开，否则按准星选择最近分段开始拖拽；主手有物品时返回 PASS。
+     * <p>客户端以本次交互为按住拖拽的起点，随后按刻发送心跳；主手有物品时返回 PASS。
      */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
@@ -528,12 +597,12 @@ public final class RagdollCorpseEntity extends Entity {
             return InteractionResult.PASS;
         }
         if (level().isClientSide) {
+            if (player.isLocalPlayer()) RagdollDragClient.begin(this);
             return InteractionResult.SUCCESS;
         }
-        if (!(player instanceof ServerPlayer serverPlayer)) {
+        if (!(player instanceof ServerPlayer)) {
             return InteractionResult.PASS;
         }
-        RagdollPhysicsWorld.toggleDrag(serverPlayer, this);
         return InteractionResult.SUCCESS;
     }
 

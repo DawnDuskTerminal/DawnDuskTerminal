@@ -67,7 +67,7 @@ final class RapierLimbTest {
                 var joint = skeleton.joints().getLast();
                 int a = skeleton.index(joint.parent()), b = skeleton.index(joint.child());
                 var before = rig.rotation(a).conjugate().mul(rig.rotation(b));
-                rig.pull(b, new Vec3(0, 2, 3), 3.2);
+                rig.pull(b, new Vec3(0, 2, 3), 5.0);
                 check(!rig.sleeping(), label + " pull did not wake");
                 double peak = 0;
                 for (int i = 0; i < 30; i++) {

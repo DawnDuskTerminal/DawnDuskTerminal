@@ -234,7 +234,7 @@ public final class JoltRangerTest {
                                     !rig.sleeping() && bottom < (skeleton.floating() ? -0.02 : -0.25),
                                     "撤地后未下落：" + bottom);
                         }
-                        // 缓降体在六刻内仅下落约 0.037 格，另在第十八刻核对原有的四分之一格位移。
+                        // 缓降体在六刻内下落约 0.20 格，另在第十八刻核对超过四分之一格的位移。
                         if (skeleton.floating() && tick == REMOVE + 17)
                             require(bottom < -0.25 && !rig.sleeping(), "撤地后缓降位移不足：" + bottom);
                         continue;

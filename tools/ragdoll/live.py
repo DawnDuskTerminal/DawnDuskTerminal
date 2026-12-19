@@ -89,7 +89,6 @@ for name in (['gameTestServer'] if mode=='test' else ['server','client1','client
  (d/"mods").mkdir(); (d/"mods"/twilight.name).symlink_to(twilight)
  args=vm_args(md,target,legacy,test_backend)
  args+='\n-XX:-UsePerfData\n-Djava.io.tmpdir='+str(d)+'\n'
- if not restricted and '-Dddt.ragdoll.serverDefault=true' not in args: args+='-Dddt.ragdoll.serverDefault=true\n'
  args+='-Dfml.modFolders='+':'.join('dawnduskterminal%%'+str(f) for f in folders)+'\n'
  if restricted: args+='\n'.join(network_options(os.environ['DDT_PORT']))+'\n'
  args+='-cp\n'+':'.join(runtime)+'\n'

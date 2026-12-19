@@ -63,8 +63,8 @@ final class JoltSkeletonTest {
                 var initial = rig.position(0);
                 for (int i = 0; i < 30; i++) world.step();
                 double drop = initial.y - rig.position(0).y;
-                // 0.5 秒内以 9% 重力、每秒 0.9 的线性阻尼下落约 0.096 格。
-                require(drop > .093 && drop < .101 && !rig.sleeping(), "缓降加速度不符：" + drop);
+                // 0.5 秒内以 50% 重力、每秒 0.9 的线性阻尼下落约 0.53 格。
+                require(drop > .51 && drop < .55 && !rig.sleeping(), "缓降加速度不符：" + drop);
                 for (int i = 1; i < skeleton.size(); i++) {
                     var bone = skeleton.bone(i);
                     require(Math.abs(20 + bone.y() - rig.position(i).y - drop) < 0.001, "无接触时出现不等加速：" + bone.bone());

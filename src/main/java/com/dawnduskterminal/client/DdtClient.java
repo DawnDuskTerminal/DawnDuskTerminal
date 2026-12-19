@@ -13,6 +13,7 @@ import com.dawnduskterminal.modules.creature.client.GhastFruityRenderer;
 import com.dawnduskterminal.modules.creature.client.GhayelliupiterRenderer;
 import com.dawnduskterminal.modules.creature.client.GhayelliupiterSound;
 import com.dawnduskterminal.modules.creature.client.LivingArmorRenderer;
+import com.dawnduskterminal.modules.creature.client.RagdollDragClient;
 import com.dawnduskterminal.modules.creature.client.RangerInventoryScreen;
 import com.dawnduskterminal.modules.creature.client.StringRenderer;
 import com.dawnduskterminal.modules.creature.client.TowerGhastRenderer;
@@ -163,6 +164,7 @@ public final class DdtClient {
             ExpowheelSounds.clear();
             GhastEliteTearParticles.clear();
             GhayelliupiterSound.clear();
+            RagdollDragClient.clear();
         });
         // 弹体进客户端世界时给它在身上挂一支持续音
         NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onEntityJoin);
@@ -170,6 +172,8 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::tick);
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::render);
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::unload);
+        NeoForge.EVENT_BUS.addListener(RagdollDragClient::tick);
+        NeoForge.EVENT_BUS.addListener(RagdollDragClient::render);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onLeave);

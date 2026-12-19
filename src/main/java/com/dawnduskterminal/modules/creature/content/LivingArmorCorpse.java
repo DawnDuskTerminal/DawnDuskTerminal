@@ -14,7 +14,7 @@ public final class LivingArmorCorpse {
     public static final DeferredHolder<EntityType<?>, EntityType<RagdollCorpseEntity>> TYPE = entity(
             ID,
             EntityType.Builder.<RagdollCorpseEntity>of(
-                            (type, level) -> new RagdollCorpseEntity(type, level, RagdollSkeleton.LIVING_ARMOR),
+                            (type, level) -> RagdollCorpseEntity.create(type, level, RagdollSkeleton.LIVING_ARMOR),
                             MobCategory.MISC)
                     .sized(0.6F, 0.6F)
                     .noSave()

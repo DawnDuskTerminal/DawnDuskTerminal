@@ -82,7 +82,7 @@ def matrix(text, path):
                           'GHASBIGAIL', 'GHASLIME_HATCHLING')
         distance = (0.4 + expm1(-0.9 * 0.4) / 0.9) / 0.9 if flying else 0.5 * 0.4 ** 2
         ratio = float(center) / (gravity * distance)
-        require(isfinite(float(mean)) and (0.087 < ratio < 0.096 if flying else 0.8 < ratio < 1.06), line)
+        require(isfinite(float(mean)) and (0.49 < ratio < 0.51 if flying else 0.8 < ratio < 1.06), line)
     require(sorted(measured) == sorted(falls), (path, measured))
     restored = [line.split('JOLT_FAMILY ', 1)[1].strip() for line in text.splitlines() if 'JOLT_FAMILY ' in line]
     require(sorted(restored) == sorted([
@@ -221,7 +221,7 @@ def live_args(run, build, meta, preparing=False):
         require(tomllib.loads((side / 'config/fml.toml').read_text())['versionCheck'] is False, side)
         args = (side / 'launch.args').read_text().splitlines()
         expected = network_options(meta['port']) + [folders(roots), f'-DlegacyClassPath.file={side}/legacy.txt',
-                                                    f'-Djava.io.tmpdir={side}', '-Dddt.ragdoll.serverDefault=true']
+                                                    f'-Djava.io.tmpdir={side}']
         target = 'server' if name == 'server' else 'client'
         expected.append(f'-Dlog4j2.configurationFile={build}/moddev/{target}Log4j2.xml')
         for value in expected:

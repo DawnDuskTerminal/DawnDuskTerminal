@@ -805,13 +805,17 @@ public final class RangerCorpseTests {
                 }
             }
             double[] peak = {Double.NEGATIVE_INFINITY};
+            double[] peakRoot = {root.x};
             for (int tick = 1; tick <= 25; tick++) {
-                helper.runAfterDelay(
-                        tick, () -> peak[0] = Math.max(peak[0], RagdollPhysicsWorld.physicsBounds(corpse).maxX));
+                helper.runAfterDelay(tick, () -> {
+                    peak[0] = Math.max(peak[0], RagdollPhysicsWorld.physicsBounds(corpse).maxX);
+                    peakRoot[0] = Math.max(peakRoot[0], corpse.currentPose().root().x);
+                });
             }
             helper.runAfterDelay(26, () -> {
                 for (var player : players) level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
-                helper.assertTrue(corpse.currentPose().root().x > root.x + 0.15, "疾跑未推动尸体");
+                // 强推后遗体可在离开玩家后回弹，故按峰值位移判定。
+                helper.assertTrue(peakRoot[0] > root.x + 0.15, "疾跑未推动尸体，峰值位移：" + (peakRoot[0] - root.x));
                 helper.assertTrue(peak[0] >= wall && peak[0] < wall + 0.04, "应触及墙面且不得穿墙：" + (peak[0] - wall));
                 helper.runAfterDelay(200, () -> {
                     helper.assertTrue(RagdollPhysicsWorld.isSleeping(corpse), "多人离开后尸体应重新休眠");

@@ -32,9 +32,8 @@ import java.util.UUID;
 
 public final class RagdollSettingsTest {
     public static void main(String[] args) throws Exception {
-        var settings = new RagdollSettings(false);
-        check(settings.mode() == Mode.CLIENT && !settings.isDirty(), "default");
-        check(new RagdollSettings(true).mode() == Mode.SERVER, "development default");
+        var settings = new RagdollSettings();
+        check(settings.mode() == Mode.SERVER && !settings.isDirty(), "default");
         settings.setMode(null, Mode.OFF);
         check(settings.isDirty(), "explicit choice must persist");
         for (Mode mode : Mode.values()) {
@@ -82,7 +81,7 @@ public final class RagdollSettingsTest {
                 reject(() -> restored.decide(null, RagdollBackend.Kind.GHASLIME_HATCHLING), "尚未验证");
             }
         }
-        check(RagdollSettings.load(new CompoundTag()).mode() == Mode.CLIENT, "missing mode");
+        check(RagdollSettings.load(new CompoundTag()).mode() == Mode.SERVER, "missing mode");
         var dispatcher = new CommandDispatcher<CommandSourceStack>();
         var event = new RegisterCommandsEvent(dispatcher, Commands.CommandSelection.ALL, null);
         DdtCommands.register(event);
@@ -132,7 +131,7 @@ public final class RagdollSettingsTest {
         for (var backend : RagdollBackend.values()) {
             check(ragdoll.getChild("engine").getChild(backend.id()).getCommand() != null, backend.id());
             check(ragdoll.getChild("switch").getChild(backend.id()).getCommand() != null, "switch " + backend);
-            var side = backend == RagdollBackend.JOLT ? Mode.SERVER : Mode.CLIENT;
+            var side = Mode.SERVER;
             var other = side == Mode.SERVER ? Mode.CLIENT : Mode.SERVER;
             check(backend.defaultMode() == side, "legacy switch " + backend);
             check(backend.capabilities(side).skeletons().size() == 14, "coverage " + backend);
@@ -153,7 +152,7 @@ public final class RagdollSettingsTest {
                 reject(() -> original.switchTo(null, RagdollBackend.RAPIER, Mode.SERVER), "Unsupported Rapier");
                 if (side == Mode.SERVER)
                     reject(() -> original.select(null, RagdollBackend.RAPIER), "Unsupported Rapier");
-                if (backend == RagdollBackend.RAPIER) reject(() -> original.setMode(null, other), "Unsupported Rapier");
+                if (backend == RagdollBackend.RAPIER) reject(() -> original.setMode(null, side), "Unsupported Rapier");
             } finally {
                 System.setProperty("os.arch", arch);
             }
@@ -248,9 +247,9 @@ public final class RagdollSettingsTest {
     }
 
     private static void checkStatus() {
-        var settings = new RagdollSettings(false);
+        var settings = new RagdollSettings();
         String client = settings.status(null);
-        check(client.startsWith("布娃娃模式：client\n") && client.contains("不可用：缺少引擎"), "client mode");
+        check(client.startsWith("布娃娃模式：server\n") && client.contains("不可用：缺少引擎"), "default server mode");
         check(
                 client.contains("Jolt ReleaseDp：支持服务端或客户端")
                         && client.contains("无客户端回退")
@@ -273,7 +272,7 @@ public final class RagdollSettingsTest {
             check(line.contains("minecraft:zombie") && line.contains("loyal_zombie"), line);
         }
         reject(() -> settings.setMode(null, Mode.CLIENT), "缺少引擎");
-        var server = new RagdollSettings(true);
+        var server = new RagdollSettings();
         reject(() -> server.decide(null, RagdollBackend.Kind.FOREST_RANGER), "缺少引擎");
         reject(() -> server.direct(null, RagdollSkeleton.FOREST_RANGER), "缺少引擎");
         reject(() -> server.setMode(null, Mode.SERVER), "缺少引擎");
@@ -309,7 +308,7 @@ public final class RagdollSettingsTest {
                 "stored Frostfleee server");
         reject(() -> frostfleee.decide(null, RagdollBackend.Kind.ZOMBIE), "尚未验证");
         legacy.putString("mode", "invalid");
-        check(RagdollSettings.load(legacy).mode() == Mode.CLIENT, "invalid mode");
+        check(RagdollSettings.load(legacy).mode() == Mode.SERVER, "invalid mode");
     }
 
     private static void reject(Runnable action, String message) {

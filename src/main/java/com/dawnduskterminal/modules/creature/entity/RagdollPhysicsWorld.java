@@ -69,9 +69,10 @@ public final class RagdollPhysicsWorld {
     private static final int LIMIT = 8;
     private static final RagdollSkeleton.TerrainWindow CARRIER_LIMB = new RagdollSkeleton.TerrainWindow(4, 4, 4);
     private static final int SUBSTEPS = 3;
-    private static final double MAX_PUSH_SPEED = 3.2;
+    private static final double MAX_PUSH_SPEED = 5.0;
     private static final double PUSH_SPEED = MAX_PUSH_SPEED;
     private static final int PUSH_COOLDOWN_TICKS = 5;
+    private static final int DRAG_HEARTBEAT_TIMEOUT = 5;
     private static final double PLAYER_CONTACT_MARGIN = 0.08;
     private static final double REST_LINEAR = 0.05;
 
@@ -262,7 +263,9 @@ public final class RagdollPhysicsWorld {
             if (!doll.skeleton.segment(part).name().equals(segment)) continue;
             Grip grip = new Grip(doll, part);
             if (grip.target(player) == null) return false;
-            WORLDS.get(entity.level()).grips.put(player, grip);
+            RagdollPhysicsWorld scene = WORLDS.get(entity.level());
+            scene.grips.put(player, grip);
+            scene.gripHeard.put(player, scene.level.getGameTime());
             return true;
         }
         return false;
@@ -270,7 +273,9 @@ public final class RagdollPhysicsWorld {
 
     public static boolean release(ServerPlayer player) {
         var scene = WORLDS.get(player.level());
-        return scene != null && scene.grips.remove(player) != null;
+        if (scene == null) return false;
+        scene.gripHeard.remove(player);
+        return scene.grips.remove(player) != null;
     }
 
     /**
@@ -281,13 +286,19 @@ public final class RagdollPhysicsWorld {
     public static int segmentAt(ServerPlayer player, RagdollCorpseEntity entity) {
         Doll doll = findDoll(entity);
         if (doll == null || doll.expired() || entity.currentPose() == null || !usableViewer(player, doll)) return -1;
-        Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle();
+        return selectSegment(player.getEyePosition(), player.getLookAngle(), doll.skeleton.size(), doll.rig::position);
+    }
+
+    /**
+     * 分段质心距眼睛不超过 5 格、到视线垂距不超过 1.0 格，命中多个时取与视线夹角最小者；无命中返回 -1。
+     * 服务端与客户端的高亮选段共用本方法，仅分段位置来源不同。
+     */
+    public static int selectSegment(Vec3 eye, Vec3 look, int count, IntFunction<Vec3> center) {
         if (!finite(eye) || !finite(look) || Math.abs(look.lengthSqr() - 1) > 0.001) return -1;
         int best = -1;
         double bestCos = -2;
-        for (int part = 0; part < doll.skeleton.size(); part++) {
-            Vec3 offset = doll.rig.position(part).subtract(eye);
+        for (int part = 0; part < count; part++) {
+            Vec3 offset = center.apply(part).subtract(eye);
             if (!finite(offset)) continue;
             double distance = offset.length();
             if (distance > 5.0) continue;
@@ -304,22 +315,42 @@ public final class RagdollPhysicsWorld {
         return best;
     }
 
-    /** 主手空手右键遗体：已拖这具则松开，否则按准星选取最近分段开始拖拽。 */
-    public static boolean toggleDrag(ServerPlayer player, RagdollCorpseEntity entity) {
-        var scene = WORLDS.get(player.level());
+    /**
+     * 客户端按住右键时每刻一次的心跳：无抓取时按准星选段开始抓取，已抓取时续期。
+     *
+     * <p>连续 5 刻收不到心跳即自动松开；原有同维度、存活、旁观、断线、视线数值与距离校验保持不变。
+     */
+    public static boolean dragHeartbeat(ServerPlayer player, int entityId) {
+        if (player == null || !(player.level() instanceof ServerLevel level)) return false;
+        RagdollPhysicsWorld scene = WORLDS.get(level);
         if (scene == null) return false;
-        Doll doll = findDoll(entity);
-        Grip current = scene.grips.get(player);
-        if (current != null && current.doll == doll) {
-            scene.grips.remove(player);
-            return true;
+        long now = level.getGameTime();
+        Grip existing = scene.grips.get(player);
+        if (existing != null) {
+            if (existing.doll.entity.getId() == entityId
+                    && !existing.doll.expired()
+                    && player.getMainHandItem().isEmpty()
+                    && usableViewer(player, existing.doll)) {
+                scene.gripHeard.put(player, now);
+                return true;
+            }
+            scene.removeGrip(player);
         }
-        if (doll == null || doll.expired() || entity.currentPose() == null) return false;
-        int part = segmentAt(player, entity);
+        Entity target = level.getEntity(entityId);
+        if (!(target instanceof RagdollCorpseEntity corpse)
+                || corpse.isRemoved()
+                || corpse.currentPose() == null
+                || !player.getMainHandItem().isEmpty()) {
+            return false;
+        }
+        int part = segmentAt(player, corpse);
         if (part < 0) return false;
+        Doll doll = findDoll(corpse);
+        if (doll == null) return false;
         Grip grip = new Grip(doll, part);
         if (grip.target(player) == null) return false;
         scene.grips.put(player, grip);
+        scene.gripHeard.put(player, now);
         return true;
     }
 
@@ -353,7 +384,7 @@ public final class RagdollPhysicsWorld {
     @SubscribeEvent
     public static void changeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            for (var scene : WORLDS.values()) scene.grips.remove(player);
+            for (var scene : WORLDS.values()) scene.removeGrip(player);
         }
     }
 
@@ -390,7 +421,10 @@ public final class RagdollPhysicsWorld {
         grips.entrySet().removeIf(entry -> {
             Grip grip = entry.getValue();
             Vec3 target = grip.target(entry.getKey());
-            if (target == null) return true;
+            if (target == null) {
+                gripHeard.remove(entry.getKey());
+                return true;
+            }
             targets.computeIfAbsent(grip, ignored -> new ArrayList<>()).add(target);
             return false;
         });
@@ -574,6 +608,7 @@ public final class RagdollPhysicsWorld {
     private void close() {
         if (!WORLDS.remove(level, this)) return;
         grips.clear();
+        gripHeard.clear();
         try {
             pending.clear();
             for (Doll doll : corpses) doll.entity.discard();
@@ -594,6 +629,7 @@ public final class RagdollPhysicsWorld {
     private final RagdollBackend backend;
     private final List<Doll> corpses = new ArrayList<>();
     private final Map<ServerPlayer, Grip> grips = new IdentityHashMap<>();
+    private final Map<ServerPlayer, Long> gripHeard = new IdentityHashMap<>();
     private final Map<Entity, Vec3> origins = new IdentityHashMap<>();
     private final Map<LivingEntity, Vec3> mobPushes = new IdentityHashMap<>();
     private final Map<LivingEntity, RagdollSolver.Contact> standing = new IdentityHashMap<>();
@@ -633,7 +669,26 @@ public final class RagdollPhysicsWorld {
         solver = backend.openServer(FMLPaths.GAMEDIR.get());
     }
 
+    private void expireGrips(long now) {
+        if (grips.isEmpty()) {
+            gripHeard.clear();
+            return;
+        }
+        grips.entrySet().removeIf(entry -> {
+            Long heard = gripHeard.get(entry.getKey());
+            if (heard != null && now - heard < DRAG_HEARTBEAT_TIMEOUT) return false;
+            gripHeard.remove(entry.getKey());
+            return true;
+        });
+    }
+
+    private void removeGrip(ServerPlayer player) {
+        grips.remove(player);
+        gripHeard.remove(player);
+    }
+
     private void tick() {
+        expireGrips(level.getGameTime());
         Iterator<Doll> iterator = corpses.iterator();
         while (iterator.hasNext()) {
             Doll doll = iterator.next();
@@ -1475,7 +1530,11 @@ public final class RagdollPhysicsWorld {
 
         void destroy() {
             entity.discard();
-            grips.values().removeIf(grip -> grip.doll == this);
+            grips.entrySet().removeIf(entry -> {
+                if (entry.getValue().doll != this) return false;
+                gripHeard.remove(entry.getKey());
+                return true;
+            });
             rig.close();
         }
     }

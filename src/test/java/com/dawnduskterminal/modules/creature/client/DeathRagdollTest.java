@@ -121,7 +121,7 @@ public final class DeathRagdollTest {
             if (body.expired()) throw new AssertionError("飞行遗体过早消散。");
         }
         double drop = start - body.center().y;
-        if (body.pose.failed() || drop < 6 || drop > 20 || body.center().x < 2 || body.center().x > 12)
+        if (body.pose.failed() || drop < 60 || drop > 80 || body.center().x < 2 || body.center().x > 12)
             throw new AssertionError("恶魂残骸应当保留惯性并缓慢坠落。" + body.center());
         System.out.println("Carrier drift: " + body.center() + ", drop=" + drop);
         for (int tick = 101; tick <= 600; tick++) {

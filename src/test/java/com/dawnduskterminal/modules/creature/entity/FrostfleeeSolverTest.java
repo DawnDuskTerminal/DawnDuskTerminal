@@ -81,7 +81,9 @@ public final class FrostfleeeSolverTest {
         var facing = new Quaternionf().rotationY((180 - yaw) * Mth.DEG_TO_RAD);
         // 整体绕质心自转，各段同时继承切向速度。寿命末尾须为重连留出一百刻以上。
         try (var rig = solver.create(skeleton, center, facing, Vec3.ZERO, new Vec3(0, rate, 0))) {
-            int ticks = skeleton == RagdollSkeleton.GHAYELLIUPITER ? 500 : 180;
+            int ticks = skeleton == RagdollSkeleton.GHAYELLIUPITER
+                    ? 500
+                    : skeleton == RagdollSkeleton.GHAST_ELITE ? 600 : 180;
             double bend = 0;
             for (int i = 0; i < ticks * 3 && !rig.sleeping(); i++) {
                 solver.step();

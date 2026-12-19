@@ -13,7 +13,7 @@ public final class GhasbigailCorpse {
     public static final DeferredHolder<EntityType<?>, EntityType<RagdollCorpseEntity>> TYPE = entity(
             ID,
             EntityType.Builder.<RagdollCorpseEntity>of(
-                            (type, level) -> new RagdollCorpseEntity(type, level, RagdollSkeleton.GHASBIGAIL),
+                            (type, level) -> RagdollCorpseEntity.create(type, level, RagdollSkeleton.GHASBIGAIL),
                             MobCategory.MISC)
                     .sized(2.5F, 2.5F)
                     .noSave()

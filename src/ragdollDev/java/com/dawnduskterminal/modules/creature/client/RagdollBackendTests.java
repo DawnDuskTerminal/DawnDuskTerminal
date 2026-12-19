@@ -114,9 +114,7 @@ public final class RagdollBackendTests {
         check(RagdollPhysicsWorld.supported(mob) && Kind.of(mob) == kind, "生物与骨架类型不符：" + id + " / " + kind);
         int cells = 0;
         for (var backend : RagdollBackend.values()) {
-            check(
-                    backend.defaultMode() == (backend == RagdollBackend.JOLT ? Mode.SERVER : Mode.CLIENT),
-                    "旧指令默认端不符：" + backend);
+            check(backend.defaultMode() == Mode.SERVER, "旧指令默认端不符：" + backend);
             for (var mode : new Mode[] {Mode.CLIENT, Mode.SERVER}) {
                 String label = id + " / " + kind + " / " + backend + " / " + mode;
                 boolean routed = route(backend, mode, kind);
@@ -289,7 +287,7 @@ public final class RagdollBackendTests {
         double ratio = centerDrop / (gravity * distance);
         String detail = "分段平均下落量为 " + meanDrop + " 格，质心下落量为 " + centerDrop + " 格。";
         if (flying) {
-            check(ratio > 0.087 && ratio < 0.096, "飞行恶魂的重力应为普通重力的 9%。" + detail);
+            check(ratio > 0.49 && ratio < 0.51, "飞行恶魂的重力应为普通重力的 50%。" + detail);
         } else {
             check(centerDrop > 0.1 && ratio > 0.8 && ratio < 1.06, "普通重力下八刻的质心下落量异常。" + detail);
         }

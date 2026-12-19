@@ -80,8 +80,8 @@ public final class RapierSceneTest {
         double[] part = {0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0};
         for (double invalid : new double[] {-1, Double.NaN, Double.POSITIVE_INFINITY}) {
             reject(() -> RapierNative.create(world, part, new double[0], invalid, .9, 1.4, true), "gravity or drag");
-            reject(() -> RapierNative.create(world, part, new double[0], .09, invalid, 1.4, true), "gravity or drag");
-            reject(() -> RapierNative.create(world, part, new double[0], .09, .9, invalid, true), "gravity or drag");
+            reject(() -> RapierNative.create(world, part, new double[0], .5, invalid, 1.4, true), "gravity or drag");
+            reject(() -> RapierNative.create(world, part, new double[0], .5, .9, invalid, true), "gravity or drag");
         }
         reject(() -> RapierNative.create(world, new double[17], new double[0], 1, 0, 0, true), "stride");
         part[17] = 2;
@@ -278,7 +278,7 @@ public final class RapierSceneTest {
             double angle = flying.rotation(0).angle();
             // 将一秒内的位移与转角同连续阻尼解比较，容差覆盖各后端的离散积分误差。
             double travel = (1 - Math.exp(-.9)) / .9;
-            check(Math.abs(ratio - 2 * .09 * (1 - travel) / .9) < .005, engine + " gravity ratio " + ratio);
+            check(Math.abs(ratio - 2 * .5 * (1 - travel) / .9) < .005, engine + " gravity ratio " + ratio);
             check(Math.abs(dx - 2 * travel) < .03, engine + " linear drag " + dx);
             check(Math.abs(angle - .45 * (1 - Math.exp(-1.4)) / 1.4) < .007, engine + " angular drag " + angle);
             for (int i = 20; i < 600 && !(normal.sleeping() && flying.sleeping()); i++) scene.step();
