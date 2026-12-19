@@ -71,6 +71,9 @@ public final class RagdollPhysicsWorld {
     private static final int SUBSTEPS = 3;
     private static final double MAX_PUSH_SPEED = 5.0;
     private static final double PUSH_SPEED = MAX_PUSH_SPEED;
+    /** 拖动速度预算与左键推动、接触推挤分开，单位为格每秒。 */
+    private static final double DRAG_SPEED = 6.0;
+
     private static final int PUSH_COOLDOWN_TICKS = 5;
     private static final int DRAG_HEARTBEAT_TIMEOUT = 5;
     private static final double PLAYER_CONTACT_MARGIN = 0.08;
@@ -310,15 +313,11 @@ public final class RagdollPhysicsWorld {
         int best = -1;
         double bestCos = -2;
         for (int part = 0; part < count; part++) {
-            Vec3 offset = center.apply(part).subtract(eye);
-            if (!finite(offset)) continue;
+            Vec3 point = center.apply(part);
+            if (!aimed(eye, look, point)) continue;
+            Vec3 offset = point.subtract(eye);
             double distance = offset.length();
-            if (distance > 5.0) continue;
-            double along = offset.dot(look);
-            if (along <= 0) continue;
-            double perpendicular = offset.subtract(look.scale(along)).length();
-            if (perpendicular > 1.0) continue;
-            double cosine = distance < 1e-9 ? 1.0 : along / distance;
+            double cosine = distance < 1e-9 ? 1.0 : offset.dot(look) / distance;
             if (cosine > bestCos) {
                 bestCos = cosine;
                 best = part;
@@ -327,12 +326,24 @@ public final class RagdollPhysicsWorld {
         return best;
     }
 
+    /** 单个分段是否落在准星规则内：质心距眼睛不超过 5 格、在视线前方且到视线垂距不超过 1.0 格。 */
+    private static boolean aimed(Vec3 eye, Vec3 look, Vec3 center) {
+        if (!finite(eye) || !finite(look) || !finite(center) || Math.abs(look.lengthSqr() - 1) > 0.001) return false;
+        Vec3 offset = center.subtract(eye);
+        double distance = offset.length();
+        if (distance > 5.0) return false;
+        double along = offset.dot(look);
+        if (along <= 0) return false;
+        return offset.subtract(look.scale(along)).length() <= 1.0;
+    }
+
     /**
-     * 客户端按住右键时每刻一次的心跳：无抓取时按准星选段开始抓取，已抓取时续期。
+     * 客户端按住右键时每刻一次的心跳：无抓取时按载荷给出的段索引开始抓取，已抓取时只续期。
      *
-     * <p>连续 5 刻收不到心跳即自动松开；原有同维度、存活、旁观、断线、视线数值与距离校验保持不变。
+     * <p>首次抓取校验索引与准星规则；同一具遗体的抓取段一经确定不再变化。
+     * 连续 5 刻收不到心跳即自动松开；原有同维度、存活、旁观、断线、视线数值与距离校验保持不变。
      */
-    public static boolean dragHeartbeat(ServerPlayer player, int entityId) {
+    public static boolean dragHeartbeat(ServerPlayer player, int entityId, int part) {
         if (player == null || !(player.level() instanceof ServerLevel level)) return false;
         long now = level.getGameTime();
         RagdollPhysicsWorld holder = null;
@@ -362,10 +373,9 @@ public final class RagdollPhysicsWorld {
                 || !player.getMainHandItem().isEmpty()) {
             return false;
         }
-        int part = segmentAt(player, corpse);
-        if (part < 0) return false;
         Doll doll = findDoll(corpse);
-        if (doll == null) return false;
+        if (doll == null || part < 0 || part >= doll.skeleton.size()) return false;
+        if (!aimed(player.getEyePosition(), player.getLookAngle(), doll.rig.position(part))) return false;
         Grip grip = new Grip(doll, part);
         if (grip.target(player) == null) return false;
         RagdollPhysicsWorld scene = doll.world();
@@ -425,12 +435,13 @@ public final class RagdollPhysicsWorld {
         }
     }
 
+    /** 眼到段质心不超过 12 格时仍保持拖拽，超过即松手；目标点取视线前 2.5 格。 */
     static Vec3 dragPoint(Vec3 eye, Vec3 look, Vec3 center) {
         if (!finite(eye)
                 || !finite(look)
                 || !finite(center)
                 || Math.abs(look.lengthSqr() - 1) > 0.001
-                || eye.distanceToSqr(center) > 25) return null;
+                || eye.distanceToSqr(center) > 144) return null;
         return eye.add(look.scale(2.5));
     }
 
@@ -455,8 +466,8 @@ public final class RagdollPhysicsWorld {
             for (Vec3 point : points) error = error.add(point.subtract(center));
             // 以六分之一秒为跟随时间，限制目标速度及每个子步的速度增量，仍由真实接触和关节传力。
             Vec3 desired = error.scale(6.0 / points.size());
-            if (desired.length() > MAX_PUSH_SPEED) desired = desired.normalize().scale(MAX_PUSH_SPEED);
-            rig.pull(grip.part, desired, MAX_PUSH_SPEED);
+            if (desired.length() > DRAG_SPEED) desired = desired.normalize().scale(DRAG_SPEED);
+            rig.pull(grip.part, desired, DRAG_SPEED);
         });
     }
 

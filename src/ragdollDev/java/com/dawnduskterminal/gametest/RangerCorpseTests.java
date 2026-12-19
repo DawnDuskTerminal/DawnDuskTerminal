@@ -704,23 +704,26 @@ public final class RangerCorpseTests {
     }
 
     @GameTest(template = "ddt_empty", batch = "ragdoll_push", timeoutTicks = 455)
-    public static void resistanceDependsOnApproachSpeed(GameTestHelper helper) {
+    public static void resistanceFollowsContactWeight(GameTestHelper helper) {
         setFloor(helper, 1, Blocks.STONE);
         var source = dropRanger(helper, 7.5, 2.05, 8.2, 180);
         whenSleeping(helper, source, corpse -> {
-            var player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "push-speed"));
+            var player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "push-weight"));
             Vec3 root = corpse.currentPose().root();
             double floor = helper.absolutePos(new BlockPos(0, 2, 0)).getY();
-            // 从同一接触面比较三种速度，避免初始间距改变阻力比例。
             player.setPos(root.x - 0.44, floor, root.z);
-            double sneak = RagdollCorpseEntity.resist(player, new Vec3(0.06, 0, 0)).x / 0.06;
-            double walk = RagdollCorpseEntity.resist(player, new Vec3(0.20, 0, 0)).x / 0.20;
-            double sprint = RagdollCorpseEntity.resist(player, new Vec3(0.28, 0, 0)).x / 0.28;
-            helper.assertTrue(
-                    sneak > 0.39 && sneak + 0.1 < walk && walk + 0.05 < sprint && sprint < 0.95,
-                    "接触速度分级异常：" + sneak + "，" + walk + "，" + sprint);
+            double resisted = RagdollCorpseEntity.resist(player, new Vec3(0.20, 0, 0)).x / 0.20;
+            helper.assertTrue(resisted > 0.6 && resisted < 0.75, "森林游侠接触段的减速系数异常：" + resisted);
             Vec3 retreat = new Vec3(-0.20, 0.1, 0);
             helper.assertTrue(RagdollCorpseEntity.resist(player, retreat).equals(retreat), "离开接触面时不应受到牵引");
+            var pose = corpse.currentPose();
+            AABB torso = RagdollCorpseEntity.partBound(pose, 0);
+            double centerY = pose.root().y + pose.parts().get(0).y();
+            player.setPos(root.x - 0.1, centerY + (torso.maxY - centerY) * 0.5, root.z);
+            helper.assertTrue(player.getBoundingBox().minY > centerY, "测试必须先站到该段质心上方");
+            Vec3 topMove = new Vec3(0.20, 0, 0);
+            Vec3 top = RagdollCorpseEntity.resist(player, topMove);
+            helper.assertTrue(top.equals(topMove), "站在尸体上方不应减速：" + top);
             corpse.discard();
             helper.succeed();
         });

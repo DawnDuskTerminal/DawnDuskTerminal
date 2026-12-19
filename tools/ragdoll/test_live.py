@@ -55,7 +55,7 @@ class LiveTest(unittest.TestCase):
         self.assertIn('doll.rig.position(doll.skeleton.root())', contact['RagdollPhysicsWorld.java'])
         self.assertEqual(contact['FrostfleeeSolver.java'].count('RagdollSolver.applied('), 1)
         drag = self.instrument(drag_probe)
-        self.assertIn('rig.pull(grip.part, desired, MAX_PUSH_SPEED);', drag['RagdollPhysicsWorld.java'])
+        self.assertIn('rig.pull(grip.part, desired, DRAG_SPEED);', drag['RagdollPhysicsWorld.java'])
         self.assertEqual(drag['FrostfleeeSolver.java'].count('RagdollSolver.measured('), 1)
         self.assertEqual(drag['LivingArmorCorpseRenderer.java'].count('Live.trace.println('), 2)
 

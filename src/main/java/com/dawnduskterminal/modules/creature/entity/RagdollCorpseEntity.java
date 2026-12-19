@@ -351,37 +351,61 @@ public final class RagdollCorpseEntity extends Entity {
                 || actor instanceof LivingEntity living && living.isSleeping()
                 || !(actor instanceof LivingEntity || actor.isPushable() || actor.canBeCollidedWith())
                 || !(move.lengthSqr() > 1e-6 && move.lengthSqr() <= 0.36)) return move;
-        if (actor.level().isClientSide) {
+        boolean client = actor.level().isClientSide;
+        if (client) {
             if (!(actor instanceof Player player && player.isLocalPlayer())) return move;
         } else if (!RagdollPhysicsWorld.hasCorpses(actor.level())) return move;
         AABB box = actor.getBoundingBox();
         AABB swept = box.expandTowards(move);
         var nearby = actor.level().getEntitiesOfClass(RagdollCorpseEntity.class, swept.inflate(2));
-        if (nearby.isEmpty()) return move;
-        if (!actor.level().isClientSide && !(actor instanceof Player)) RagdollPhysicsWorld.recordMove(actor);
+        if (!nearby.isEmpty() && !client && !(actor instanceof Player)) RagdollPhysicsWorld.recordMove(actor);
         double speed = move.horizontalDistance();
         if (speed < 0.001) return move;
-        double resistance = Math.clamp((0.62 - speed * 1.25) * 0.6 / actor.getBbWidth(), 0.12, 0.6);
-        double x = 0;
-        double z = 0;
-        for (var corpse : nearby) {
-            if (corpse.current == null) continue;
-            for (AABB part : corpse.boundsBySegment()) {
-                if (!swept.intersects(part) || box.minY >= part.maxY || box.maxY <= part.minY) continue;
-                double gapX = Math.max(part.minX - box.maxX, box.minX - part.maxX);
-                double gapZ = Math.max(part.minZ - box.maxZ, box.minZ - part.maxZ);
-                // 只削减越过接触面的法向分量；多段或多具重叠时不累乘阻力。
-                if (gapX >= gapZ) {
-                    if ((part.minX + part.maxX - box.minX - box.maxX) * move.x > 0)
-                        x = Math.max(x, Math.abs(move.x) - Math.max(0, gapX));
-                } else if ((part.minZ + part.maxZ - box.minZ - box.maxZ) * move.z > 0) {
-                    z = Math.max(z, Math.abs(move.z) - Math.max(0, gapZ));
+        double maxLoad = 0;
+        boolean slowed = false;
+        if (client) {
+            int draggedId = RagdollDragClient.draggedEntityId();
+            Entity dragged = draggedId < 0 ? null : actor.level().getEntity(draggedId);
+            if (dragged instanceof RagdollCorpseEntity corpse && corpse.current != null) {
+                int part = RagdollDragClient.draggedPart(corpse);
+                if (part >= 0 && part < corpse.current.skeleton().size()) {
+                    maxLoad = corpse.current.skeleton().load(part);
+                    slowed = true;
                 }
             }
         }
-        if (x == 0 && z == 0) return move;
-        return new Vec3(
-                move.x - Math.copySign(x * resistance, move.x), move.y, move.z - Math.copySign(z * resistance, move.z));
+        if (!nearby.isEmpty()) {
+            for (var corpse : nearby) {
+                if (corpse.current == null) continue;
+                AABB[] bounds = corpse.boundsBySegment();
+                for (int index = 0; index < bounds.length; index++) {
+                    AABB part = bounds[index];
+                    if (!swept.intersects(part) || box.minY >= part.maxY || box.maxY <= part.minY) continue;
+                    // 玩家站在该段质心上方时视为踩在其上，不施加移动减速。
+                    double centerY = corpse.current.root().y
+                            + corpse.current.parts().get(index).y();
+                    if (box.minY > centerY) continue;
+                    double gapX = Math.max(part.minX - box.maxX, box.minX - part.maxX);
+                    double gapZ = Math.max(part.minZ - box.maxZ, box.minZ - part.maxZ);
+                    // 只削减越过接触面的法向分量；多段或多具重叠时取负载最大的一段，不累乘。
+                    boolean crossed = false;
+                    if (gapX >= gapZ) {
+                        if ((part.minX + part.maxX - box.minX - box.maxX) * move.x > 0)
+                            crossed = Math.abs(move.x) - Math.max(0, gapX) > 0;
+                    } else if ((part.minZ + part.maxZ - box.minZ - box.maxZ) * move.z > 0) {
+                        crossed = Math.abs(move.z) - Math.max(0, gapZ) > 0;
+                    }
+                    if (crossed) {
+                        maxLoad = Math.max(maxLoad, corpse.current.skeleton().load(index));
+                        slowed = true;
+                    }
+                }
+            }
+        }
+        if (!slowed) return move;
+        double factor = Math.clamp(1.0 - maxLoad / RagdollSkeleton.LOAD_CAPACITY, 0.0, 1.0);
+        if (factor >= 1.0) return move;
+        return new Vec3(move.x * factor, move.y, move.z * factor);
     }
 
     void setLiveCollisionShapes(List<VoxelShape> shapes) {

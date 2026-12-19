@@ -22,6 +22,15 @@ public final class RagdollSkeleton {
     public static final double FLOATING_LINEAR_DRAG = .9;
     public static final double FLOATING_ANGULAR_DRAG = 1.4;
 
+    /** 玩家拖动或推挤时承担有效负载的质量容量，单位为千克。 */
+    public static final double LOAD_CAPACITY = 20.0;
+
+    /** 其余段质量折算进有效负载的比例。 */
+    private static final double OTHER_SEGMENT_SHARE = 0.35;
+
+    private static final double FLOATING_DENSITY = 0.03;
+    private static final double SOLID_DENSITY = 1.0;
+
     /** 单段的碰撞形状与质量。躯干用盒，四肢与头用胶囊。 */
     public sealed interface Shape permits Box, Capsule {
         double mass();
@@ -874,6 +883,25 @@ public final class RagdollSkeleton {
                 || this == GHAYELLIUPITER
                 || this == GHASBIGAIL
                 || this == GHASLIME_HATCHLING;
+    }
+
+    /**
+     * 玩家拖动或推挤该段时的有效负载，单位为千克。
+     *
+     * <p>有效负载取该段自身质量与其 35% 其余段质量之和；悬浮骨架密度为 0.03，其余骨架为 1.0。
+     * 根段的速度系数示例：森林游侠约 0.68、活体盔甲约 0.54、恶果约 0.95、母体约 0，精英恶魂约 0.99。
+     */
+    public double load(int index) {
+        double density = floating() ? FLOATING_DENSITY : SOLID_DENSITY;
+        double total = 0;
+        for (Bone bone : bones) total += bone.shape().mass();
+        double segment = bones[index].shape().mass();
+        return segment * density + OTHER_SEGMENT_SHARE * (total * density - segment * density);
+    }
+
+    /** 由有效负载换算的玩家水平速度系数，范围为 0 到 1。 */
+    public double speedFactor(int index) {
+        return Math.clamp(1.0 - load(index) / LOAD_CAPACITY, 0.0, 1.0);
     }
 
     /** 以质心为轴的初始倾倒角速度，单位为弧度每秒。 */

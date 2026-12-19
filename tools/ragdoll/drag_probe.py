@@ -43,8 +43,8 @@ def instrument(root, run):
         return WORLDS.containsKey(level) ? WORLDS.get(level).grips.size() : 0;
     }
     static boolean hasCorpses(Level level)'''),
-          ('rig.pull(grip.part, desired, MAX_PUSH_SPEED);', '''Live.trace.println(Live.age+"\\trequest\\t"+grip.doll.sourceId+"\\t"+grip.part+"\\t"+points.size()+"\\t"+center+"\\t"+desired);
-            rig.pull(grip.part, desired, MAX_PUSH_SPEED);'''))
+          ('rig.pull(grip.part, desired, DRAG_SPEED);', '''Live.trace.println(Live.age+"\\trequest\\t"+grip.doll.sourceId+"\\t"+grip.part+"\\t"+points.size()+"\\t"+center+"\\t"+desired);
+            rig.pull(grip.part, desired, DRAG_SPEED);'''))
     probe('entity/RagdollSolver.java', ('    Rig create(', '''    static void measured(int index, double impulse, double speed, double error) {
         Live.trace.println(Live.age+"\\timpulse\\t"+index+"\\t"+impulse+"\\t"+speed+"\\t"+error);
     }
