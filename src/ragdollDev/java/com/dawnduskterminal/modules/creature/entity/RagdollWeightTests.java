@@ -34,8 +34,10 @@ public final class RagdollWeightTests {
         double mother = RagdollSkeleton.GHAYELLIUPITER.speedFactor(0);
         helper.assertTrue(ranger > 0.65 && ranger < 0.72, "森林游侠系数异常：" + ranger);
         helper.assertTrue(armor > 0.48 && armor < 0.58, "活体盔甲系数异常：" + armor);
-        helper.assertTrue(fruity > 0.92 && fruity < 0.98, "恶果系数异常：" + fruity);
-        helper.assertTrue(mother >= 0.0 && mother < 0.1, "母体系数异常：" + mother);
+        helper.assertTrue(fruity > 0.95 && fruity < 1.0, "恶果系数异常：" + fruity);
+        helper.assertTrue(mother > 0.62 && mother < 0.75, "母体系数异常：" + mother);
+        helper.assertTrue(
+                RagdollSkeleton.PUSH_FACTOR_FLOOR == 0.35, "推挤速度下限应为 0.35：" + RagdollSkeleton.PUSH_FACTOR_FLOOR);
         helper.succeed();
     }
 

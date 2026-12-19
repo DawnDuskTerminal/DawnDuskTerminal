@@ -361,16 +361,15 @@ public final class RagdollCorpseEntity extends Entity {
         if (!nearby.isEmpty() && !client && !(actor instanceof Player)) RagdollPhysicsWorld.recordMove(actor);
         double speed = move.horizontalDistance();
         if (speed < 0.001) return move;
-        double maxLoad = 0;
-        boolean slowed = false;
+        double dragLoad = -1;
+        double contactLoad = -1;
         if (client) {
             int draggedId = RagdollDragClient.draggedEntityId();
             Entity dragged = draggedId < 0 ? null : actor.level().getEntity(draggedId);
             if (dragged instanceof RagdollCorpseEntity corpse && corpse.current != null) {
                 int part = RagdollDragClient.draggedPart(corpse);
                 if (part >= 0 && part < corpse.current.skeleton().size()) {
-                    maxLoad = corpse.current.skeleton().load(part);
-                    slowed = true;
+                    dragLoad = corpse.current.skeleton().load(part);
                 }
             }
         }
@@ -396,14 +395,20 @@ public final class RagdollCorpseEntity extends Entity {
                         crossed = Math.abs(move.z) - Math.max(0, gapZ) > 0;
                     }
                     if (crossed) {
-                        maxLoad = Math.max(maxLoad, corpse.current.skeleton().load(index));
-                        slowed = true;
+                        contactLoad =
+                                Math.max(contactLoad, corpse.current.skeleton().load(index));
                     }
                 }
             }
         }
-        if (!slowed) return move;
-        double factor = Math.clamp(1.0 - maxLoad / RagdollSkeleton.LOAD_CAPACITY, 0.0, 1.0);
+        // 推挤设速度下限，拖拽不加下限，保证推着大型遗体行走而不会被粘死。
+        double dragFactor = dragLoad < 0 ? 1.0 : Math.clamp(1.0 - dragLoad / RagdollSkeleton.LOAD_CAPACITY, 0.0, 1.0);
+        double contactFactor = contactLoad < 0
+                ? 1.0
+                : Math.max(
+                        Math.clamp(1.0 - contactLoad / RagdollSkeleton.LOAD_CAPACITY, 0.0, 1.0),
+                        RagdollSkeleton.PUSH_FACTOR_FLOOR);
+        double factor = Math.min(dragFactor, contactFactor);
         if (factor >= 1.0) return move;
         return new Vec3(move.x * factor, move.y, move.z * factor);
     }

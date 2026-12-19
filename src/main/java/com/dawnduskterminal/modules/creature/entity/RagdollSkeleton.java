@@ -25,10 +25,13 @@ public final class RagdollSkeleton {
     /** 玩家拖动或推挤时承担有效负载的质量容量，单位为千克。 */
     public static final double LOAD_CAPACITY = 20.0;
 
+    /** 玩家推挤时的速度系数下限，避免被大型遗体粘死。 */
+    public static final double PUSH_FACTOR_FLOOR = 0.35;
+
     /** 其余段质量折算进有效负载的比例。 */
     private static final double OTHER_SEGMENT_SHARE = 0.35;
 
-    private static final double FLOATING_DENSITY = 0.03;
+    private static final double FLOATING_DENSITY = 0.01;
     private static final double SOLID_DENSITY = 1.0;
 
     /** 单段的碰撞形状与质量。躯干用盒，四肢与头用胶囊。 */
