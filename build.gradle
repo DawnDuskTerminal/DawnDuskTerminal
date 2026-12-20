@@ -292,7 +292,16 @@ tasks.register('ysmHeadTrackingCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.client.animation.YsmHeadTrackingTest'
 }
 
+tasks.register('frameMotionCheck', JavaExec) {
+    group = 'verification'
+    description = '检查动画帧运动采样的朝向连续性与去重'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.client.animation.FrameMotionTest'
+}
+
 tasks.named('check') {
+    dependsOn tasks.named('frameMotionCheck')
     dependsOn tasks.named('ysmHeadTrackingCheck')
     dependsOn tasks.named('lunarTreeCheck'), tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
         tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck'),
