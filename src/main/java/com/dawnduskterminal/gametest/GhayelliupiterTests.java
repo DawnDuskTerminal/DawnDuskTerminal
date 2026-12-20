@@ -18,6 +18,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.projectile.LargeFireball;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +29,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.UUID;
 
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
@@ -338,6 +340,62 @@ public final class GhayelliupiterTests {
                     !saved.hasUUID("Drone0") && saved.getInt("Production") >= 390 && saved.getInt("Production") <= 600,
                     "损失子机后应当逐架补员。");
             mother.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "ddt_large", batch = "ghay_carrier_chunks")
+    public static void carrierKeepsDronesInUnloadedChunks(GameTestHelper h) {
+        var level = h.getLevel();
+        var mother = Ghayelliupiter.MOTHER.get().create(level);
+        mother.setPos(h.absolutePos(new BlockPos(16, 14, 16)).getCenter());
+        long loadedChunk = ChunkPos.asLong(mother.blockPosition());
+        h.assertTrue(level.areEntitiesLoaded(loadedChunk), "test chunk entities must be loaded");
+        UUID far = UUID.randomUUID();
+        UUID gone = UUID.randomUUID();
+        CompoundTag data = new CompoundTag();
+        mother.addAdditionalSaveData(data);
+        data.putUUID("Drone0", far);
+        data.putUUID("Drone1", gone);
+        data.putLongArray("DroneChunks", new long[] {ChunkPos.asLong(9999, 9999), loadedChunk});
+        data.putInt("Reserves", 0);
+        data.putInt("Production", 999999);
+        data.putInt("LaunchDelay", 999);
+        data.putInt("FireDelay", 999);
+        data.putIntArray("Arms", new int[4]);
+        mother.readAdditionalSaveData(data);
+        level.addFreshEntity(mother);
+        h.runAfterDelay(25, () -> {
+            h.assertTrue(mother.owns(far), "unloaded drone chunk must keep ownership");
+            h.assertTrue(!mother.owns(gone), "loaded chunk with missing drone must drop ownership");
+            mother.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "ddt_large", batch = "drone_carrier_chunks", timeoutTicks = 140)
+    public static void droneWaitsForUnloadedCarrierChunk(GameTestHelper h) {
+        var level = h.getLevel();
+        var waiting = GhastFruity.GHASTFRUITY.get().create(level);
+        waiting.setPos(h.absolutePos(new BlockPos(8, 16, 8)).getCenter());
+        CompoundTag waitingData = waiting.saveWithoutId(new CompoundTag());
+        waitingData.putUUID("Carrier", UUID.randomUUID());
+        waitingData.putLong("CarrierChunk", ChunkPos.asLong(9999, 9999));
+        waiting.load(waitingData);
+        waiting.setNoAi(true);
+        level.addFreshEntity(waiting);
+        var orphan = GhastFruity.GHASTFRUITY.get().create(level);
+        orphan.setPos(h.absolutePos(new BlockPos(24, 16, 24)).getCenter());
+        CompoundTag orphanData = orphan.saveWithoutId(new CompoundTag());
+        orphanData.putUUID("Carrier", UUID.randomUUID());
+        orphanData.putLong("CarrierChunk", ChunkPos.asLong(orphan.blockPosition()));
+        orphan.load(orphanData);
+        orphan.setNoAi(true);
+        level.addFreshEntity(orphan);
+        h.runAfterDelay(115, () -> {
+            h.assertTrue(!waiting.isRemoved(), "drone must wait while its carrier chunk is unloaded");
+            h.assertTrue(orphan.isRemoved(), "drone must discard once a loaded carrier chunk lacks the carrier");
+            waiting.discard();
             h.succeed();
         });
     }

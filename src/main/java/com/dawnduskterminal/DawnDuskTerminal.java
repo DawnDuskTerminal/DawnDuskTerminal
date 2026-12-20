@@ -112,10 +112,10 @@ public final class DawnDuskTerminal {
         // 两件都要挂：Loading 是启动时配置刚生效那一刻，Reloading 是玩家改完配置重载
         modBus.addListener((ModConfigEvent.Loading event) -> DdtConfig.refreshCache());
         modBus.addListener((ModConfigEvent.Reloading event) -> DdtConfig.refreshCache());
-        modBus.addListener((FMLCommonSetupEvent event) -> {
+        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             FluidReactions.register();
             ModPotions.registerDispenserBehaviors();
-        });
+        }));
 
         NeoForge.EVENT_BUS.addListener(DeathMotionPayload::beforeTick);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onAnvilUpdate);

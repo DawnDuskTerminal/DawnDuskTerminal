@@ -171,6 +171,27 @@ public final class Experiment051Tests {
     }
 
     @GameTest(template = "ddt_empty")
+    public static void containerFuelKeepsRemainingFuel(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Experiment051BlockEntity machine = placeMachine(level, pos);
+        machine.setItem(Experiment051BlockEntity.INPUT_SLOT, new ItemStack(Items.CRAFTING_TABLE));
+        machine.setItem(Experiment051BlockEntity.FUEL_SLOT, new ItemStack(Items.LAVA_BUCKET));
+        // setItem 会按最大堆叠数裁切 测试需要直接构造堆叠超过上限的容器燃料
+        machine.getItem(Experiment051BlockEntity.FUEL_SLOT).setCount(2);
+
+        runTicks(level, pos, machine, 1);
+
+        helper.assertTrue(
+                machine.getItem(Experiment051BlockEntity.FUEL_SLOT).is(Items.LAVA_BUCKET)
+                        && machine.getItem(Experiment051BlockEntity.FUEL_SLOT).getCount() == 1,
+                "stacked container fuel must only consume one bucket and keep the rest, got "
+                        + machine.getItem(Experiment051BlockEntity.FUEL_SLOT));
+        helper.assertTrue(machine.isLit(), "the consumed bucket must still light the machine");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
     public static void fullOutputSlotStopsTheMachine(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));

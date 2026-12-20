@@ -245,12 +245,14 @@ public final class ForestRangerEntity extends Monster implements Merchant, Ownab
         }
         if (hired()) {
             if (target instanceof ForestRangerEntity || FriendlyFaction.isMember(target)) return false;
-            if (target instanceof Player player) return !contract.owns(player) && target == getLastHurtByMob();
+            if (target instanceof Player player) {
+                return !contract.owns(player) && (target == getLastHurtByMob() || defendsOwner(target));
+            }
             if (sharesOwner(target)
                     || target instanceof OwnableEntity pet
                             && pet.getOwner() instanceof Player owner
                             && contract.owns(owner)) return false;
-            return !hasSteeleafEquipment(target) || target == getLastHurtByMob();
+            return !hasSteeleafEquipment(target) || target == getLastHurtByMob() || defendsOwner(target);
         }
         if (target == this.getLastHurtByMob() || this.isChestIntruder(target)) {
             return true;
@@ -259,6 +261,11 @@ public final class ForestRangerEntity extends Monster implements Merchant, Ownab
                         && this.getAppearance() == Appearance.FOREST_RANGER_3
                         && target instanceof Player)
                 && !hasSteeleafEquipment(target);
+    }
+
+    private boolean defendsOwner(LivingEntity target) {
+        Player owner = contract.employer(this);
+        return owner != null && (target == owner.getLastHurtByMob() || target == owner.getLastHurtMob());
     }
 
     private static boolean hasSteeleafEquipment(LivingEntity target) {

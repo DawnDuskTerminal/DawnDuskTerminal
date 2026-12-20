@@ -5,6 +5,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.LingeringPotionItem;
+import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.SplashPotionItem;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
@@ -26,6 +29,10 @@ public final class PoisonPotionIngredient implements ICustomIngredient {
 
     @Override
     public boolean test(ItemStack stack) {
+        var item = stack.getItem();
+        if (!(item instanceof PotionItem || item instanceof SplashPotionItem || item instanceof LingeringPotionItem)) {
+            return false;
+        }
         PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
         if (contents == null) {
             return false;

@@ -8,6 +8,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -17,6 +18,7 @@ import twilightforest.entity.monster.CarminiteGhastling;
 import twilightforest.init.TFEntities;
 
 import java.util.List;
+import java.util.UUID;
 
 /** 随从归属恢复与正常世界刻中的移动。 */
 @GameTestHolder("dawnduskterminal")
@@ -190,6 +192,36 @@ public final class GhastEliteMinionTests {
                 helper.succeed();
             });
         });
+    }
+
+    @GameTest(template = "ddt_large", batch = "elite_minions_orphan")
+    public static void orphanedMinionHonorsOwnerChunkLoading(GameTestHelper helper) {
+        Vec3 origin = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(16, 12, 16)));
+        String ownerKey = "dawnduskterminal:elite_owner";
+        String chunkKey = "dawnduskterminal:elite_owner_chunk";
+        CarminiteGhastling orphan = TFEntities.CARMINITE_GHASTLING.get().create(helper.getLevel());
+        CarminiteGhastling waiting = TFEntities.CARMINITE_GHASTLING.get().create(helper.getLevel());
+        helper.assertTrue(orphan != null && waiting != null, "ghastlings must be creatable");
+        orphan.setPos(origin);
+        orphan.getPersistentData().putBoolean(GhastEliteEntity.MINION_TAG, true);
+        orphan.getPersistentData().putUUID(ownerKey, UUID.randomUUID());
+        orphan.getPersistentData().putLong(chunkKey, ChunkPos.asLong(orphan.blockPosition()));
+        helper.getLevel().addFreshEntity(orphan);
+        for (int i = 0; i <= 100 && !orphan.isRemoved(); i++) {
+            GhastEliteEntity.restoreMinion(orphan);
+        }
+        helper.assertTrue(orphan.isRemoved(), "owner chunk loaded but owner gone must dismiss the minion");
+        waiting.setPos(origin.add(6.0D, 0.0D, 0.0D));
+        waiting.getPersistentData().putBoolean(GhastEliteEntity.MINION_TAG, true);
+        waiting.getPersistentData().putUUID(ownerKey, UUID.randomUUID());
+        waiting.getPersistentData().putLong(chunkKey, ChunkPos.asLong(9999, 9999));
+        helper.getLevel().addFreshEntity(waiting);
+        for (int i = 0; i < 150; i++) {
+            GhastEliteEntity.restoreMinion(waiting);
+        }
+        helper.assertFalse(waiting.isRemoved(), "unloaded owner chunk must keep the minion alive");
+        waiting.discard();
+        helper.succeed();
     }
 
     private static long followGoals(CarminiteGhastling minion) {

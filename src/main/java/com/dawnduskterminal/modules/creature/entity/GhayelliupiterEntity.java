@@ -22,13 +22,17 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import twilightforest.init.TFSounds;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public final class GhayelliupiterEntity extends Ghast {
@@ -41,6 +45,7 @@ public final class GhayelliupiterEntity extends Ghast {
     private static final int RANGE = 100;
     private final int[] arms = new int[4];
     private final List<UUID> drones = new ArrayList<>();
+    private final Map<UUID, Long> droneChunks = new HashMap<>();
     private int reserves = CAPACITY;
     private int production;
     private int launchDelay;
@@ -162,9 +167,30 @@ public final class GhayelliupiterEntity extends Ghast {
         return new Vec3(x, y, z).yRot((float) -Math.toRadians(yBodyRot));
     }
 
+    void rememberDrone(UUID id, BlockPos pos) {
+        droneChunks.put(id, ChunkPos.asLong(pos));
+    }
+
     private void updateDrones(ServerLevel level, boolean engaged) {
         if (tickCount % 20 == 0) {
-            drones.removeIf(id -> !(level.getEntity(id) instanceof GhastFruityEntity g) || !g.isAlive());
+            Iterator<UUID> iterator = drones.iterator();
+            while (iterator.hasNext()) {
+                UUID id = iterator.next();
+                if (level.getEntity(id) instanceof GhastFruityEntity drone) {
+                    if (!drone.isAlive()) {
+                        iterator.remove();
+                        droneChunks.remove(id);
+                    } else {
+                        droneChunks.put(id, ChunkPos.asLong(drone.blockPosition()));
+                    }
+                } else {
+                    Long chunk = droneChunks.get(id);
+                    if (chunk == null || level.areEntitiesLoaded(chunk)) {
+                        iterator.remove();
+                        droneChunks.remove(id);
+                    }
+                }
+            }
             if (engaged && !drones.isEmpty()) distribute(level);
         }
         int pending = 0;
@@ -253,6 +279,7 @@ public final class GhayelliupiterEntity extends Ghast {
         drone.bindCarrier(this, arm);
         if (!level.addFreshEntity(drone)) return false;
         drones.add(drone.getUUID());
+        droneChunks.put(drone.getUUID(), ChunkPos.asLong(drone.blockPosition()));
         return true;
     }
 
@@ -268,7 +295,13 @@ public final class GhayelliupiterEntity extends Ghast {
         tag.putInt("LaunchDelay", launchDelay);
         tag.putInt("FireDelay", fireDelay);
         tag.putIntArray("Arms", arms);
-        for (int i = 0; i < drones.size(); i++) tag.putUUID("Drone" + i, drones.get(i));
+        long[] chunks = new long[drones.size()];
+        for (int i = 0; i < drones.size(); i++) {
+            UUID id = drones.get(i);
+            tag.putUUID("Drone" + i, id);
+            chunks[i] = droneChunks.getOrDefault(id, ChunkPos.INVALID_CHUNK_POS);
+        }
+        tag.putLongArray("DroneChunks", chunks);
     }
 
     @Override
@@ -282,6 +315,13 @@ public final class GhayelliupiterEntity extends Ghast {
         int[] saved = tag.getIntArray("Arms");
         if (saved.length == 4) System.arraycopy(saved, 0, arms, 0, 4);
         drones.clear();
-        for (int i = 0; i < CAPACITY; i++) if (tag.hasUUID("Drone" + i)) drones.add(tag.getUUID("Drone" + i));
+        droneChunks.clear();
+        long[] chunks = tag.getLongArray("DroneChunks");
+        for (int i = 0; i < CAPACITY; i++) {
+            if (!tag.hasUUID("Drone" + i)) continue;
+            UUID id = tag.getUUID("Drone" + i);
+            drones.add(id);
+            if (i < chunks.length && chunks[i] != ChunkPos.INVALID_CHUNK_POS) droneChunks.put(id, chunks[i]);
+        }
     }
 }

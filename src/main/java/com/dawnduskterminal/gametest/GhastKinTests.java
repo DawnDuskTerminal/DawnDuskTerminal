@@ -6,15 +6,19 @@ import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
+import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastKin;
 import com.dawnduskterminal.modules.creature.entity.GhastVoice;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteShrapnelEntity;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
@@ -23,6 +27,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFEntities;
 
 import java.util.List;
+import java.util.UUID;
 
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
@@ -102,6 +107,27 @@ public final class GhastKinTests {
      * {@code attenuation_distance} 的事件衰减距离为 16，于是一个音量对应 16 格。
      * 史莱姆本体的常驻音、受伤、死亡走 {@code Slime#getSoundVolume()}（0.4 × 体型），不在本条之列。
      */
+    @GameTest(template = "ddt_empty", batch = "ghast_kin")
+    public static void ownerlessPlayerTearIsNotFamily(GameTestHelper h) {
+        var level = h.getLevel();
+        var playerTear = new GhastEliteTear(GhastElite.GHAST_ELITE_TEAR.get(), level);
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        playerTear.setOwner(player);
+        CompoundTag saved = playerTear.saveWithoutId(new CompoundTag());
+        saved.putUUID("Owner", UUID.randomUUID());
+        playerTear.load(saved);
+        h.assertTrue(playerTear.getOwner() == null, "加载后发射者应不可解析");
+        h.assertFalse(GhastKin.isFamilyShot(playerTear), "玩家射出的泪滴在发射者消失后不得被当作同族射弹");
+        var weatherTear = new GhastEliteTear(GhastElite.GHAST_ELITE_TEAR.get(), level);
+        weatherTear.setPos(h.absolutePos(new BlockPos(4, 4, 4)).getCenter());
+        h.assertTrue(level.addFreshEntity(weatherTear), "白地泪雨应当能生成");
+        h.assertTrue(GhastKin.isFamilyShot(weatherTear), "白地泪雨生成的无主泪滴应当标记为同族射弹");
+        weatherTear.discard();
+        playerTear.discard();
+        player.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "ddt_empty", batch = "ghast_kin")
     public static void slimeVoiceMatchesGhastFruity(GameTestHelper h) {
         var level = h.getLevel();
