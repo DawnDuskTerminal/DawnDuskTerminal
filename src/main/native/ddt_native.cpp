@@ -86,10 +86,10 @@ constexpr int kFlipZ = 4;
 // 四种写法在同一组输入上必须给出相同结果 只允许 FMA 带来的 1ulp 级差异
 // 启动时按 CPU 能力选一次 存成函数指针 之后每个 piece 都走选中的内核
 using PieceKernel = void (*)(const Vertex* vertices, int count, const float* matrix,
-                             const float* normalMatrix, int flags, float* out);
+const float* normalMatrix, int flags, float* out);
 
 void transformScalar(const Vertex* vertices, int count, const float* matrix,
-                     const float* normalMatrix, int flags, float* out) {
+const float* normalMatrix, int flags, float* out) {
     const bool flipX = (flags & kFlipX) != 0;
     const bool flipY = (flags & kFlipY) != 0;
     const bool flipZ = (flags & kFlipZ) != 0;
@@ -149,7 +149,7 @@ static inline void transpose4x4(const __m128& a0, const __m128& a1,
 
 __attribute__((target("sse2")))
 void transformSse2(const Vertex* vertices, int count, const float* matrix,
-                   const float* normalMatrix, int flags, float* out) {
+const float* normalMatrix, int flags, float* out) {
     const __m128 m0 = _mm_set1_ps(matrix[0]);
     const __m128 m4 = _mm_set1_ps(matrix[4]);
     const __m128 m8 = _mm_set1_ps(matrix[8]);
@@ -287,7 +287,7 @@ static inline void transpose8x8(__m256& r0, __m256& r1, __m256& r2, __m256& r3,
 
 __attribute__((target("avx2,fma")))
 void transformAvx2(const Vertex* vertices, int count, const float* matrix,
-                   const float* normalMatrix, int flags, float* out) {
+const float* normalMatrix, int flags, float* out) {
     const __m256 m0 = _mm256_set1_ps(matrix[0]);
     const __m256 m4 = _mm256_set1_ps(matrix[4]);
     const __m256 m8 = _mm256_set1_ps(matrix[8]);
@@ -418,8 +418,8 @@ static void readCpuid(unsigned leaf, unsigned subleaf, unsigned out[4]) {
     }
 #else
     __asm__ __volatile__("cpuid"
-                         : "=a"(out[0]), "=b"(out[1]), "=c"(out[2]), "=d"(out[3])
-                         : "a"(leaf), "c"(subleaf));
+: "=a"(out[0]), "=b"(out[1]), "=c"(out[2]), "=d"(out[3])
+: "a"(leaf), "c"(subleaf));
 #endif
 }
 
@@ -483,7 +483,7 @@ static inline void transpose4x4Neon(const float32x4_t& a0, const float32x4_t& a1
 }
 
 void transformNeon(const Vertex* vertices, int count, const float* matrix,
-                   const float* normalMatrix, int flags, float* out) {
+const float* normalMatrix, int flags, float* out) {
     const float32x4_t m0 = vdupq_n_f32(matrix[0]);
     const float32x4_t m4 = vdupq_n_f32(matrix[4]);
     const float32x4_t m8 = vdupq_n_f32(matrix[8]);
@@ -557,11 +557,11 @@ void transformNeon(const Vertex* vertices, int count, const float* matrix,
 
         if (flipAny) {
             onx = vreinterpretq_f32_u32(veorq_u32(vreinterpretq_u32_f32(onx),
-                                                  vandq_u32(vcltq_f32(onx, zero), flipX)));
+vandq_u32(vcltq_f32(onx, zero), flipX)));
             ony = vreinterpretq_f32_u32(veorq_u32(vreinterpretq_u32_f32(ony),
-                                                  vandq_u32(vcltq_f32(ony, zero), flipY)));
+vandq_u32(vcltq_f32(ony, zero), flipY)));
             onz = vreinterpretq_f32_u32(veorq_u32(vreinterpretq_u32_f32(onz),
-                                                  vandq_u32(vcltq_f32(onz, zero), flipZ)));
+vandq_u32(vcltq_f32(onz, zero), flipZ)));
         }
 
         float32x4_t o0, o1, o2, o3, o4, o5, o6, o7;
@@ -599,7 +599,7 @@ void fillKernelProbe(Vertex* vertices, int count, float* matrix, float* normal) 
             value = static_cast<float>((state >> 9) & 0x3FFFu) / 512.0f - 16.0f;
         }
         vertices[i] = Vertex{values[0], values[1], values[2], values[3],
-                             values[4], values[5], values[6], values[7]};
+values[4], values[5], values[6], values[7]};
     }
     // 列主序 旋转加非均匀缩放加平移 法线矩阵取左上角 3x3
     static const float kMatrix[kMatrixFloats] = {
@@ -779,7 +779,7 @@ public:
     }
 
     jint run(const Mesh* mesh, const float* matrices, const float* normals,
-             const jint* pieceIds, int count, float* out) {
+const jint* pieceIds, int count, float* out) {
         if (mesh == nullptr || out == nullptr || count < 0
             || (count > 0 && (matrices == nullptr || normals == nullptr || pieceIds == nullptr))) {
             return kInvalidArgument;
@@ -831,8 +831,8 @@ private:
             // C++ 异常不允许穿过 JNI 边界 任何线程内失败都只记标志 由 run 返回错误码
             try {
                 for (int index = next.fetch_add(1, std::memory_order_relaxed);
-                     index < count;
-                     index = next.fetch_add(1, std::memory_order_relaxed)) {
+                index < count;
+                index = next.fetch_add(1, std::memory_order_relaxed)) {
                     transformPiece(mesh, matrices, normals, pieceIds[index], index, kernel, out);
                 }
             } catch (...) {

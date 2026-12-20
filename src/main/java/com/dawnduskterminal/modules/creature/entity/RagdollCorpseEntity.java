@@ -200,8 +200,7 @@ public final class RagdollCorpseEntity extends Entity {
     private AABB[] segmentBounds;
     private List<VoxelShape> collisionShapes;
     private List<VoxelShape> liveCollisionShapes;
-    private Frame previous;
-    private Frame current;
+    private final PoseBlend blend = new PoseBlend();
     private ItemStack[] armor;
     private ItemStack mainHand = ItemStack.EMPTY;
     private ItemStack offhand = ItemStack.EMPTY;
@@ -215,6 +214,11 @@ public final class RagdollCorpseEntity extends Entity {
         super(type, level);
         this.skeleton = skeleton;
         setBoundingBox(makeBoundingBox());
+    }
+
+    // Entity 构造期 makeBoundingBox 早于字段初始化 这里按无帧处理
+    private Frame latest() {
+        return blend == null ? null : blend.latest();
     }
 
     /** 供实体类型工厂调用：Entity 构造期间字段尚未赋值，静态包围盒由本线程暂存。 */
@@ -234,7 +238,8 @@ public final class RagdollCorpseEntity extends Entity {
     }
 
     public RagdollSkeleton skeleton() {
-        return current == null ? skeleton : current.skeleton;
+        Frame latest = latest();
+        return latest == null ? skeleton : latest.skeleton;
     }
 
     @Override
@@ -289,7 +294,7 @@ public final class RagdollCorpseEntity extends Entity {
     }
 
     public Frame currentPose() {
-        return current;
+        return blend.latest();
     }
 
     void markCorpseContact() {
@@ -306,13 +311,7 @@ public final class RagdollCorpseEntity extends Entity {
         if (POSE.equals(key)) {
             Frame frame = Frame.decode(entityData.get(POSE), skeleton);
             if (frame != null) {
-                previous = current == null
-                                || !current.source.equals(frame.source)
-                                || current.appearance != frame.appearance
-                                || !current.skeleton.id().equals(frame.skeleton.id())
-                        ? frame
-                        : current;
-                current = frame;
+                blend.offer(frame);
                 setBoundingBox(makeBoundingBox());
                 segmentBounds = null;
                 collisionShapes = null;
@@ -366,23 +365,26 @@ public final class RagdollCorpseEntity extends Entity {
         if (client) {
             int draggedId = RagdollDragClient.draggedEntityId();
             Entity dragged = draggedId < 0 ? null : actor.level().getEntity(draggedId);
-            if (dragged instanceof RagdollCorpseEntity corpse && corpse.current != null) {
-                int part = RagdollDragClient.draggedPart(corpse);
-                if (part >= 0 && part < corpse.current.skeleton().size()) {
-                    dragLoad = corpse.current.skeleton().load(part);
+            if (dragged instanceof RagdollCorpseEntity corpse) {
+                Frame pose = corpse.latest();
+                if (pose != null) {
+                    int part = RagdollDragClient.draggedPart(corpse);
+                    if (part >= 0 && part < pose.skeleton().size()) {
+                        dragLoad = pose.skeleton().load(part);
+                    }
                 }
             }
         }
         if (!nearby.isEmpty()) {
             for (var corpse : nearby) {
-                if (corpse.current == null) continue;
+                Frame pose = corpse.latest();
+                if (pose == null) continue;
                 AABB[] bounds = corpse.boundsBySegment();
                 for (int index = 0; index < bounds.length; index++) {
                     AABB part = bounds[index];
                     if (!swept.intersects(part) || box.minY >= part.maxY || box.maxY <= part.minY) continue;
                     // 玩家站在该段质心上方时视为踩在其上，不施加移动减速。
-                    double centerY = corpse.current.root().y
-                            + corpse.current.parts().get(index).y();
+                    double centerY = pose.root().y + pose.parts().get(index).y();
                     if (box.minY > centerY) continue;
                     double gapX = Math.max(part.minX - box.maxX, box.minX - part.maxX);
                     double gapZ = Math.max(part.minZ - box.maxZ, box.minZ - part.maxZ);
@@ -395,8 +397,7 @@ public final class RagdollCorpseEntity extends Entity {
                         crossed = Math.abs(move.z) - Math.max(0, gapZ) > 0;
                     }
                     if (crossed) {
-                        contactLoad =
-                                Math.max(contactLoad, corpse.current.skeleton().load(index));
+                        contactLoad = Math.max(contactLoad, pose.skeleton().load(index));
                     }
                 }
             }
@@ -420,15 +421,16 @@ public final class RagdollCorpseEntity extends Entity {
     /** 各段实际碰撞形状。服务端取刚体实时姿态，客户端取最近一次网络姿态。 */
     public List<VoxelShape> collisionShapes() {
         if (liveCollisionShapes != null) return liveCollisionShapes;
-        if (current == null) return List.of();
+        Frame latest = latest();
+        if (latest == null) return List.of();
         if (collisionShapes != null) return collisionShapes;
-        List<Vec3> centers = new ArrayList<>(current.parts().size());
-        List<Quaternionf> rotations = new ArrayList<>(current.parts().size());
-        for (Part part : current.parts()) {
-            centers.add(current.root.add(part.x, part.y, part.z));
+        List<Vec3> centers = new ArrayList<>(latest.parts().size());
+        List<Quaternionf> rotations = new ArrayList<>(latest.parts().size());
+        for (Part part : latest.parts()) {
+            centers.add(latest.root.add(part.x, part.y, part.z));
             rotations.add(new Quaternionf(part.rotation));
         }
-        collisionShapes = buildCollisionShapes(current.skeleton, centers, rotations);
+        collisionShapes = buildCollisionShapes(latest.skeleton, centers, rotations);
         return collisionShapes;
     }
 
@@ -452,9 +454,10 @@ public final class RagdollCorpseEntity extends Entity {
 
     private AABB[] boundsBySegment() {
         if (segmentBounds != null) return segmentBounds;
-        segmentBounds = new AABB[current.parts.size()];
-        for (int index = 0; index < current.parts().size(); index++) {
-            segmentBounds[index] = partBound(current, index);
+        Frame latest = latest();
+        segmentBounds = new AABB[latest.parts().size()];
+        for (int index = 0; index < latest.parts().size(); index++) {
+            segmentBounds[index] = partBound(latest, index);
         }
         return segmentBounds;
     }
@@ -546,11 +549,13 @@ public final class RagdollCorpseEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide || current == null || current.still || !current.skeleton.floating()) return;
-        if (tickCount - receivedAt > SNAPSHOT_INTERVAL || previous == null || previous == current) return;
-        if (!(current.skeleton.bone(0).shape() instanceof RagdollSkeleton.Box box)) return;
-        Vec3 movement = current.root.subtract(previous.root).scale(1.0 / SNAPSHOT_INTERVAL);
-        floatingParticles(level(), current.root, movement, new Vec3(box.width(), box.height(), box.depth()).scale(.5));
+        Frame latest = latest();
+        Frame older = blend == null ? null : blend.older();
+        if (!level().isClientSide || latest == null || latest.still || !latest.skeleton.floating()) return;
+        if (tickCount - receivedAt > SNAPSHOT_INTERVAL || older == null || older == latest) return;
+        if (!(latest.skeleton.bone(0).shape() instanceof RagdollSkeleton.Box box)) return;
+        Vec3 movement = latest.root.subtract(older.root).scale(1.0 / SNAPSHOT_INTERVAL);
+        floatingParticles(level(), latest.root, movement, new Vec3(box.width(), box.height(), box.depth()).scale(.5));
     }
 
     public static void floatingParticles(Level level, Vec3 center, Vec3 movement, Vec3 half) {
@@ -568,27 +573,80 @@ public final class RagdollCorpseEntity extends Entity {
     }
 
     public Frame interpolatedPose(float partialTick) {
-        if (current == null || previous == current) {
-            return current;
+        return blend.at(tickCount + partialTick);
+    }
+
+    // 插值起点按首次渲染的连续时钟锚定 收包刻内相位不参与初始偏移
+    static final class PoseBlend {
+        private Frame older;
+        private Frame latest;
+        private Frame from;
+        private Frame to;
+        private float start = Float.NaN;
+        private boolean pending;
+
+        Frame latest() {
+            return latest;
         }
-        float alpha = Math.clamp((tickCount - receivedAt + partialTick) / SNAPSHOT_INTERVAL, 0.0F, 1.0F);
-        if (alpha >= 1.0F) {
-            return current;
+
+        Frame older() {
+            return older;
         }
-        List<Part> parts = new ArrayList<>(current.parts.size());
-        for (int i = 0; i < current.parts.size(); i++) {
-            Part a = previous.parts.get(i);
-            Part b = current.parts.get(i);
-            Vector3f offset = new Vector3f(a.x, a.y, a.z).lerp(new Vector3f(b.x, b.y, b.z), alpha);
-            parts.add(new Part(offset.x, offset.y, offset.z, a.rotation.slerp(b.rotation, alpha, new Quaternionf())));
+
+        boolean offer(Frame frame) {
+            Frame before = latest;
+            boolean reset = before == null
+                    || !before.source.equals(frame.source)
+                    || before.appearance != frame.appearance
+                    || !before.skeleton.id().equals(frame.skeleton.id());
+            if (reset) {
+                older = frame;
+                latest = frame;
+                from = frame;
+                to = frame;
+                start = Float.NaN;
+                pending = false;
+                return true;
+            }
+            older = before;
+            latest = frame;
+            pending = true;
+            return false;
         }
-        return new Frame(
-                current.skeleton,
-                previous.root.lerp(current.root, alpha),
-                List.copyOf(parts),
-                current.source,
-                current.appearance,
-                false);
+
+        Frame at(float clock) {
+            if (latest == null) return null;
+            if (pending) {
+                Frame shown = from == null ? latest : sample(clock);
+                from = shown;
+                to = latest;
+                start = clock;
+                pending = false;
+            }
+            return sample(clock);
+        }
+
+        private Frame sample(float clock) {
+            if (from == null) return latest;
+            if (from == to) return to;
+            if (Float.isNaN(start)) return to;
+            float alpha = Math.clamp((clock - start) / SNAPSHOT_INTERVAL, 0.0F, 1.0F);
+            if (alpha <= 0.0F) return from;
+            if (alpha >= 1.0F) return to;
+            return interpolate(from, to, alpha);
+        }
+
+        private static Frame interpolate(Frame a, Frame b, float alpha) {
+            List<Part> parts = new ArrayList<>(b.parts.size());
+            for (int i = 0; i < b.parts.size(); i++) {
+                Part from = a.parts.get(i);
+                Part to = b.parts.get(i);
+                Vector3f offset = new Vector3f(from.x, from.y, from.z).lerp(new Vector3f(to.x, to.y, to.z), alpha);
+                parts.add(new Part(
+                        offset.x, offset.y, offset.z, from.rotation.slerp(to.rotation, alpha, new Quaternionf())));
+            }
+            return new Frame(b.skeleton, a.root.lerp(b.root, alpha), List.copyOf(parts), b.source, b.appearance, false);
+        }
     }
 
     /**
@@ -599,8 +657,9 @@ public final class RagdollCorpseEntity extends Entity {
      */
     @Override
     protected AABB makeBoundingBox() {
-        if (current != null) {
-            AABB pose = poseBounds(current);
+        Frame latest = latest();
+        if (latest != null) {
+            AABB pose = poseBounds(latest);
             if (pose != null) return pose.inflate(BOUNDS_MARGIN);
         }
         RagdollSkeleton active = skeleton != null ? skeleton : CONSTRUCTING.get();
@@ -621,7 +680,7 @@ public final class RagdollCorpseEntity extends Entity {
     /** 尸体需要可被准星拾取，左键与右键交互才能送达；弹射物仍不与其碰撞。 */
     @Override
     public boolean isPickable() {
-        return current != null && !isRemoved();
+        return latest() != null && !isRemoved();
     }
 
     @Override
