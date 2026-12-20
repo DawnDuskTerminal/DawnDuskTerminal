@@ -97,5 +97,52 @@ public final class CreativeTabTests {
         helper.succeed();
     }
 
+    /**
+     * 主栏目把七种石材的台阶、楼梯与墙摆在本体后面
+     *
+     * <p>主栏目的内容是一张手写的白名单，没写进 {@code accept} 的方块在游戏里整个不出现：
+     * 创造栏里没有，JEI 的列表取的就是创造栏，同样没有。
+     * 二十一件逐个查注册名，既能钉住漏写的一行，也能钉住没注册上的变体；
+     * 另查三件变体紧跟在各自的本体之后，顺序为台阶、楼梯、墙，不得撑到栏目末尾。
+     */
+    @GameTest(template = "ddt_empty")
+    public static void mainTabListsEveryStoneVariant(GameTestHelper helper) {
+        CreativeModeTab tab = ModCreativeTabs.MAIN.get();
+        tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
+                FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
+        List<Item> listed =
+                tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
+
+        for (String stone : List.of(
+                "canopy_stone",
+                "ochre_block",
+                "greenschist",
+                "cut_greenschist",
+                "twilight_stone",
+                "siltstone",
+                "charnockite")) {
+            Item base = item(helper, stone);
+            helper.assertTrue(listed.contains(base), stone + " is registered but missing from the main tab");
+            int at = listed.indexOf(base);
+            List<String> suffixes = List.of("_slab", "_stairs", "_wall");
+            for (int offset = 0; offset < suffixes.size(); offset++) {
+                String id = stone + suffixes.get(offset);
+                Item variant = item(helper, id);
+                helper.assertTrue(variant != Items.AIR, id + " must be registered");
+                helper.assertTrue(
+                        listed.indexOf(variant) == at + offset + 1,
+                        id + " must sit right after " + stone + ", expected slot " + (at + offset + 1) + " got "
+                                + listed.indexOf(variant));
+            }
+        }
+        helper.succeed();
+    }
+
+    private static Item item(GameTestHelper helper, String path) {
+        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse("dawnduskterminal:" + path));
+        helper.assertTrue(item != Items.AIR, path + " must be registered");
+        return item;
+    }
+
     private CreativeTabTests() {}
 }

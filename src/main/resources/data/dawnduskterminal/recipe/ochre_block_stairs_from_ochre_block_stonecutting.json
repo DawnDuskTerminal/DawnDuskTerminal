@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "dawnduskterminal:ochre_block"
+  },
+  "result": {
+    "id": "dawnduskterminal:ochre_block_stairs",
+    "count": 1
+  }
+}

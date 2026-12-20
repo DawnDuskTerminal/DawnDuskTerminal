@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:ochre_block"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:ochre_block_wall",
+    "count": 6
+  }
+}

@@ -48,6 +48,7 @@ import com.dawnduskterminal.modules.terrain.content.ScarletMolybdenumOre;
 import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
+import com.dawnduskterminal.modules.terrain.content.TerrainStoneVariants;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.content.TowerWood;
 import com.dawnduskterminal.modules.terrain.content.WhiteLand;
@@ -116,12 +117,12 @@ public final class ModCreativeTabs {
                         accept(output, Jupitrooms.LEAVES_ITEM.get());
                         accept(output, BloodOrange.LEAVES_ITEM.get());
                         accept(output, RosyGround.ROSY_DIRT_ITEM.get());
-                        accept(output, TerrainStones.CANOPY_STONE_ITEM.get());
-                        accept(output, TerrainStones.OCHRE_ITEM.get());
-                        accept(output, TerrainStones.GREENSCHIST_ITEM.get());
-                        accept(output, TerrainStones.CUT_GREENSCHIST_ITEM.get());
+                        acceptStoneFamily(output, TerrainStones.CANOPY_STONE_ITEM.get(), "canopy_stone");
+                        acceptStoneFamily(output, TerrainStones.OCHRE_ITEM.get(), "ochre_block");
+                        acceptStoneFamily(output, TerrainStones.GREENSCHIST_ITEM.get(), "greenschist");
+                        acceptStoneFamily(output, TerrainStones.CUT_GREENSCHIST_ITEM.get(), "cut_greenschist");
                         accept(output, TerrainStones.ECLOGITE_ITEM.get());
-                        accept(output, TerrainStones.CHARNOCKITE_ITEM.get());
+                        acceptStoneFamily(output, TerrainStones.CHARNOCKITE_ITEM.get(), "charnockite");
                         accept(output, Lichen.CHARNOCKITE_LICHEN_ITEM.get());
                         accept(output, Lichen.LICHEN_SHEET_ITEM.get());
                         accept(output, LichenTuft.ITEM.get());
@@ -131,10 +132,10 @@ public final class ModCreativeTabs {
                         accept(output, Cycad.LEAF.get());
                         accept(output, SteeleafOre.BLOCK_ITEM.get());
                         accept(output, SteeleafOre.FRAGMENT.get());
-                        accept(output, TerrainStones.TWILIGHT_STONE_ITEM.get());
+                        acceptStoneFamily(output, TerrainStones.TWILIGHT_STONE_ITEM.get(), "twilight_stone");
                         accept(output, Sands.ROAD_SAND_ITEM.get());
                         accept(output, Sands.UNCONSCIOUS_SAND_ITEM.get());
-                        accept(output, TerrainStones.SILTSTONE_ITEM.get());
+                        acceptStoneFamily(output, TerrainStones.SILTSTONE_ITEM.get(), "siltstone");
                         accept(output, TerrainStones.ORANGE_MARBLE_ITEM.get());
                         accept(output, CanopyFrost.FROZEN_CANOPY_ITEM.get());
                         accept(output, CanopyFrost.FRAGILE_CANOPY_ITEM.get());
@@ -271,6 +272,15 @@ public final class ModCreativeTabs {
             return;
         }
         output.accept(item);
+    }
+
+    /** 石材本体之后紧跟它的台阶、楼梯与墙，{@code base} 是本体的注册名 */
+    private static void acceptStoneFamily(CreativeModeTab.Output output, ItemLike stone, String base) {
+        accept(output, stone);
+        TerrainStoneVariants.Family family = TerrainStoneVariants.of(base);
+        accept(output, family.slab().get());
+        accept(output, family.stairs().get());
+        accept(output, family.wall().get());
     }
 
     private ModCreativeTabs() {}

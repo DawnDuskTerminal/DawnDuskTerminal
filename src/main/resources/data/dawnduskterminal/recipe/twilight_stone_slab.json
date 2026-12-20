@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:twilight_stone"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:twilight_stone_slab",
+    "count": 6
+  }
+}

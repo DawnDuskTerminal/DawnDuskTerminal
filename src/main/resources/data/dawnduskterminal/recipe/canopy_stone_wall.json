@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:canopy_stone"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:canopy_stone_wall",
+    "count": 6
+  }
+}

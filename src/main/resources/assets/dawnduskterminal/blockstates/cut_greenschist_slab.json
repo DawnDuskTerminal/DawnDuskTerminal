@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dawnduskterminal:block/cut_greenschist_slab"
+    },
+    "type=double": {
+      "model": "dawnduskterminal:block/cut_greenschist"
+    },
+    "type=top": {
+      "model": "dawnduskterminal:block/cut_greenschist_slab_top"
+    }
+  }
+}

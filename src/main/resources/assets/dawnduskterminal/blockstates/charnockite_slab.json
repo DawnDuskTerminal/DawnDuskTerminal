@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dawnduskterminal:block/charnockite_slab"
+    },
+    "type=double": {
+      "model": "dawnduskterminal:block/charnockite"
+    },
+    "type=top": {
+      "model": "dawnduskterminal:block/charnockite_slab_top"
+    }
+  }
+}

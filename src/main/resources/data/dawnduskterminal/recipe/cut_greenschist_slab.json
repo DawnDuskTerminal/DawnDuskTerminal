@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:cut_greenschist"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:cut_greenschist_slab",
+    "count": 6
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:cut_greenschist"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:cut_greenschist_wall",
+    "count": 6
+  }
+}
