@@ -5,6 +5,7 @@
       <verify-signatures>false</verify-signatures>
       <trusted-artifacts>
          <trust file=".*-sources\.jar" regex="true" reason="源码包不参与编译与运行"/>
+         <trust file=".*-javadoc\.jar" regex="true" reason="文档包不参与编译与运行 编辑器导入会解析"/>
       </trusted-artifacts>
    </configuration>
    <components>
