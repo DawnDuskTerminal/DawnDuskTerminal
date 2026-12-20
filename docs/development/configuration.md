@@ -75,6 +75,9 @@
 
 对应的系统属性为 `-Ddawnduskterminal.disableNative=true`，环境变量为 `DAWNDUSKTERMINAL_DISABLE_NATIVE=true`。
 
+`DAWNDUSKTERMINAL_NATIVE_AFFINITY=1` 可启用 native worker 的 CPU 亲和，默认关闭，macOS 无效；
+不确定 CPU 拓扑时不要开启，详见 [native 网格内核](native.md#线程池与亲和性)。
+
 native 在加载成功时会于 `config/dawnduskterminal-native.crash-marker` 写入标记，进程正常退出时自动删除该标记。
 若上一次进程发生硬崩溃，标记将被保留，下一次启动时据此自动禁用 native；
 确认运行稳定后删除该文件即可恢复启用。
