@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dawnduskterminal:block/twilight_stone_slab"
+    },
+    "type=double": {
+      "model": "dawnduskterminal:block/twilight_stone"
+    },
+    "type=top": {
+      "model": "dawnduskterminal:block/twilight_stone_slab_top"
+    }
+  }
+}

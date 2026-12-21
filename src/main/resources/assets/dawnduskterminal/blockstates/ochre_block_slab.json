@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dawnduskterminal:block/ochre_block_slab"
+    },
+    "type=double": {
+      "model": "dawnduskterminal:block/ochre_block"
+    },
+    "type=top": {
+      "model": "dawnduskterminal:block/ochre_block_slab_top"
+    }
+  }
+}

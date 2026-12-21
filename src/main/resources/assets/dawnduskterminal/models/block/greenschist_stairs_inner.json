@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "dawnduskterminal:block/greenschist",
+    "side": "dawnduskterminal:block/greenschist",
+    "top": "dawnduskterminal:block/greenschist"
+  }
+}

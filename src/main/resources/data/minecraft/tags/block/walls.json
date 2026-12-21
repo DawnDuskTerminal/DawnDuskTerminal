@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "dawnduskterminal:canopy_stone_wall",
+    "dawnduskterminal:ochre_block_wall",
+    "dawnduskterminal:greenschist_wall",
+    "dawnduskterminal:cut_greenschist_wall",
+    "dawnduskterminal:twilight_stone_wall",
+    "dawnduskterminal:siltstone_wall",
+    "dawnduskterminal:charnockite_wall"
+  ]
+}

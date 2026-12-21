@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "dawnduskterminal:block/charnockite",
+    "side": "dawnduskterminal:block/charnockite",
+    "top": "dawnduskterminal:block/charnockite"
+  }
+}

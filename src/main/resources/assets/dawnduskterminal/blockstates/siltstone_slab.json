@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dawnduskterminal:block/siltstone_slab"
+    },
+    "type=double": {
+      "model": "dawnduskterminal:block/siltstone"
+    },
+    "type=top": {
+      "model": "dawnduskterminal:block/siltstone_slab_top"
+    }
+  }
+}

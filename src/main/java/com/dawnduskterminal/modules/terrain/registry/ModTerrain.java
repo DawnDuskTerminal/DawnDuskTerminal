@@ -37,6 +37,7 @@ public final class ModTerrain {
         Jupitrooms.touch();
         BloodOrange.touch();
         TerrainStones.touch();
+        TerrainStoneVariants.touch();
         Sands.touch();
         Lichen.touch();
         LichenTuft.touch();

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:siltstone"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:siltstone_wall",
+    "count": 6
+  }
+}

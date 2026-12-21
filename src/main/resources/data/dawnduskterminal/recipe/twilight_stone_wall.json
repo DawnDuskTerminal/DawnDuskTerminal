@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:twilight_stone"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:twilight_stone_wall",
+    "count": 6
+  }
+}

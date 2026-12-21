@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "dawnduskterminal:canopy_stone_stairs",
+    "dawnduskterminal:ochre_block_stairs",
+    "dawnduskterminal:greenschist_stairs",
+    "dawnduskterminal:cut_greenschist_stairs",
+    "dawnduskterminal:twilight_stone_stairs",
+    "dawnduskterminal:siltstone_stairs",
+    "dawnduskterminal:charnockite_stairs"
+  ]
+}

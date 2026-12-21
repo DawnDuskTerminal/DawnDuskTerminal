@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:charnockite"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:charnockite_wall",
+    "count": 6
+  }
+}

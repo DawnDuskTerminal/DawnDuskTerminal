@@ -28,6 +28,7 @@ public final class ContentIdTest {
             "Trophies",
             "Sunflowers",
             "TerrainStones",
+            "TerrainStoneVariants",
             "TowerWood",
             "OverworldOres",
             "OwnOres",

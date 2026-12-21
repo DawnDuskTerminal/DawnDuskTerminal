@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:canopy_stone"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:canopy_stone_slab",
+    "count": 6
+  }
+}
