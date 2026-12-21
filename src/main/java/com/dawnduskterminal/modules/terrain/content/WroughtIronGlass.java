@@ -4,6 +4,7 @@ import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.BLOCKS;
 import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.ITEMS;
 
 import com.dawnduskterminal.modules.terrain.block.WroughtIronGlassBlock;
+import com.dawnduskterminal.modules.terrain.block.WroughtIronGlassPaneBlock;
 import com.dawnduskterminal.modules.terrain.block.WroughtIronGlassTrapdoorBlock;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Blocks;
@@ -37,10 +38,16 @@ public final class WroughtIronGlass {
     public static final DeferredBlock<WroughtIronGlassTrapdoorBlock> WROUGHT_IRON_GLASS_TRAPDOOR =
             BLOCKS.registerBlock("wrought_iron_glass_trapdoor", WroughtIronGlassTrapdoorBlock::new, glass());
 
+    /** 锻铁玻璃板，供自建建筑的华丽铁窗户板替换使用。 */
+    public static final DeferredBlock<WroughtIronGlassPaneBlock> WROUGHT_IRON_GLASS_PANE =
+            BLOCKS.registerBlock("wrought_iron_glass_pane", WroughtIronGlassPaneBlock::new, glass());
+
     public static final DeferredItem<BlockItem> WROUGHT_IRON_GLASS_ITEM =
             ITEMS.registerSimpleBlockItem(WROUGHT_IRON_GLASS);
     public static final DeferredItem<BlockItem> WROUGHT_IRON_GLASS_TRAPDOOR_ITEM =
             ITEMS.registerSimpleBlockItem(WROUGHT_IRON_GLASS_TRAPDOOR);
+    public static final DeferredItem<BlockItem> WROUGHT_IRON_GLASS_PANE_ITEM =
+            ITEMS.registerSimpleBlockItem(WROUGHT_IRON_GLASS_PANE);
 
     private static BlockBehaviour.Properties glass() {
         return BlockBehaviour.Properties.of()

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "dawnduskterminal:block/ghast_leather",
+    "top": "dawnduskterminal:block/ghast_leather",
+    "side": "dawnduskterminal:block/ghast_leather",
+    "particle": "dawnduskterminal:block/ghast_leather"
+  }
+}

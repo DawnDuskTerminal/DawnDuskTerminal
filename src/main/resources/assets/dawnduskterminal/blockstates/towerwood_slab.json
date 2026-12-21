@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dawnduskterminal:block/towerwood_slab"
+    },
+    "type=double": {
+      "model": "dawnduskterminal:block/towerwood_slab_double"
+    },
+    "type=top": {
+      "model": "dawnduskterminal:block/towerwood_slab_top"
+    }
+  }
+}

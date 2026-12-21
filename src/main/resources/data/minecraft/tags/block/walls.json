@@ -7,6 +7,8 @@
     "dawnduskterminal:cut_greenschist_wall",
     "dawnduskterminal:twilight_stone_wall",
     "dawnduskterminal:siltstone_wall",
-    "dawnduskterminal:charnockite_wall"
+    "dawnduskterminal:charnockite_wall",
+    "dawnduskterminal:towerwood_wall",
+    "dawnduskterminal:encased_towerbeam_wall"
   ]
 }

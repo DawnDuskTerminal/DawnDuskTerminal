@@ -30,6 +30,7 @@ public final class ContentIdTest {
             "TerrainStones",
             "TerrainStoneVariants",
             "TowerWood",
+            "QuarterStrips",
             "OverworldOres",
             "OwnOres",
             "Lichen",

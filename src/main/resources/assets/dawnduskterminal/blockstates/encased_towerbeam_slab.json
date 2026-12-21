@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dawnduskterminal:block/encased_towerbeam_slab"
+    },
+    "type=double": {
+      "model": "dawnduskterminal:block/encased_towerbeam_slab_double"
+    },
+    "type=top": {
+      "model": "dawnduskterminal:block/encased_towerbeam_slab_top"
+    }
+  }
+}

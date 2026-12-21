@@ -5,7 +5,9 @@ import static com.dawnduskterminal.modules.material.registry.ModMaterials.ITEMS;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -50,6 +52,16 @@ public final class LeatherBlocks {
                     .strength(0.8F)
                     .sound(SoundType.WOOL));
 
+    /** 高塔恶魂皮的楼梯形态，供自建建筑的日式灰泥楼梯替换使用。 */
+    public static final DeferredBlock<StairBlock> CARMINITE_GHAST_LEATHER_STAIRS = BLOCKS.register(
+            "carminite_ghast_leather_stairs",
+            () -> new StairBlock(
+                    Blocks.WHITE_WOOL.defaultBlockState(),
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.COLOR_PINK)
+                            .strength(0.8F)
+                            .sound(SoundType.WOOL)));
+
     /** 高塔恶魂皮的物品形态，放下来就是 {@link #CARMINITE_GHAST_LEATHER} */
     public static final DeferredItem<BlockItem> CARMINITE_GHAST_LEATHER_ITEM =
             ITEMS.registerSimpleBlockItem(CARMINITE_GHAST_LEATHER);
@@ -57,6 +69,9 @@ public final class LeatherBlocks {
     /** 活性恶魂皮的物品形态，放下来就是 {@link #CARMINITED_LEATHER} */
     public static final DeferredItem<BlockItem> CARMINITED_LEATHER_ITEM =
             ITEMS.registerSimpleBlockItem(CARMINITED_LEATHER);
+
+    public static final DeferredItem<BlockItem> CARMINITE_GHAST_LEATHER_STAIRS_ITEM =
+            ITEMS.registerSimpleBlockItem(CARMINITE_GHAST_LEATHER_STAIRS);
 
     /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
     public static void touch() {}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_wall_post",
+  "textures": {
+    "wall": "dawnduskterminal:block/encased_towerbeam_connected",
+    "particle": "dawnduskterminal:block/encased_towerbeam_connected"
+  }
+}

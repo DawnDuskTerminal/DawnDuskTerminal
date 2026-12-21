@@ -79,6 +79,7 @@ import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
 import com.dawnduskterminal.modules.terrain.client.CharnockiteLichenColors;
 import com.dawnduskterminal.modules.terrain.client.CountertopModel;
 import com.dawnduskterminal.modules.terrain.client.CycadLeavesModel;
+import com.dawnduskterminal.modules.terrain.client.EncasedTowerBeamSlabModel;
 import com.dawnduskterminal.modules.terrain.client.GhoflowerProjectileRenderer;
 import com.dawnduskterminal.modules.terrain.client.JupitroomsModel;
 import com.dawnduskterminal.modules.terrain.client.MimicModel;
@@ -86,6 +87,9 @@ import com.dawnduskterminal.modules.terrain.client.MountedTowerWoodModel;
 import com.dawnduskterminal.modules.terrain.client.PottedFlowerRenderer;
 import com.dawnduskterminal.modules.terrain.client.SunflowerLeaves;
 import com.dawnduskterminal.modules.terrain.client.SunflowerRenderer;
+import com.dawnduskterminal.modules.terrain.client.TintIndexModel;
+import com.dawnduskterminal.modules.terrain.client.TowerWoodColors;
+import com.dawnduskterminal.modules.terrain.client.TowerWoodWindowModel;
 import com.dawnduskterminal.modules.terrain.client.WroughtIronGlassModel;
 import com.dawnduskterminal.modules.terrain.content.BloodOrange;
 import com.dawnduskterminal.modules.terrain.content.Cycad;
@@ -97,6 +101,8 @@ import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
+import com.dawnduskterminal.modules.terrain.content.TowerWood;
+import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
 import com.dawnduskterminal.modules.trophy.client.RangerFigurineEntityRenderer;
 import com.dawnduskterminal.modules.trophy.content.Paintings;
 import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
@@ -351,6 +357,11 @@ public final class DdtClient {
         wrapCountertop(event, "stripped_dark_log_countertop");
         wrapGlassCtm(event, "wrought_iron_glass");
         wrapGlassTrapdoorCtm(event, "wrought_iron_glass_trapdoor");
+        wrapGlassPaneCtm(event);
+        wrapTowerWoodWindowCtm(event);
+        wrapEncasedSlabCtm(event);
+        wrapEncasedStairsCtm(event);
+        wrapEncasedWallCtm(event);
         wrapLoopTile(event, "experiment_059", Experiment059Block::tileAt);
         wrapTowerdevBuilt(event);
         wrapHueBands(event);
@@ -360,6 +371,13 @@ public final class DdtClient {
             if (location.id().equals(Jupitrooms.LEAVES.getId())) return new JupitroomsModel(model);
             if (location.id().equals(Cycad.LEAVES.getId())) return new CycadLeavesModel(model);
             if (location.id().equals(Lichen.MIMIC.getId())) return new MimicModel(model);
+            return model;
+        });
+        event.getModels().replaceAll((location, model) -> {
+            if (location.id().equals(TowerWood.TOWERWOOD_SLAB.getId())
+                    || location.id().equals(TowerWood.TOWERWOOD_WALL.getId())) {
+                return new TintIndexModel(model);
+            }
             return model;
         });
     }
@@ -474,6 +492,61 @@ public final class DdtClient {
                                 : model);
     }
 
+    /** 封装塔木梁台阶的上下两面连接纹理：只替换方块模型，物品图标使用独立的静态贴图模型 */
+    /** 锻铁玻璃板：侧面大面使用九宫图竖向连接，细边保持单面贴图 */
+    private static void wrapGlassPaneCtm(ModelEvent.ModifyBakingResult event) {
+        ResourceLocation id = WroughtIronGlass.WROUGHT_IRON_GLASS_PANE.getId();
+        event.getModels()
+                .replaceAll((location, model) ->
+                        location.id().equals(id) && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
+                                ? new WroughtIronGlassModel(model, false)
+                                : model);
+    }
+
+    /** 塔木窗户：侧面使用 Create 原版的竖向 2x2 连接图集 */
+    private static void wrapTowerWoodWindowCtm(ModelEvent.ModifyBakingResult event) {
+        ResourceLocation id = TowerWood.TOWERWOOD_WINDOW.getId();
+        event.getModels()
+                .replaceAll((location, model) ->
+                        location.id().equals(id) && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
+                                ? new TowerWoodWindowModel(model)
+                                : model);
+    }
+
+    private static void wrapEncasedSlabCtm(ModelEvent.ModifyBakingResult event) {
+        ResourceLocation id = TowerWood.ENCASED_TOWERBEAM_SLAB.getId();
+        event.getModels()
+                .replaceAll((location, model) ->
+                        location.id().equals(id) && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
+                                ? new EncasedTowerBeamSlabModel(model)
+                                : model);
+    }
+
+    /**
+     * 封装塔木梁楼梯按“假想的整根封装塔木梁”处理连接纹理。
+     *
+     * <p>把楼梯本身与相邻的封装塔木梁都算作连通，楼梯的每个面就从
+     * {@code encased_towerbeam_connected} 的同一格取图，并按自身几何位置裁切。
+     */
+    private static void wrapEncasedStairsCtm(ModelEvent.ModifyBakingResult event) {
+        ResourceLocation id = TowerWood.ENCASED_TOWERBEAM_STAIRS.getId();
+        event.getModels()
+                .replaceAll((location, model) -> location.id().equals(id)
+                                && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
+                        ? new MountedTowerWoodModel(model, state -> state.is(TowerWood.ENCASED_TOWERBEAM_STAIRS.get()))
+                        : model);
+    }
+
+    /** 封装塔木梁墙的连接纹理：只与同一种墙连接 */
+    private static void wrapEncasedWallCtm(ModelEvent.ModifyBakingResult event) {
+        ResourceLocation id = TowerWood.ENCASED_TOWERBEAM_WALL.getId();
+        event.getModels()
+                .replaceAll((location, model) -> location.id().equals(id)
+                                && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
+                        ? new MountedTowerWoodModel(model, state -> state.is(TowerWood.ENCASED_TOWERBEAM_WALL.get()))
+                        : model);
+    }
+
     /**
      * 「按坐标取图组某一格」的模型替换：只换方块那一处，键是 {@code #}（无变体）
      *
@@ -531,6 +604,12 @@ public final class DdtClient {
                 RosyGround.ROSY_GRASS.get(),
                 SteeleafOre.BLOCK.get());
         // 蓝色沙漠三种植物的色相不走取色器：顶点色是乘数，会把亮度压下去，也会把高光推到品红与黄。
+        // 塔木台阶、塔木墙与镶边塔木的内层使用塔木木板贴图，按暮色森林塔木木板的坐标公式着色
+        event.register(
+                (state, level, pos, tintIndex) -> tintIndex == 0 ? TowerWoodColors.color(level, pos) : -1,
+                TowerWood.TOWERWOOD_SLAB.get(),
+                TowerWood.TOWERWOOD_WALL.get(),
+                TowerWood.MOUNTED_TOWERWOOD.get());
         // 它们的色相偏移烘在贴图的色相带里，按坐标选带，见 onModifyBakingResult 的 wrapHueBands
     }
 
@@ -550,6 +629,11 @@ public final class DdtClient {
                 (stack, tintIndex) -> tintIndex == 0 ? FoliageColor.getDefaultColor() : -1,
                 SkygatePine.SKYGATE_PINE_LEAVES_ITEM.get(),
                 BloodOrange.LEAVES_ITEM.get());
+        event.register(
+                (stack, tintIndex) -> tintIndex == 0 ? TowerWoodColors.DEFAULT_COLOR : -1,
+                TowerWood.TOWERWOOD_SLAB_ITEM.get(),
+                TowerWood.TOWERWOOD_WALL_ITEM.get(),
+                TowerWood.MOUNTED_TOWERWOOD_ITEM.get());
         // 药水瓶的紫色不来自贴图：瓶子模型 {@code item/potion} 的 layer0 是那张白色液体遮罩 potion_overlay，
         // 颜色靠物品取色器往 tintindex 0 上刷。原版 ItemColors.createDefault 只给 Items.POTION /
         // SPLASH_POTION / LINGERING_POTION / TIPPED_ARROW 注册了这条（按 potion_contents 取色），

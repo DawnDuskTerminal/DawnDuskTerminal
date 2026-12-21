@@ -78,6 +78,18 @@ NON_MODEL = {
     "has_candle_3": {"true", "false"},
     "on_wall": {"true", "false"},
     "lighting": {"none"},
+    # beds, target, lectern and brewing stands
+    "occupied": {"false", "true"},
+    "part": {"foot", "head"},
+    "power": {str(i) for i in range(16)},
+    "has_book": {"false", "true"},
+    "has_bottle_0": {"false", "true"},
+    "has_bottle_1": {"false", "true"},
+    "has_bottle_2": {"false", "true"},
+    # plants, fire and bubble columns
+    "age": {str(i) for i in range(26)},
+    "disarmed": {"false", "true"},
+    "drag": {"false", "true"},
 }
 
 

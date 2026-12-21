@@ -585,5 +585,19 @@
   "biome.dawnduskterminal.white_land": "白地",
   "block.dawnduskterminal.jupitrooms_stem": "木菌菌柄",
   "block.dawnduskterminal.jupitrooms_leaves": "木菌树叶",
-  "block.dawnduskterminal.blood_orange_leaves": "血橙树叶"
+  "block.dawnduskterminal.blood_orange_leaves": "血橙树叶",
+  "block.dawnduskterminal.towerwood_slab": "塔木台阶",
+  "block.dawnduskterminal.towerwood_wall": "塔木墙",
+  "block.dawnduskterminal.towerwood_window": "塔木窗户",
+  "block.dawnduskterminal.wrought_iron_glass_pane": "锻铁玻璃板",
+  "block.dawnduskterminal.carminite_ghast_leather_stairs": "恶魂皮楼梯",
+  "block.dawnduskterminal.ghast_foot": "恶魂脚",
+  "block.dawnduskterminal.encased_towerbeam_slab": "封装塔木梁台阶",
+  "block.dawnduskterminal.encased_towerbeam_stairs": "封装塔木梁楼梯",
+  "block.dawnduskterminal.encased_towerbeam_wall": "封装塔木梁墙",
+  "block.dawnduskterminal.encased_towerbeam_banister": "封装塔木梁横栏杆",
+  "block.dawnduskterminal.towerbeam_quarter_strip": "塔木梁四分条",
+  "block.dawnduskterminal.birch_quarter_strip": "白桦四分条",
+  "block.dawnduskterminal.refined_quarter_strip": "精致四分条",
+  "block.dawnduskterminal.blazing_quarter_strip": "炽热四分条"
 }

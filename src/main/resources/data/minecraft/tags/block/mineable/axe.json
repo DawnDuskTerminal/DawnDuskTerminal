@@ -19,6 +19,14 @@
     "dawnduskterminal:hollow_skygate_pine_log_vertical",
     "dawnduskterminal:hollow_skygate_pine_log_climbable",
     "dawnduskterminal:campcarminitefire",
-    "dawnduskterminal:jupitrooms_stem"
+    "dawnduskterminal:jupitrooms_stem",
+    "dawnduskterminal:towerwood_slab",
+    "dawnduskterminal:encased_towerbeam_stairs",
+    "dawnduskterminal:towerwood_wall",
+    "dawnduskterminal:encased_towerbeam_slab",
+    "dawnduskterminal:encased_towerbeam_wall",
+    "dawnduskterminal:encased_towerbeam_banister",
+    "dawnduskterminal:towerwood_window",
+    "dawnduskterminal:ghast_foot"
   ]
 }

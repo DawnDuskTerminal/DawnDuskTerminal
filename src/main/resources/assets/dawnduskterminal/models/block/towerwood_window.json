@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "dawnduskterminal:block/towerwood_window_top",
+    "side": "dawnduskterminal:block/towerwood_window_connected"
+  },
+  "render_type": "minecraft:cutout"
+}

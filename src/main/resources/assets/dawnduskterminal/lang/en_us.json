@@ -582,5 +582,19 @@
   "biome.dawnduskterminal.white_land": "White Land",
   "block.dawnduskterminal.jupitrooms_stem": "Jupitrooms Stem",
   "block.dawnduskterminal.jupitrooms_leaves": "Jupitrooms Leaves",
-  "block.dawnduskterminal.blood_orange_leaves": "Blood Orange Leaves"
+  "block.dawnduskterminal.blood_orange_leaves": "Blood Orange Leaves",
+  "block.dawnduskterminal.towerwood_slab": "Towerwood Slab",
+  "block.dawnduskterminal.towerwood_wall": "Towerwood Wall",
+  "block.dawnduskterminal.towerwood_window": "Towerwood Window",
+  "block.dawnduskterminal.wrought_iron_glass_pane": "Wrought Iron Glass Pane",
+  "block.dawnduskterminal.carminite_ghast_leather_stairs": "Ghast Leather Stairs",
+  "block.dawnduskterminal.ghast_foot": "Ghast Foot",
+  "block.dawnduskterminal.encased_towerbeam_slab": "Encased Towerbeam Slab",
+  "block.dawnduskterminal.encased_towerbeam_stairs": "Encased Towerbeam Stairs",
+  "block.dawnduskterminal.encased_towerbeam_wall": "Encased Towerbeam Wall",
+  "block.dawnduskterminal.encased_towerbeam_banister": "Encased Towerbeam Banister",
+  "block.dawnduskterminal.towerbeam_quarter_strip": "Towerbeam Quarter Strip",
+  "block.dawnduskterminal.birch_quarter_strip": "Birch Quarter Strip",
+  "block.dawnduskterminal.refined_quarter_strip": "Refined Quarter Strip",
+  "block.dawnduskterminal.blazing_quarter_strip": "Blazing Quarter Strip"
 }

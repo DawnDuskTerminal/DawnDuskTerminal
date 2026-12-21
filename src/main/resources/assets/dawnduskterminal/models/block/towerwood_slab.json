@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "twilightforest:block/towerwood",
+    "top": "twilightforest:block/towerwood",
+    "side": "twilightforest:block/towerwood",
+    "particle": "twilightforest:block/towerwood"
+  }
+}

@@ -149,8 +149,12 @@ def _w_payload(tag_id, value):
     if tag_id == TAG_LIST:
         if not value:
             return struct.pack(">bi", TAG_END, 0)
-        elem_id = _infer_list_id(value)
-        body = b"".join(_w_payload(elem_id, v) for v in value)
+        if isinstance(value[0], Tag):
+            elem_id = value[0].id
+            body = b"".join(_w_payload(elem_id, v.value) for v in value)
+        else:
+            elem_id = _infer_list_id(value)
+            body = b"".join(_w_payload(elem_id, v) for v in value)
         return struct.pack(">bi", elem_id, len(value)) + body
     if tag_id == TAG_COMPOUND:
         out = b""

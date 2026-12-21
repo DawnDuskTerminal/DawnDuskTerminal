@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "dawnduskterminal:block/encased_towerbeam_slab_top",
+    "top": "dawnduskterminal:block/encased_towerbeam_slab_top",
+    "side": "dawnduskterminal:block/encased_towerbeam_slab_side",
+    "particle": "dawnduskterminal:block/encased_towerbeam_slab_side"
+  }
+}

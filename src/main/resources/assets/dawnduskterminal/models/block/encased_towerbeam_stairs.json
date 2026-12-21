@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "dawnduskterminal:block/encased_towerbeam_connected",
+    "top": "dawnduskterminal:block/encased_towerbeam_connected",
+    "side": "dawnduskterminal:block/encased_towerbeam_connected",
+    "particle": "dawnduskterminal:block/encased_towerbeam"
+  }
+}

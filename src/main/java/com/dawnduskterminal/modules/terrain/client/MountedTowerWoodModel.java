@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * 「镶边塔木」的连接纹理模型，做法参考 Create 的 {@code create:andesite_casing}
@@ -40,8 +41,16 @@ public class MountedTowerWoodModel extends BakedModelWrapper<BakedModel> {
     private static final int U_OFFSET = 4;
     private static final int V_OFFSET = 5;
 
+    private final Predicate<BlockState> connects;
+
     public MountedTowerWoodModel(BakedModel original) {
+        this(original, null);
+    }
+
+    /** 传入 null 时按「邻居是自身方块」连接；传入谓词时可把台阶等形状当作整方块参与连接 */
+    public MountedTowerWoodModel(BakedModel original, @Nullable Predicate<BlockState> connects) {
         super(original);
+        this.connects = connects;
     }
 
     @Override
@@ -49,8 +58,9 @@ public class MountedTowerWoodModel extends BakedModelWrapper<BakedModel> {
         int[] indices = new int[6];
         Arrays.fill(indices, -1);
         Block block = state.getBlock();
+        Predicate<BlockState> predicate = connects != null ? connects : neighbour -> neighbour.is(block);
         for (Direction face : Direction.values()) {
-            indices[face.ordinal()] = ctmIndex(level, pos, block, face);
+            indices[face.ordinal()] = ConnectedTexture47.index(level, pos, face, predicate);
         }
         return ModelData.of(CT_INDICES, indices);
     }
