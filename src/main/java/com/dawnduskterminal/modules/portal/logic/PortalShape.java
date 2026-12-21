@@ -33,15 +33,31 @@ public final class PortalShape {
             TagKey.create(Registries.BLOCK, DawnDuskTerminal.id("portal/decoration"));
 
     private final List<BlockPos> waterBlocks;
+    private final List<BlockPos> ringBlocks;
+    private final List<BlockPos> plantBlocks;
     private final boolean onlyLiliesOfTheValley;
 
-    private PortalShape(List<BlockPos> waterBlocks, boolean onlyLiliesOfTheValley) {
+    private PortalShape(
+            List<BlockPos> waterBlocks,
+            List<BlockPos> ringBlocks,
+            List<BlockPos> plantBlocks,
+            boolean onlyLiliesOfTheValley) {
         this.waterBlocks = List.copyOf(waterBlocks);
+        this.ringBlocks = List.copyOf(ringBlocks);
+        this.plantBlocks = List.copyOf(plantBlocks);
         this.onlyLiliesOfTheValley = onlyLiliesOfTheValley;
     }
 
     public List<BlockPos> waterBlocks() {
         return this.waterBlocks;
+    }
+
+    public List<BlockPos> ringBlocks() {
+        return this.ringBlocks;
+    }
+
+    public List<BlockPos> plantBlocks() {
+        return this.plantBlocks;
     }
 
     public boolean hasOnlyLiliesOfTheValley() {
@@ -68,7 +84,7 @@ public final class PortalShape {
     }
 
     public static boolean isPoolBlock(BlockState state) {
-        return state.is(PORTAL_FLUID_TAG);
+        return state.is(PORTAL_FLUID_TAG) && state.getFluidState().isSource();
     }
 
     public static boolean isPoolWater(BlockGetter level, BlockPos pos) {
@@ -154,15 +170,18 @@ public final class PortalShape {
         }
 
         boolean onlyLiliesOfTheValley = true;
+        List<BlockPos> ringBlocks = List.copyOf(ring);
+        List<BlockPos> plantBlocks = new ArrayList<>();
         // 池边每一格上方都必须有植物：任一格缺失即判定失败，与暮色森林 TFPortalBlock 的逐格规则一致
-        for (BlockPos side : ring) {
+        for (BlockPos side : ringBlocks) {
             BlockPos aboveSide = side.above();
             BlockState above = level.getBlockState(aboveSide);
             if (!isPlant(above) || above.isAir()) {
                 return Optional.empty();
             }
+            plantBlocks.add(aboveSide);
             onlyLiliesOfTheValley &= above.is(Blocks.LILY_OF_THE_VALLEY);
         }
-        return Optional.of(new PortalShape(water, onlyLiliesOfTheValley));
+        return Optional.of(new PortalShape(water, ringBlocks, plantBlocks, onlyLiliesOfTheValley));
     }
 }

@@ -6,9 +6,11 @@ import com.dawnduskterminal.modules.portal.block.PortalBlock;
 import com.dawnduskterminal.modules.portal.content.NetherGate;
 import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.modules.portal.content.TwilightPoolPortal;
+import com.dawnduskterminal.modules.portal.logic.PortalShape;
 import com.dawnduskterminal.modules.portal.logic.PortalState;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
+import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.registry.ModAttachments;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.world.ChronoLineState;
@@ -167,7 +169,7 @@ public final class PortalTeleporterTests {
     }
 
     @GameTest(template = "ddt_empty", batch = "portal_teleporter")
-    public static void enteringRemembersOriginAndBuildsArrivalPortal(GameTestHelper helper) {
+    public static void enteringBuildsTwilightStyleArrivalGate(GameTestHelper helper) {
         withWorlds(helper, (overworld, chrono) -> {
             TestPlayer player = new TestPlayer(overworld);
             Vec3 origin = new Vec3(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
@@ -176,7 +178,7 @@ public final class PortalTeleporterTests {
                     ModAttachments.PORTAL_STATE,
                     new PortalState(
                             Level.OVERWORLD.location().toString(), RETURN.getX(), RETURN.getY(), RETURN.getZ()));
-            prepareLanding(chrono, CURRENT);
+            prepareArrivalGroundAt(chrono, CURRENT.below(2));
             PortalTeleporter.teleportEntity(player);
             helper.assertTrue(
                     player.teleports == 1 && player.destination == chrono,
@@ -187,13 +189,277 @@ public final class PortalTeleporterTests {
                                     Level.OVERWORLD.location().toString(), origin.x, origin.y, origin.z)),
                     "Entering must remember the original dimension and exact coordinates");
             helper.assertTrue(
-                    chrono.queriedColumns.contains(ChunkPos.asLong(CURRENT.getX(), CURRENT.getZ()))
-                            && !chrono.queriedColumns.contains(ChunkPos.asLong(RETURN.getX(), RETURN.getZ())),
+                    chrono.requestedChunks.contains(new ChunkPos(CURRENT).toLong())
+                            && !chrono.requestedChunks.contains(new ChunkPos(RETURN).toLong()),
                     "Entering must search at the current coordinates, not at an older return record");
-            BlockPos pool = BlockPos.containing(player.landing).offset(2, -1, -1);
+            BlockPos base = CURRENT.below(2);
+            assertArrivalGate(helper, chrono, base);
+            assertOnGrassRing(helper, chrono, player, base);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "portal_teleporter")
+    public static void touchingSinglePortalBlockInOverworldTeleports(GameTestHelper helper) {
+        withWorlds(helper, (overworld, chrono) -> {
+            prepareArrivalGroundAt(chrono, CURRENT.below(1));
+            overworld.setBlockAndUpdate(CURRENT.below(), Blocks.STONE.defaultBlockState());
+            overworld.setBlockAndUpdate(CURRENT, PortalFluidBlock.BLOCK.get().defaultBlockState());
+            TestPlayer player = new TestPlayer(overworld);
+            player.setPos(CURRENT.getX() + 0.5D, CURRENT.getY() + 0.25D, CURRENT.getZ() + 0.5D);
+            BlockPos.MutableBlockPos touched =
+                    new BlockPos.MutableBlockPos(CURRENT.getX(), CURRENT.getY(), CURRENT.getZ());
+            overworld.getBlockState(CURRENT).entityInside(overworld, touched, player);
+            // 实体碰撞扫描用的可变坐标在调用后会被引擎复用；绑定不能保存这个可变对象
+            touched.set(CURRENT.getX() + 100, CURRENT.getY(), CURRENT.getZ() + 100);
             helper.assertTrue(
-                    chrono.getBlockState(pool).is(PortalFluidBlock.BLOCK.get()),
-                    "Entering must build the arrival portal next to the landing");
+                    player.teleports == 1 && player.destination == chrono,
+                    "A single active portal block must teleport on contact");
+
+            chrono.blockWrites = 0;
+            TestPlayer second = new TestPlayer(overworld);
+            second.setPos(CURRENT.getX() + 0.5D, CURRENT.getY() + 0.25D, CURRENT.getZ() + 0.5D);
+            overworld.getBlockState(CURRENT).entityInside(overworld, CURRENT, second);
+            helper.assertTrue(
+                    second.teleports == 1 && second.destination == chrono,
+                    "The same single portal block must reuse its bound arrival gate");
+            helper.assertTrue(chrono.blockWrites == 0, "The bound arrival gate must not be rebuilt");
+
+            TestPlayer back = new TestPlayer(chrono);
+            back.setPos(CURRENT.getX() + 0.5D, CURRENT.getY() - 0.5D, CURRENT.getZ() + 0.5D);
+            chrono.getBlockState(CURRENT.below(1)).entityInside(chrono, CURRENT.below(1), back);
+            helper.assertTrue(
+                    back.teleports == 1
+                            && back.destination == overworld
+                            && back.landing != null
+                            && back.landing.distanceToSqr(Vec3.atCenterOf(CURRENT)) < 4.0D,
+                    "Returning must land beside the original single portal block, got " + back.landing);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "portal_teleporter")
+    public static void overworldPortalAndArrivalGateArePaired(GameTestHelper helper) {
+        withWorlds(helper, (overworld, chrono) -> {
+            BlockPos pool = CURRENT;
+            BlockPos chronoBase = pool.below(1);
+            for (int dx = -1; dx <= 2; dx++) {
+                for (int dz = -1; dz <= 2; dz++) {
+                    BlockPos pos = pool.offset(dx, 0, dz);
+                    overworld.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+                    boolean interior = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
+                    if (interior) {
+                        overworld.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+                    } else {
+                        overworld.setBlockAndUpdate(
+                                pos, RosyGround.ROSY_GRASS.get().defaultBlockState());
+                        overworld.setBlockAndUpdate(pos.above(), Blocks.POPPY.defaultBlockState());
+                    }
+                }
+            }
+            ItemEntity item = new ItemEntity(
+                    overworld,
+                    pool.getX() + 0.5D,
+                    pool.getY() + 0.5D,
+                    pool.getZ() + 0.5D,
+                    new ItemStack(Materials.ENCASED_DUST.get()));
+            PortalBlock.tryIgnite(overworld, pool, item);
+            helper.assertTrue(
+                    overworld.getBlockState(pool).is(PortalFluidBlock.BLOCK.get()),
+                    "The overworld water pool must open a portal");
+            prepareArrivalGroundAt(chrono, chronoBase);
+
+            TestPlayer first = new TestPlayer(overworld);
+            first.setPos(pool.getX() + 0.5D, pool.getY() + 0.5D, pool.getZ() + 0.5D);
+            BlockPos.MutableBlockPos touched = new BlockPos.MutableBlockPos(pool.getX(), pool.getY(), pool.getZ());
+            overworld.getBlockState(pool).entityInside(overworld, touched, first);
+            touched.set(pool.getX() + 100, pool.getY(), pool.getZ() + 100);
+            helper.assertTrue(
+                    first.teleports == 1 && first.destination == chrono,
+                    "The first entry must create and bind a chrono arrival gate");
+
+            chrono.blockWrites = 0;
+            TestPlayer second = new TestPlayer(overworld);
+            second.setPos(pool.getX() + 0.5D, pool.getY() + 0.5D, pool.getZ() + 0.5D);
+            overworld.getBlockState(pool).entityInside(overworld, pool, second);
+            helper.assertTrue(
+                    second.teleports == 1 && second.destination == chrono,
+                    "The second entry must use the bound arrival gate");
+            helper.assertTrue(chrono.blockWrites == 0, "A bound arrival gate must not be rebuilt");
+
+            TestPlayer back = new TestPlayer(chrono);
+            back.setPos(chronoBase.getX() + 0.5D, chronoBase.getY() + 0.5D, chronoBase.getZ() + 0.5D);
+            chrono.getBlockState(chronoBase).entityInside(chrono, chronoBase, back);
+            helper.assertTrue(
+                    back.teleports == 1 && back.destination == overworld,
+                    "Returning must use the bound overworld portal");
+            helper.assertTrue(
+                    back.landing != null
+                            && back.landing.y == pool.getY() + 1D
+                            && back.landing.distanceToSqr(Vec3.atBottomCenterOf(pool)) < 16.0D,
+                    "Returning must land at the original overworld portal, got " + back.landing);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "portal_teleporter")
+    public static void arrivalGateIgnoresCaveBelowTheSurface(GameTestHelper helper) {
+        withWorlds(helper, (overworld, chrono) -> {
+            BlockPos base = CURRENT.below(2);
+            prepareArrivalGroundAt(chrono, base);
+            BlockPos cave = new BlockPos(CURRENT.getX(), 32, CURRENT.getZ());
+            for (int dx = -1; dx <= 2; dx++) {
+                for (int dz = -1; dz <= 2; dz++) {
+                    chrono.setBlockAndUpdate(cave.offset(dx, 0, dz), Blocks.STONE.defaultBlockState());
+                    for (int dy = 1; dy <= 5; dy++) {
+                        chrono.setBlockAndUpdate(cave.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            TestPlayer player = new TestPlayer(overworld);
+            player.setPos(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
+            PortalTeleporter.teleportEntity(player);
+            assertArrivalGate(helper, chrono, base);
+            assertOnGrassRing(helper, chrono, player, base);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "portal_teleporter")
+    public static void arrivalGateAvoidsOceanSurface(GameTestHelper helper) {
+        withWorlds(helper, (overworld, chrono) -> {
+            BlockPos base = CURRENT.below(2);
+            BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+            for (int dx = -6; dx <= 6; dx++) {
+                for (int dz = -6; dz <= 6; dz++) {
+                    BlockPos pos = base.offset(dx, 0, dz);
+                    chrono.setBlockAndUpdate(pos, portal);
+                    chrono.setBlockAndUpdate(
+                            pos.below(), RosyGround.ROSY_DIRT.get().defaultBlockState());
+                }
+            }
+            BlockState grass = RosyGround.ROSY_GRASS.get().defaultBlockState();
+            // 旧版在海面上留下的到达门：池边下方的海水会让它不再被当作可复用的门
+            for (int dx = -1; dx <= 2; dx++) {
+                for (int dz = -1; dz <= 2; dz++) {
+                    BlockPos pos = base.offset(dx, 0, dz);
+                    boolean interior = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
+                    chrono.setBlockAndUpdate(pos, interior ? portal : grass);
+                    if (!interior) {
+                        chrono.setBlockAndUpdate(pos.below(), portal);
+                    }
+                }
+            }
+            for (int dx = 10; dx <= 14; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    BlockPos pos = base.offset(dx, 0, dz);
+                    chrono.setBlockAndUpdate(pos, grass);
+                    chrono.setBlockAndUpdate(
+                            pos.below(), RosyGround.ROSY_DIRT.get().defaultBlockState());
+                }
+            }
+            TestPlayer player = new TestPlayer(overworld);
+            player.setPos(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
+            PortalTeleporter.teleportEntity(player);
+            helper.assertTrue(
+                    player.teleports == 1 && player.destination == chrono,
+                    "The arrival must still find the land beside the ocean");
+            helper.assertTrue(
+                    chrono.getBlockState(base).is(PortalFluidBlock.BLOCK.get()),
+                    "The arrival gate must not be built on the ocean column at the origin");
+            helper.assertTrue(
+                    player.landing != null
+                            && player.landing.y == base.getY() + 1D
+                            && BlockPos.containing(player.landing).getX() >= base.getX() + 8,
+                    "The arrival gate must stand on the nearby land, got " + player.landing);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "portal_teleporter")
+    public static void arrivalGateLoadsTargetChunkBeforeReadingHeightmap(GameTestHelper helper) {
+        withWorlds(helper, (overworld, chrono) -> {
+            helper.assertTrue(
+                    chrono.getChunkSource().getChunkNow(CURRENT.getX() >> 4, CURRENT.getZ() >> 4) == null,
+                    "The target chunk must start unloaded");
+            TestPlayer player = new TestPlayer(overworld);
+            player.setPos(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
+            PortalTeleporter.teleportEntity(player);
+            helper.assertTrue(
+                    player.teleports == 1 && player.destination == chrono,
+                    "The arrival must still enter the chrono dimension");
+            helper.assertTrue(
+                    chrono.unloadedHeightQueries == 0,
+                    "Heightmaps must not be read from unloaded target chunks, got " + chrono.unloadedHeightQueries);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "portal_teleporter")
+    public static void arrivalGateFallsBackToSolidPlatformOverOcean(GameTestHelper helper) {
+        withWorlds(helper, (overworld, chrono) -> {
+            BlockPos base = CURRENT.below(2);
+            BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+            for (int dx = -64; dx <= 64; dx++) {
+                for (int dz = -64; dz <= 64; dz++) {
+                    chrono.setBlockAndUpdate(base.offset(dx, 0, dz), portal);
+                }
+            }
+            TestPlayer player = new TestPlayer(overworld);
+            player.setPos(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
+            PortalTeleporter.teleportEntity(player);
+            helper.assertTrue(
+                    player.teleports == 1 && player.destination == chrono,
+                    "Teleport must succeed even when no land is available");
+            BlockPos feet = BlockPos.containing(player.landing);
+            helper.assertTrue(
+                    chrono.getBlockState(feet.below()).is(RosyGround.ROSY_GRASS.get()),
+                    "The fallback landing must be on the gate ring");
+            helper.assertTrue(
+                    chrono.getBlockState(feet.below(2)).getFluidState().isEmpty(),
+                    "The gate must stand on the solid foundation, not on fluid");
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "portal_teleporter")
+    public static void arrivingReusesGateAtSectionTop(GameTestHelper helper) {
+        withWorlds(helper, (overworld, chrono) -> {
+            BlockPos base = CURRENT.below(1);
+            prepareArrivalGroundAt(chrono, base);
+            TestPlayer first = new TestPlayer(overworld);
+            first.setPos(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
+            PortalTeleporter.teleportEntity(first);
+            assertArrivalGate(helper, chrono, base);
+            assertOnGrassRing(helper, chrono, first, base);
+
+            // 地表压在小节顶格（y=63）时，扫描必须仍能找到这座门；否则会反复重建并挪位
+            TestPlayer second = new TestPlayer(overworld);
+            second.setPos(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
+            chrono.blockWrites = 0;
+            PortalTeleporter.teleportEntity(second);
+            helper.assertTrue(
+                    second.teleports == 1 && second.destination == chrono,
+                    "The second arrival must enter the chrono dimension");
+            helper.assertTrue(chrono.blockWrites == 0, "An existing arrival gate at section top must be reused");
+            assertArrivalGate(helper, chrono, base);
+        });
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "portal_teleporter")
+    public static void arrivalPortalIsBuiltBesideTerrainPortalFluid(GameTestHelper helper) {
+        withWorlds(helper, (overworld, chrono) -> {
+            TestPlayer player = new TestPlayer(overworld);
+            player.setPos(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
+            BlockPos base = CURRENT.below(2);
+            prepareArrivalGroundAt(chrono, base);
+            // 晨昏线的天然液体就是传送门流体：在门位旁放一片超过水池上限、有地基和可种植池边的液体，
+            // 它不能把到达门误认成已有门池
+            fillTerrainPortalFluid(chrono, base, base.offset(-8, 0, 0));
+            PortalTeleporter.teleportEntity(player);
+            assertArrivalGate(helper, chrono, base);
+            assertOnGrassRing(helper, chrono, player, base);
         });
         helper.succeed();
     }
@@ -531,6 +797,87 @@ public final class PortalTeleporterTests {
         level.queriedColumns.clear();
     }
 
+    /** 到达门选点要求 4 乘 4 的地面全是土类方块，因此在门位脚下铺一块 5 乘 5 的霞草 */
+    private static void prepareArrivalGroundAt(TrackingLevel level, BlockPos base) {
+        BlockState grass = RosyGround.ROSY_GRASS.get().defaultBlockState();
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                level.setBlockAndUpdate(base.offset(dx, 0, dz), grass);
+            }
+        }
+        level.heightQueries = 0;
+        level.blockWrites = 0;
+        level.requestedChunks.clear();
+        level.queriedColumns.clear();
+    }
+
+    /**
+     * 在门位旁铺一片 9 乘 9 的传送门流体，池底为霞土、池边为霞草。
+     * 池内 81 格超过 {@code MAX_WATER} 的 64 格，且地基与池边都合格，因此唯一让
+     * {@code isUsablePool} 拒绝它的理由就是水池上限
+     */
+    private static void fillTerrainPortalFluid(TrackingLevel level, BlockPos base, BlockPos centre) {
+        BlockState grass = RosyGround.ROSY_GRASS.get().defaultBlockState();
+        BlockState dirt = RosyGround.ROSY_DIRT.get().defaultBlockState();
+        BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -5; dz <= 5; dz++) {
+                boolean pool = dx >= -4 && dx <= 4 && dz >= -4 && dz <= 4;
+                BlockPos floor = centre.offset(dx, 0, dz);
+                level.setBlockAndUpdate(floor, pool ? portal : grass);
+                level.setBlockAndUpdate(floor.below(), dirt);
+            }
+        }
+    }
+
+    /** 照暮色森林 TFTeleporter.makePortalAt 的结构逐格检查到达门 */
+    private static void assertArrivalGate(GameTestHelper helper, TrackingLevel level, BlockPos base) {
+        for (int dx = -1; dx <= 2; dx++) {
+            for (int dz = -1; dz <= 2; dz++) {
+                boolean pool = dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
+                BlockPos floor = base.offset(dx, 0, dz);
+                if (pool) {
+                    helper.assertTrue(
+                            level.getBlockState(floor).is(PortalFluidBlock.BLOCK.get())
+                                    && PortalShape.isCompletePortalPart(level, floor),
+                            "The arrival gate must be a complete 2 by 2 portal at " + floor);
+                    helper.assertTrue(
+                            level.getBlockState(floor.below()).is(RosyGround.ROSY_DIRT.get()),
+                            "The portal must have a soil floor beneath it at " + floor.below());
+                } else {
+                    helper.assertTrue(
+                            level.getBlockState(floor).is(RosyGround.ROSY_GRASS.get()),
+                            "The gate ring must be rosy grass at " + floor);
+                    BlockState above = level.getBlockState(floor.above());
+                    helper.assertTrue(
+                            above.isAir() || PortalShape.isPlant(above),
+                            "The ring top must be air or a natural decoration at " + floor.above() + ", got " + above);
+                }
+                for (int dy = 1; dy <= 5; dy++) {
+                    if (!pool && dy == 1) {
+                        continue;
+                    }
+                    BlockPos cleared = base.offset(dx, dy, dz);
+                    helper.assertTrue(level.getBlockState(cleared).isAir(), "The gate must clear " + cleared);
+                }
+            }
+        }
+    }
+
+    private static void assertOnGrassRing(
+            GameTestHelper helper, TrackingLevel level, TestPlayer player, BlockPos base) {
+        BlockPos feet = BlockPos.containing(player.landing);
+        helper.assertTrue(
+                player.landing.y == base.getY() + 1,
+                "The landing must be one block above the gate layer, got " + player.landing);
+        int dx = feet.getX() - base.getX();
+        int dz = feet.getZ() - base.getZ();
+        boolean ring = dx >= -1 && dx <= 2 && dz >= -1 && dz <= 2 && !(dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1);
+        helper.assertTrue(
+                ring && level.getBlockState(feet.below()).is(RosyGround.ROSY_GRASS.get()),
+                "The landing must stand on the grass ring, got " + player.landing);
+    }
+
     private static void assertLanding(GameTestHelper helper, TestPlayer player, TrackingLevel level, BlockPos feet) {
         helper.assertTrue(
                 player.teleports == 1 && player.destination == level,
@@ -613,6 +960,7 @@ public final class PortalTeleporterTests {
 
     private static final class TrackingLevel extends ServerLevel {
         private int heightQueries;
+        private int unloadedHeightQueries;
         private int blockWrites;
         private final Set<Long> requestedChunks = new HashSet<>();
         private final Set<Long> queriedColumns = new HashSet<>();
@@ -662,6 +1010,9 @@ public final class PortalTeleporterTests {
 
         @Override
         public int getHeight(Heightmap.Types type, int x, int z) {
+            if (!hasChunk(x >> 4, z >> 4)) {
+                unloadedHeightQueries++;
+            }
             heightQueries++;
             if (queriedColumns != null) {
                 queriedColumns.add(ChunkPos.asLong(x, z));

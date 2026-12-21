@@ -21,11 +21,14 @@ public final class PortalTrigger {
     }
 
     public static boolean isInsidePortal(Entity entity, BlockPos pos) {
+        if (!isActivePortal(entity, pos)) {
+            return false;
+        }
         Level level = entity.level();
-        return isActivePortal(entity, pos)
-                && (level.getBlockState(pos).is(PortalRoute.TWILIGHT.block())
-                        ? TwilightPoolPortalBlock.isFramed(level, pos)
-                        : PortalShape.isCompletePortalPart(level, pos));
+        // 原版下界门与暮色森林门都是碰到门方块就传送，不要求相邻门方块的数量；
+        // 暮色池门仍需池体完整，因为它的方块只会在一 tick 后才清除残余门面
+        return !level.getBlockState(pos).is(PortalRoute.TWILIGHT.block())
+                || TwilightPoolPortalBlock.isFramed(level, pos);
     }
 
     public static boolean shouldTeleport(Entity entity, BlockPos pos) {

@@ -118,7 +118,7 @@ public class PortalBlock extends LiquidBlock {
                 if (!PortalTrigger.shouldTeleport(living, pos)) {
                     return;
                 }
-                PortalTeleporter.teleportEntity(living, PortalRoute.from(state));
+                PortalTeleporter.teleportEntity(living, PortalRoute.from(state), pos);
                 living.setPortalCooldown(REENTRY_GUARD_TICKS);
             } else if (living.tickCount % 40 == 0
                     && living.hurt(living.damageSources().source(ModDamageTypes.STABILITY), 2.0F)) {

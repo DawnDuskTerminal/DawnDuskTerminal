@@ -107,7 +107,13 @@ public final class PortalShapeTests {
         for (BlockPos side : SMALL_RING) {
             helper.setBlock(side.above(), Blocks.SHORT_GRASS);
         }
-        helper.assertTrue(PortalShape.find(level, seed).isPresent(), "every rim cell planted must open a portal");
+        PortalShape shape = PortalShape.find(level, seed).orElseThrow();
+        helper.assertTrue(shape.ringBlocks().size() == SMALL_RING.size(), "the shape must carry every rim cell");
+        helper.assertTrue(shape.plantBlocks().size() == SMALL_RING.size(), "the shape must carry every plant cell");
+        helper.assertTrue(
+                shape.plantBlocks().stream()
+                        .allMatch(pos -> level.getBlockState(pos).is(Blocks.SHORT_GRASS)),
+                "the plant cells must point at the plants above the rim");
         for (BlockPos corner : List.of(
                 new BlockPos(POOL_MIN - 1, POOL_Y + 1, POOL_MIN - 1),
                 new BlockPos(POOL_MIN + 2, POOL_Y + 1, POOL_MIN - 1),
@@ -247,6 +253,20 @@ public final class PortalShapeTests {
                 PortalShape.find(level, helper.absolutePos(new BlockPos(POOL_MIN, POOL_Y, POOL_MIN)))
                         .isEmpty(),
                 "four water blocks are the minimum");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void flowingWaterIsNotPoolWater(GameTestHelper helper) {
+        buildSmallPool(helper, SMALL_RING);
+        helper.setBlock(
+                new BlockPos(POOL_MIN, POOL_Y, POOL_MIN),
+                Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 7));
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(
+                PortalShape.find(level, helper.absolutePos(new BlockPos(POOL_MIN, POOL_Y, POOL_MIN)))
+                        .isEmpty(),
+                "a flowing water block must not count as a pool source");
         helper.succeed();
     }
 

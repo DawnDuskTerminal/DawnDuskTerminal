@@ -25,7 +25,9 @@ import java.util.Objects;
 final class RouteExit {
     private RouteExit() {}
 
-    static Vec3 findOrCreate(ServerLevel level, BlockPos origin, PortalRoute route, LivingEntity entity) {
+    record Exit(Vec3 landing, BlockPos portal) {}
+
+    static Exit findOrCreate(ServerLevel level, BlockPos origin, PortalRoute route, LivingEntity entity) {
         var pois = level.getPoiManager();
         int radius = route == PortalRoute.NETHER && !level.dimension().equals(Level.NETHER) ? 128 : 24;
         pois.ensureLoadedAndValid(level, origin, radius);
@@ -44,7 +46,10 @@ final class RouteExit {
                                         && (!level.dimension().equals(TFDimension.DIMENSION_KEY)
                                                 || hasOpenSurface(level, pos.above(), false))
                                 : PortalShape.isCompletePortalPart(level, pos)))
-                .map(pos -> beside(level, pos, entity, route))
+                .map(pos -> {
+                    Vec3 landing = beside(level, pos, entity, route);
+                    return landing == null ? null : new Exit(landing, pos);
+                })
                 .filter(Objects::nonNull)
                 .findFirst();
         if (existing.isPresent()) return existing.get();
@@ -76,14 +81,48 @@ final class RouteExit {
                 }
             }
         }
-        return floating == null ? null : buildNetherGate(level, floating);
+        if (floating != null) {
+            return buildNetherGate(level, floating);
+        }
+        return buildFallbackNetherGate(level, origin, low, high);
     }
 
-    private static Vec3 buildSurfacePool(ServerLevel level, BlockPos origin, LivingEntity entity) {
+    /** 下界侧找不到可用位置时，清出一块实心平台并直接落下界门，保证传送不失败 */
+    private static Exit buildFallbackNetherGate(ServerLevel level, BlockPos origin, int low, int high) {
+        int maxY = Math.max(low + 2, high - 3);
+        int y = Mth.clamp(origin.getY(), low + 2, maxY);
+        BlockPos feet = new BlockPos(origin.getX(), y, origin.getZ());
+        for (int dx = -1; dx <= 2; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dy = -1; dy <= 4; dy++) {
+                    level.setBlockAndUpdate(feet.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        return buildNetherGate(level, feet);
+    }
+
+    static Vec3 landingAt(ServerLevel level, BlockPos portal, LivingEntity entity, PortalRoute route) {
+        if (!level.getBlockState(portal).is(route.block())) {
+            return null;
+        }
+        if (route == PortalRoute.TWILIGHT
+                && (!TwilightPoolPortalBlock.isFramed(level, portal)
+                        || level.dimension().equals(TFDimension.DIMENSION_KEY)
+                                && !hasOpenSurface(level, portal.above(), false))) {
+            return null;
+        }
+        return beside(level, portal, entity, route);
+    }
+
+    private static Exit buildSurfacePool(ServerLevel level, BlockPos origin, LivingEntity entity) {
         BlockPos site = findPoolSite(level, origin, entity, false);
         if (site == null) site = findPoolSite(level, origin, entity, true);
-        if (site == null) return null;
+        if (site == null) return buildFallbackSurfacePool(level, origin);
+        return makeSurfacePool(level, site);
+    }
 
+    private static Exit makeSurfacePool(ServerLevel level, BlockPos site) {
         for (BlockPos pos : BlockPos.betweenClosed(site.offset(-1, -1, -3), site.offset(2, -1, 0))) {
             if (poolCorner(site, pos)) continue;
             boolean interior = poolInterior(site, pos);
@@ -118,7 +157,29 @@ final class RouteExit {
                 if (plant.canSurvive(level, above)) level.setBlockAndUpdate(above, plant);
             }
         }
-        return poolLanding(level, site);
+        return new Exit(poolLanding(level, site), site.offset(0, -1, -2));
+    }
+
+    /**
+     * 找不到可用地表时，在来源列铺一块实心台面再放暮色池门。
+     * 与 {@code PortalForcer.createPortal} 的兜底平台同一思路，不再返回空结果。
+     */
+    private static Exit buildFallbackSurfacePool(ServerLevel level, BlockPos origin) {
+        level.getChunk(origin.getX() >> 4, origin.getZ() >> 4);
+        BlockPos height = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, origin);
+        int targetY = height.getY() <= level.getMinBuildHeight() ? origin.getY() : height.getY();
+        int y = Mth.clamp(targetY, level.getMinBuildHeight() + 3, level.getMaxBuildHeight() - 6);
+        BlockPos site = new BlockPos(origin.getX(), y, origin.getZ() + 2);
+        for (int dx = -1; dx <= 2; dx++) {
+            for (int dz = -3; dz <= 0; dz++) {
+                BlockPos plane = site.offset(dx, -1, dz);
+                level.setBlockAndUpdate(plane.below(), Blocks.DIRT.defaultBlockState());
+                for (int dy = 0; dy <= 4; dy++) {
+                    level.setBlockAndUpdate(plane.above(dy), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        return makeSurfacePool(level, site);
     }
 
     private static BlockPos findPoolSite(ServerLevel level, BlockPos origin, LivingEntity entity, boolean fallback) {
@@ -272,7 +333,7 @@ final class RouteExit {
         return level.getBlockState(feet.below()).isAir() || solid(level, feet.below());
     }
 
-    private static Vec3 buildNetherGate(ServerLevel level, BlockPos feet) {
+    private static Exit buildNetherGate(ServerLevel level, BlockPos feet) {
         if (!solid(level, feet.below())) level.setBlockAndUpdate(feet.below(), Blocks.OBSIDIAN.defaultBlockState());
         for (int x = -1; x <= 2; x++) {
             for (int y = -1; y <= 3; y++) {
@@ -283,6 +344,6 @@ final class RouteExit {
                         Block.UPDATE_CLIENTS);
             }
         }
-        return Vec3.atBottomCenterOf(feet);
+        return new Exit(Vec3.atBottomCenterOf(feet), feet.offset(0, 0, -1));
     }
 }
