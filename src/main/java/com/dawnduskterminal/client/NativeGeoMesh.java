@@ -30,9 +30,6 @@ public final class NativeGeoMesh {
      */
     private static final Cleaner CLEANER = Cleaner.create();
 
-    /** 与 GeoMesh 建表时的 {@code Math.max(0.001f, ...)} 对应：边长等于该值的轴是退化的 */
-    private static final float DEGENERATE = 0.0015F;
-
     private final GeoModel model;
     private final int[] offsets;
     private final int[] counts;
@@ -61,29 +58,25 @@ public final class NativeGeoMesh {
         FloatList vertices = new FloatList();
         IntList offsets = new IntList();
         IntList counts = new IntList();
-        IntList flags = new IntList();
         Map<GeoMesh, int[]> pieces = new IdentityHashMap<>();
 
         for (GeoBone bone : model.topLevelBones()) {
-            collectBone(bone, vertices, offsets, counts, flags, pieces);
+            collectBone(bone, vertices, offsets, counts, pieces);
         }
 
         if (offsets.size == 0) {
             throw new IllegalStateException("模型没有可渲染的立方体");
         }
 
-        long handle = NativeMesh.createMesh(vertices.toArray(), offsets.toArray(), counts.toArray(), flags.toArray());
+        // Java 渲染器对薄面采用相同的叉积规则，不再单独翻转法线分量。
+        long handle =
+                NativeMesh.createMesh(vertices.toArray(), offsets.toArray(), counts.toArray(), new int[offsets.size]);
         return new NativeGeoMesh(
                 model, handle, offsets.toArray(), counts.toArray(), pieces, vertices.size / NativeMesh.VERTEX_FLOATS);
     }
 
     private static void collectBone(
-            GeoBone bone,
-            FloatList vertices,
-            IntList offsets,
-            IntList counts,
-            IntList flags,
-            Map<GeoMesh, int[]> pieces) {
+            GeoBone bone, FloatList vertices, IntList offsets, IntList counts, Map<GeoMesh, int[]> pieces) {
         GeoMesh mesh = bone.cubes();
         if (mesh != null && mesh.getCubeCount() > 0 && !pieces.containsKey(mesh)) {
             int[] pieceIds = new int[mesh.getCubeCount()];
@@ -98,20 +91,18 @@ public final class NativeGeoMesh {
                 pieceIds[index] = offsets.size;
                 offsets.add(before / NativeMesh.VERTEX_FLOATS);
                 counts.add(emitted);
-                flags.add(flatFlags(mesh, index));
             }
             pieces.put(mesh, pieceIds);
         }
         for (GeoBone child : bone.children()) {
-            collectBone(child, vertices, offsets, counts, flags, pieces);
+            collectBone(child, vertices, offsets, counts, pieces);
         }
     }
 
     /**
      * 写出一个立方体的全部可见面，顶点顺序、UV 与法线取法与 {@code IGeoRenderer.renderCubesOfBone} 相同
      *
-     * <p>镜像立方体（{@code faces} 的 bit6）在 Java 路径里是把三个法线整体取反，这里直接写进顶点，
-     * 因此 native 侧不需要额外的镜像标志。
+     * <p>带符号的单位轴选取 {@link NativeMeshBatch} 提交的法线矩阵列，符号同时反映面的朝向和资源镜像。
      */
     private static void emitCube(GeoMesh mesh, int index, FloatList vertices) {
         Vector3f p = mesh.position(index);
@@ -128,15 +119,11 @@ public final class NativeGeoMesh {
         float x6 = x2 + dz.x, y6 = y2 + dz.y, z6 = z2 + dz.z;
         float x7 = x3 + dz.x, y7 = y3 + dz.y, z7 = z3 + dz.z;
 
-        Vector3f nx = new Vector3f(dy).cross(dz).normalize();
-        Vector3f ny = new Vector3f(dz).cross(dx).normalize();
-        Vector3f nz = new Vector3f(dx).cross(dy).normalize();
         int faces = mesh.faces(index);
-        if ((faces & 0b1000000) != 0) {
-            nx.negate();
-            ny.negate();
-            nz.negate();
-        }
+        float sign = (faces & 0b1000000) != 0 ? -1 : 1;
+        Vector3f nx = new Vector3f(sign, 0, 0);
+        Vector3f ny = new Vector3f(0, sign, 0);
+        Vector3f nz = new Vector3f(0, 0, sign);
 
         if ((faces & 0b000001) != 0) { // DOWN
             addVertex(vertices, x5, y5, z5, -ny.x, -ny.y, -ny.z, mesh.downU0(index), mesh.downV1(index));
@@ -190,32 +177,6 @@ public final class NativeGeoMesh {
         vertices.add(nz);
         vertices.add(u);
         vertices.add(v);
-    }
-
-    /**
-     * 与 {@code RenderUtil.fixInvertedFlatCube} 的判定一致：某个轴上的尺寸为零时，
-     * 转换后的法线在该轴上的分量要取反
-     *
-     * <p>尺寸在 {@code GeoMesh} 里被夹到 0.001，所以用长度判定退化轴。
-     */
-    private static int flatFlags(GeoMesh mesh, int index) {
-        float x = mesh.dx(index).length();
-        float y = mesh.dy(index).length();
-        float z = mesh.dz(index).length();
-        boolean xFlat = x <= DEGENERATE;
-        boolean yFlat = y <= DEGENERATE;
-        boolean zFlat = z <= DEGENERATE;
-        int flags = 0;
-        if (yFlat || zFlat) {
-            flags |= 1;
-        }
-        if (xFlat || zFlat) {
-            flags |= 2;
-        }
-        if (xFlat || yFlat) {
-            flags |= 4;
-        }
-        return flags;
     }
 
     public GeoModel model() {

@@ -4,11 +4,21 @@
 
 ## native 网格内核
 
-`src/main/native/ddt_native.cpp` 是 C++17 与 `std::thread` 实现的通用变换内核，不识别实体、方块或骨骼。
+`src/main/native/ddt_native.cpp` 是 C++20 实现的通用变换内核，不识别实体、方块或骨骼。
 每个 piece 输入顶点区间、4×4 矩阵、3×3 法线矩阵与法线取反标志。
 标志低三位依次对应 X、Y、Z，只对负法线取反，保留 Bedrock 退化平面语义。
 `NativeGeoMesh` 摊平 Bedrock 几何，`NativeMeshBatch` 每帧收集后一次提交 JNI。
 实体与方块实体共用该流程。
+
+### 线程池与亲和性
+
+每个 job 前按线程数把 piece 均分给连续区间，每个 worker 只处理自己的区间，不再争抢共享原子计数器。
+线程由 `std::jthread` 管理，池销毁时自动 join；完成同步使用 `std::latch`，最后一个引用释放时才析构。
+Java 侧共享线程池上限为 2，依据是 712 个 piece 的扫描在参考机器上 4 线程反而更慢。
+CPU 亲和性默认关闭，仅当 `DAWNDUSKTERMINAL_NATIVE_AFFINITY=1` 时启用。
+Windows 使用 processor group 感知的 `SetThreadGroupAffinity`，Linux 从 `sched_getaffinity` 允许集选 CPU。
+macOS 没有公开的硬亲和 API，该环境变量无效。
+硬亲和可能让每帧被唤醒的 worker 绑在停核的 CPU 上，实测多线程时可能变慢，不确定机器拓扑时不要开启。
 
 ### SIMD 分发与数值检查
 
@@ -20,6 +30,7 @@
 | `neon` | aarch64 基线 | 4 |
 
 顶点采用 AoS，每个顶点连续 8 个 float；SIMD 在转置后计算六个通道，再转回原布局。
+SoA 原型在同套 benchmark 上更慢，生产代码保留 AoS。
 负法线取反使用比较掩码与符号位异或，`-0` 与 `NaN` 不翻转。
 x86-64 通过 CPUID 检查 SSE2、AVX、FMA 与 AVX2，再用 XGETBV 确认 XCR0 的 SSE、YMM 位均已设置。
 AVX2 函数单独使用 `target("avx2,fma")`，基线编译不得含 AVX 指令。
@@ -33,13 +44,17 @@ AVX2 函数单独使用 `target("avx2,fma")`，基线编译不得含 AVX 指令�
 编译需要 JDK 的 `include` 与仓库平台头文件；Windows 示例为：
 
 ```text
-zig c++ -O3 -std=c++17 -I<JDK>/include -Isrc/main/native/win32 tools/native/benchmark.cpp -o benchmark
+zig c++ -O3 -std=c++20 -D_LIBCPP_ENABLE_EXPERIMENTAL -I<JDK>/include -Isrc/main/native/win32 tools/native/benchmark.cpp -o benchmark
 ```
 
 Linux 与 macOS 将头文件目录改为 `src/main/native/posix`。
-基准同时报告各内核误差、大块吞吐和 712 个 24 顶点 piece 的逐帧耗时。
+基准同时报告各内核误差、大块吞吐、712 个 24 顶点 piece 的逐帧耗时与 1 至 16 线程扫描。
 无取反与三轴取反均须检查；评估游戏收益应以多 piece 路径为准，不能只测大块吞吐。
 性能结果依赖机器和编译器，不写入面向玩家的说明。
+
+`tools/native/fuzz_abi.cpp` 直接包含内核，伪造 JNIEnv 函数表覆盖空数组、长度不匹配、负 count、缓冲容量不足、越界 piece 与 NaN/Inf 顶点。
+Linux 与 macOS 使用 clang libFuzzer；Windows 以 `-DDDT_FUZZ_STANDALONE` 编译后运行固定畸形语料。
+该工具只在本机运行，不打包进 jar。
 
 ### 五平台单文件构建
 

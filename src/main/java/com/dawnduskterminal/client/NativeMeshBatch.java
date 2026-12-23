@@ -1,10 +1,12 @@
 package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoMesh;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -35,7 +37,10 @@ public final class NativeMeshBatch {
     private int count;
 
     private final float[] matrixScratch = new float[16];
-    private final float[] normalScratch = new float[9];
+    private final Vector3f transformedX = new Vector3f();
+    private final Vector3f transformedY = new Vector3f();
+    private final Vector3f transformedZ = new Vector3f();
+    private final Vector3f faceNormal = new Vector3f();
 
     // 矩阵 法线与 piece id 直接写进直接缓冲区 交给 native 读
     // 用 Java 数组入参会触发 GetFloatArrayElements 每帧约 73KB 的拷贝 实测 712 个 piece 多约 10us
@@ -99,9 +104,21 @@ public final class NativeMeshBatch {
         pose.get(this.matrixScratch);
         this.matrixFloats.put(this.count * 16, this.matrixScratch, 0, 16);
 
-        Matrix3f normal = poseStack.last().normal();
-        normal.get(this.normalScratch);
-        this.normalFloats.put(this.count * 9, this.normalScratch, 0, 9);
+        // 与 IGeoRenderer 保持相同的运算顺序。反射会改变叉积方向，近奇异缩放也会放大舍入差异。
+        Vector3f dx = mesh.dx(cube);
+        Vector3f dy = mesh.dy(cube);
+        Vector3f dz = mesh.dz(cube);
+        Matrix3f normal = null;
+        if (RenderSystem.getModelViewMatrix().m32() == 0) {
+            dx = dx.mulDirection(pose, this.transformedX);
+            dy = dy.mulDirection(pose, this.transformedY);
+            dz = dz.mulDirection(pose, this.transformedZ);
+        } else {
+            normal = poseStack.last().normal();
+        }
+        putNormalColumn(0, dy, dz, normal);
+        putNormalColumn(1, dz, dx, normal);
+        putNormalColumn(2, dx, dy, normal);
 
         int index = this.count++;
         this.pieceIdValues[index] = pieceId;
@@ -111,6 +128,19 @@ public final class NativeMeshBatch {
         this.colours[index] = colour;
         this.buffers[index] = buffer;
         return true;
+    }
+
+    private void putNormalColumn(int axis, Vector3f a, Vector3f b, Matrix3f normal) {
+        Vector3f column = a.cross(b, this.faceNormal);
+        if (normal != null) {
+            column.mul(normal);
+        }
+        column.normalize();
+        // 仅替换方向未定义的列，否则矩阵乘法中的 0 × NaN 会污染其他有效面。
+        if (!column.isFinite() || column.lengthSquared() == 0) {
+            column.zero().setComponent(axis, 1);
+        }
+        column.get(this.count * 9 + axis * 3, this.normalFloats);
     }
 
     /**
