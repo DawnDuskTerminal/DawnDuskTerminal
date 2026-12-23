@@ -10,7 +10,9 @@ public class PositionDelta extends EntityFunction {
     @Override
     protected Object eval(ExecutionContext<IContext<Entity>> context, ArgumentCollection arguments) {
         int axis = arguments.getAsInt(context, 0);
-        Vec3 delta = context.entity().geoInstance().frameMotion().delta();
+        var controller = context.entity().animationControllerContext();
+        Vec3 delta = controller != null && controller.eventMotion() != null
+                ? controller.eventMotion().delta() : context.entity().geoInstance().frameMotion().delta();
         return switch (axis) {
             case 0 -> delta.x;
             case 1 -> delta.y;

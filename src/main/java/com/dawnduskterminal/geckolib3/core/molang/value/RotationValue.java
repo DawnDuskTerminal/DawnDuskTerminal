@@ -1,5 +1,6 @@
 package com.dawnduskterminal.geckolib3.core.molang.value;
 
+import com.dawnduskterminal.molang.runtime.AssignableVariable;
 import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 
 public class RotationValue implements IValue {
@@ -9,6 +10,11 @@ public class RotationValue implements IValue {
     public RotationValue(IValue value, boolean flip) {
         this.value = value;
         this.flip = flip;
+    }
+
+    @Override
+    public boolean reads(AssignableVariable variable) {
+        return value.reads(variable);
     }
 
     public static float processValue(double value, boolean flip) {

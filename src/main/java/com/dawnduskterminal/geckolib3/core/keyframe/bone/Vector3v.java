@@ -1,6 +1,7 @@
 package com.dawnduskterminal.geckolib3.core.keyframe.bone;
 
 import com.dawnduskterminal.geckolib3.core.molang.value.IValue;
+import com.dawnduskterminal.molang.runtime.AssignableVariable;
 import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 import org.joml.Vector3f;
 
@@ -13,6 +14,10 @@ public class Vector3v {
         this.x = x;
         this.y = y;
         this.z = z;
+    }
+
+    public boolean reads(AssignableVariable variable) {
+        return x.reads(variable) || y.reads(variable) || z.reads(variable);
     }
 
     public Vector3f eval(ExpressionEvaluator<?> evaluator) {

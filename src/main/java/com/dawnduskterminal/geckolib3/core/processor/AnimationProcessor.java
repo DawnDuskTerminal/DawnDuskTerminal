@@ -13,12 +13,10 @@ import com.dawnduskterminal.geckolib3.core.molang.value.IValue;
 import com.dawnduskterminal.geckolib3.core.snapshot.BoneSnapshot;
 import com.dawnduskterminal.geckolib3.core.snapshot.BoneTopLevelSnapshot;
 import com.dawnduskterminal.geckolib3.core.util.MathUtil;
-import com.dawnduskterminal.geckolib3.core.util.RateLimiter;
 import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -37,7 +35,6 @@ public class AnimationProcessor<T extends AnimatableEntity<?>> {
     private final VariableStorage animationStorage = new VariableStorage();
     private final Random random = new Random();
     private final ConcurrentLinkedQueue<Pair<IValue, Consumer<String>>> pendingValues = new ConcurrentLinkedQueue<>();
-    private final RateLimiter rateLimiter = new RateLimiter(Minecraft.getInstance().getWindow().getRefreshRate());
     private final T animatable;
 
     private List<IValue> initializationValues;
@@ -52,8 +49,6 @@ public class AnimationProcessor<T extends AnimatableEntity<?>> {
 
     @SuppressWarnings("DataFlowIssue")
     public boolean tickAnimation(double seekTime, AnimationEvent<T> event, AnimationContext<?> ctx) {
-        var shouldUpdate = rateLimiter.request((float) (seekTime / 20));
-
         ctx.setStorage(this.animationStorage);
         ctx.setRandom(this.random);
         ExpressionEvaluator<AnimationContext<?>> evaluator = ExpressionEvaluator.evaluator(ctx);
@@ -70,7 +65,7 @@ public class AnimationProcessor<T extends AnimatableEntity<?>> {
             // 将当前控制器设置为动画测试事件
             event.setController(controller);
             // 处理动画并向点队列添加新值
-            controller.process(seekTime, event, evaluator, modelRendererList, false, rendererDirty, shouldUpdate);
+            controller.process(seekTime, event, evaluator, modelRendererList, false, rendererDirty, true);
             boolean isParallelController = controller.getName().startsWith("parallel_");
             // 遍历每个骨骼，并对属性进行插值计算
             for (BoneAnimationQueue boneAnimation : controller.getBoneAnimationQueues()) {
@@ -190,7 +185,6 @@ public class AnimationProcessor<T extends AnimatableEntity<?>> {
             this.modelRendererMap.put(entry.getKey(), renderer);
             this.modelRendererList.add(renderer);
         }
-        this.animationStorage.initialize(null);
         this.rendererDirty = true;
     }
 
@@ -198,7 +192,8 @@ public class AnimationProcessor<T extends AnimatableEntity<?>> {
         return modelRendererList.isEmpty();
     }
 
-    public void preAnimationSetup(AnimatableEntity animatable, double seekTime) {
+    public void resetAnimationStorage() {
+        animationStorage.initialize(null);
     }
 
     private void preProcess(ExpressionEvaluator<AnimationContext<?>> evaluator) {

@@ -65,13 +65,30 @@ public final class ForestRangerRenderer {
         }
 
         @Override
+        protected void setupRotations(
+                ForestRangerEntity entity, PoseStack stack, float age, float yaw, float partialTick, float scale) {
+            if (currentAnimatable instanceof Animatable animation) {
+                animation.waiting = animation.sampled
+                        && entity.isDeadOrDying()
+                        && animation.getEntity() == entity
+                        && DeathRagdoll.serverRoute(entity)
+                        && RangerDeathPose.hold(entity, animation.getCurrentModel(), partialTick, stack);
+                if (animation.waiting) return;
+            }
+            super.setupRotations(entity, stack, age, yaw, partialTick, scale);
+        }
+
+        @Override
         protected float scaleOf(ForestRangerEntity entity) {
             return 0.7F;
         }
     }
 
-    private static final class Animatable extends YsmAnimatable<ForestRangerEntity> {
+    static final class Animatable extends YsmAnimatable<ForestRangerEntity> {
         private final ForestRangerEntity.Appearance appearance;
+        // 仅在本实例当前骨骼已成功采样且此后未再次求值时，才能直接复用模型。
+        boolean sampled;
+        private boolean waiting;
 
         private Animatable(ForestRangerEntity entity) {
             this(entity, entity.getAppearance());
@@ -79,6 +96,12 @@ public final class ForestRangerRenderer {
 
         @Override
         protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
+            // 同一帧只在 setupRotations 判定一次，避免等待期限恰在头部或弓姿态求值前届满。
+            if (waiting) {
+                waiting = false;
+                return false;
+            }
+            sampled = false;
             boolean updated = super.animate(context, event);
             if (updated
                     && this.entity.isUsingItem()

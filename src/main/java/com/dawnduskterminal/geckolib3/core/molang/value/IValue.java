@@ -1,10 +1,15 @@
 package com.dawnduskterminal.geckolib3.core.molang.value;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.molang.runtime.AssignableVariable;
 import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 import com.dawnduskterminal.molang.runtime.binding.ValueConversions;
 
 public interface IValue {
+    default boolean reads(AssignableVariable variable) {
+        return false;
+    }
+
     /**
      * 依次执行表达式，返回最后一个表达式的值，或第一个 return 语句的值，并转换为 double 类型。
      */

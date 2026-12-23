@@ -45,16 +45,18 @@ public final class Island {
 	/**
 	 * Lets parts whose boxes overlap right now stay that far inside each other. Called once, when the ragdoll is made:
 	 * parts the model already draws inside each other (legs meeting at a body, a tail root inside a hip) would otherwise
-	 * be shoved apart at once. They collide from the start, but only once they are further inside each other than they
-	 * began; that allowance shrinks as they come apart and is gone once they no longer touch. (Letting them pass through
-	 * each other until they came apart left a zombie's legs, which touch at the hips, free to sink into each other for
-	 * good when it lay with its legs together.)
+	 * be shoved apart at once. Only the pairs the caller allows are recorded; the rest of the bind pose must be clear.
+	 * They collide from the start, but only once they are further inside each other than they began; that allowance
+	 * shrinks as they come apart and is gone once they no longer touch. (Letting them pass through each other until
+	 * they came apart left a zombie's legs, which touch at the hips, free to sink into each other for good when it lay
+	 * with its legs together.)
 	 */
-	public void ignoreOverlaps() {
+	public void ignoreOverlaps(java.util.function.BiPredicate<Integer, Integer> allowed) {
 		BoxCollision test = new BoxCollision();
 		for (int i = 0; i < bodies.length; i++) {
 			test.setA(bodies[i]);
 			for (int j = i + 1; j < bodies.length; j++) {
+				if (!allowed.test(i, j)) continue;
 				test.setB(bodies[j]);
 				if (test.collide(-0.01)) {
 					double inside = deepest(test);
@@ -91,7 +93,7 @@ public final class Island {
 	}
 
 	/** How far part j may still be inside part a (see ignoreOverlaps). */
-	static double allowance(Body a, int j) {
+	public static double allowance(Body a, int j) {
 		int k = allowanceIndex(a, j);
 		return k < 0 ? 0.0 : a.apartAllowance[k];
 	}
@@ -185,6 +187,35 @@ public final class Island {
 	public void wake() {
 		asleep = false;
 		quiet = 0.0;
+	}
+
+	/** 地形逃逸试探回滚所需的整具岛状态。 */
+	public static final class State {
+		private final boolean asleep;
+		private final double quiet;
+		private final Body.State[] bodies;
+
+		private State(Island island) {
+			asleep = island.asleep;
+			quiet = island.quiet;
+			bodies = new Body.State[island.bodies.length];
+			for (int i = 0; i < bodies.length; i++) bodies[i] = island.bodies[i].state();
+		}
+	}
+
+	public State state() {
+		return new State(this);
+	}
+
+	public void restore(State state) {
+		asleep = state.asleep;
+		quiet = state.quiet;
+		boxStamp = Long.MIN_VALUE;
+		for (int i = 0; i < bodies.length; i++) bodies[i].restore(state.bodies[i]);
+	}
+
+	public void clearTerrainContacts() {
+		for (Body b : bodies) b.clearTerrainContacts();
 	}
 
 	public double kineticEnergy() {

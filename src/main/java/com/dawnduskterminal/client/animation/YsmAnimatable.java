@@ -2,6 +2,7 @@ package com.dawnduskterminal.client.animation;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.geckolib3.core.AnimatableEntity;
+import com.dawnduskterminal.geckolib3.core.AnimationState;
 import com.dawnduskterminal.geckolib3.core.PlayState;
 import com.dawnduskterminal.geckolib3.core.builder.Animation;
 import com.dawnduskterminal.geckolib3.core.builder.AnimationBuilder;
@@ -63,6 +64,18 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
 
     private final ResourceLocation model;
     private final long generation = YsmPacks.generation();
+    private long swingSequence;
+
+    public static void onAcceptedSwing(Mob entity) {
+        ModAttachments.ClientAnimation state = entity.getExistingDataOrNull(ModAttachments.CLIENT_ANIMATION.get());
+        if (state != null && state.animation() instanceof YsmAnimatable<?> animation) {
+            animation.swingSequence++;
+        }
+    }
+
+    long swingSequence() {
+        return swingSequence;
+    }
 
     @Nullable
     private final ResourceLocation animationFile;
@@ -83,10 +96,10 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     /** 正在播放的手动动作片段，{@code null} 表示没有 */
     @Nullable
     private String pendingClip;
-    /** 该片段结束的时刻，单位 tick（{@link #getSeekTime()} 的刻度） */
-    private double pendingUntil;
     /** 没有长度的片段（例如 {@code statue} 这类姿态）按循环处理，直到下一个动作打断 */
     private boolean pendingLoop;
+
+    private boolean pendingRestart;
 
     protected YsmAnimatable(
             M entity,
@@ -106,7 +119,7 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
             @Nullable ResourceLocation animationFile,
             @Nullable ResourceLocation texture,
             @Nullable YsmPack pack) {
-        super(entity, 60);
+        super(entity);
         this.model = model;
         this.animationFile = animationFile;
         this.texture = texture;
@@ -144,7 +157,6 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     }
 
     protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
-        this.syncEntityState();
         this.headTracking.restore();
         boolean updated = super.setCustomAnimations(context, event);
         var model = this.getCurrentModel();
@@ -154,7 +166,8 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
         return updated;
     }
 
-    private void syncEntityState() {
+    @Override
+    protected void beforeEvaluation() {
         if (!(this.entity instanceof YsmPackUser user)) {
             return;
         }
@@ -234,9 +247,8 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
             return false;
         }
         this.pendingClip = clip;
+        this.pendingRestart = true;
         this.pendingLoop = animation.animationLength <= 0.0D;
-        // 留一点余量：片段播完的那一帧还在插值到最后一帧，提前一 tick 收掉会看到回弹
-        this.pendingUntil = this.pendingLoop ? Double.MAX_VALUE : this.getSeekTime() + animation.animationLength + 1.0D;
         return true;
     }
 
@@ -281,7 +293,11 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
         if (this.pendingClip == null) {
             return PlayState.STOP;
         }
-        if (this.getSeekTime() > this.pendingUntil) {
+        if (this.pendingRestart) {
+            event.getController().markNeedsReload();
+            this.pendingRestart = false;
+        } else if (!this.pendingLoop && event.getController().getAnimationState() == AnimationState.STOPPED) {
+            // 过渡与未获准执行的更新均可能推迟末帧交付，以控制器实际完成为准。
             this.pendingClip = null;
             return PlayState.STOP;
         }

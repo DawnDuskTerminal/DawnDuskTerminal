@@ -68,6 +68,7 @@
   ],
   "client": [
     "RagdollPoofMixin",
+    "YsmSwingMixin",
     "TearsOfBloodArmMixin",
     "TearsOfBloodHeldItemMixin",
     "ClientLevelLichenColorMixin",

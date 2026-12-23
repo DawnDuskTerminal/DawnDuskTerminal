@@ -5,6 +5,7 @@ import com.dawnduskterminal.geckolib3.core.processor.PointData;
 
 public class BoneTopLevelSnapshot extends BoneSnapshot {
     public final IBone bone;
+    private final BoneSnapshot committedPose;
     public final PointData cachedPointData = new PointData(); // 并行动画控制器需要缓存旋转参数
 
     public float mostRecentResetRotationTick = 0;
@@ -32,6 +33,7 @@ public class BoneTopLevelSnapshot extends BoneSnapshot {
         this.childrenHidden = bone.childBonesAreHiddenToo();
 
         this.bone = bone;
+        this.committedPose = new BoneSnapshot(this);
     }
 
     public BoneTopLevelSnapshot(IBone bone, boolean dontSaveRotations) {
@@ -40,10 +42,17 @@ public class BoneTopLevelSnapshot extends BoneSnapshot {
             this.rotationValueX = 0;
             this.rotationValueY = 0;
             this.rotationValueZ = 0;
+            this.committedPose.copyFrom(this);
         }
     }
 
+    // 各层共享当帧工作姿态；首次提交前使用注册骨骼时的姿态。
+    public void copyCommittedPoseTo(BoneSnapshot target) {
+        target.copyFrom(committedPose);
+    }
+
     public void commit() {
+        committedPose.copyFrom(this);
         this.bone.setHidden(this.hidden, this.childrenHidden);
 
         this.bone.setRotationX(this.rotationValueX);

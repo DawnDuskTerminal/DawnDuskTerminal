@@ -1,6 +1,7 @@
 package com.dawnduskterminal.geckolib3.core.keyframe.bone;
 
 import com.dawnduskterminal.geckolib3.core.util.MathUtil;
+import com.dawnduskterminal.molang.runtime.AssignableVariable;
 import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 import org.joml.Vector3f;
 
@@ -13,6 +14,10 @@ public abstract class BoneKeyFrame {
         this.startTick = startTick;
         this.totalTick = totalTick;
         this.beginPoint = beginPoint;
+    }
+
+    public boolean transitionReads(AssignableVariable variable) {
+        return beginPoint.reads(variable);
     }
 
     public double getStartTick() {

@@ -41,7 +41,7 @@ public class BoneAnimationQueue {
     }
 
     public void updateSnapshot() {
-        controllerSnapshot.copyFrom(topLevelSnapshot);
+        topLevelSnapshot.copyCommittedPoseTo(controllerSnapshot);
     }
 
     // 链表重开比 clear() 快

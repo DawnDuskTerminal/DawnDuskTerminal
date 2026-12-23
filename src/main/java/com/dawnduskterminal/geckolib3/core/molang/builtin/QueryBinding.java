@@ -9,11 +9,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.phys.Vec3;
 
 public class QueryBinding extends ContextBinding {
     public static final QueryBinding INSTANCE = new QueryBinding();
@@ -48,8 +46,7 @@ public class QueryBinding extends ContextBinding {
         entityVar("eye_target_x_rotation", ctx -> ctx.entity().getViewXRot(ctx.animationEvent().getPartialTick()));
         // 与 YSM 不同：这里给的是连续（无 ±180 跳变）的朝向，理由见 client/animation/ContinuousYaw
         entityVar("eye_target_y_rotation", ctx -> ContinuousYaw.of(ctx.entity()));
-        entityVar("ground_speed", ctx -> ctx.entity() instanceof Ghast
-                ? ctx.geoInstance().frameMotion().groundSpeed() : getGroundSpeed(ctx.entity()));
+        entityVar("ground_speed", ctx -> ctx.geoInstance().frameMotion().groundSpeed());
         entityVar("modified_distance_moved", ctx -> ctx.entity().walkDist);
         entityVar("vertical_speed", ctx -> getVerticalSpeed(ctx.entity()));
         entityVar("walk_distance", ctx -> ctx.entity().moveDist);
@@ -66,9 +63,11 @@ public class QueryBinding extends ContextBinding {
         entityVar("is_swimming", ctx -> ctx.entity().isSwimming());
 
         livingEntityVar("body_x_rotation", ctx -> Mth.lerp(ctx.animationEvent().getPartialTick(), ctx.entity().xRotO, ctx.entity().getXRot()));
-        livingEntityVar("body_y_rotation", ctx -> ctx.entity() instanceof Ghast
-                ? ctx.geoInstance().frameMotion().bodyYaw()
-                : Mth.wrapDegrees(Mth.lerp(ctx.animationEvent().getPartialTick(), ctx.entity().yBodyRotO, ctx.entity().yBodyRot)));
+        livingEntityVar("body_y_rotation", ctx -> {
+            var controller = ctx.animationControllerContext();
+            return controller != null && controller.eventMotion() != null
+                    ? controller.eventMotion().bodyYaw() : ctx.geoInstance().frameMotion().bodyYaw();
+        });
         livingEntityVar("health", ctx -> ctx.entity().getHealth());
         livingEntityVar("max_health", ctx -> ctx.entity().getMaxHealth());
         livingEntityVar("hurt_time", ctx -> ctx.entity().hurtTime);
@@ -114,11 +113,6 @@ public class QueryBinding extends ContextBinding {
 
     private static float getYawSpeed(Entity entity) {
         return 20 * (entity.getYRot() - entity.yRotO);
-    }
-
-    private static float getGroundSpeed(Entity player) {
-        Vec3 velocity = player.getDeltaMovement();
-        return 20 * Mth.sqrt((float) ((velocity.x * velocity.x) + (velocity.z * velocity.z)));
     }
 
     private static float getVerticalSpeed(Entity entity) {

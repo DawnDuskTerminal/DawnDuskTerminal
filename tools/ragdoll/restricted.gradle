@@ -1,0 +1,75 @@
+// 仅供 regression.py 使用，在启动前检查最终参数。
+beforeProject { p ->
+    if (p != p.rootProject) return
+    def out = new File(System.getenv('CHECK_OUT')).canonicalFile
+    def game = new File(out, 'gametest')
+    def md = new File(out, 'build/moddev')
+    def port = System.getenv('DDT_PORT')
+    def local = 'http://127.0.0.1:0'
+    def keys = ['minecraft.api.session.host', 'minecraft.api.services.host']
+    def check = { ok, reason -> if (!ok) throw new GradleException(reason) }
+    check(gradle.startParameter.offline && p.findProperty('gametest_directory') == game.path, '离线模式或目录不符。')
+    check(p.layout.buildDirectory.get().asFile.canonicalFile == md.parentFile, '构建目录不符。')
+    check(p.findProperty('org.gradle.java.installations.auto-download') == 'false', '禁止下载 JDK。')
+    ['http', 'https'].each { scheme ->
+        check(System.getProperty(scheme + '.proxyHost') == '127.0.0.1' &&
+                System.getProperty(scheme + '.proxyPort') == port, '代理地址不符。')
+    }
+    check(System.getProperty('http.nonProxyHosts') == 'localhost|127.0.0.1|[::1]', '代理例外不符。')
+    def assets = new File(md, 'minecraft_assets.properties')
+    def expected = "asset_index=17\nassets_root=${System.getenv('DDT_ASSETS')}\n".toString()
+    check(!assets.exists(), '资源配置已存在。')
+    md.mkdirs()
+    assets.text = expected
+    p.tasks.matching { it.name == 'installZig' }.configureEach {
+        doFirst { throw new GradleException('禁止安装 Zig。') }
+    }
+    def test = System.getenv('DDT_STAGE') in ['suite', 'unload']
+    gradle.taskGraph.whenReady { graph ->
+        check(!graph.allTasks.any { it.name.toLowerCase().contains('download') }, '禁止下载任务。')
+        check(graph.hasTask(':runGameTestServer') == test, '启动任务与阶段不符。')
+        println "OFFLINE_PREFLIGHT ${out} proxy=127.0.0.1:${port} asset_index=17"
+    }
+    p.afterEvaluate {
+        ['client', 'server'].each { name ->
+            p.neoForge.runs.getByName(name).gameDirectory.set(new File(out, name))
+        }
+    }
+    if (!test) return
+    def config = new File(game, 'config/fml.toml')
+    check(!game.exists(), '测试目录已存在。')
+    config.parentFile.mkdirs()
+    config.text = 'versionCheck = false\n'
+    p.tasks.matching { it.name == 'runGameTestServer' }.configureEach { task ->
+        task.workingDir(game)
+        task.jvmArgs("-Xlog:class+load=info:file=${out}/class-load.log:uptime,level,tags:filecount=0")
+        keys.each { key -> task.systemProperty(key, local) }
+        task.doFirst {
+            check(task.workingDir.canonicalFile == game && config.text == 'versionCheck = false\n', '启动配置不符。')
+            def dir = p.neoForge.runs.getByName('gameTestServer').gameDirectory.get().asFile
+            check(dir.canonicalFile == game && assets.text == expected, 'NeoForge 目录或资源不符。')
+            check(keys.every { task.systemProperties[it] == local }, '认证地址不符。')
+            check(task.environment['JAVA_TOOL_OPTIONS'] == System.getenv('JAVA_TOOL_OPTIONS'), '代理环境不符。')
+            def vm = new File(md, 'gameTestServerRunVmArgs.txt')
+            def program = new File(md, 'gameTestServerRunProgramArgs.txt')
+            def jvm = task.allJvmArgs*.toString()
+            def args = jvm + task.args
+            def propertyArgs = { key -> jvm.findAll { it.split('=', 2)[0] == '-D' + key } }
+            check(keys.every { key -> propertyArgs(key) == ['-D' + key + '=' + local] }, '认证参数不符。')
+            check(task.args*.toString() == ['@' + program.path], '启动参数文件不符。')
+            def files = vm.readLines() + program.readLines()
+            def blocked = /(?i)^-D[^=]*(proxy|minecraft\.api\.|fml\.modFolders)|^@|^-javaagent:|^-agentlib:/
+            check(!files.any { it =~ blocked }, '启动参数冲突。')
+            check(!args.any { it =~ /(?i)^-D[^=]*proxy/ }, '代理参数冲突。')
+            check(files.contains('-DlegacyClassPath.file=' + new File(md, 'gameTestServerLegacyClasspath.txt').path),
+                    '类路径不符。')
+            check(files.count('--gameDir') == 1 && files[files.indexOf('--gameDir') + 1] == '.', '游戏目录不符。')
+            def roots = ['classes/java/main', 'resources/main', 'classes/java/ragdollDev', 'resources/ragdollDev']
+            def folders = roots.collect { 'dawnduskterminal%%' + new File(md.parentFile, it).path }.join(':')
+            check(propertyArgs('fml.modFolders') == ['-Dfml.modFolders=' + folders] && !task.environment['MOD_CLASSES'],
+                    '模组目录不符。')
+            new File(out, 'launch.txt').text = args.join('\n') + '\n'
+            println "LOCAL_PREFLIGHT ${game} versionCheck=false session=${local} services=${local}"
+        }
+    }
+}

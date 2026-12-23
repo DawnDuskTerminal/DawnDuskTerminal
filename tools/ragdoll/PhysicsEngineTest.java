@@ -632,7 +632,7 @@ class PhysicsEngineTest {
 		Body a = new Body().box(0.125, 0.4, 0.125, 5).position(0, 5, 0);
 		Body b = new Body().box(0.125, 0.4, 0.125, 5).position(0.15, 5, 0);
 		Island is = w.add(new Island(new Body[] {a, b}, new Joint[0]));
-		is.ignoreOverlaps();
+		is.ignoreOverlaps((i, j) -> i == 0 && j == 1);
 		run(w, 0.2);
 		assertTrue(Math.abs(b.x - a.x) < 0.2, "overlapping parts were pushed apart at once: " + (b.x - a.x));
 		b.velocity(3, 0, 0);
@@ -662,7 +662,7 @@ class PhysicsEngineTest {
 		Body bottom = new Body().box(0.4, 0.125, 0.125, 5).position(0, 0.125, 0);
 		Body top = new Body().box(0.4, 0.125, 0.125, 5).position(0, 0.365, 0);
 		Island is = w.add(new Island(new Body[] {bottom, top}, new Joint[0]));
-		is.ignoreOverlaps();
+		is.ignoreOverlaps((i, j) -> i == 0 && j == 1);
 		double closest = Double.MAX_VALUE;
 		for (int i = 0; i < 180; i++) {
 			// and pressed down a little more, as by the rest of the body lying across it

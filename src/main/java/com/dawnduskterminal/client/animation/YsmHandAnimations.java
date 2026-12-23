@@ -39,6 +39,7 @@ final class YsmHandAnimations {
     private final LivingEntity entity;
     private final Map<String, List<TagClip>> tags = new HashMap<>();
     private AnimationFile indexedFile;
+    private final SwingState swingState = new SwingState();
 
     private record TagClip(TagKey<Item> tag, String clip) {}
 
@@ -59,40 +60,75 @@ final class YsmHandAnimations {
     private PlayState hold(AnimationEvent<?> event, InteractionHand hand) {
         if ((entity.swinging && entity.swingingArm == hand)
                 || (entity.isUsingItem() && entity.getUsedItemHand() == hand)) {
-            return play(event, null, null);
+            return play(event, null);
         }
         ItemStack stack = entity.getItemInHand(hand);
         String prefix = hand == InteractionHand.MAIN_HAND ? "hold_mainhand" : "hold_offhand";
         String kind = CrossbowItem.isCharged(stack) && stack.getItem() instanceof CrossbowItem
                 ? "charged_crossbow"
                 : itemKind(stack);
-        return play(event, specific(prefix, stack, kind), EDefaultLoopTypes.LOOP);
+        return play(event, specific(prefix, stack, kind));
     }
 
     private PlayState swing(AnimationEvent<?> event) {
-        if (!entity.swinging || entity.isSleeping()) {
+        String clip = null;
+        if (entity.swinging && !entity.isSleeping()) {
+            InteractionHand hand = entity.swingingArm;
+            ItemStack stack = entity.getItemInHand(hand);
+            boolean main = hand == InteractionHand.MAIN_HAND;
+            clip = specific(main ? "swing" : "swing_offhand", stack, itemKind(stack));
+            if (clip == null) {
+                String fallback = main ? "swing_hand" : "swing_offhand";
+                if (animatable.hasClip(fallback)) clip = fallback;
+            }
+        }
+        return swingState.play(
+                event.getController(), animatable.swingSequence(), entity.swinging, entity.isSleeping(), clip);
+    }
+
+    static final class SwingState {
+        // 动画实例可能在挥击开始后才创建，此时首次观察到的序号为零。
+        private long seen = -1;
+        private boolean interrupted;
+
+        PlayState play(
+                AnimationController<?> controller,
+                long sequence,
+                boolean swinging,
+                boolean sleeping,
+                @Nullable String clip) {
+            if (sleeping || (swinging && clip == null)) {
+                seen = sequence;
+                interrupted = true;
+                return PlayState.STOP;
+            }
+            if (!swinging) {
+                // 原版挥击结束后仅保留单次动作的尾段，循环与保持动作须立即释放。
+                var current = controller.getCurrentAnimation();
+                return !interrupted && current != null && current.loop == EDefaultLoopTypes.PLAY_ONCE
+                        ? PlayState.CONTINUE
+                        : PlayState.STOP;
+            }
+            if (seen != sequence) {
+                seen = sequence;
+                interrupted = false;
+                controller.markNeedsReload();
+            }
+            if (interrupted) return PlayState.STOP;
+            controller.setAnimation(new AnimationBuilder().addAnimation(clip));
             return PlayState.CONTINUE;
         }
-        InteractionHand hand = entity.swingingArm;
-        ItemStack stack = entity.getItemInHand(hand);
-        boolean main = hand == InteractionHand.MAIN_HAND;
-        String clip = specific(main ? "swing" : "swing_offhand", stack, itemKind(stack));
-        if (entity.swingTime == 0) {
-            event.getController().markNeedsReload();
-        }
-        return play(event, clip != null ? clip : main ? "swing_hand" : "swing_offhand", EDefaultLoopTypes.PLAY_ONCE);
     }
 
     private PlayState use(AnimationEvent<?> event) {
         if (!entity.isUsingItem() || entity.isSleeping()) {
-            return play(event, null, null);
+            return play(event, null);
         }
         ItemStack stack = entity.getUseItem();
         String prefix = entity.getUsedItemHand() == InteractionHand.MAIN_HAND ? "use_mainhand" : "use_offhand";
         String kind = stack.getUseAnimation().name().toLowerCase(Locale.ROOT);
         String clip = specific(prefix, stack, itemKind(stack));
-        // 弓片段由作者指定在末帧保持，直至实体放箭或取消使用。
-        return play(event, clip != null ? clip : prefix, kind.equals("bow") ? null : EDefaultLoopTypes.LOOP);
+        return play(event, clip != null ? clip : animatable.hasClip(prefix) ? prefix : null);
     }
 
     @Nullable
@@ -162,12 +198,12 @@ final class YsmHandAnimations {
         };
     }
 
-    private PlayState play(AnimationEvent<?> event, @Nullable String clip, @Nullable EDefaultLoopTypes loop) {
-        if (clip == null || !animatable.hasClip(clip)) {
+    static PlayState play(AnimationEvent<?> event, @Nullable String clip) {
+        if (clip == null) {
             event.getController().markNeedsReload();
             return PlayState.STOP;
         }
-        event.getController().setAnimation(new AnimationBuilder().addAnimation(clip, loop));
+        event.getController().setAnimation(new AnimationBuilder().addAnimation(clip));
         return PlayState.CONTINUE;
     }
 }

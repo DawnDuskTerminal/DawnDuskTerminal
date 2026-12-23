@@ -21,6 +21,10 @@ public class ScopedVariableBinding implements ObjectBinding {
         variableMap.clear();
     }
 
+    public static boolean isScoped(AssignableVariable target) {
+        return target instanceof ScopedVariable;
+    }
+
     private record ScopedVariable(int name) implements AssignableVariable {
         @Override
         @SuppressWarnings("unchecked")
