@@ -8,8 +8,20 @@ import com.dawnduskterminal.geckolib3.geo.render.GeoBuilder;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoBone;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
 import com.dawnduskterminal.geckolib3.util.json.JsonAnimationUtils;
+import com.dawnduskterminal.modules.ysm.Experiment057BladeYsm;
+import com.dawnduskterminal.modules.ysm.ExpowheelYsm;
+import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
+import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
+import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
+import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
+import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
+import com.dawnduskterminal.modules.ysm.StringYsm;
+import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.registry.ModSounds;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -36,55 +48,35 @@ import java.nio.charset.StandardCharsets;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class YsmPackResourceTests {
-    /** 每个实体三份文件：几何、动画、贴图，路径与渲染器里的常量一一对应；动画为 null 表示这一套还没有动画 */
-    private static final String[][] ENTITY_FILES = {
-        {"geo/ghast_elite.geo.json", "animations/ghast_elite.animation.json", "textures/entity/ghast_elite.png", "2"},
-        {"geo/ghastfruity.geo.json", "animations/ghast_universal.animation.json", "textures/entity/ghastfruity.png", "1"
-        },
-        {
-            "geo/ghastfruity_hasblock.geo.json",
-            "animations/ghast_universal.animation.json",
-            "textures/entity/ghastfruity.png",
-            "1"
-        },
-        {"geo/string.geo.json", "animations/string.animation.json", "textures/block/portal_fluid_still.png", "2"},
-        {
-            "geo/string_large.geo.json",
-            "animations/string_large.animation.json",
-            "textures/block/portal_fluid_flow.png",
-            "2"
-        },
-        // 虚像：贴图直接用流体方块那一张，所以这里写的是 block/ 下的路径
-        {
-            "geo/virtual_image.geo.json",
-            "animations/virtual_image.animation.json",
-            "textures/block/portal_fluid_flow.png",
-            "1"
-        },
-        {"geo/expowheel.geo.json", "animations/expowheel.animation.json", "ysm/tower_ghast/textures/ghast.png", "1"},
-        {"geo/e_57_blade.geo.json", "animations/e_57_blade.animation.json", "textures/entity/e_57_blade.png", "1"},
-        // 备用模型：还没有实体接线，但文件必须在，免得以后接线时才发现少东西
-        {"geo/ghasbigail.geo.json", null, "textures/entity/ghasbigail.png", "0"},
-        {
-            "geo/ghayelliupiter.geo.json",
-            "animations/ghayelliupiter.animation.json",
-            "textures/entity/ghayelliupiter.png",
-            "6"
-        },
-    };
-
     @GameTest(template = "ddt_empty")
     public static void entityFilesAreComplete(GameTestHelper helper) {
-        for (String[] entry : ENTITY_FILES) {
-            checkGeometry(helper, entry[0]);
-            if (entry[2] != null) {
-                helper.assertTrue(open(entry[2]) != null, "缺少贴图 " + entry[2]);
-            }
-            if (entry[1] != null) {
-                checkAnimations(helper, entry[1], Integer.parseInt(entry[3]));
-            }
-        }
+        checkBinding(helper, ForestRangerYsm.MAIN, 21, 50);
+        checkBinding(helper, ForestRangerYsm.appearance(1), 1, 21, 50);
+        checkBinding(helper, ForestRangerYsm.appearance(2), 1, 21, 50);
+        checkBinding(helper, GhastEliteYsm.MAIN, 2);
+        checkBinding(helper, GhastFruityYsm.MAIN, 1);
+        checkGeometry(helper, GhastFruityYsm.HELD_BLOCK.getPath());
+        checkBinding(helper, GhasbigailYsm.MAIN, 1);
+        checkBinding(helper, GhayelliupiterYsm.MAIN, 6);
+        checkBinding(helper, StringYsm.MAIN, 2);
+        checkBinding(helper, StringYsm.LARGE, 2);
+        checkBinding(helper, VirtualImageYsm.MAIN, 1);
+        checkBinding(helper, ExpowheelYsm.MAIN, 1);
+        checkBinding(helper, Experiment057BladeYsm.MAIN, 1);
         helper.succeed();
+    }
+
+    private static void checkBinding(GameTestHelper helper, YsmModel model, int... expectedClips) {
+        checkGeometry(helper, model.geometry().getPath());
+        helper.assertTrue(
+                YsmPackResourceTests.class.getResource(
+                                "/assets/dawnduskterminal/" + model.texture().getPath())
+                        != null,
+                "缺少贴图：" + model.texture());
+        helper.assertTrue(model.animations().size() == expectedClips.length, "动画文件数量不符：" + model.id());
+        for (int i = 0; i < expectedClips.length; i++) {
+            checkAnimations(helper, model.animations().get(i).getPath(), expectedClips[i]);
+        }
     }
 
     /** 高塔恶魂是 YSM 角色包（测试实体，后续会删），它的包结构仍然是目录式 */
@@ -102,6 +94,10 @@ public final class YsmPackResourceTests {
         checkGeometry(helper, packFile("tower_ghast", "models/main.json"));
         checkAnimations(helper, packFile("tower_ghast", "animations/main.animation.json"), 50);
         checkAnimations(helper, packFile("tower_ghast", "animations/extra.animation.json"), 22);
+        helper.assertTrue(ModSounds.TowerGhastVoices.EVENTS.size() == 12, "高塔恶魂应包含十二条手动语音。");
+        for (var sound : ModSounds.TowerGhastVoices.EVENTS.values()) {
+            helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(sound), "手动语音尚未注册：" + sound);
+        }
         helper.succeed();
     }
 

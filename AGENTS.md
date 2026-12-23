@@ -46,10 +46,9 @@ Java 版本为 Java 21。
 
 机制目录不搬进 `modules/`：`mixin/` 按被改的目标类归属，`gametest/` 按被测对象命名，`world/` 存放世界生成机制。
 
-模块按创造模式物品栏的分组划分，目录名为 experiment、food、machine、equipment、terrain、
-material、trophy、creature、portal。
-
-九个模块的目录职责如下。
+九个内容模块按创造模式物品栏的分组划分，目录职责如下表所示。
+`modules/ysm/` 是跨内容模块的适配目录，不新增创造模式物品栏分组。
+该目录只存放每个宿主的绑定类、`YsmModel` 与 `YsmPackUser`，实体和渲染器仍归原内容模块。
 
 | 模块 | 目录内容 |
 |---|---|
@@ -180,37 +179,31 @@ TouhouLittleMaid（MIT），说明及与上游的差异见 `docs/development/ysm
 它是一个普通库：不需要玩家安装任何前置，
 也不在 `neoforge.mods.toml` 里声明依赖。
 
-实体的模型、动画、贴图按统一布局放，每个实体三份文件、命名与实体一致：
+内置模型按实体部署到 `assets/dawnduskterminal/ysm/<包名>/`，作者原件须逐字节保留。
+常规路径为 `models/main.json`、`animations/main.animation.json` 和 `textures/main.png`。
+变体与手部动画放在同一包内，共享资源直接引用原绑定或原资源位置，不复制文件。
+内置模型不强制提供 `ysm.json`，高塔恶魂包的元数据声明了手动动作和外观开关。
 
-| 内容 | 位置 |
-|---|---|
-| 几何 | `assets/dawnduskterminal/geo/<名字>.geo.json` |
-| 动画 | `assets/dawnduskterminal/animations/<名字>.animation.json` |
-| 贴图 | `assets/dawnduskterminal/textures/entity/<名字>.png` |
-
-这些文件是模型作者的原件，逐字节都不改写。
-一个实体可以按状态换几何与动画（弦的小型与大型、恶果的普通与持块、森林游侠的两种外观），
-此时重写 `YsmAnimatable#getModelLocation` 与 `#getAnimationFileLocation` 即可，
-`updateModel()` 装载的就是这两个 getter 返回的文件。
-外观变体的动画文件只写它自己有改动的片段，其余片段在合并时回落到基础外观。
-片段合并规则见 `docs/development/ysm/model-packs.md`。
-
-唯一的例外是 `ysm/tower_ghast/`：那是一个 YSM 角色包（`ysm.json` + `models/main.json` + 动画 + 贴图），
-属于测试实体「测试恶魂 591」，后续会整体删除，因此保留目录式布局。
+每个宿主在 `modules/ysm/` 中建立一个双端共用的绑定类，集中指定资源、变体、缩放与光照。
+在 `YsmModel.Defaults.BY_ID` 中注册该类的 `MAIN`，同一包的变体不重复注册。
+实体实现 `YsmPackUser`，通过 `ysmData()` 提供同步字段，通过 `defaultYsmModel()` 返回当前默认绑定。
+接入步骤见[模型接入指南](docs/development/ysm/model-integration.md)。
 
 运行时解析几何与动画，Molang 表达式逐帧求值，因此 `ysm.first_order` / `second_order`、`ysm.bone_rot`、
 `ysm.bone_pivot_abs`、`ysm.perlin_noise` 与 `timeline` 语句程序都按 YSM 的语义真正执行；
 不存在离线转换步骤，也不存在会被静默丢掉的片段。
 
-给实体接模型只需要两样东西：一个 `client/animation/YsmAnimatable` 子类（决定几何、贴图、主动画选哪个片段），
-以及一个 `client/animation/YsmEntityRenderer` 子类（决定缩放与渲染类型）。
-参考 `modules/creature/client/GhastEliteRenderer` 或 `modules/creature/client/StringRenderer`。
+生物渲染器继承 `YsmEntityRenderer`，其 `YsmAnimatable` 子类调用 `super(entity)` 并选择默认主动画。
+试验模块的投掷物复用 `YsmProjectileRenderer`，模型包解析与通用动画运行时仍位于 `client/animation/`。
+十个宿主统一使用权限等级 2 的 `/ddt ysm` 子命令 `pack`、`action`、`stop`、`roaming` 与 `reset`。
+资源合并、命令示例与同步边界见[模型包与校验](docs/development/ysm/model-packs.md)。
 
 `YsmBinding` 与 `FnBinding` 是 `ysm.*` / `fn.*` 两张表。
 模型用到表里没有的名字时，解析会把那一整条表达式当成 0（表现为某个通道不动），
 因此新增模型时应先运行 `docs/development/ysm/model-packs.md` 所述的离线校验。
 
-已知差距：`ysm.play_sound` / `ysm.particle` 是空实现，不产生音效与粒子。
+`ysm.play_sound` 与 `ysm.particle` 由客户端处理。
+适用范围见[时间轴音效与粒子](docs/development/ysm/runtime.md#时间轴音效与粒子)。
 
 ## 代码约定
 

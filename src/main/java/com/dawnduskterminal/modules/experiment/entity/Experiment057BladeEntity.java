@@ -1,12 +1,17 @@
 package com.dawnduskterminal.modules.experiment.entity;
 
 import com.dawnduskterminal.modules.experiment.content.Experiment057;
+import com.dawnduskterminal.modules.ysm.Experiment057BladeYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -64,7 +69,10 @@ import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
  * <p>每 {@value #SWING_PERIOD_TICKS} tick 一声挥砍音效、一颗挥砍粒子，{@value #LIFETIME_TICKS} tick
  * （8 秒，或被命中扣完）之后撒一片红石粒子再消失
  */
-public class Experiment057BladeEntity extends ThrowableProjectile {
+public class Experiment057BladeEntity extends ThrowableProjectile implements YsmPackUser {
+    private static final EntityDataAccessor<CompoundTag> DATA_YSM =
+            SynchedEntityData.defineId(Experiment057BladeEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
     /** 寿命：8 秒 */
     public static final int LIFETIME_TICKS = 160;
 
@@ -521,7 +529,19 @@ public class Experiment057BladeEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_YSM, new CompoundTag());
+    }
+
+    @Override
+    public EntityDataAccessor<CompoundTag> ysmData() {
+        return DATA_YSM;
+    }
+
+    @Override
+    public YsmModel defaultYsmModel() {
+        return Experiment057BladeYsm.MAIN;
+    }
 
     private int power;
     private int sharpness;

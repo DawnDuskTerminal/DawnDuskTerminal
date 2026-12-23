@@ -79,13 +79,11 @@ public record YsmPack(
     /**
      * 手动动作的片段名
      *
-     * <p>键与片段名多数相同（{@code id1} 播 {@code id1}）；写法不同的以声明值为准，
-     * 两者都找不到时返回 null。
-     *
-     * @return 片段名；{@code key} 不是本包声明的手动动作时返回 null
+     * <p>声明的按钮键通常就是片段名，部分声明值仅为显示名。先按键查片段，再按声明值查找。
+     * 未声明按钮的包也可以直接使用实际片段名。
      */
     public String extraClip(String key) {
-        if (!this.extraAnimations.containsKey(key) || this.animation() == null) {
+        if (this.animation() == null) {
             return null;
         }
         AnimationFile file = GeckoLibCache.getInstance().getAnimations().get(this.animation());

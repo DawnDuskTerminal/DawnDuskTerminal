@@ -385,8 +385,11 @@ public final class RagdollPhysicsWorld {
         if (existing != null) {
             if (existing.doll.entity.getId() == entityId
                     && !existing.doll.expired()
-                    && player.getMainHandItem().isEmpty()
-                    && usableViewer(player, existing.doll)) {
+                    && player.getMainHandItem().isEmpty()) {
+                if (existing.target(player) == null) {
+                    holder.removeGrip(player);
+                    return false;
+                }
                 if (existing.part != part) return false;
                 holder.gripHeard.put(player, now);
                 return true;
@@ -463,13 +466,14 @@ public final class RagdollPhysicsWorld {
         }
     }
 
-    /** 眼到段质心不超过 12 格时仍保持拖拽，超过即松手；目标点取视线前 2.5 格。 */
+    /** 玩家眼睛距所选分段的质心不超过 12 格时，双端均可维持拖拽。 */
+    public static boolean inDragRange(Vec3 eye, Vec3 center) {
+        return finite(eye) && finite(center) && eye.distanceToSqr(center) <= 144;
+    }
+
+    /** 目标点取视线前 2.5 格。 */
     static Vec3 dragPoint(Vec3 eye, Vec3 look, Vec3 center) {
-        if (!finite(eye)
-                || !finite(look)
-                || !finite(center)
-                || Math.abs(look.lengthSqr() - 1) > 0.001
-                || eye.distanceToSqr(center) > 144) return null;
+        if (!inDragRange(eye, center) || !finite(look) || Math.abs(look.lengthSqr() - 1) > 0.001) return null;
         return eye.add(look.scale(2.5));
     }
 

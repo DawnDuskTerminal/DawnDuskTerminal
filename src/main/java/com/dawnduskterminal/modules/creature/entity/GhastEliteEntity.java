@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.creature.entity;
 
-import com.dawnduskterminal.client.animation.YsmPackUser;
+import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
@@ -140,29 +142,8 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
     private static final EntityDataAccessor<Byte> DATA_FACE =
             SynchedEntityData.defineId(GhastEliteEntity.class, EntityDataSerializers.BYTE);
 
-    /** 模型包 id，空串表示使用默认模型包；见 {@link YsmPackUser} */
-    private static final EntityDataAccessor<String> DATA_PACK =
-            SynchedEntityData.defineId(GhastEliteEntity.class, EntityDataSerializers.STRING);
-
-    /** 模型包 id 的递增序号：客户端仅在序号变化时重新装载 */
-    private static final EntityDataAccessor<Integer> DATA_PACK_SEQ =
-            SynchedEntityData.defineId(GhastEliteEntity.class, EntityDataSerializers.INT);
-
-    /** 外观开关，格式为 {@code hat=1;cloth=2} */
-    private static final EntityDataAccessor<String> DATA_ROAMING =
-            SynchedEntityData.defineId(GhastEliteEntity.class, EntityDataSerializers.STRING);
-
-    /** 外观开关的递增序号 */
-    private static final EntityDataAccessor<Integer> DATA_ROAMING_SEQ =
-            SynchedEntityData.defineId(GhastEliteEntity.class, EntityDataSerializers.INT);
-
-    /** 手动动作的按键名 */
-    private static final EntityDataAccessor<String> DATA_ACTION =
-            SynchedEntityData.defineId(GhastEliteEntity.class, EntityDataSerializers.STRING);
-
-    /** 手动动作的递增序号 */
-    private static final EntityDataAccessor<Integer> DATA_ACTION_SEQ =
-            SynchedEntityData.defineId(GhastEliteEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<CompoundTag> DATA_YSM =
+            SynchedEntityData.defineId(GhastEliteEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     /** 平静、有索敌、蓄力中三种面部状态，其序号与 {@link #DATA_FACE} 中存储的值一致 */
     public enum Face {
@@ -269,60 +250,17 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_FACE, (byte) Face.CALM.ordinal());
-        builder.define(DATA_PACK, "");
-        builder.define(DATA_PACK_SEQ, 0);
-        builder.define(DATA_ROAMING, "");
-        builder.define(DATA_ROAMING_SEQ, 0);
-        builder.define(DATA_ACTION, "");
-        builder.define(DATA_ACTION_SEQ, 0);
+        builder.define(DATA_YSM, new CompoundTag());
     }
 
     @Override
-    public void setYsmPack(String id) {
-        this.entityData.set(DATA_PACK, id == null ? "" : id);
-        this.entityData.set(DATA_PACK_SEQ, this.entityData.get(DATA_PACK_SEQ) + 1);
+    public EntityDataAccessor<CompoundTag> ysmData() {
+        return DATA_YSM;
     }
 
     @Override
-    public String ysmPackId() {
-        return this.entityData.get(DATA_PACK);
-    }
-
-    @Override
-    public void setRoaming(String key, double value) {
-        this.entityData.set(DATA_ROAMING, YsmPackUser.mergeRoaming(this.entityData.get(DATA_ROAMING), key, value));
-        this.entityData.set(DATA_ROAMING_SEQ, this.entityData.get(DATA_ROAMING_SEQ) + 1);
-    }
-
-    @Override
-    public String roamingBlob() {
-        return this.entityData.get(DATA_ROAMING);
-    }
-
-    @Override
-    public int roamingSeq() {
-        return this.entityData.get(DATA_ROAMING_SEQ);
-    }
-
-    @Override
-    public void playAction(String key) {
-        this.entityData.set(DATA_ACTION, key);
-        this.entityData.set(DATA_ACTION_SEQ, this.entityData.get(DATA_ACTION_SEQ) + 1);
-    }
-
-    @Override
-    public String actionKey() {
-        return this.entityData.get(DATA_ACTION);
-    }
-
-    @Override
-    public int actionSeq() {
-        return this.entityData.get(DATA_ACTION_SEQ);
-    }
-
-    @Override
-    public int ysmPackSeq() {
-        return this.entityData.get(DATA_PACK_SEQ);
+    public YsmModel defaultYsmModel() {
+        return GhastEliteYsm.MAIN;
     }
 
     @Override

@@ -72,31 +72,30 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
         this.itemInHandRenderer = context.getItemInHandRenderer();
     }
 
-    /**
-     * 每只实体一份动画实例
-     *
-     * <p>模型包可以换（{@code /ddt pack}），换了就得重建实例：模型、动画文件与物理状态都挂在实例上。
-     * 判断交给 {@link #isCurrent}。
-     */
     @Override
     public A getAnimatableEntity(T entity) {
-        return YsmAnimatable.cached(entity, this, this.factory, animation -> this.isCurrent(animation, entity));
+        return YsmAnimatable.cached(entity, this, this.factory);
     }
 
-    /**
-     * 这只实体此刻想要的模型包；返回 null 表示不支持换包，始终用默认包
-     *
-     * <p>子类实现它即可获得「`/ddt pack` 换包后自动重建动画实例」的行为。
-     */
     @Nullable
-    protected ResourceLocation requestedPack(T entity) {
-        return null;
+    private YsmAnimatable<?> overrideAnimation() {
+        return currentAnimatable instanceof YsmAnimatable<?> animation && animation.overridden() ? animation : null;
     }
 
-    /** 现有的动画实例是否仍然适用于这只实体：模型包变了就得重建 */
-    protected boolean isCurrent(A animatable, T entity) {
-        ResourceLocation wanted = this.requestedPack(entity);
-        return wanted == null || wanted.equals(animatable.packId());
+    protected final boolean overridden() {
+        return overrideAnimation() != null;
+    }
+
+    @Override
+    public RenderType getRenderType(
+            T entity,
+            float partialTick,
+            PoseStack poseStack,
+            @Nullable MultiBufferSource bufferSource,
+            @Nullable VertexConsumer buffer,
+            int packedLight,
+            ResourceLocation texture) {
+        return getAnimatableEntity(entity).renderType();
     }
 
     @Override
@@ -109,7 +108,14 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
             MultiBufferSource bufferSource,
             int packedLight) {
         try {
-            super.render(entity, animatable, entityYaw, partialTick, poseStack, bufferSource, packedLight);
+            super.render(
+                    entity,
+                    animatable,
+                    entityYaw,
+                    partialTick,
+                    poseStack,
+                    bufferSource,
+                    animatable.modelLight(packedLight));
         } finally {
             // 父类仅在本次渲染期间需要该引用，结束后不得继续持有实体及其世界。
             this.currentAnimatable = null;
@@ -125,8 +131,9 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
      * 按挂点校正物品位置和角度后，交给原版 {@link ItemInHandRenderer} 绘制。
      *
      * <p>骨骼缩放到 0（模型包用它隐藏部件）时不画，否则物品会留在原地。
+     * 仅在本体获准绘制后调用，附加持物应直接使用当前模型矩阵。
      */
-    private void renderHeldItems(
+    protected void renderHeldItems(
             T entity, AnimatedGeoModel model, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         ItemStack mainHand = entity.getMainHandItem();
         ItemStack offHand = entity.getOffhandItem();
@@ -296,7 +303,7 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
      */
     private NativeGeoMesh ensureNativeMesh(GeoModel model) {
         if (this.meshGeneration != YsmPacks.generation()) {
-            this.nativeMeshes.values().forEach(NativeGeoMesh::close);
+            // 重载时已关闭旧代句柄，此处只丢弃本地索引。
             this.nativeMeshes.clear();
             this.emptyNativeModels.clear();
             this.meshGeneration = YsmPacks.generation();
@@ -312,7 +319,7 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
             return null;
         }
         try {
-            NativeGeoMesh mesh = NativeGeoMesh.build(model);
+            NativeGeoMesh mesh = YsmPacks.buildNativeMesh(model);
             this.nativeMeshes.put(model, mesh);
             return mesh;
         } catch (NativeMesh.NativeMeshException failure) {
@@ -330,33 +337,49 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
     /** 提交失败或句柄失效的网格不得复用：关闭并移出缓存 */
     private void forgetNativeMesh(NativeGeoMesh mesh) {
         this.nativeMeshes.values().removeIf(candidate -> candidate == mesh);
-        mesh.close();
+        YsmPacks.forgetNativeMesh(mesh);
     }
 
     @Override
     public float getWidthScale(T entity) {
-        return this.scaleOf(entity);
+        return scale(entity, true);
     }
 
     @Override
     public float getHeightScale(T entity) {
-        return this.scaleOf(entity);
+        return scale(entity, false);
     }
 
-    /** 模型在屏幕上的缩放；默认 1，由子类按 {@code ysm.json} 覆写 */
+    private float scale(T entity, boolean width) {
+        A animation = getAnimatableEntity(entity);
+        YsmPack pack = animation.pack();
+        float intrinsic = width ? pack.widthScale() : pack.heightScale();
+        if (!animation.overridden()) intrinsic *= scaleOf(entity);
+        return modelScale(intrinsic, entity.getScale(), DeathRagdoll.active(entity));
+    }
+
+    /** 仅在模型首趟绘制时合并比例。本地布娃娃按既有骨架定位，不再叠加实体比例。 */
+    public static float modelScale(float intrinsicScale, float entityScale, boolean localRagdoll) {
+        return localRagdoll ? intrinsicScale : intrinsicScale * entityScale;
+    }
+
+    /** 默认模型的个体体型倍率，不作用于覆盖包。 */
     protected float scaleOf(T entity) {
         return 1.0F;
     }
 
-    /**
-     * 是否关掉原版那套「死亡时绕 Z 扳倒」的旋转
-     *
-     * <p>1.21.1 把这个角度直接写进了 {@code LivingEntityRenderer.setupRotations}，没有可以覆写的常量，
-     * 所以这里在调用父类期间把 {@code deathTime} 临时置零再还原。模型包自带 {@code death} 片段时
-     * 必须打开：两者同时生效就是「先被扳倒、再按自己的演出躺下」，看着像抽搐。
-     */
-    protected boolean suppressDeathRotation(T entity) {
+    /** 宿主仅决定默认模型是否保留原版倒地旋转。 */
+    protected boolean suppressDefaultDeathRotation() {
         return false;
+    }
+
+    // setupRotations 先于本帧的动画求值，覆盖模型须与主控制器共用死亡片段的选择条件。
+    static boolean suppressDeathRotation(boolean suppressDefault, @Nullable YsmAnimatable<?> override, boolean dying) {
+        return override == null ? suppressDefault : override.selectsDeathClip(dying);
+    }
+
+    private boolean suppressDeathRotation(T entity) {
+        return suppressDeathRotation(suppressDefaultDeathRotation(), overrideAnimation(), entity.isDeadOrDying());
     }
 
     @Override
@@ -368,13 +391,14 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
             DeathRagdoll.pose(entity, partialTicks).transform(entity, poseStack);
             return;
         }
+        // 原版倒置时以实体比例除去碰撞箱高度中的缩放。此处尚未缩放矩阵，须保留世界高度。
         if (deathTime <= 0 || !this.suppressDeathRotation(entity)) {
-            super.setupRotations(entity, poseStack, ageInTicks, rotationYaw, partialTicks, scale);
+            super.setupRotations(entity, poseStack, ageInTicks, rotationYaw, partialTicks, 1.0F);
             return;
         }
         entity.deathTime = 0;
         try {
-            super.setupRotations(entity, poseStack, ageInTicks, rotationYaw, partialTicks, scale);
+            super.setupRotations(entity, poseStack, ageInTicks, rotationYaw, partialTicks, 1.0F);
         } finally {
             entity.deathTime = deathTime;
         }

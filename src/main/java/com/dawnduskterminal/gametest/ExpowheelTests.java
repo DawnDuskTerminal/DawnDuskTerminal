@@ -500,8 +500,8 @@ public final class ExpowheelTests {
         for (String resource : List.of(
                 "/assets/dawnduskterminal/textures/item/expowheel_fleshbook.png",
                 "/assets/dawnduskterminal/models/item/expowheel_fleshbook.json",
-                "/assets/dawnduskterminal/geo/expowheel.geo.json",
-                "/assets/dawnduskterminal/animations/expowheel.animation.json",
+                "/assets/dawnduskterminal/ysm/expowheel/models/main.json",
+                "/assets/dawnduskterminal/ysm/expowheel/animations/main.animation.json",
                 "/assets/dawnduskterminal/ysm/tower_ghast/textures/ghast.png",
                 "/assets/dawnduskterminal/sounds/expowheel_shoot.ogg",
                 "/assets/dawnduskterminal/sounds/expowheel_ambient.ogg")) {
@@ -521,7 +521,7 @@ public final class ExpowheelTests {
                         .equals("dawnduskterminal:item/expowheel_fleshbook"),
                 "item/expowheel_fleshbook must read its own texture, got " + model.getAsJsonObject("textures"));
 
-        JsonObject geometry = readJson("/assets/dawnduskterminal/geo/expowheel.geo.json");
+        JsonObject geometry = readJson("/assets/dawnduskterminal/ysm/expowheel/models/main.json");
         JsonObject description = geometry.getAsJsonArray("minecraft:geometry")
                 .get(0)
                 .getAsJsonObject()
@@ -532,7 +532,7 @@ public final class ExpowheelTests {
                 "the source geometry is laid out for a 256x256 sheet like the tower ghast one, got "
                         + description.get("texture_width") + "x" + description.get("texture_height"));
 
-        JsonObject animation = readJson("/assets/dawnduskterminal/animations/expowheel.animation.json");
+        JsonObject animation = readJson("/assets/dawnduskterminal/ysm/expowheel/animations/main.animation.json");
         JsonObject bones = animation
                 .getAsJsonObject("animations")
                 .getAsJsonObject("parallel0")

@@ -3,6 +3,7 @@ package com.dawnduskterminal.registry;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.registry.ModJukeboxSongs;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.neoforged.bus.api.IEventBus;
@@ -10,7 +11,9 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS =
@@ -52,6 +55,24 @@ public final class ModSounds {
     /** 高塔恶魂的受击语音，5 条随机取一条 */
     public static final DeferredHolder<SoundEvent, SoundEvent> TOWER_GHAST_HURT = register("tower_ghast_hurt");
 
+    /** 手动动作必须选择指定的语音，不能使用待机与受击的随机组。 */
+    public static final class TowerGhastVoices {
+        public static final Map<String, ResourceLocation> EVENTS;
+
+        static {
+            Map<String, ResourceLocation> voices = new HashMap<>();
+            for (int i = 1; i <= 7; i++) voices.put("id" + i, DawnDuskTerminal.id("tower_ghast_ambient_" + i));
+            for (int i = 1; i <= 5; i++) voices.put("bad" + i, DawnDuskTerminal.id("tower_ghast_hurt_" + i));
+            EVENTS = Map.copyOf(voices);
+        }
+
+        private TowerGhastVoices() {}
+    }
+
+    static {
+        TowerGhastVoices.EVENTS.values().stream().sorted().forEach(id -> register(id.getPath()));
+    }
+
     /** 「弦」的常驻音，3 条随机取一条 */
     public static final DeferredHolder<SoundEvent, SoundEvent> STRING_AMBIENT = register("string_ambient");
 
@@ -62,9 +83,8 @@ public final class ModSounds {
      * 恶魂通用语音：模型包 {@code sounds/} 下那一套 7 条 moan、5 条 scream，加上
      * death / charge / fireball4 / affectionate_scream
      *
-     * <p>命名不带具体生物：这套素材与 {@code ghast_universal.animation.json} 一样是共享的，
-     * 以后其它恶魂变体直接复用同一组事件，不再各存一份；变体由 {@code sounds.json} 里
-     * 同一事件的多个文件交由原版随机挑选
+     * <p>与恶果和无人机的共享动画一样，这组素材供多种生物使用，因此事件名不包含具体生物的名称。
+     * 原版会从 {@code sounds.json} 为同一事件声明的文件中随机选择一项。
      */
     public static final DeferredHolder<SoundEvent, SoundEvent> GHAST_UNIVERSAL_AMBIENT =
             register("ghast_universal_ambient");

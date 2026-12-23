@@ -6,41 +6,67 @@ import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 逐渲染帧推进的骨骼物理：按名字记忆的 {@code first_order} / {@code second_order} 滤波器
- *
- * <p>步长取渲染帧的时间间隔（{@code 渲染 tick 差 / 20}），与 Yes Steve Model 的
- * {@code PhysicsManager.update(seekTime)} 一致：这些滤波器是按帧积分的弹簧，按 tick 推进会失真。
+ * 同名滤波器共享状态。普通通道按帧推进，短循环指令则按事件时刻推进，以免跨圈时覆盖中间输入。
  *
  * <p>步长再乘一个配置倍率 {@code render.ribbon_speed}：模型包把弹簧频率写死在表达式里
  * （高塔恶魂的布条是 2 Hz），有的模型看起来偏快，这个倍率就是唯一的旋钮。默认 1.0 等于 YSM 的表现。
  */
 public class PhysicsManager {
-    private final Object2ReferenceOpenHashMap<String, IPhysics> physicsValues = new Object2ReferenceOpenHashMap<>(16);
-    private float lastRenderTicks = 0;
+    private final Object2ReferenceOpenHashMap<String, Channel> channels = new Object2ReferenceOpenHashMap<>(16);
+    private double frameTime;
+    private double secondsPerTick;
 
-    public void update(float renderTicks) {
-        if (lastRenderTicks > 0) {
-            if (renderTicks > lastRenderTicks) {
-                float interval = (float) ((renderTicks - lastRenderTicks) / 20f * DdtConfig.ribbonSpeed());
-                lastRenderTicks = renderTicks;
-                physicsValues.forEach((key, value) -> value.update(interval));
-            }
-        } else {
-            lastRenderTicks = renderTicks;
+    private final class Channel {
+        final IPhysics physics;
+        double time;
+        boolean eventDriven;
+
+        Channel(IPhysics physics, double time, boolean eventDriven) {
+            this.physics = physics;
+            this.time = time;
+            this.eventDriven = eventDriven;
+        }
+
+        void advance(double next) {
+            if (next <= time) return;
+            if (secondsPerTick == 0) secondsPerTick = DdtConfig.ribbonSpeed() / 20;
+            physics.update((float) ((next - time) * secondsPerTick));
+            time = next;
         }
     }
 
-    public void put(String key, IPhysics physics) {
-        this.physicsValues.put(key, physics);
+    public void update(double seekTime) {
+        if (!Double.isFinite(seekTime) || seekTime <= frameTime) return;
+        frameTime = seekTime;
+        secondsPerTick = 0;
+        for (Channel channel : channels.values()) {
+            if (!channel.eventDriven) channel.advance(seekTime);
+        }
+    }
+
+    public void put(String key, IPhysics physics, @Nullable FrameMotion.Input event) {
+        channels.put(key, new Channel(physics, event == null ? frameTime : event.seekTime(), event != null));
+    }
+
+    @Nullable
+    public IPhysics sample(String key, @Nullable FrameMotion.Input event) {
+        Channel channel = channels.get(key);
+        if (channel == null) return null;
+        // 先用上一份输入积分至本次采样点，再由调用方写入新参数。同刻多次读取不推进时间。
+        channel.advance(event == null ? frameTime : event.seekTime());
+        channel.eventDriven = event != null;
+        return channel.physics;
     }
 
     @Nullable
     public IPhysics get(String key) {
-        return this.physicsValues.get(key);
+        Channel channel = channels.get(key);
+        return channel == null ? null : channel.physics;
     }
 
     public void reset() {
-        lastRenderTicks = 0;
-        physicsValues.clear();
+        frameTime = 0;
+        secondsPerTick = 0;
+        channels.clear();
     }
 }

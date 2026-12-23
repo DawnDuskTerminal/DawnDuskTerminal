@@ -1,16 +1,16 @@
 package com.dawnduskterminal.modules.creature.client;
 
-import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.animation.YsmAnimatable;
 import com.dawnduskterminal.client.animation.YsmEntityRenderer;
-import com.dawnduskterminal.client.animation.YsmPacks;
+import com.dawnduskterminal.geckolib3.core.builder.Animation;
+import com.dawnduskterminal.geckolib3.core.builder.ILoopType.EDefaultLoopTypes;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.entity.TowerGhastEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
 
@@ -25,8 +25,6 @@ import java.util.Set;
  */
 public final class TowerGhastRenderer {
     private TowerGhastRenderer() {}
-
-    static final ResourceLocation PACK = DawnDuskTerminal.id("tower_ghast");
 
     // 静态绑定不运行 pre_parallel0 和 pre_parallel2，须排除默认人形未显示的服装、发型与表情。
     private static final Set<String> ALTERNATES = Set.of(
@@ -67,42 +65,25 @@ public final class TowerGhastRenderer {
             super(context, Animatable::new);
         }
 
-        /** 换了模型包就重建动画实例 */
+        /** 默认模型播放自身的死亡片段并停留在末帧。 */
         @Override
-        protected ResourceLocation requestedPack(TowerGhastEntity entity) {
-            return resolvePack(entity);
-        }
-
-        @Override
-        protected float scaleOf(TowerGhastEntity entity) {
-            return YsmPacks.get(PACK).heightScale();
-        }
-
-        /** 模型包自带 {@code death} 片段（1 秒，停在最后一帧），关掉原版那套倒地旋转 */
-        @Override
-        protected boolean suppressDeathRotation(TowerGhastEntity entity) {
+        protected boolean suppressDefaultDeathRotation() {
             return true;
         }
     }
 
-    /**
-     * 实体指定的模型包；空串表示默认包
-     *
-     * <p>包名写错的后果是「只有阴影」——{@code YsmAnimatable} 会因此打一条错误日志，
-     * 所以这里不做兜底，让写错直接暴露出来。
-     */
-    private static ResourceLocation resolvePack(TowerGhastEntity entity) {
-        String declared = entity.ysmPackId();
-        if (declared.isEmpty()) {
-            return PACK;
-        }
-        ResourceLocation parsed = ResourceLocation.tryParse(declared);
-        return parsed == null ? PACK : parsed;
+    // 状态可能长于动作。停留在末帧，避免同一次受击或死亡重新触发时间轴。
+    public static EDefaultLoopTypes mainLoop(@Nullable Animation animation) {
+        if (animation == null || animation.loop.isRepeatingAfterEnd()) return EDefaultLoopTypes.LOOP;
+        return switch (animation.animationName) {
+            case "attacked", "death" -> EDefaultLoopTypes.HOLD_ON_LAST_FRAME;
+            default -> EDefaultLoopTypes.LOOP;
+        };
     }
 
     private static final class Animatable extends YsmAnimatable<TowerGhastEntity> {
         private Animatable(TowerGhastEntity entity) {
-            super(entity, YsmPacks.get(resolvePack(entity)));
+            super(entity);
         }
 
         /**
@@ -115,6 +96,11 @@ public final class TowerGhastRenderer {
         @Override
         protected String mainClip(AnimationEvent<YsmAnimatable<TowerGhastEntity>> event) {
             return TowerGhastEntity.mainAnimation(this.entity, isMoving(event.getPartialTick()));
+        }
+
+        @Override
+        protected EDefaultLoopTypes mainLoop(String clip) {
+            return TowerGhastRenderer.mainLoop(getAnimation(clip));
         }
 
         private boolean isMoving(float partialTick) {

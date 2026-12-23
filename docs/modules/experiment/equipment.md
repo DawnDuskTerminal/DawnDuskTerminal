@@ -165,11 +165,12 @@ CLOS 制导以发射者眼睛射线为基准，目标点取弹体垂足沿射线
 补偿音量为 `距离 / (16 × (1 - 0.8))`，只扩展听距，实际响度仍受引擎上限约束。
 每 2 tick 播放挥砍音并生成 `sweep_attack`，寿命耗尽时生成红石粒子后消失。
 
-原件为 `geo/e_57_blade.geo.json`、`animations/e_57_blade.animation.json` 与 `textures/entity/e_57_blade.png`。
+飞刃的原件位于 `ysm/experiment_057_blade/`。
+`Experiment057BladeYsm` 绑定 `models/main.json`、`animations/main.animation.json` 与 `textures/main.png`。
 几何的 `spin1` 为 12 单位厚板，`spin2` 为 24 单位薄片，仅上下两面有 UV。
 片段 `parallel0` 使两根骨骼反向旋转，每圈 0.48 秒，贴图为 64×64。
-`modules/experiment/client/Experiment057BladeRenderer` 直接实现 `IGeoRenderer`，不能套用要求活体的 `YsmEntityRenderer`。
-使用 `FULL_BRIGHT` 与 `entityCutoutNoCull`，保留透明裁剪。
+`Experiment057BladeRenderer` 继承 `YsmProjectileRenderer`，默认使用全亮光照与透明裁剪。
+飞刃和博览轮均支持[统一模型包命令](../../development/ysm/model-packs.md#模型包切换)。
 `gametest/Experiment057Tests` 使用 `dawnduskterminal057` 命名空间。
 
 ## 博览轮舞
@@ -212,10 +213,10 @@ CLOS 制导以发射者眼睛射线为基准，目标点取弹体垂足沿射线
 素材长 9.98 秒，实例在 120 tick 或弹体移除时停止。
 使用 `Attenuation.NONE`，自行按监听者距离在 48 格内线性衰减。
 
-`geo/expowheel.geo.json` 与 `animations/expowheel.animation.json` 保持原件。
+`ExpowheelYsm` 绑定 `ysm/expowheel/` 下的 `models/main.json` 与 `animations/main.animation.json`。
 `parallel0` 由 Molang 驱动且无固定时长，按循环处理。
 贴图复用 `ysm/tower_ghast/textures/ghast.png`，几何贴图尺寸为 256。
-`modules/experiment/client/ExpowheelRenderer` 使用 `IGeoRenderer`、`FULL_BRIGHT` 与 `entityCutoutNoCull`。
+`ExpowheelRenderer` 继承 `YsmProjectileRenderer`，默认使用全亮光照与透明裁剪。
 碰撞箱宽 2 格、高 0.5 格，与扁平轮状外观对应。
 `gametest/ExpowheelTests` 使用独立命名空间 `dawnduskterminalexpo`，不得与默认批次同进程运行。
 不限距离的锥形索敌会受其他场地敌怪影响。

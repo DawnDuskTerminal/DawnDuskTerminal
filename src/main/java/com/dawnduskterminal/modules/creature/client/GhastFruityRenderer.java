@@ -2,17 +2,17 @@ package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.animation.YsmAnimatable;
-import com.dawnduskterminal.client.animation.YsmAssets;
 import com.dawnduskterminal.client.animation.YsmEntityRenderer;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.geckolib3.core.molang.context.AnimationContext;
 import com.dawnduskterminal.geckolib3.core.processor.IBone;
+import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.modules.creature.content.Ghasbigail;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
-import com.dawnduskterminal.modules.creature.entity.GhasbigailEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
 import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -32,32 +32,26 @@ import java.util.Map;
 /**
  * 「恶果」的客户端接线：模型两套几何、三张脸的切换、持块变体手里那块方块
  *
- * <p>几何有两套：普通恶果用 {@code ghastfruity.geo.json}，持块变体用 {@code ghastfruity_hasblock.geo.json}。
- * 后者里那个 16³ 的 {@code theblock} 占位 cube 已经删掉，手里那块方块在渲染器里按真正的方块模型画，
- * 这样拿什么方块就显示什么。
+ * <p>普通形态与持块形态分别使用主几何和持块几何。
+ * 加载持块几何时，{@code YsmPacks} 在构建网格前移除原件中的占位立方体。
+ * 活体与遗体渲染器根据实际持有的方块状态绘制方块模型。
  *
- * <p>动画走 {@code animations/ghast_universal.animation.json} 里的 {@code parallel0}，
- * 与语音一样是「恶魂通用」素材，由并行动画控制器循环播放。
+ * <p>恶果和无人机共享并行动画 {@code parallel0}。
  */
 public final class GhastFruityRenderer {
-    /** 持块形态的几何：{@code ghastfruity_hasblock} */
-    static final String HELD_SUFFIX = "_hasblock";
-
     /**
      * 持块变体的方块位置：几何里那块占位 cube 的中心是 (0, -4, -20) 单位，
      * 即体中心前方 1.25 格、脚上方 -0.25 格；顶面朝前，所以整块绕 X 转 -90 度
      */
-    static final double HELD_FORWARD = 1.25D;
+    private static final double HELD_FORWARD = 1.25D;
 
-    static final double HELD_HEIGHT = -0.25D;
+    private static final double HELD_HEIGHT = -0.25D;
 
-    /** 与语音同名的恶魂通用动画素材，两种恶魂共用 */
-    private static final String SHARED_ANIMATION = "ghast_universal";
-
-    private static final ResourceLocation MODEL = YsmAssets.geometry(GhastFruity.ID);
-    private static final ResourceLocation MODEL_HELD = YsmAssets.geometry(GhastFruity.ID + HELD_SUFFIX);
-    private static final ResourceLocation TEXTURE = YsmAssets.texture(GhastFruity.ID);
-    private static final ResourceLocation ANIMATIONS = YsmAssets.animation(SHARED_ANIMATION);
+    static void applyHeldBlockPose(PoseStack stack) {
+        stack.translate(0.0D, HELD_HEIGHT, -HELD_FORWARD);
+        stack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+        stack.translate(-0.5D, -0.5D, -0.5D);
+    }
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(GhastFruity.GHASTFRUITY.get(), Renderer::new);
@@ -73,20 +67,14 @@ public final class GhastFruityRenderer {
         }
 
         @Override
-        public void render(
+        protected void renderHeldItems(
                 GhastFruityEntity entity,
-                Animatable animatable,
-                float entityYaw,
-                float partialTick,
+                AnimatedGeoModel model,
                 PoseStack poseStack,
                 MultiBufferSource bufferSource,
                 int packedLight) {
-            super.render(entity, animatable, entityYaw, partialTick, poseStack, bufferSource, packedLight);
-            if (!entity.isBlockVariant()) {
-                return;
-            }
-            // 与模型本体一样的隐身规则：隐身时方块一起消失
-            if (entity.isInvisible() && entity.isInvisibleTo(Minecraft.getInstance().player)) {
+            super.renderHeldItems(entity, model, poseStack, bufferSource, packedLight);
+            if (overridden() || !entity.isBlockVariant()) {
                 return;
             }
             BlockState state = this.heldState(entity.getHeldBlock());
@@ -99,17 +87,7 @@ public final class GhastFruityRenderer {
             }
 
             poseStack.pushPose();
-            if (DeathRagdoll.active(entity)) {
-                DeathRagdoll.pose(entity, partialTick).transform(entity, poseStack);
-            } else {
-                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entityYaw));
-            }
-            poseStack.translate(0.0D, HELD_HEIGHT, 0.0D);
-
-            poseStack.translate(0.0D, 0.0D, -HELD_FORWARD);
-            // 方块的顶面朝实体前方
-            poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
-            poseStack.translate(-0.5D, -0.5D, -0.5D);
+            applyHeldBlockPose(poseStack);
             Minecraft.getInstance()
                     .getBlockRenderer()
                     .renderSingleBlock(
@@ -136,17 +114,12 @@ public final class GhastFruityRenderer {
 
     private static final class Animatable extends YsmAnimatable<GhastFruityEntity> {
         private Animatable(GhastFruityEntity entity) {
-            super(
-                    entity,
-                    MODEL,
-                    ANIMATIONS,
-                    entity instanceof GhasbigailEntity ? YsmAssets.texture(Ghasbigail.ID) : TEXTURE);
+            super(entity);
         }
 
         @Override
         public ResourceLocation getModelLocation() {
-            if (entity instanceof GhasbigailEntity) return YsmAssets.geometry(Ghasbigail.ID);
-            return this.entity.isBlockVariant() ? MODEL_HELD : MODEL;
+            return !overridden() && entity.isBlockVariant() ? GhastFruityYsm.HELD_BLOCK : super.getModelLocation();
         }
 
         /** 模型包没有主动画：{@code parallel0} 由并行动画控制器循环播放 */
@@ -170,6 +143,7 @@ public final class GhastFruityRenderer {
         @Override
         protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
             boolean updated = super.animate(context, event);
+            if (overridden()) return updated;
             GhastFruityEntity.Face face = this.entity.getFace();
             hideBone("annoyed", face != GhastFruityEntity.Face.ANNOYED);
             hideBone("attack", face != GhastFruityEntity.Face.ATTACK);

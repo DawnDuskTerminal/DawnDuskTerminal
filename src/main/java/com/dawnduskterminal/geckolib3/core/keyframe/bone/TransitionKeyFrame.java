@@ -11,6 +11,10 @@ public class TransitionKeyFrame extends BoneKeyFrame {
         this.postPoint = postPoint;
     }
 
+    public boolean canSampleFeedback() {
+        return totalTick == 0 && beginPoint == postPoint && beginPoint.canSampleFeedback();
+    }
+
     @Override
     public Vector3f getLerpPoint(ExpressionEvaluator<?> evaluator, double percentCompleted) {
         if (!isEnd(percentCompleted)) {

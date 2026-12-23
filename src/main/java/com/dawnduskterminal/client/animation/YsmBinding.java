@@ -35,8 +35,7 @@ import org.apache.commons.lang3.StringUtils;
  * <strong>俯仰</strong>（见 {@code QueryBinding}），而 {@code ysm.head_yaw} 与 {@code ysm.head_pitch}
  * 是不经 {@code query} 的快捷方式。
  *
- * <p>副作用类的函数（音效、粒子、键鼠）没有等价值，绑空实现：它们不产生取值，缺绑定则整条表达式
- * 求值失败并连带丢掉同一通道上的其余项。
+ * <p>音效与粒子函数只在时间轴交付指令时生效，避免骨骼取样重复触发。未支持的函数保留空绑定，避免丢弃整条表达式。
  */
 public class YsmBinding extends ContextBinding {
     public static final YsmBinding INSTANCE = new YsmBinding();
@@ -58,10 +57,10 @@ public class YsmBinding extends ContextBinding {
         function("perlin_noise", new PerlinNoise());
 
         // 副作用：音效、粒子、键鼠与调试输出。取值恒为 null，在数值上下文里按 0 处理
-        function("particle", new EmptyFunction());
-        function("abs_particle", new EmptyFunction());
-        function("play_sound", new EmptyFunction());
-        function("stop_sound", new EmptyFunction());
+        function("particle", (ctx, args) -> YsmParticles.emit(ctx, args, false));
+        function("abs_particle", (ctx, args) -> YsmParticles.emit(ctx, args, true));
+        function("play_sound", YsmSounds::play);
+        function("stop_sound", YsmSounds::stop);
         function("keyboard", new EmptyFunction());
         function("mouse", new EmptyFunction());
 

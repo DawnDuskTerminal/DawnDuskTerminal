@@ -13,7 +13,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 
 | 目录 | 职责 |
 |---|---|
-| `modules/` | 九个内容模块，详见下节 |
+| `modules/` | 九个内容模块与非内容适配模块 `ysm/` |
 | `world/` | 跨模块的世界生成与环境规则：晨昏线、气候、群系源、天气、结构规划的数据部分 |
 | `client/` | 跨模块的客户端基础设施：动画运行时入口、渲染批次、维度级视觉效果 |
 | `mixin/` | 硬编码补丁，按被改的目标类归属 |
@@ -73,7 +73,8 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 `DdtClient.init` 挂客户端监听、模型层、着色器与渲染器。
 跨模块的渲染基础设施在 `client/`：动画运行时入口、native 网格内核的 Java 侧、维度级雾与天空。
 各模块的渲染器放在 `modules/<模块>/client/`。
-头像与模型原件按实体名存放，布局见 [Bedrock / YSM 动画运行时](development/ysm/runtime.md#当前的文件布局)。
+`modules/ysm/` 为每个宿主提供双端共用的资源绑定，`YsmPackUser` 统一同步包选择、动作与外观。
+模型原件按实体分包，布局见 [Bedrock / YSM 动画运行时](development/ysm/runtime.md#当前的文件布局)。
 
 ## Mixin
 

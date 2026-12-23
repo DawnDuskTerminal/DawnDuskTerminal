@@ -193,6 +193,12 @@ public final class RagdollWeightTests {
             RagdollPhysicsWorld.releaseGrip(first, id, 1);
             RagdollPhysicsWorld.releaseGrip(second, id, 1);
             helper.assertTrue(RagdollPhysicsWorld.frictionOf(corpse) == 0.8, "最后一名玩家松手后应恢复摩擦。");
+            helper.assertTrue(RagdollPhysicsWorld.dragHeartbeat(first, id, 0), "应能重新抓住躯干。");
+            first.setPos(center.add(-12, -first.getEyeHeight(), 0));
+            helper.assertTrue(RagdollPhysicsWorld.dragHeartbeat(first, id, 0), "眼睛距躯干 12 格时应能续期。");
+            first.setPos(center.add(-12.01, -first.getEyeHeight(), 0));
+            helper.assertTrue(!RagdollPhysicsWorld.dragHeartbeat(first, id, 0), "超距心跳不得续期。");
+            helper.assertTrue(RagdollPhysicsWorld.frictionOf(corpse) == 0.8, "超距后应立即恢复摩擦。");
         } finally {
             for (var player : List.of(first, second)) {
                 RagdollPhysicsWorld.release(player);

@@ -13,6 +13,9 @@ import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.creature.network.RagdollClients;
 import com.dawnduskterminal.modules.creature.network.RagdollClients.Result;
 import com.dawnduskterminal.modules.creature.network.ZombieGear;
+import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -32,6 +35,7 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -486,16 +490,10 @@ public final class DeathRagdoll {
     }
 
     public static AnimatedGeoModel modelFor(Mob mob, AnimatedGeoModel live) {
-        var body = bodyFor(mob);
-        var previous = body.skeleton;
-        var model = body.skeleton(live);
-        if (model != previous && RagdollBackend.Kind.of(mob) == RagdollBackend.Kind.TOWER_GHAST) {
-            TowerGhastRenderer.bindCorpse(model);
-        }
-        return model;
+        return bodyFor(mob).skeleton(live, mob instanceof YsmPackUser user ? user.defaultYsmModel() : null);
     }
 
-    AnimatedGeoModel skeleton(AnimatedGeoModel source) {
+    AnimatedGeoModel skeleton(AnimatedGeoModel source, @Nullable YsmModel binding) {
         if (skeleton == null || skeleton.geoModel() != source.geoModel()) {
             skeleton = new AnimatedGeoModel(source.geoModel());
             for (var bone : skeleton.bones().values()) {
@@ -503,7 +501,12 @@ public final class DeathRagdoll {
                 bone.setHidden(original.isHidden(), original.childBonesAreHiddenToo());
                 bone.setCubesHidden(original.cubesAreHidden());
                 bone.setScale(original.getScale());
+                // 接管后不再执行活体的表情控制，默认隐藏项优先于新几何和攻击末帧的可见性。
+                if (binding != null && binding.hiddenBones().contains(bone.getName())) bone.setHidden(true);
             }
+            if (binding == TowerGhastYsm.MAIN) TowerGhastRenderer.bindCorpse(skeleton);
+            // 只有有效的手部交接才以绑定缩放为终点。无快照时仍保留原有的显隐与缩放。
+            if (transition != null) transition.applyHands(skeleton, 1);
         }
         return skeleton;
     }
@@ -629,9 +632,13 @@ public final class DeathRagdoll {
                 bone.setPosition(offset.x * weight, offset.y * weight, offset.z * weight);
             }
         }
+        // 仅临时改写本遗体的私有骨架，绘制持物后恢复与建模时相同的绑定姿态。
+        var sample = model == skeleton ? transition : null;
+        if (sample != null) sample.applyHands(model, blend);
         return () -> {
             saved.forEach(AnimatedGeoBone::setRotation);
             positions.forEach(AnimatedGeoBone::setPosition);
+            if (sample != null) sample.applyHands(model, 1);
         };
     }
 }

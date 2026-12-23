@@ -421,7 +421,7 @@ public final class RagdollSkeleton {
                             1.7)));
 
     /**
-     * 大恶魂：非人形的二十二段骨架，取几何 {@code geo/ghast_elite.geo.json} 的骨点，单位换算为 1 格 = 16 像素。
+     * 大恶魂的非人形骨架分为二十二段，骨点取自 {@code GhastEliteYsm} 的默认几何，每格为 16 像素。
      *
      * <p>躯干取 {@code thehead} 的主立方体（y 0..128 像素），即 8 格见方的盒，中心在脚底上方 4 格。
      * 下方的裙板（y −48..0 像素）与腿根重叠，参与碰撞会与第二、第三节腿形成永不消退的自碰撞，
@@ -510,7 +510,7 @@ public final class RagdollSkeleton {
     }
 
     /**
-     * 恶果：十九段骨架，取几何 {@code geo/ghastfruity.geo.json} 的骨点与客户端 {@code RagdollRig.ghast(false, 1.5)} 的节长。
+     * 恶果的十九段骨架采用 {@code GhastFruityYsm} 默认几何的骨点与客户端 {@code RagdollRig.ghast(false, 1.5)} 的节长。
      *
      * <p>主体取 {@code Root_spin_M} 的 24 像素立方体，即 1.5 格见方、中心在脚底上方 0.75 格，质量 32 千克。
      * 下方六组飘带各三段：首段长 5.25 像素、后两段各长 7.5 像素，宽厚同取 0.26 格，每段质量 0.3 千克。

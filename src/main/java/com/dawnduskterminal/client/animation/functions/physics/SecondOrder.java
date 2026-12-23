@@ -8,8 +8,8 @@ import net.minecraft.util.Mth;
  * <a href="https://www.youtube.com/watch?v=KPoeNZZ6H4s">Giving Personality to Procedural Animations using Math</a>
  */
 public class SecondOrder implements IPhysics {
-    private float inputFunction = 0;
-    private float lastSimulation = 0;
+    private float inputFunction;
+    private float lastSimulation;
     private float lastSimulationDot = 0;
     private float arg0;
     private float arg1;
@@ -17,6 +17,8 @@ public class SecondOrder implements IPhysics {
     private float arg3;
 
     public SecondOrder(float input, float frequency, float coefficient, float response) {
+        this.inputFunction = input;
+        this.lastSimulation = input;
         this.arg0 = input;
         this.arg1 = Mth.clamp(frequency, 0, 5);
         this.arg2 = Mth.clamp(coefficient, 0, 1);

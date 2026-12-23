@@ -1,5 +1,7 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -15,6 +17,11 @@ public final class GhasbigailEntity extends GhastFruityEntity {
                 .add(Attributes.FOLLOW_RANGE, 124)
                 .add(Attributes.MAX_HEALTH, 36)
                 .add(Attributes.ARMOR, 2);
+    }
+
+    @Override
+    public YsmModel defaultYsmModel() {
+        return GhasbigailYsm.MAIN;
     }
 
     @Override

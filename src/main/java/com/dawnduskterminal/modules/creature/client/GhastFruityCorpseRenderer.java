@@ -1,14 +1,12 @@
 package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.client.animation.YsmAssets;
 import com.dawnduskterminal.client.animation.YsmPacks;
 import com.dawnduskterminal.geckolib3.geo.IGeoRenderer;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoBone;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
 import com.dawnduskterminal.geckolib3.util.RenderUtils;
-import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.GhastFruityCorpse;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity.HeldBlock;
@@ -19,9 +17,9 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -50,8 +48,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 恶果尸体的渲染：把 {@code geo/ghastfruity.geo.json} 或 {@code ghastfruity_hasblock.geo.json}
- * 的骨点按刚体姿态分段摆放。
+ * 恶果遗体渲染器按刚体姿态分段放置普通形态或持块形态的骨点。
  *
  * <p>同步帧的 appearance 低 8 位为 {@link HeldBlock} 序号，第 9 位为实验 052 的点燃标志：
  * 非 {@code NONE} 变体选持块几何，并在主体前方画出真实方块；实验 052 点燃后使用 {@code ACTIVE} 方块状态。
@@ -62,13 +59,10 @@ import java.util.Map;
 @EventBusSubscriber(modid = DawnDuskTerminal.MOD_ID, value = Dist.CLIENT)
 public final class GhastFruityCorpseRenderer extends EntityRenderer<RagdollCorpseEntity>
         implements IGeoRenderer<RagdollCorpseEntity> {
-    private static final ResourceLocation MODEL = YsmAssets.geometry(GhastFruity.ID);
-    private static final ResourceLocation MODEL_HELD =
-            YsmAssets.geometry(GhastFruity.ID + GhastFruityRenderer.HELD_SUFFIX);
-    private static final ResourceLocation TEXTURE = YsmAssets.texture(GhastFruity.ID);
+    private static final ResourceLocation TEXTURE = GhastFruityYsm.MAIN.texture();
     private static final RagdollSkeleton SKELETON = RagdollSkeleton.GHAST_FRUITY;
     /** 面部薄片：由活体渲染器按同步的面部状态决定是否可见，尸体一律不画。 */
-    private static final List<String> HIDDEN = List.of("annoyed", "attack");
+    private static final List<String> HIDDEN = GhastFruityYsm.MAIN.hiddenBones();
 
     private final Map<GeoModel, List<BindPiece>> boundModels = new IdentityHashMap<>();
     private final Map<HeldBlock, BlockState> heldStates = new EnumMap<>(HeldBlock.class);
@@ -97,7 +91,7 @@ public final class GhastFruityCorpseRenderer extends EntityRenderer<RagdollCorps
     }
 
     private static ResourceLocation geometryFor(int appearance) {
-        return GhastFruityEntity.heldBlockFromAppearance(appearance) == HeldBlock.NONE ? MODEL : MODEL_HELD;
+        return GhastFruityYsm.geometry(GhastFruityEntity.heldBlockFromAppearance(appearance) != HeldBlock.NONE);
     }
 
     @Override
@@ -174,10 +168,7 @@ public final class GhastFruityCorpseRenderer extends EntityRenderer<RagdollCorps
         stack.translate(body.x(), body.y(), body.z());
         stack.mulPose(new Quaternionf(body.rotation()));
         stack.translate(0, -bone.y(), 0);
-        stack.translate(0, GhastFruityRenderer.HELD_HEIGHT, 0);
-        stack.translate(0, 0, -GhastFruityRenderer.HELD_FORWARD);
-        stack.mulPose(Axis.XP.rotationDegrees(-90.0F));
-        stack.translate(-0.5D, -0.5D, -0.5D);
+        GhastFruityRenderer.applyHeldBlockPose(stack);
         Minecraft.getInstance()
                 .getBlockRenderer()
                 .renderSingleBlock(state, stack, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);

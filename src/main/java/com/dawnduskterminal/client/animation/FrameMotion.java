@@ -43,6 +43,10 @@ public final class FrameMotion {
         lastTick = tick;
     }
 
+    Vec3 position() {
+        return previous;
+    }
+
     public Vec3 delta() {
         return delta;
     }
@@ -55,11 +59,15 @@ public final class FrameMotion {
         return yaw;
     }
 
-    public record Input(Vec3 delta, float bodyYaw) {}
+    public long segment() {
+        return segment;
+    }
+
+    public record Input(Vec3 delta, float bodyYaw, double seekTime, float frameFraction) {}
 
     /** 每个循环时间轴独立保留尚未交付的轨迹，时间单位与控制器的局部刻度一致。 */
     public static final class Timeline {
-        private record Sample(double tick, Vec3 position, float yaw, long segment) {}
+        private record Sample(double tick, double seekTime, Vec3 position, float yaw, long segment) {}
 
         private final ArrayDeque<Sample> samples = new ArrayDeque<>();
         private Vec3 delivered;
@@ -72,7 +80,7 @@ public final class FrameMotion {
                 samples.clear();
                 delivered = null;
             }
-            samples.addLast(new Sample(tick, motion.previous, motion.yaw, motion.segment));
+            samples.addLast(new Sample(tick, motion.lastTick, motion.previous, motion.yaw, motion.segment));
         }
 
         public Input at(double tick) {
@@ -87,14 +95,22 @@ public final class FrameMotion {
             samples.addFirst(left);
             Vec3 position = left.position;
             float yaw = left.yaw;
-            if (right != null && right.segment == left.segment && tick > left.tick) {
-                double fraction = (tick - left.tick) / (right.tick - left.tick);
-                position = left.position.lerp(right.position, fraction);
-                yaw = (float) Mth.lerp(fraction, left.yaw, right.yaw);
+            double time = left.seekTime;
+            double fraction = 1;
+            if (right != null) {
+                // 控制器局部时间受播放速度影响，滤波器使用同一事件对应的实体动画时刻。
+                fraction = Math.max(0, (tick - left.tick) / (right.tick - left.tick));
+                time = Mth.lerp(fraction, left.seekTime, right.seekTime);
+                if (right.segment == left.segment) {
+                    position = left.position.lerp(right.position, fraction);
+                    yaw = (float) Mth.lerp(fraction, left.yaw, right.yaw);
+                } else {
+                    fraction = 0;
+                }
             }
             Vec3 movement = delivered == null ? Vec3.ZERO : position.subtract(delivered);
             delivered = position;
-            return new Input(movement, yaw);
+            return new Input(movement, yaw, time, (float) fraction);
         }
     }
 }

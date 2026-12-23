@@ -13,8 +13,10 @@ import com.dawnduskterminal.geckolib3.core.keyframe.bone.BoneKeyFrameProcessor;
 import com.dawnduskterminal.geckolib3.core.keyframe.bone.RawBoneKeyFrame;
 import com.dawnduskterminal.geckolib3.core.keyframe.event.EventKeyFrame;
 import com.dawnduskterminal.geckolib3.core.molang.MolangParser;
+import com.dawnduskterminal.geckolib3.core.molang.context.IContext;
 import com.dawnduskterminal.geckolib3.core.molang.value.IValue;
 import com.dawnduskterminal.geckolib3.util.AnimationUtils;
+import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
 import com.google.gson.JsonArray;
@@ -90,9 +92,6 @@ public class JsonAnimationUtils {
                 customInstructionKeyframes.add(new EventKeyFrame<>(startTick, values));
             }
         }
-        // 排序，因为 json 读取是乱序的
-        customInstructionKeyframes.sort(Comparator.comparingDouble(EventKeyFrame::getStartTick));
-
 
         // 此动画中使用的所有骨骼的列表
         for (Map.Entry<String, JsonElement> bone : getBones(animationJsonObject)) {
@@ -115,7 +114,49 @@ public class JsonAnimationUtils {
         if (animationLengthTicks == -1) {
             animationLengthTicks = calculateLength(boneAnimations);
         }
+        addSoundEffects(animationJsonObject.get("sound_effects"), animationLengthTicks, customInstructionKeyframes);
+        // 稳定排序使同一时刻的时间轴指令先于声音，保留各自的声明顺序。
+        customInstructionKeyframes.sort(Comparator.comparingDouble(EventKeyFrame::getStartTick));
         return new Animation(animationName, animationLengthTicks, loop, boneAnimations, customInstructionKeyframes);
+    }
+
+    private static void addSoundEffects(JsonElement effects, double length, List<EventKeyFrame<IValue[]>> frames) {
+        if (effects == null || !effects.isJsonObject() || !Double.isFinite(length)) return;
+        for (var entry : effects.getAsJsonObject().entrySet()) {
+            double tick;
+            try {
+                tick = Double.parseDouble(entry.getKey()) * 20;
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
+            if (!Double.isFinite(tick) || tick < 0 || tick > length) continue;
+            JsonElement value = entry.getValue();
+            if (value.isJsonArray()) {
+                for (JsonElement item : value.getAsJsonArray()) addSound(tick, item, frames);
+            } else {
+                addSound(tick, value, frames);
+            }
+        }
+    }
+
+    private static void addSound(double tick, JsonElement item, List<EventKeyFrame<IValue[]>> frames) {
+        if (!item.isJsonObject()) return;
+        JsonElement effect = item.getAsJsonObject().get("effect");
+        if (effect == null || !effect.isJsonPrimitive() || !effect.getAsJsonPrimitive().isString()) return;
+        String name = effect.getAsString();
+        if (name.isBlank()) return;
+        frames.add(new EventKeyFrame<>(Math.max(0, tick), new IValue[]{new SoundEffect(name)}, false));
+    }
+
+    private record SoundEffect(String name) implements IValue {
+        @Override
+        public Object evalUnsafe(ExpressionEvaluator<?> evaluator) {
+            if (evaluator.entity() instanceof IContext<?> context) {
+                var frame = context.animationControllerContext();
+                if (frame != null) frame.playSound(name, "0", false, 1, 1);
+            }
+            return null;
+        }
     }
 
     private static double calculateLength(List<BoneAnimation> boneAnimations) {

@@ -24,10 +24,12 @@ public class FirstOrderFunction extends EntityFunction {
         }
 
         var manager = context.entity().geoInstance().getPhysicsManager();
-        IPhysics physicsValue = manager.get(key);
+        var controller = context.entity().animationControllerContext();
+        var event = controller == null ? null : controller.shortLoopMotion();
+        IPhysics physicsValue = manager.sample(key, event);
         if (physicsValue == null) {
             FirstOrder firstOrder = new FirstOrder(input, response);
-            manager.put(key, firstOrder);
+            manager.put(key, firstOrder, event);
             return input;
         }
         physicsValue.setArgs(input, response, 0, 0);

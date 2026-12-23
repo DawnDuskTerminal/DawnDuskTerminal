@@ -1,5 +1,8 @@
 package com.dawnduskterminal.modules.creature.client;
 
+import com.dawnduskterminal.client.animation.YsmEntityRenderer;
+import com.dawnduskterminal.client.animation.YsmEntityRendererTest;
+import com.dawnduskterminal.client.animation.YsmPacksTest;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.raw.pojo.Converter;
 import com.dawnduskterminal.geckolib3.geo.raw.tree.RawGeometryTree;
@@ -10,8 +13,17 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.dawnduskterminal.modules.creature.network.RagdollClients.Finished;
+import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
+import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
+import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
+import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
+import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
+import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -33,25 +45,73 @@ public final class DeathRagdollTest {
         return new DeathRagdoll(world, RagdollRig.humanoid(1.8, true, true), 1.8, 0, Vec3.ZERO, v);
     }
 
+    private static YsmModel binding(String asset) {
+        return switch (asset) {
+            case "tower_ghast" -> TowerGhastYsm.MAIN;
+            case "forest_ranger" -> ForestRangerYsm.MAIN;
+            case "forest_ranger2" -> ForestRangerYsm.appearance(1);
+            case "forest_ranger3" -> ForestRangerYsm.appearance(2);
+            default -> throw new IllegalArgumentException(asset);
+        };
+    }
+
     static AnimatedGeoModel model(String asset) throws Exception {
-        var root = Path.of("src/main/resources/assets/dawnduskterminal");
-        var path = asset.equals("tower_ghast")
-                ? root.resolve("ysm/tower_ghast/models/main.json")
-                : root.resolve("geo/" + asset + ".geo.json");
+        return model(binding(asset).geometry());
+    }
+
+    private static AnimatedGeoModel model(ResourceLocation file) throws Exception {
+        var path = Path.of("src/main/resources/assets/dawnduskterminal").resolve(file.getPath());
         var geometry = GeoBuilder.getGeoBuilder()
                 .constructGeoModel(RawGeometryTree.parseHierarchy(Converter.fromJsonString(Files.readString(path))));
         return new AnimatedGeoModel(geometry);
     }
 
+    private static void checkCorpseFaces() throws Exception {
+        var visible = new ArrayList<String>();
+        for (var binding :
+                List.of(GhastFruityYsm.MAIN, GhastEliteYsm.MAIN, GhasbigailYsm.MAIN, GhayelliupiterYsm.MAIN)) {
+            var files = binding == GhastFruityYsm.MAIN
+                    ? List.of(binding.geometry(), GhastFruityYsm.HELD_BLOCK)
+                    : List.of(binding.geometry());
+            for (var file : files) {
+                for (boolean attacking : new boolean[] {false, true}) {
+                    var live = model(file);
+                    // 换包后首次载入的默认几何未执行表情控制。旧模型则可能仍在攻击。
+                    var annoyed = live.bones().get("annoyed");
+                    if (annoyed != null) annoyed.setHidden(attacking);
+                    var root = live.topLevelBones().getFirst();
+                    root.setHidden(true, false);
+                    root.setCubesHidden(true);
+                    root.setScaleY(.6f);
+                    var body = simulate(Vec3.ZERO);
+                    var corpse = body.skeleton(live, binding);
+                    for (var name : binding.hiddenBones()) {
+                        if (!corpse.bones().get(name).isHidden()) visible.add(file + ":" + attacking + ":" + name);
+                        if (live.bones().get(name).isHidden() != (attacking && name.equals("annoyed")))
+                            throw new AssertionError("遗体改写了活体表情：" + name);
+                    }
+                    var copy = corpse.bones().get(root.getName());
+                    if (!copy.isHidden()
+                            || copy.childBonesAreHiddenToo()
+                            || !copy.cubesAreHidden()
+                            || copy.getScaleY() != .6f) throw new AssertionError("遗体丢失了其他骨骼的显隐或缩放：" + file);
+                    body.pose.close();
+                }
+            }
+        }
+        if (!visible.isEmpty()) throw new AssertionError("本地遗体未隐藏默认表情或特效：" + visible);
+    }
+
     private static void checkPose(String asset, Vec3 velocity) throws Exception {
-        var live = model(asset);
-        if (asset.equals("tower_ghast")) {
+        var binding = binding(asset);
+        var live = model(binding.geometry());
+        var body = simulate(velocity);
+        if (binding == TowerGhastYsm.MAIN) {
             var skeleton = RagdollSkeleton.TOWER_GHAST;
-            var torso = live.bones().get("AllBody");
-            torso.setScale(0, 0, 0);
-            TowerGhastRenderer.bindCorpse(live);
-            if (torso.getScaleY() != 1) throw new AssertionError("死亡动画隐藏了人形遗体。");
-            for (var rootBone : live.topLevelBones()) {
+            live.bones().get("AllBody").setScale(0, 0, 0);
+            var corpse = body.skeleton(live, binding);
+            if (corpse.bones().get("AllBody").getScaleY() != 1) throw new AssertionError("死亡动画隐藏了人形遗体。");
+            for (var rootBone : corpse.topLevelBones()) {
                 if (rootBone.isHidden() == rootBone.getName().equals("Root"))
                     throw new AssertionError("测试恶魂根节点的可见性错误：" + rootBone.getName());
             }
@@ -61,12 +121,11 @@ public final class DeathRagdollTest {
                     throw new AssertionError("测试恶魂缺少绑定骨骼：" + bone);
             }
         }
-        var body = simulate(velocity);
         float elbow = 0, knee = 0, spread = 0;
         Vector3f settled = null;
         for (int tick = 0; tick < 200; tick++) {
             live.bones().get("LeftArm").setPositionY(tick + 1);
-            var model = body.skeleton(live);
+            var model = body.skeleton(live, binding);
             body.snapshot();
             body.world.step();
             if (body.expired() != (tick == 199)) throw new AssertionError("遗体持续时间异常");
@@ -417,6 +476,20 @@ public final class DeathRagdollTest {
             throw new AssertionError("清场后不得处理失效会话的票据。");
     }
 
+    private static void checkHeldBlockPose(float scale, float centerX, float centerY, float topX) {
+        var stack = new PoseStack();
+        stack.translate(3, 5, 7);
+        stack.mulPose(Axis.YP.rotationDegrees(90));
+        stack.scale(scale, scale, scale);
+        GhastFruityRenderer.applyHeldBlockPose(stack);
+        var pose = stack.last().pose();
+        var center = pose.transformPosition(new Vector3f(.5f));
+        var top = pose.transformPosition(new Vector3f(.5f, 1, .5f));
+        if (center.distance(centerX, centerY, 7) > 1e-5f || top.distance(topX, centerY, 7) > 1e-5f) {
+            throw new AssertionError("持块的中心或顶面未随本体变换：" + center + " / " + top);
+        }
+    }
+
     private static void checkHeadItemPose() {
         var head = new ModelPart(List.of(), Map.of());
         head.setPos(8, 16, -4);
@@ -427,7 +500,38 @@ public final class DeathRagdollTest {
         if (origin.distance(.75f, 1, -.25f) > 1e-5f) throw new AssertionError("头饰未随头部旋转和平移。");
     }
 
+    private static void checkDragRange() {
+        var drag = new RagdollDragClient.Drag();
+        var eye = new Vec3(100, 64, -8);
+        var look = new Vec3(1, 0, 0);
+        var pose = new Frame(
+                RagdollSkeleton.FOREST_RANGER,
+                eye.add(1, 1.5, 0),
+                List.of(new Part(0, 0, 0, new Quaternionf()), new Part(1, -1.5f, 0, new Quaternionf())),
+                UUID.randomUUID(),
+                0,
+                false);
+        if (!drag.begin(pose, eye, look)) throw new AssertionError("应能抓住视线上的第二段。");
+        Vec3 boundary = eye.subtract(10, 0, 0);
+        if (!drag.heartbeat(pose, boundary) || !drag.inRange(pose, boundary))
+            throw new AssertionError("眼睛距选中段质心 12 格时应保持心跳和高亮。");
+        Vec3 beyond = boundary.subtract(.01, 0, 0);
+        if (drag.inRange(pose, beyond)) throw new AssertionError("插值帧中超距的分段不得高亮。");
+        if (!drag.heartbeat(pose, boundary)) throw new AssertionError("显示插值不得改变最新同步帧的续期判定。");
+        if (drag.heartbeat(pose, beyond)) throw new AssertionError("眼睛距选中段质心超过 12 格后不得续发心跳。");
+        if (drag.inRange(pose, beyond) || drag.inRange(pose, eye)) throw new AssertionError("超距后不得保留高亮。");
+        if (drag.heartbeat(pose, eye) || drag.begin(pose, eye, look)) throw new AssertionError("持续按住使用键靠近时不得自动重抓。");
+        drag.release();
+        if (!drag.begin(pose, eye, look) || !drag.heartbeat(pose, eye) || !drag.inRange(pose, eye))
+            throw new AssertionError("松开并重新按下使用键后应能重抓。");
+        if (drag.heartbeat(null, eye) || drag.begin(pose, eye, look)) throw new AssertionError("失去跟踪后不得自动重抓。");
+    }
+
     public static void main(String[] args) throws Exception {
+        checkDragRange();
+        YsmPacksTest.checkHeldBlockGeometry();
+        checkCorpseFaces();
+        YsmEntityRendererTest.checkDeathRotation();
         RangerDeathPoseTest.check();
         checkLocalHandoff();
         checkServerHandoff();
@@ -435,6 +539,11 @@ public final class DeathRagdollTest {
         checkServerArc();
         checkLocalTicket();
         checkHeadItemPose();
+        checkHeldBlockPose(YsmEntityRenderer.modelScale(1, .5f, false), 2.375f, 4.875f, 2.125f);
+        checkHeldBlockPose(YsmEntityRenderer.modelScale(1, 1, false), 1.75f, 4.75f, 1.25f);
+        checkHeldBlockPose(YsmEntityRenderer.modelScale(1, 2, false), .5f, 4.5f, -.5f);
+        checkHeldBlockPose(YsmEntityRenderer.modelScale(.7f, 2, false), 1.25f, 4.65f, .55f);
+        checkHeldBlockPose(YsmEntityRenderer.modelScale(1, 2, true), 1.75f, 4.75f, 1.25f);
         checkFrameMotion();
         checkDrift();
         checkInputGate();

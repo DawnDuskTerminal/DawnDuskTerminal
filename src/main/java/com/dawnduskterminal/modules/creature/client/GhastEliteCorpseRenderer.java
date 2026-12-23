@@ -1,18 +1,14 @@
 package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.client.animation.YsmAssets;
 import com.dawnduskterminal.client.animation.YsmPacks;
 import com.dawnduskterminal.geckolib3.geo.IGeoRenderer;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoBone;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
 import com.dawnduskterminal.geckolib3.util.RenderUtils;
-import com.dawnduskterminal.modules.creature.content.Ghasbigail;
 import com.dawnduskterminal.modules.creature.content.GhasbigailCorpse;
-import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastEliteCorpse;
-import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.GhayelliupiterCorpse;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.entity.GhayelliupiterEntity;
@@ -21,6 +17,10 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
+import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
+import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.LightTexture;
@@ -51,16 +51,10 @@ import java.util.Map;
 @EventBusSubscriber(modid = DawnDuskTerminal.MOD_ID, value = Dist.CLIENT)
 public final class GhastEliteCorpseRenderer extends EntityRenderer<RagdollCorpseEntity>
         implements IGeoRenderer<RagdollCorpseEntity> {
-    private record Model(ResourceLocation geometry, ResourceLocation texture, List<String> hidden) {
-        Model(String id, String... hidden) {
-            this(YsmAssets.geometry(id), YsmAssets.texture(id), List.of(hidden));
-        }
-    }
-
-    private static final Map<RagdollSkeleton, Model> MODELS = Map.of(
-            RagdollSkeleton.GHAST_ELITE, new Model(GhastElite.ID, "annoyed", "atack"),
-            RagdollSkeleton.GHASBIGAIL, new Model(Ghasbigail.ID, "annoyed", "attack"),
-            RagdollSkeleton.GHAYELLIUPITER, new Model(Ghayelliupiter.ID, "feuer"));
+    private static final Map<RagdollSkeleton, YsmModel> MODELS = Map.of(
+            RagdollSkeleton.GHAST_ELITE, GhastEliteYsm.MAIN,
+            RagdollSkeleton.GHASBIGAIL, GhasbigailYsm.MAIN,
+            RagdollSkeleton.GHAYELLIUPITER, GhayelliupiterYsm.MAIN);
 
     private final List<BindPiece> pieces = new ArrayList<>();
     private GeoModel bound;
@@ -104,7 +98,7 @@ public final class GhastEliteCorpseRenderer extends EntityRenderer<RagdollCorpse
             return;
         }
         RagdollSkeleton skeleton = pose.skeleton();
-        Model model = MODELS.get(skeleton);
+        YsmModel model = MODELS.get(skeleton);
         GeoModel geometry = YsmPacks.geometry(model.geometry());
         if (geometry == null) {
             return;
@@ -145,7 +139,7 @@ public final class GhastEliteCorpseRenderer extends EntityRenderer<RagdollCorpse
     }
 
     private void collect(RagdollSkeleton skeleton, AnimatedGeoBone bone, Segment owner, PoseStack bind) {
-        if (MODELS.get(skeleton).hidden().contains(bone.getName())) {
+        if (MODELS.get(skeleton).hiddenBones().contains(bone.getName())) {
             return;
         }
         for (int index = 0; index < skeleton.size(); index++) {

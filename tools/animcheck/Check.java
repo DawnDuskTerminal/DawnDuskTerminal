@@ -40,7 +40,8 @@ public final class Check {
         long badFiles = 0;
 
         for (String arg : args) {
-            String text = Files.readString(Path.of(arg), StandardCharsets.UTF_8);
+            Path path = Path.of(arg);
+            String text = Files.readString(path, StandardCharsets.UTF_8);
             JsonObject root = JsonParser.parseString(text).getAsJsonObject();
 
             int clips = 0;
@@ -90,7 +91,11 @@ public final class Check {
 
             System.out.printf(
                     "%-40s clips=%-3d clipFail=%-2d exprs=%-6d exprFail=%-3d%n",
-                    Path.of(arg).getFileName(), clips, clipFails, exprs.size(), badExpr);
+                    path.subpath(Math.max(0, path.getNameCount() - 3), path.getNameCount()),
+                    clips,
+                    clipFails,
+                    exprs.size(),
+                    badExpr);
             if (firstBad != null) {
                 System.out.println("    first bad expr: " + firstBad);
             }

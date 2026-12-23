@@ -1,7 +1,6 @@
 package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.client.animation.YsmAnimatable;
-import com.dawnduskterminal.client.animation.YsmAssets;
 import com.dawnduskterminal.client.animation.YsmEntityRenderer;
 import com.dawnduskterminal.geckolib3.core.PlayState;
 import com.dawnduskterminal.geckolib3.core.builder.AnimationBuilder;
@@ -14,17 +13,10 @@ import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.entity.GhayelliupiterEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 public final class GhayelliupiterRenderer {
     private GhayelliupiterRenderer() {}
-
-    private static final ResourceLocation GEO = YsmAssets.geometry(Ghayelliupiter.ID);
-
-    private static final ResourceLocation ANIMATIONS = YsmAssets.animation(Ghayelliupiter.ID);
-
-    private static final ResourceLocation TEXTURE = YsmAssets.texture(Ghayelliupiter.ID);
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Ghayelliupiter.MOTHER.get(), Renderer::new);
@@ -39,16 +31,15 @@ public final class GhayelliupiterRenderer {
             // 碰撞箱为 8 格见方，影子半径取其一半
             this.shadowRadius = 4.0F;
         }
-
-        @Override
-        protected float scaleOf(GhayelliupiterEntity entity) {
-            return 1.0F;
-        }
     }
 
     private static final class Animatable extends YsmAnimatable<GhayelliupiterEntity> {
         private Animatable(GhayelliupiterEntity entity) {
-            super(entity, GEO, ANIMATIONS, TEXTURE);
+            super(entity);
+        }
+
+        @Override
+        protected void registerHostControllers() {
             for (int i = 0; i < 4; i++) {
                 int arm = i;
                 String clip = "spawns" + (i + 1);
@@ -73,6 +64,7 @@ public final class GhayelliupiterRenderer {
         @Override
         protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
             boolean updated = super.animate(context, event);
+            if (overridden()) return updated;
             IBone feuer = getAnimationProcessor().getBone("feuer");
             if (feuer != null) feuer.setHidden(!entity.isCharging());
             return updated;

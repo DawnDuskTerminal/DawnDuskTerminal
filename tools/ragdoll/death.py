@@ -17,15 +17,15 @@ ZOMBIES = {'ZOMBIE', 'LOYAL_ZOMBIE'}
 # 注册名、变体、外观编码、几何文件、客户端段数。两种弦和虚像的缩放均为 1.0f。
 CASES = [
     ('forest_ranger', 'FOREST_RANGER', 0, 'forest_ranger', 10),
-    ('forest_ranger', 'FOREST_RANGER', 1, 'forest_ranger2', 10),
-    ('forest_ranger', 'FOREST_RANGER', 2, 'forest_ranger3', 10),
+    ('forest_ranger', 'FOREST_RANGER', 1, 'ysm/forest_ranger/models/variant_2.json', 10),
+    ('forest_ranger', 'FOREST_RANGER', 2, 'ysm/forest_ranger/models/variant_3.json', 10),
     ('living_armor', 'LIVING_ARMOR', 0, 'armor', 6),
     ('ghast_elite', 'GHAST_ELITE', 0, 'ghast_elite', 22),
     ('ghastfruity', 'GHAST_FRUITY', 0, 'ghastfruity', 19),
-    ('ghastfruity', 'GHAST_FRUITY', 2, 'ghastfruity_hasblock', 19),
+    ('ghastfruity', 'GHAST_FRUITY', 2, 'ysm/ghastfruity/models/held_block.json', 19),
     ('virtual_image', 'VIRTUAL_IMAGE', 1065353216, 'virtual_image', 6),
     ('string', 'STRING_SMALL', 1065353216, 'string', 8),
-    ('string', 'STRING_LARGE', 1065353216, 'string_large', 12),
+    ('string', 'STRING_LARGE', 1065353216, 'ysm/string/models/large.json', 12),
     ('tower_ghast', 'TOWER_GHAST', 0, 'ysm/tower_ghast/models/main.json', 10),
     ('ghayelliupiter', 'GHAYELLIUPITER', 0, 'ghayelliupiter', 35),
     ('ghasbigail', 'GHASBIGAIL', 0, 'ghasbigail', 19),
@@ -237,10 +237,10 @@ def instrument(root, run, engine, side=None):
         if (DeathRagdoll.active(entity)) Live.record(entity.getUUID(), "block", entity.getHeldBlock().name());'''))
     probe(client + 'RangerCorpseRenderer.java', ('                model.rightHand,\n                entity.mainHandItem(),\n                ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,\n                false,\n                stack,\n                buffers,\n                light);', '''
         if (!model.pieces.isEmpty()) Live.draw(entity, pose.skeleton() == RagdollSkeleton.TOWER_GHAST
-                ? YsmPacks.get(TowerGhastRenderer.PACK).model().getPath() : GEOMETRY[appearance].getPath());'''))
+                ? YsmPacks.get(TowerGhastYsm.MAIN.id()).model().getPath() : ForestRangerYsm.appearance(appearance).geometry().getPath());'''))
     probe(client + 'GhastEliteCorpseRenderer.java',
           ('VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(model.texture()));',
-           'if (!model.texture().equals(YsmAssets.texture(skeleton.id()))) throw new IllegalStateException("遗体纹理错误。");\n'
+           'if (!model.texture().equals(DawnDuskTerminal.id("ysm/" + skeleton.id() + "/textures/main.png"))) throw new IllegalStateException("遗体纹理错误。");\n'
            f'        buffer = {watch}(buffer, entity, model.geometry().getPath());'))
     probe(client + 'GhaslimeCorpseRenderer.java',
           ('var buffer = buffers.getBuffer(head.renderType(getTextureLocation(entity)));',
@@ -251,7 +251,7 @@ def instrument(root, run, engine, side=None):
            'Live.record(pose.source(), "block", held.name());'))
     probe(client + 'FluidCorpseRenderer.java', ('            stack.popPose();\n        }\n        stack.popPose();', '''
         if (model.bones().containsKey(skeleton.bone(0).bone()))
-            Live.draw(entity, YsmAssets.geometry(skeleton.id()).getPath());'''))
+            Live.draw(entity, binding(skeleton).geometry().getPath());'''))
     humanoid = client + 'LivingArmorCorpseRenderer.java'
     replace(humanoid,
             ('var buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(ZOMBIE));', f'''
@@ -496,7 +496,7 @@ def check(run, engine, side=None):
             skeleton = 'string' if kind == 'STRING_SMALL' else kind.lower()
             if kind in ZOMBIES:
                 skeleton = 'living_armor'
-            file = geo if geo == 'armor' or geo.endswith(('.json', '.png')) else f'geo/{geo}.geo.json'
+            file = geo if geo == 'armor' or geo.endswith(('.json', '.png')) else f'ysm/{geo}/models/main.json'
             high = index == len(CASES)
             floating = kind in FLOATING
             measured = [r for r in samples if r[0] == uid]

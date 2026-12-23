@@ -1,9 +1,7 @@
 package com.dawnduskterminal.modules.creature.client;
 
-import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.animation.YsmAnimatable;
 import com.dawnduskterminal.client.animation.YsmEntityRenderer;
-import com.dawnduskterminal.client.animation.YsmPacks;
 import com.dawnduskterminal.geckolib3.core.builder.ILoopType.EDefaultLoopTypes;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.geckolib3.core.molang.context.AnimationContext;
@@ -12,7 +10,6 @@ import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.vehicle.Boat;
@@ -22,46 +19,15 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import twilightforest.init.TFItems;
 
 public final class ForestRangerRenderer {
-    private static final AppearanceAssets BASE = new AppearanceAssets("forest_ranger");
-    private static final AppearanceAssets VARIANT_2 = new AppearanceAssets("forest_ranger2");
-    private static final AppearanceAssets VARIANT_3 = new AppearanceAssets("forest_ranger3");
-    private static final ResourceLocation ARM = DawnDuskTerminal.id("animations/forest_ranger_arm.animation.json");
-
     private ForestRangerRenderer() {}
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ForestRanger.FOREST_RANGER.get(), Renderer::new);
     }
 
-    private record AppearanceAssets(
-            ResourceLocation model, ResourceLocation texture, ResourceLocation animations, ResourceLocation combined) {
-        private AppearanceAssets(String name) {
-            this(
-                    DawnDuskTerminal.id("geo/" + name + ".geo.json"),
-                    DawnDuskTerminal.id("textures/entity/" + name + ".png"),
-                    DawnDuskTerminal.id("animations/" + name + ".animation.json"),
-                    DawnDuskTerminal.id("animations/" + name + ".combined"));
-        }
-
-        /** 同名片段按变体、基础动画、手部动画的顺序取用。 */
-        private ResourceLocation mergeAnimations() {
-            if (this == BASE) {
-                YsmPacks.mergeAnimationFiles(this.combined, this.animations, ARM);
-            } else {
-                YsmPacks.mergeAnimationFiles(this.combined, this.animations, BASE.animations, ARM);
-            }
-            return this.combined;
-        }
-    }
-
     private static final class Renderer extends YsmEntityRenderer<ForestRangerEntity, Animatable> {
         private Renderer(EntityRendererProvider.Context context) {
             super(context, Animatable::new);
-        }
-
-        @Override
-        protected boolean isCurrent(Animatable animatable, ForestRangerEntity entity) {
-            return animatable.appearance == entity.getAppearance();
         }
 
         @Override
@@ -77,21 +43,15 @@ public final class ForestRangerRenderer {
             }
             super.setupRotations(entity, stack, age, yaw, partialTick, scale);
         }
-
-        @Override
-        protected float scaleOf(ForestRangerEntity entity) {
-            return 0.7F;
-        }
     }
 
     static final class Animatable extends YsmAnimatable<ForestRangerEntity> {
-        private final ForestRangerEntity.Appearance appearance;
         // 仅在本实例当前骨骼已成功采样且此后未再次求值时，才能直接复用模型。
         boolean sampled;
         private boolean waiting;
 
         private Animatable(ForestRangerEntity entity) {
-            this(entity, entity.getAppearance());
+            super(entity);
         }
 
         @Override
@@ -104,6 +64,7 @@ public final class ForestRangerRenderer {
             sampled = false;
             boolean updated = super.animate(context, event);
             if (updated
+                    && !overridden()
                     && this.entity.isUsingItem()
                     && !this.entity.isSleeping()
                     && this.entity.getUsedItemHand() == InteractionHand.MAIN_HAND
@@ -125,23 +86,6 @@ public final class ForestRangerRenderer {
                 }
             }
             return updated;
-        }
-
-        private Animatable(ForestRangerEntity entity, ForestRangerEntity.Appearance appearance) {
-            this(
-                    entity,
-                    appearance,
-                    switch (appearance) {
-                        case FOREST_RANGER -> BASE;
-                        case FOREST_RANGER_2 -> VARIANT_2;
-                        case FOREST_RANGER_3 -> VARIANT_3;
-                    });
-        }
-
-        private Animatable(
-                ForestRangerEntity entity, ForestRangerEntity.Appearance appearance, AppearanceAssets assets) {
-            super(entity, assets.model(), assets.mergeAnimations(), assets.texture());
-            this.appearance = appearance;
         }
 
         @Override

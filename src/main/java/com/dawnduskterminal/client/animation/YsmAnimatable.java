@@ -1,6 +1,7 @@
 package com.dawnduskterminal.client.animation;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.client.EmissiveRenderTypes;
 import com.dawnduskterminal.geckolib3.core.AnimatableEntity;
 import com.dawnduskterminal.geckolib3.core.AnimationState;
 import com.dawnduskterminal.geckolib3.core.PlayState;
@@ -16,15 +17,22 @@ import com.dawnduskterminal.geckolib3.geo.IGeoEntity;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.animated.ILocationModel;
 import com.dawnduskterminal.modules.creature.client.DeathRagdoll;
+import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.molang.runtime.HashMapStruct;
 import com.dawnduskterminal.registry.ModAttachments;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -44,22 +52,37 @@ import java.util.function.Predicate;
  */
 public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M> implements IGeoEntity {
     /** 实体持有动画，渲染器不保存实体索引；更换渲染器或模型包时替换原实例。 */
-    @SuppressWarnings("unchecked")
     public static <E extends Entity, A extends YsmAnimatable<E>> A cached(
-            E entity, Object renderer, Function<E, A> factory, Predicate<A> current) {
+            E entity, Object renderer, Function<E, A> factory) {
         ModAttachments.ClientAnimation state = entity.getExistingDataOrNull(ModAttachments.CLIENT_ANIMATION.get());
-        if (state != null
-                && state.renderer() == renderer
-                && state.animation() instanceof YsmAnimatable<?> previous
-                && previous.generation == YsmPacks.generation()) {
-            A animation = (A) state.animation();
-            if (current.test(animation)) {
-                return animation;
-            }
+        A animation = resolve(state, entity, renderer, factory, YsmAnimatable::isCurrent);
+        if (state == null || state.animation() != animation) {
+            entity.setData(
+                    ModAttachments.CLIENT_ANIMATION.get(), new ModAttachments.ClientAnimation(renderer, animation));
         }
-        A animation = factory.apply(entity);
-        entity.setData(ModAttachments.CLIENT_ANIMATION.get(), new ModAttachments.ClientAnimation(renderer, animation));
         return animation;
+    }
+
+    @SuppressWarnings("unchecked")
+    static <E extends Entity, A extends YsmAnimatable<E>> A resolve(
+            @Nullable ModAttachments.ClientAnimation state,
+            E entity,
+            Object renderer,
+            Function<E, A> factory,
+            Predicate<A> current) {
+        if (state == null || !(state.animation() instanceof YsmAnimatable<?> previous)) {
+            return factory.apply(entity);
+        }
+        if (state.renderer().refersTo(renderer)
+                && previous.generation == YsmPacks.generation()
+                && current.test((A) previous)) {
+            return (A) previous;
+        }
+        // 仅继承已消费的序号。实体此刻的序号可能包含离屏期间收到的新动作。
+        A replacement = factory.apply(entity);
+        previous.sounds.discard();
+        ((YsmAnimatable<?>) replacement).seenAction = previous.seenAction;
+        return replacement;
     }
 
     private final ResourceLocation model;
@@ -86,10 +109,46 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     @Nullable
     private final YsmPack pack;
 
+    @Nullable
+    private final YsmPacks.Selection selection;
+
+    @Nullable
+    private final YsmModel binding;
+
+    private static boolean allowOverride(Entity entity) {
+        return !(entity instanceof Mob mob && DeathRagdoll.active(mob));
+    }
+
+    private boolean isCurrent() {
+        return selection == null || selection.current((YsmPackUser) entity, allowOverride(entity));
+    }
+
+    public final boolean overridden() {
+        return selection != null && selection.override() != null;
+    }
+
+    public final RenderType renderType() {
+        ResourceLocation texture = getTextureLocation();
+        if (binding != null && binding.lighting() == YsmModel.Lighting.FLUID_STRIP) {
+            return EmissiveRenderTypes.of(AnimatedStripTexture.frameOf(texture));
+        }
+        return RenderType.entityCutoutNoCull(texture);
+    }
+
+    public final int modelLight(int packedLight) {
+        return binding != null && binding.lighting() == YsmModel.Lighting.FULL_BRIGHT
+                ? LightTexture.FULL_BRIGHT
+                : packedLight;
+    }
+
     private final YsmHeadTracking headTracking = new YsmHeadTracking();
+    private final YsmSounds<YsmAnimatable<M>> sounds =
+            new YsmSounds<>(() -> entity == null ? 0 : entity.level().getGameTime(), YsmEntitySound::prepare);
 
     /** 已经处理过的外观开关序号 */
     private int seenRoaming;
+
+    private Map<String, Double> syncedRoaming = Map.of();
     /** 已经处理过的动作序号 */
     private int seenAction;
 
@@ -109,8 +168,12 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
         this(entity, model, animationFile, texture, null);
     }
 
+    protected YsmAnimatable(M entity) {
+        this(entity, null, null, null, null);
+    }
+
     protected YsmAnimatable(M entity, YsmPack pack) {
-        this(entity, pack.model(), pack.animation(), pack.texture(), pack);
+        this(entity, null, null, null, pack);
     }
 
     private YsmAnimatable(
@@ -120,11 +183,15 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
             @Nullable ResourceLocation texture,
             @Nullable YsmPack pack) {
         super(entity);
-        this.model = model;
-        this.animationFile = animationFile;
-        this.texture = texture;
-        this.pack = pack;
-        if (model == null) {
+        this.selection = entity instanceof YsmPackUser user
+                ? YsmPacks.select(user, allowOverride(entity), YsmPacks::loadOverride)
+                : null;
+        this.binding = selection == null ? null : selection.binding();
+        this.pack = selection == null ? pack : selection.pack();
+        this.model = this.pack == null ? model : this.pack.model();
+        this.animationFile = this.pack == null ? animationFile : this.pack.animation();
+        this.texture = this.pack == null ? texture : this.pack.texture();
+        if (this.model == null) {
             // 模型包路径写错时最典型的症状就是「只有阴影、看不到模型」：几何取不到，渲染层直接跳过
             DawnDuskTerminal.LOGGER.error(
                     "{} 没有可用的模型文件，实体只会留下阴影", entity.getType().toShortString());
@@ -160,6 +227,12 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
         this.headTracking.restore();
         boolean updated = super.setCustomAnimations(context, event);
         var model = this.getCurrentModel();
+        if (overridden() && binding != null && model != null) {
+            for (String name : binding.hiddenBones()) {
+                var bone = model.bones().get(name);
+                if (bone != null) bone.setHidden(true);
+            }
+        }
         if (this.entity instanceof LivingEntity && model != null && model.head() != null) {
             this.headTracking.apply(model.head(), context.data());
         }
@@ -168,45 +241,60 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
 
     @Override
     protected void beforeEvaluation() {
-        if (!(this.entity instanceof YsmPackUser user)) {
-            return;
+        if (this.entity instanceof YsmPackUser user && (!selection.requested() || overridden())) {
+            syncUser(user);
         }
+        if (getAnimationData().isFirstTick && TowerGhastYsm.MAIN.id().equals(packId())) {
+            setRoaming("roaming.size", TowerGhastYsm.initialSize(syncedRoaming));
+        }
+    }
+
+    final void syncUser(YsmPackUser user) {
         int roamingSeq = user.roamingSeq();
-        if (roamingSeq != this.seenRoaming) {
+        if (this.pack != null && roamingSeq != this.seenRoaming) {
             this.seenRoaming = roamingSeq;
-            YsmPackUser.parseRoaming(user.roamingBlob()).forEach(this::applyRoamingKey);
+            this.syncedRoaming = new HashMap<>();
+            YsmPackUser.parseRoaming(user.roamingBlob()).forEach((key, value) -> {
+                YsmPack.RoamingOption option = this.pack.roamingOption(key);
+                if (option == null) {
+                    DawnDuskTerminal.LOGGER.warn("模型包 {} 没有声明外观开关 {}", this.packId(), key);
+                } else {
+                    this.syncedRoaming.put(option.variable(), value);
+                }
+            });
+            this.applySyncedRoaming();
         }
         int actionSeq = user.actionSeq();
         if (actionSeq != this.seenAction) {
             this.seenAction = actionSeq;
             String key = user.actionKey();
-            if (!key.isEmpty()) {
+            if (key.isEmpty()) {
+                this.pendingClip = null;
+                this.pendingRestart = false;
+            } else {
                 this.playOnce(key);
             }
         }
     }
 
-    /**
-     * 命令里用的是短名（{@code hat}），模型包里声明的是完整变量名（{@code roaming.hat}）
-     *
-     * <p>平铺布局的实体（大恶魂、恶果、弦…）没有包元数据，也就没有外观开关可言：
-     * 静默忽略，不刷警告——它们的几何里没有按 {@code v.roaming.*} 显示的部件。
-     */
-    private void applyRoamingKey(String key, double value) {
-        if (this.pack == null) {
-            return;
-        }
-        YsmPack.RoamingOption option = this.pack.roamingOption(key);
-        if (option == null) {
-            DawnDuskTerminal.LOGGER.warn("模型包 {} 没有声明外观开关 {}", this.packId(), key);
-            return;
-        }
-        this.setRoaming(option.variable(), value);
+    private void applySyncedRoaming() {
+        this.syncedRoaming.forEach(this::setRoaming);
     }
 
     /** 主动画此刻应播放的片段名；返回 null 表示不播 */
     @Nullable
     protected abstract String mainClip(AnimationEvent<YsmAnimatable<M>> event);
+
+    @Override
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public void addAnimationController(AnimationController controller) {
+        controller.registerSoundListener(sounds);
+        super.addAnimationController(controller);
+    }
+
+    void emitParticles(YsmParticles particles) {
+        particles.spawn(entity);
+    }
 
     private void registerControllers() {
         for (int index = 0; index < 8; index++) {
@@ -224,21 +312,19 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
         for (int index = 0; index < 8; index++) {
             this.loopIfPresent("parallel_" + index, "parallel" + index);
         }
+        if (!overridden()) registerHostControllers();
         // 手动动作最后注册：控制器名不是 parallel_，因此它覆盖主动画与并行层，播完即退
         this.addAnimationController(new AnimationController<>(this, "extra", 2, this::extraState));
     }
 
-    /**
-     * 播一次模型包声明的手动动作，例如舞蹈、待机语音动作
-     *
-     * @param key {@code ysm.json} 的 {@code properties.extra_animation} 里的按钮键
-     * @return 是否真的播了；键不存在、或片段不在合并后的动画文件里时为 false
-     */
+    /** 宿主专用的自动层必须先于手动层注册，不能作用于其他骨架。 */
+    protected void registerHostControllers() {}
+
+    /** 请求播放声明的按钮动作或合并后的实际片段。 */
     public boolean playOnce(String key) {
         String clip = this.pack == null ? key : this.pack.extraClip(key);
         if (clip == null) {
-            DawnDuskTerminal.LOGGER.warn(
-                    "{} 的模型包没有手动动作 {}", this.entity.getType().toShortString(), key);
+            DawnDuskTerminal.LOGGER.warn("模型包 {} 没有手动动作 {}。", this.packId(), key);
             return false;
         }
         Animation animation = this.getAnimation(clip);
@@ -316,12 +402,30 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     }
 
     private PlayState mainState(AnimationEvent<YsmAnimatable<M>> event) {
-        String clip = this.mainClip(event);
-        if (clip == null) {
+        String clip = overridden() ? overrideClip(event) : this.mainClip(event);
+        if (clip == null || !hasClip(clip)) {
             return PlayState.STOP;
         }
-        event.getController().setAnimation(new AnimationBuilder().addAnimation(clip, this.mainLoop(clip)));
+        ILoopType loop = overridden() ? getAnimation(clip).loop : this.mainLoop(clip);
+        event.getController().setAnimation(new AnimationBuilder().addAnimation(clip, loop));
         return PlayState.CONTINUE;
+    }
+
+    final boolean selectsDeathClip(boolean dying) {
+        return dying && hasClip("death");
+    }
+
+    @Nullable
+    private String overrideClip(AnimationEvent<?> event) {
+        if (entity instanceof LivingEntity living) {
+            if (selectsDeathClip(living.isDeadOrDying())) return "death";
+            if (living.hurtTime > 0 && hasClip("attacked")) return "attacked";
+            if (living.isSprinting() && hasClip("run")) return "run";
+            if ((event.getLimbSwingAmount() > 0.05F || living.getDeltaMovement().horizontalDistance() > 0.02D)
+                    && hasClip("walk")) return "walk";
+        }
+        if (hasClip("idle")) return "idle";
+        return hasClip("main") ? "main" : null;
     }
 
     /** 片段存在才注册；层在第一帧之前就固定下来，避免逐帧判断 */
@@ -329,11 +433,16 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
         if (!this.hasClip(clip)) {
             return;
         }
-        this.addAnimationController(new AnimationController<>(this, controllerName, 0, event -> {
+        var controller = new AnimationController<>(this, controllerName, 0, event -> {
             event.getController()
                     .setAnimation(new AnimationBuilder().addAnimation(clip, ILoopType.EDefaultLoopTypes.LOOP));
             return PlayState.CONTINUE;
-        }));
+        });
+        if (this.pack != null && clip.equals("pre_parallel2")) {
+            // 外观层的零帧会写入默认值；只在初始化完成时恢复显式同步项，后续仍由脚本推进。
+            controller.afterZeroFrame(this::applySyncedRoaming);
+        }
+        this.addAnimationController(controller);
     }
 
     protected final boolean hasClip(String clip) {
@@ -357,10 +466,6 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
      */
     @Override
     public boolean updateModel() {
-        if (this.pack != null) {
-            // 资源重载会把包缓存清掉；重取一次才会重新合并动画文件，否则 main 里的片段会丢
-            YsmPacks.get(this.pack.id());
-        }
         ResourceLocation model = this.getModelLocation();
         if (model != null) {
             YsmPacks.geometry(model);
@@ -394,11 +499,11 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
 
     @Override
     public void setYsmModel(String modelId, String texture) {
-        // 本模组的实体各自绑定一个模型包，没有换皮需求
+        // 换包由服务端同步快照控制，模型脚本不能改写宿主选择。
     }
 
     @Override
     public void updateRoamingVars(Object2FloatOpenHashMap<String> roamingVars) {
-        // 没有宿主侧维护的 v.roaming.* 变量；模型包自带的取值由包内 timeline 负责
+        // 声明过的外观变量由 syncUser 在求值前写入。
     }
 }

@@ -7,6 +7,9 @@ import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
 import com.dawnduskterminal.modules.machine.content.DroneBuilt;
+import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
@@ -78,7 +81,9 @@ import java.util.UUID;
  * 取消 {@code ProjectileImpactEvent}，然后把火球挪到恶果身外、按当前索敌重新给方向。
  * 若此时没有索敌，就沿来路原样弹回去
  */
-public class GhastFruityEntity extends Ghast {
+public class GhastFruityEntity extends Ghast implements YsmPackUser {
+    private static final EntityDataAccessor<CompoundTag> DATA_YSM =
+            SynchedEntityData.defineId(GhastFruityEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
     /**
      * 火球出膛的位置：脸前多远
@@ -526,6 +531,17 @@ public class GhastFruityEntity extends Ghast {
         builder.define(DATA_FACE, (byte) Face.CALM.ordinal());
         builder.define(DATA_HELD_BLOCK, (byte) HeldBlock.NONE.ordinal());
         builder.define(DATA_IGNITED, false);
+        builder.define(DATA_YSM, new CompoundTag());
+    }
+
+    @Override
+    public EntityDataAccessor<CompoundTag> ysmData() {
+        return DATA_YSM;
+    }
+
+    @Override
+    public YsmModel defaultYsmModel() {
+        return GhastFruityYsm.MAIN;
     }
 
     /** 客户端读这一位决定用哪套几何、脸前画哪个方块 */

@@ -12,6 +12,7 @@ import com.dawnduskterminal.geckolib3.geo.render.GeoBuilder;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
 import com.dawnduskterminal.geckolib3.util.RenderUtils;
 import com.dawnduskterminal.geckolib3.util.json.JsonAnimationUtils;
+import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
 import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 import com.dawnduskterminal.molang.runtime.binding.ObjectBinding;
 import com.google.gson.JsonObject;
@@ -41,10 +42,9 @@ public final class ForestRangerBowPoseTest {
     public static void main(String[] args) throws Exception {
         Path assets = Path.of(args[0]);
         GeoModel geometry = GeoBuilder.getGeoBuilder()
-                .constructGeoModel(RawGeometryTree.parseHierarchy(
-                        Converter.fromJsonString(Files.readString(assets.resolve("geo/forest_ranger.geo.json")))));
-        JsonObject animations = JsonParser.parseString(
-                        Files.readString(assets.resolve("animations/forest_ranger_arm.animation.json")))
+                .constructGeoModel(RawGeometryTree.parseHierarchy(Converter.fromJsonString(Files.readString(
+                        assets.resolve(ForestRangerYsm.MAIN.geometry().getPath())))));
+        JsonObject animations = JsonParser.parseString(Files.readString(assets.resolve(ForestRangerYsm.ARM.getPath())))
                 .getAsJsonObject();
         float worstBefore = 0;
         float worstAfter = 0;

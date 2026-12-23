@@ -3,7 +3,6 @@ package com.dawnduskterminal.modules.creature.client;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.EmissiveRenderTypes;
 import com.dawnduskterminal.client.animation.AnimatedStripTexture;
-import com.dawnduskterminal.client.animation.YsmAssets;
 import com.dawnduskterminal.client.animation.YsmPacks;
 import com.dawnduskterminal.geckolib3.geo.IGeoRenderer;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
@@ -14,6 +13,9 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.dawnduskterminal.modules.creature.entity.StringEntity;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageEntity;
+import com.dawnduskterminal.modules.ysm.StringYsm;
+import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -36,8 +38,6 @@ import java.util.Map;
 @EventBusSubscriber(modid = DawnDuskTerminal.MOD_ID, value = Dist.CLIENT)
 public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntity>
         implements IGeoRenderer<RagdollCorpseEntity> {
-    private static final ResourceLocation STILL = YsmAssets.textureAt("block/portal_fluid_still");
-    private static final ResourceLocation FLOW = YsmAssets.textureAt("block/portal_fluid_flow");
     private final Map<GeoModel, AnimatedGeoModel> models = new IdentityHashMap<>();
 
     private FluidCorpseRenderer(EntityRendererProvider.Context context) {
@@ -59,8 +59,14 @@ public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntit
                 && DeathRagdoll.hasServerCorpse(source)) event.setCanceled(true);
     }
 
+    private static YsmModel binding(RagdollSkeleton skeleton) {
+        return skeleton.ring()
+                ? StringYsm.form(skeleton.size() == RagdollSkeleton.STRING_LARGE.size())
+                : VirtualImageYsm.MAIN;
+    }
+
     static boolean hasGeometry(RagdollCorpseEntity.Frame pose) {
-        return YsmPacks.geometry(YsmAssets.geometry(pose.skeleton().id())) != null;
+        return YsmPacks.geometry(binding(pose.skeleton()).geometry()) != null;
     }
 
     @Override
@@ -74,7 +80,7 @@ public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntit
         var pose = entity.interpolatedPose(partialTick);
         if (pose == null) return;
         var skeleton = pose.skeleton();
-        var geometry = YsmPacks.geometry(YsmAssets.geometry(skeleton.id()));
+        var geometry = YsmPacks.geometry(binding(skeleton).geometry());
         if (geometry == null) return;
         var model = models.computeIfAbsent(geometry, AnimatedGeoModel::new);
         var texture = AnimatedStripTexture.frameOf(getTextureLocation(entity));
@@ -96,7 +102,7 @@ public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntit
             } else {
                 stack.translate(-bone.x(), -bone.y(), -bone.z());
             }
-            float factor = skeleton.ring() ? scale : scale * 0.9375f;
+            float factor = scale * binding(skeleton).scale();
             stack.scale(factor, factor, factor);
             draw(model, bone.bone(), stack, buffer, light, 1);
             if (!skeleton.ring()) draw(model, "armor_" + bone.bone(), stack, buffer, light, 0.2f);
@@ -113,7 +119,7 @@ public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntit
 
     @Override
     public ResourceLocation getTextureLocation(RagdollCorpseEntity entity) {
-        return entity.skeleton().ring() && entity.skeleton().size() == 8 ? STILL : FLOW;
+        return binding(entity.skeleton()).texture();
     }
 
     @Override

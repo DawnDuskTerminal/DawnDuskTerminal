@@ -1,10 +1,10 @@
 package com.dawnduskterminal.command;
 
-import com.dawnduskterminal.client.animation.YsmPackUser;
 import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings;
 import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModStructures;
 import com.dawnduskterminal.structure.MiningHutPlacer;
@@ -12,10 +12,12 @@ import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoSkyLight;
+import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -33,6 +35,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.function.Predicate;
 
 public final class DdtCommands {
     private DdtCommands() {}
@@ -88,6 +91,66 @@ public final class DdtCommands {
         }));
     }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> ysm() {
+        return Commands.literal("ysm")
+                .then(Commands.literal("pack")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .then(Commands.argument("id", StringArgumentType.greedyString())
+                                        .executes(ctx -> {
+                                            String raw = StringArgumentType.getString(ctx, "id");
+                                            StringReader reader = new StringReader(raw);
+                                            String id =
+                                                    reader.canRead() && StringReader.isQuotedStringStart(reader.peek())
+                                                            ? reader.readQuotedString()
+                                                            : raw;
+                                            if (reader.getCursor() > 0 && reader.canRead()
+                                                    || !YsmPackUser.validPackId(id)) {
+                                                ctx.getSource().sendFailure(Component.literal("模型包标识无效。"));
+                                                return 0;
+                                            }
+                                            return request(ctx, "pack", user -> user.setYsmPack(id));
+                                        }))))
+                .then(Commands.literal("action")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .then(Commands.argument("key", StringArgumentType.string())
+                                        .executes(ctx -> {
+                                            String key = StringArgumentType.getString(ctx, "key");
+                                            return request(ctx, "action", user -> user.playAction(key));
+                                        }))))
+                .then(Commands.literal("stop")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .executes(ctx -> request(ctx, "stop", YsmPackUser::stopAction))))
+                .then(Commands.literal("roaming")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .then(Commands.argument("key", StringArgumentType.word())
+                                        .then(Commands.argument("value", DoubleArgumentType.doubleArg())
+                                                .executes(ctx -> {
+                                                    String key = StringArgumentType.getString(ctx, "key");
+                                                    double value = DoubleArgumentType.getDouble(ctx, "value");
+                                                    return request(ctx, "roaming", user -> user.setRoaming(key, value));
+                                                })))))
+                .then(Commands.literal("reset")
+                        .then(Commands.argument("targets", EntityArgument.entities())
+                                .executes(ctx -> request(ctx, "reset", user -> user.setYsmPack("")))));
+    }
+
+    private static int request(CommandContext<CommandSourceStack> ctx, String operation, Predicate<YsmPackUser> apply)
+            throws CommandSyntaxException {
+        int count = 0;
+        for (Entity entity : EntityArgument.getEntities(ctx, "targets")) {
+            if (entity instanceof YsmPackUser user && apply.test(user)) count++;
+        }
+        if (count == 0) {
+            ctx.getSource().sendFailure(Component.literal("没有可接受该请求的 YSM 实体，请检查目标和参数。"));
+            return 0;
+        }
+        int requests = count;
+        ctx.getSource()
+                .sendSuccess(
+                        () -> Component.literal("YSM " + operation + " 请求数：" + requests + "。实际效果取决于客户端模型包。"), false);
+        return count;
+    }
+
     public static void register(net.neoforged.neoforge.event.RegisterCommandsEvent event) {
         event.getDispatcher()
                 .register(Commands.literal("ddt")
@@ -129,88 +192,7 @@ public final class DdtCommands {
                                             false);
                             return 1;
                         }))
-                        .then(Commands.literal("action")
-                                .then(Commands.argument("targets", EntityArgument.entities())
-                                        .then(Commands.argument("key", StringArgumentType.word())
-                                                .executes(ctx -> {
-                                                    String key = StringArgumentType.getString(ctx, "key");
-                                                    int count = 0;
-                                                    for (Entity entity : EntityArgument.getEntities(ctx, "targets")) {
-                                                        if (entity instanceof YsmPackUser user) {
-                                                            user.playAction(key);
-                                                            count++;
-                                                        }
-                                                    }
-                                                    if (count == 0) {
-                                                        ctx.getSource()
-                                                                .sendFailure(Component.literal(
-                                                                        "no model-pack entity in targets"));
-                                                        return 0;
-                                                    }
-                                                    int played = count;
-                                                    ctx.getSource()
-                                                            .sendSuccess(
-                                                                    () -> Component.literal("action " + key + " -> "
-                                                                            + played + " entity(s)"),
-                                                                    false);
-                                                    return played;
-                                                }))))
-                        .then(Commands.literal("roaming")
-                                .then(Commands.argument("targets", EntityArgument.entities())
-                                        .then(Commands.argument("key", StringArgumentType.word())
-                                                .then(Commands.argument("value", DoubleArgumentType.doubleArg())
-                                                        .executes(ctx -> {
-                                                            String key = StringArgumentType.getString(ctx, "key");
-                                                            double value = DoubleArgumentType.getDouble(ctx, "value");
-                                                            int count = 0;
-                                                            for (Entity entity :
-                                                                    EntityArgument.getEntities(ctx, "targets")) {
-                                                                if (entity instanceof YsmPackUser user) {
-                                                                    user.setRoaming(key, value);
-                                                                    count++;
-                                                                }
-                                                            }
-                                                            if (count == 0) {
-                                                                ctx.getSource()
-                                                                        .sendFailure(Component.literal(
-                                                                                "no model-pack entity in targets"));
-                                                                return 0;
-                                                            }
-                                                            int applied = count;
-                                                            ctx.getSource()
-                                                                    .sendSuccess(
-                                                                            () -> Component.literal(key + "=" + value
-                                                                                    + " -> " + applied + " entity(s)"),
-                                                                            false);
-                                                            return applied;
-                                                        })))))
-                        .then(Commands.literal("pack")
-                                .then(Commands.argument("targets", EntityArgument.entities())
-                                        .then(Commands.argument("id", StringArgumentType.string())
-                                                .executes(ctx -> {
-                                                    String id = StringArgumentType.getString(ctx, "id");
-                                                    int count = 0;
-                                                    for (Entity entity : EntityArgument.getEntities(ctx, "targets")) {
-                                                        if (entity instanceof YsmPackUser user) {
-                                                            user.setYsmPack(id);
-                                                            count++;
-                                                        }
-                                                    }
-                                                    if (count == 0) {
-                                                        ctx.getSource()
-                                                                .sendFailure(Component.literal(
-                                                                        "no model-pack entity in targets"));
-                                                        return 0;
-                                                    }
-                                                    int applied = count;
-                                                    ctx.getSource()
-                                                            .sendSuccess(
-                                                                    () -> Component.literal(
-                                                                            "pack " + (id.isEmpty() ? "(default)" : id)
-                                                                                    + " -> " + applied + " entity(s)"),
-                                                                    false);
-                                                    return applied;
-                                                }))))
+                        .then(ysm())
                         .then(Commands.literal("mining_hut_dump").executes(ctx -> {
                             ServerLevel level = ctx.getSource().getLevel();
                             BlockPos pos = BlockPos.containing(ctx.getSource().getPosition());

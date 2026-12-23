@@ -2,8 +2,10 @@ package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
+import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
@@ -247,12 +249,12 @@ final class RangerRagdollPose {
         static final Map<Action, Clip> CLIPS = new EnumMap<>(Action.class);
 
         static {
-            load("forest_ranger", Action.WALK, Action.RUN, Action.JUMP, Action.ATTACKED);
-            load("forest_ranger_arm", Action.BOW);
+            load(ForestRangerYsm.BASE, Action.WALK, Action.RUN, Action.JUMP, Action.ATTACKED);
+            load(ForestRangerYsm.ARM, Action.BOW);
         }
 
-        private static void load(String name, Action... actions) {
-            String path = "/assets/dawnduskterminal/animations/" + name + ".animation.json";
+        private static void load(ResourceLocation file, Action... actions) {
+            String path = "/assets/" + file.getNamespace() + "/" + file.getPath();
             try (var input = Assets.class.getResourceAsStream(path)) {
                 if (input == null) throw new IOException(path);
                 JsonObject animations = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8))

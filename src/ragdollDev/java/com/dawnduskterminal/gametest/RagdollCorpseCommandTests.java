@@ -108,11 +108,23 @@ public final class RagdollCorpseCommandTests {
             var corpse = corpses.getFirst();
             UUID id = corpse.getUUID();
             Vec3 pos = corpse.position();
-            helper.assertTrue(corpse.canChangeDimensions(level, level), "应保留同维传送能力。");
-            helper.assertTrue(corpse.teleportTo(level, pos.x, pos.y, pos.z, Set.of(), 0, 0), "同维传送应成功。");
+            Vec3 destination = pos.add(2, 1, 2);
+            run(player, "execute at " + id + " run tp " + id + " ~2 ~1 ~2");
+            helper.assertTrue(pos.equals(corpse.position()), "同维传送指令不得移动遗体：" + pos + " → " + corpse.position());
+            helper.assertTrue(!corpse.canChangeDimensions(level, level), "遗体不得声明同维传送能力。");
+            helper.assertTrue(
+                    !corpse.teleportTo(level, destination.x, destination.y, destination.z, Set.of(), 0, 0),
+                    "同维传送应返回失败。");
+            helper.assertTrue(pos.equals(corpse.position()), "同维传送失败后遗体应保留在原位置。");
+            helper.assertTrue(!corpse.teleportTo(level, pos.x, pos.y, pos.z, Set.of(), 0, 0), "原地传送也应返回失败。");
+            corpse.teleportTo(destination.x, destination.y, destination.z);
+            helper.assertTrue(pos.equals(corpse.position()), "直接传送不得移动遗体。");
+            corpse.teleportRelative(2, 1, 2);
+            helper.assertTrue(pos.equals(corpse.position()), "相对传送不得移动遗体。");
             boolean[] arrived = {false};
-            var local = new DimensionTransition(level, pos, Vec3.ZERO, 0, 0, entity -> arrived[0] = entity == corpse);
-            helper.assertTrue(corpse.changeDimension(local) == corpse && arrived[0], "同维转换应对原实体执行回调。");
+            var local = new DimensionTransition(level, destination, Vec3.ZERO, 0, 0, entity -> arrived[0] = true);
+            helper.assertTrue(corpse.changeDimension(local) == null && !arrived[0], "同维转换应返回空值且不得执行回调。");
+            helper.assertTrue(pos.equals(corpse.position()) && corpse.isAlive(), "遗体应在原位置正常存活。");
             run(player, "execute in minecraft:the_nether run tp " + id + " 0 80 0");
             helper.assertTrue(level.getEntity(id) == corpse && nether.getEntity(id) == null, "指令不得跨维复制遗体。");
 

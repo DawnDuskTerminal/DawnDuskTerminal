@@ -10,6 +10,7 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
+import java.lang.ref.WeakReference;
 import java.util.function.Supplier;
 
 public final class ModAttachments {
@@ -55,7 +56,12 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Integer>> TEARS_OF_BLOOD_CENTER_SHOT = ATTACHMENTS.register(
             "tears_of_blood_center_shot", () -> AttachmentType.builder(() -> 0).build());
 
-    public record ClientAnimation(Object renderer, Object animation) {}
+    /** 离屏实体需要保留动作消费记录，但不应阻止旧渲染器及其直接缓冲区被回收。 */
+    public record ClientAnimation(WeakReference<Object> renderer, Object animation) {
+        public ClientAnimation(Object renderer, Object animation) {
+            this(new WeakReference<>(renderer), animation);
+        }
+    }
 
     private ModAttachments() {}
 

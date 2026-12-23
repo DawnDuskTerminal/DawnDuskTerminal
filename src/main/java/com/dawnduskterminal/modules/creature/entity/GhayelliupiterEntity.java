@@ -3,6 +3,9 @@ package com.dawnduskterminal.modules.creature.entity;
 import com.dawnduskterminal.modules.creature.content.Ghasbigail;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
+import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -35,7 +38,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public final class GhayelliupiterEntity extends Ghast {
+public final class GhayelliupiterEntity extends Ghast implements YsmPackUser {
+    private static final EntityDataAccessor<CompoundTag> DATA_YSM =
+            SynchedEntityData.defineId(GhayelliupiterEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Integer> ARMS =
             SynchedEntityData.defineId(GhayelliupiterEntity.class, EntityDataSerializers.INT);
     private static final int CAPACITY = 6;
@@ -105,6 +110,17 @@ public final class GhayelliupiterEntity extends Ghast {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(ARMS, 0);
+        builder.define(DATA_YSM, new CompoundTag());
+    }
+
+    @Override
+    public EntityDataAccessor<CompoundTag> ysmData() {
+        return DATA_YSM;
+    }
+
+    @Override
+    public YsmModel defaultYsmModel() {
+        return GhayelliupiterYsm.MAIN;
     }
 
     public boolean animating(int arm) {

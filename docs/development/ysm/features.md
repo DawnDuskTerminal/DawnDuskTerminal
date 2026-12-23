@@ -4,30 +4,44 @@
 
 ## 布条与次级运动
 
-布条、发丝、触手这类次级运动全部由 `ysm.first_order` / `ysm.second_order` 写进模型包的
-`parallel0`（物理层）。
-它们按**渲染帧**积分，步长是帧间隔，与 YSM 的 `PhysicsManager` 一致；
-弹簧频率写在表达式里（高塔恶魂的布条是 2 至 2.5 Hz），`render.ribbon_speed` 只缩放步长。
+布条、发丝与触须可在并行层使用 `ysm.first_order`、`ysm.second_order` 等滤波函数。
+同一动画实例中的同名滤波器共享状态。
+普通通道随动画求值推进，短循环指令按事件时刻推进，同刻重复读取不会再次积分。
+弹簧频率由表达式指定，`render.ribbon_speed` 缩放积分步长。
+时间与骨骼重叠的处理见[时钟与控制器](runtime.md#时钟与控制器)。
 
-`ysm.bone_rot` 取骨骼自己的旋转（与 YSM 一致），**不要**改成累积到根的旋转：布条每级写的是
-`second_order(父) - 父` 的滞后量，累积输入会把整条身体链的旋转也算进去，四级下来布条会卷成一团。
+`ysm.bone_rot` 读取骨骼自身的旋转，而不是沿父链累加到根的旋转。
+布条逐级计算父骨旋转的滞后量，使用累积旋转会重复计入身体运动。
+这些视觉效果与[死亡布娃娃](../../modules/ragdoll/README.md#当前实现)的刚体求解相互独立。
+
+## 自动主层
+
+默认包由宿主的 `mainClip` 和 `mainLoop` 选择动作与循环方式，也可以只使用并行层。
+显式换包成功后，生物按死亡、受击、冲刺和移动状态依次尝试 `death`、`attacked`、`run`、`walk`。
+没有适用片段时依次尝试 `idle`、`main`，仍不匹配则不播放主层，循环方式取自片段声明。
+投掷物换包后只尝试 `idle` 和 `main`，不注册生物手部层，仍可使用并行层和手动动作。
+换包不会移植原宿主的专用控制器，也不会执行外部包自带的任意控制器脚本。
 
 ## 手动动作（舞蹈、待机语音动作）
 
-模型包把这些动作放在单独的 `animations/extra.animation.json` 里，由 `ysm.json` 的
-`properties.extra_animation` 声明按钮键。
-`YsmPacks` 合并 `main`、`arm` 与 `extra`，并以主文件路径缓存结果，供控制器按片段名查找。
+使用 `/ddt ysm action <目标> <键>` 请求播放片段，使用 `/ddt ysm stop <目标>` 停止手动层。
+`ysm.json` 的 `properties.extra_animation` 可声明按钮键，值以 `#` 开头的条目是配置表单。
+`YsmPack.extraClip` 先在合并结果中查找同名片段，找不到时再以声明值作为别名查找。
+高塔恶魂声明 `statue` 的值为 `pose`，但实际存在 `statue` 片段，因此优先播放 `statue`。
+其他示例包括 `redstone`、`id1` 至 `id7` 和 `bad1` 至 `bad5`。
+动作不必位于 `extra` 文件中，未声明按钮也可直接指定合并后的实际片段名。
+带冒号的片段名须加引号，示例见[模型包切换](model-packs.md#模型包切换)。
 
-触发方式：`/ddt action <目标> <键>`，键取模型包声明的按钮名（高塔恶魂是 `id1`–`id7`、`bad1`–`bad5`、
-`statue`）。
-实体把「键 + 递增序号」同步到客户端，客户端看到序号变化就播一次，播完回主状态机。
-`extra` 控制器最后注册、名字不是 `parallel_`，因此它会覆盖主动画与并行层。
+实体同步动作键和递增序号，客户端在序号变化时重新请求播放，允许连续触发同名动作。
+`extra` 控制器最后求值，只覆盖片段写入的通道。
+解析时长为正的片段按单次动作处理，控制器完成后释放覆盖；非正时长的片段按循环处理。
+语音和粒子的交付条件见[时间轴音效与粒子](runtime.md#时间轴音效与粒子)。
 
 ## 外观开关（衣物、表情、体型、形态）
 
-模型包用 `ysm.json` 的 `properties.extra_animation_buttons[].config_forms` 声明一批 Molang 变量，
-再用 `pre_parallel2` 里「缩放 = 变量」的写法决定部件是否显示。
-高塔恶魂声明了这些：
+目录包在 `ysm.json` 的 `properties.extra_animation_buttons[].config_forms` 中声明 Molang 变量。
+高塔恶魂通过 `pre_parallel2` 等片段读取这些变量，以缩放等方式控制外观。
+下表列出该包的配置范围。
 
 | 命令里的键 | 变量 | 取值范围 | 作用 |
 |---|---|---|---|
@@ -35,24 +49,27 @@
 | `size2` | `v.roaming.size2` | 0–3，步长 0.1 | 体型，0 等于 1 |
 | `hat` `shoe` `hair` `tear` `shin` | `v.roaming.*` | 0/1 | 帽子、鞋子、发型、小珍珠、荧光 |
 | `expe` | `v.roaming.expe` | 0–6 | 眼睛（7 种） |
-| `expm` `pat` | `v.roaming.expm` `pat` | 0–6 / 0–7 | 嘴、胸口图案 |
+| `expm` `pat` | `v.roaming.expm` `v.roaming.pat` | 0–6 / 0–7 | 嘴、胸口图案 |
 | `cloth` `read` | `v.cloth` `v.read` | 0–2 / 0–1 | 换衣、脸红 |
-| `mute` | `v.roaming.mute` | 0/1 | 静音（音效未接，暂无效） |
+| `mute` | `v.roaming.mute` | 0/1 | 值为 1 时仅禁止新的待机语音，不影响受击、死亡及手动语音。 |
 
 ```
-/ddt roaming @e[type=dawnduskterminal:tower_ghast,limit=1] hat 1
-/ddt roaming @e[type=dawnduskterminal:tower_ghast,limit=1] type 1
-/ddt roaming @e[type=dawnduskterminal:tower_ghast,limit=1] expe 3
+/ddt ysm roaming @e[type=dawnduskterminal:tower_ghast,limit=1] hat 1
+/ddt ysm roaming @e[type=dawnduskterminal:tower_ghast,limit=1] type 1
+/ddt ysm roaming @e[type=dawnduskterminal:tower_ghast,limit=1] expe 3
 ```
 
-不预置默认值：YSM 里未初始化的变量就是 0，因此默认是「不带配饰、形态 0、表情 0」。
-变量写在 Molang 的 scoped 存储里（`YsmAnimatable.setRoaming`），`roaming.*` 走结构体，
-`cloth` / `read` 是顶层变量。
+默认值可由模型时间轴写入，例如高塔恶魂在 `pre_parallel2` 的零时刻将 `v.roaming.shoe` 设为 1。
+服务端同步外观键值和序号，客户端在序号改变时按当前包的声明解析短名或变量名。
+`YsmAnimatable.setRoaming` 将 `roaming.*` 写入结构体，将 `cloth` 和 `read` 写入顶层变量。
+`pre_parallel2` 完成零时刻初始化后重新应用显式同步项，后续仍由脚本推进。
+未声明的键不会写入变量，服务端也不按客户端表单的范围和步长校正数值。
 
 ## 贴图动画条
 
 实体贴图不经过原版图集动画。
-弦的两张贴图均为竖向 32 帧动画条，尺寸分别为 `16x512` 与 `32x1024`。
+弦复用传送门流体的静止与流动贴图，均为竖向 32 帧动画条，尺寸分别为 `16×512` 与 `32×1024`。
+虚像也使用流动贴图。
 几何声明的 `texture_height` 仅包含一帧，因此渲染时必须提取当前帧。
 
 `client/animation/AnimatedStripTexture` 将当前帧上传至单帧大小的动态贴图。
@@ -69,11 +86,20 @@
 
 ## 手持物品
 
-模型包的 `RightHandLocator` / `LeftHandLocator` 骨骼用来挂手上的物品，`YsmEntityRenderer.renderHeldItems`
-在模型渲染完之后按这两条骨骼的矩阵画原版物品渲染。
-骨骼缩放到 0（模型包隐藏部件的做法）时不画。
+生物的动画集中存在以 `hold_`、`use_` 或 `swing` 开头的片段时，基类才注册手部控制器。
+主层之后依次处理副手持物、主手持物、挥击和使用物品，再执行并行层。
+手部动作遵循资源的循环声明，单次挥击可在原版挥击结束后继续播放尾段。
+`YsmHeadTracking` 在动画求值后将视线偏移叠加到 `Head`，下次求值前恢复，避免同刻重复叠加。
 
-高塔恶魂的包里还有 `BladeLocator`、`RifleLocator`、`PistolLocator`、`LeftWaistLocator` 等，
-那是给拔刀剑、TACZ 之类模组用的，本模组暂不接。
+`YsmEntityRenderer.renderHeldItems` 将主手物品挂在 `RightHandLocator`，副手物品挂在 `LeftHandLocator`。
+`prepareHeldItemPose` 逐级应用挂点变换并校正物品位置和方向，再交给原版物品渲染器。
+挂点不存在、挂点三轴缩放均为零或层级变换判定不可见时，不绘制该物品。
+高塔恶魂包的 `BladeLocator`、`RifleLocator`、`PistolLocator` 和 `LeftWaistLocator` 不在通用绘制范围内。
+换包后仍须具备相应挂点，游侠持弓校正、虚像盔甲与恶果持块等专用处理不会应用到覆盖模型。
+鱼竿片段别名和游侠持弓对齐示例见[接入指南](model-integration.md#5-核对手部动作与装备定位)。
 
-测试：`/item replace entity @e[type=dawnduskterminal:tower_ghast,limit=1] weapon minecraft:iron_sword`。
+可用以下命令检查测试恶魂的主手持物。
+
+```text
+/item replace entity @e[type=dawnduskterminal:tower_ghast,limit=1] weapon minecraft:iron_sword
+```

@@ -30,13 +30,15 @@ public class SecondOrderFunction extends EntityFunction {
         }
 
         var manager = context.entity().geoInstance().getPhysicsManager();
-        IPhysics physicsValue = manager.get(key);
+        var controller = context.entity().animationControllerContext();
+        var event = controller == null ? null : controller.shortLoopMotion();
+        IPhysics physicsValue = manager.sample(key, event);
         if (physicsValue == null) {
-            SecondOrder secondOrder = new SecondOrder(input, frequency, coefficient, response);
-            manager.put(key, secondOrder);
-            return input;
+            physicsValue = new SecondOrder(input, frequency, coefficient, response);
+            manager.put(key, physicsValue, event);
+        } else {
+            physicsValue.setArgs(input, frequency, coefficient, response);
         }
-        physicsValue.setArgs(input, frequency, coefficient, response);
         return physicsValue.getValue();
     }
 

@@ -3,7 +3,6 @@ package com.dawnduskterminal.modules.creature.client;
 import com.dawnduskterminal.client.EmissiveRenderTypes;
 import com.dawnduskterminal.client.animation.AnimatedStripTexture;
 import com.dawnduskterminal.client.animation.YsmAnimatable;
-import com.dawnduskterminal.client.animation.YsmAssets;
 import com.dawnduskterminal.client.animation.YsmEntityRenderer;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.geckolib3.core.molang.context.AnimationContext;
@@ -18,7 +17,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
@@ -38,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <h2>动作</h2>
  * 主动画只有一条 {@code idle}，内容是玩家那一套动作：走路甩臂迈腿、头跟着视线转、
- * 出手时右臂抬起来。表达式在 {@code animations/virtual_image.animation.json} 里，
+ * 出手时右臂抬起。表达式位于主动画文件中，
  * 出手进度由动画实例每帧写进 {@code v.attack}，见 {@link Animatable#codeAnimations}。
  *
  * <h2>盔甲层</h2>
@@ -55,13 +53,6 @@ import org.jetbrains.annotations.Nullable;
  * 而不是每个像素各自闪烁。
  */
 public final class VirtualImageRenderer {
-    private static final ResourceLocation GEO = YsmAssets.geometry(VirtualImage.ID);
-    private static final ResourceLocation ANIMATIONS = YsmAssets.animation(VirtualImage.ID);
-    private static final ResourceLocation TEXTURE = YsmAssets.textureAt("block/portal_fluid_flow");
-
-    /** 玩家模型在渲染时的整体缩放，见 {@code PlayerRenderer#preRenderCallback} */
-    private static final float SCALE = 0.9375F;
-
     /** 盔甲壳的 alpha：八成透明，仍看得出是一层壳 */
     private static final float ARMOR_ALPHA = 0.2F;
 
@@ -96,35 +87,20 @@ public final class VirtualImageRenderer {
 
         @Override
         protected float scaleOf(VirtualImageEntity entity) {
-            return SCALE * entity.getRenderScale();
+            return entity.getRenderScale();
         }
 
         @Override
         protected void setupRotations(
                 VirtualImageEntity entity, PoseStack poseStack, float age, float yaw, float partialTick, float scale) {
             super.setupRotations(entity, poseStack, age, yaw, partialTick, scale);
+            if (overridden()) return;
             if (entity.getPose() == Pose.CROUCHING) {
                 poseStack.scale(1.0F, 5.0F / 6.0F, 1.0F);
             } else if (entity.getPose() == Pose.SWIMMING) {
                 poseStack.translate(0.0F, 0.3F * scale, -0.75F * scale);
                 poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
             }
-        }
-
-        /**
-         * 贴图是 32×1024 的动画竖条，几何只声明了单帧 32×32。
-         * 这里换成「当前帧」的动态贴图，UV 的 0..1 才正好覆盖一帧，模型才会真的在流动
-         */
-        @Override
-        public RenderType getRenderType(
-                VirtualImageEntity animatable,
-                float partialTick,
-                PoseStack poseStack,
-                @Nullable MultiBufferSource bufferSource,
-                @Nullable VertexConsumer buffer,
-                int packedLight,
-                ResourceLocation texture) {
-            return EmissiveRenderTypes.of(AnimatedStripTexture.frameOf(texture));
         }
 
         @Override
@@ -163,6 +139,23 @@ public final class VirtualImageRenderer {
                 float green,
                 float blue,
                 float alpha) {
+            if (overridden() || !model.bones().containsKey("left_arm")) {
+                super.render(
+                        model,
+                        entity,
+                        partialTick,
+                        type,
+                        poseStack,
+                        bufferSource,
+                        buffer,
+                        packedLight,
+                        packedOverlay,
+                        red,
+                        green,
+                        blue,
+                        alpha);
+                return;
+            }
             this.ragdoll = DeathRagdoll.active(entity);
             this.jitterTime = entity.tickCount + partialTick;
             this.jitterFrame++;
@@ -244,7 +237,7 @@ public final class VirtualImageRenderer {
          * 也有逐帧的细碎颤动
          */
         private float jitterPixels(AnimatedGeoBone bone, int axis) {
-            if (ragdoll) return 0;
+            if (overridden() || ragdoll) return 0;
             int phase = bone.getName().hashCode() * 31 + axis;
             int hash = phase * 0x9E3779B1 + this.jitterFrame * 0x85EBCA6B;
             hash ^= hash >>> 16;
@@ -283,7 +276,7 @@ public final class VirtualImageRenderer {
 
     private static final class Animatable extends YsmAnimatable<VirtualImageEntity> {
         private Animatable(VirtualImageEntity entity) {
-            super(entity, GEO, ANIMATIONS, TEXTURE);
+            super(entity);
         }
 
         /** 只有一条 {@code idle}，走路与出手都由这条片段里的表达式算出来 */
@@ -294,7 +287,7 @@ public final class VirtualImageRenderer {
 
         @Override
         protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
-            if (!this.entity.isReplaying()) {
+            if (overridden() || !this.entity.isReplaying()) {
                 return super.animate(context, event);
             }
             // 回放通过实体位置同步移动。动画求值期间用插值位移计算步态。
@@ -317,6 +310,7 @@ public final class VirtualImageRenderer {
          */
         @Override
         public void codeAnimations(AnimationEvent<?> event) {
+            if (overridden()) return;
             float attack = this.entity.swingingArm == InteractionHand.OFF_HAND
                     ? 0.0F
                     : this.entity.getAttackAnim(event.getPartialTick());

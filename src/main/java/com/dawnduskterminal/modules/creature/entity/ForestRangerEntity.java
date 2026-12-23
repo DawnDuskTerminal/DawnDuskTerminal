@@ -1,5 +1,8 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -80,7 +83,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class ForestRangerEntity extends Monster implements Merchant, OwnableEntity {
+public final class ForestRangerEntity extends Monster implements Merchant, OwnableEntity, YsmPackUser {
+    private static final EntityDataAccessor<CompoundTag> DATA_YSM =
+            SynchedEntityData.defineId(ForestRangerEntity.class, EntityDataSerializers.COMPOUND_TAG);
     final SimpleContainer backpack = new SimpleContainer(35);
     private boolean inCombat;
     final RangerContract contract = new RangerContract();
@@ -148,8 +153,19 @@ public final class ForestRangerEntity extends Monster implements Merchant, Ownab
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(DATA_YSM, new CompoundTag());
         builder.define(DATA_OWNER, Optional.empty());
         builder.define(DATA_APPEARANCE, (byte) Appearance.FOREST_RANGER.ordinal());
+    }
+
+    @Override
+    public EntityDataAccessor<CompoundTag> ysmData() {
+        return DATA_YSM;
+    }
+
+    @Override
+    public YsmModel defaultYsmModel() {
+        return ForestRangerYsm.appearance(getAppearance().ordinal());
     }
 
     /** 当前外观；客户端读到的是服务端同步下来的值 */

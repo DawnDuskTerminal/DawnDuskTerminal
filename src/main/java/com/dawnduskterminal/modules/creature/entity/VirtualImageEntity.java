@@ -2,6 +2,9 @@ package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.modules.creature.content.VirtualImage;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
+import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModSounds;
@@ -91,7 +94,9 @@ import java.util.List;
  * <h2>免疫</h2>
  * 与「弦」同一套：不吃击退，也不被活塞与水流推动；药水无效；传送门流体那条稳定伤害对它无效。
  */
-public class VirtualImageEntity extends Monster {
+public class VirtualImageEntity extends Monster implements YsmPackUser {
+    private static final EntityDataAccessor<CompoundTag> DATA_YSM =
+            SynchedEntityData.defineId(VirtualImageEntity.class, EntityDataSerializers.COMPOUND_TAG);
     /** 随机体型偏移的范围 */
     private static final float MIN_SIZE = 0.85F;
 
@@ -176,6 +181,17 @@ public class VirtualImageEntity extends Monster {
         builder.define(DATA_SIZE, 1.0F);
         builder.define(DATA_REPLAY_STATE, (byte) 0);
         builder.define(DATA_REPLAY_TELEPORT, false);
+        builder.define(DATA_YSM, new CompoundTag());
+    }
+
+    @Override
+    public EntityDataAccessor<CompoundTag> ysmData() {
+        return DATA_YSM;
+    }
+
+    @Override
+    public YsmModel defaultYsmModel() {
+        return VirtualImageYsm.MAIN;
     }
 
     // ---------------------------------------------------------------- 随机体型

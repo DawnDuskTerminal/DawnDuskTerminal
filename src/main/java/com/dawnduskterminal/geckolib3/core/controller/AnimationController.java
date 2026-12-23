@@ -6,6 +6,7 @@
 package com.dawnduskterminal.geckolib3.core.controller;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.client.animation.FrameMotion;
 import com.dawnduskterminal.geckolib3.core.AnimatableEntity;
 import com.dawnduskterminal.geckolib3.core.AnimationState;
 import com.dawnduskterminal.geckolib3.core.PlayState;
@@ -30,6 +31,7 @@ import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.IdentityHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
@@ -44,6 +46,7 @@ public class AnimationController<T extends AnimatableEntity<?>> {
     private final Object2ReferenceOpenHashMap<String, BoneAnimationQueue> boneAnimationQueues = new Object2ReferenceOpenHashMap<>();
     private final ReferenceArrayList<BoneAnimationQueue> activeBoneAnimationQueues = new ReferenceArrayList<>();
     private InstructionKeyFrameExecutor instructionKeyFrameExecutor;
+    private IdentityHashMap<BoneAnimationQueue, AnimationControllerContext.LayerRotation> layerRotations;
     /**
      * 在动画之间过渡需要多长时间
      */
@@ -80,6 +83,7 @@ public class AnimationController<T extends AnimatableEntity<?>> {
      * 播放粒子关键帧时触发的 Particle Listener
      */
     private IParticleListener<T> particleListener;
+    private Runnable afterZeroFrame;
     private boolean justStopped = false;
     private double lastTick = Double.NEGATIVE_INFINITY;
     private double speedAtOffset = 1;
@@ -190,11 +194,59 @@ public class AnimationController<T extends AnimatableEntity<?>> {
         return this.activeBoneAnimationQueues;
     }
 
+    BoneAnimationQueue boneQueue(String name) {
+        return boneAnimationQueues.get(name);
+    }
+
+    public void invalidateLayerRotations() {
+        if (layerRotations != null) layerRotations.clear();
+    }
+
+    public void recordLayerRotation(BoneAnimationQueue queue, Vector3f local) {
+        if (layerRotations == null || !AnimationControllerContext.canSampleFeedback(queue)) return;
+        var pose = queue.topLevelSnapshot;
+        if (!pose.isCurrentlyRunningRotationAnimation) {
+            layerRotations.remove(queue);
+            return;
+        }
+        var rotation = layerRotations.computeIfAbsent(queue, key -> new AnimationControllerContext.LayerRotation());
+        var base = pose.cachedPointData;
+        rotation.base.set(base.rotationValueX, base.rotationValueY, base.rotationValueZ);
+        rotation.local.set(local);
+        rotation.time = lastTick;
+        rotation.segment = animatable.frameMotion().segment();
+    }
+
+    @Nullable
+    AnimationControllerContext.LayerRotation previousRotation(BoneAnimationQueue queue, FrameMotion.Input motion) {
+        if (layerRotations == null || !queue.topLevelSnapshot.isCurrentlyRunningRotationAnimation) return null;
+        var previous = layerRotations.get(queue);
+        return previous != null && previous.matches(motion, lastTick, animatable.frameMotion().segment()) ? previous : null;
+    }
+
+    public void afterZeroFrame(Runnable callback) {
+        this.afterZeroFrame = callback;
+    }
+
     /**
      * 注册 Sound Listener
      */
     public void registerSoundListener(ISoundListener<T> soundListener) {
         this.soundListener = soundListener;
+    }
+
+    public void playSound(double tick, String sound, String id, boolean replay, float volume, float pitch) {
+        if (soundListener != null) {
+            soundListener.playSound(new SoundKeyframeEvent<>(animatable, tick, sound, this, id, replay, volume, pitch));
+        }
+    }
+
+    public void stopSound(String id) {
+        if (soundListener != null) soundListener.stopSound(this, id);
+    }
+
+    public void releaseSounds(boolean naturalEnd) {
+        if (soundListener != null) soundListener.releaseSounds(this, naturalEnd);
     }
 
     /**
@@ -214,6 +266,7 @@ public class AnimationController<T extends AnimatableEntity<?>> {
     public void process(final double tick, AnimationEvent<T> event, ExpressionEvaluator<AnimationContext<?>> evaluator, List<BoneTopLevelSnapshot> modelRendererList,
                         boolean crashWhenCantFindBone, boolean isRendererDirty, boolean scheduledUpdate) {
         if (!Double.isFinite(tick) || tick < lastTick || !Double.isFinite(animationSpeed) || animationSpeed < 0) {
+            invalidateLayerRotations();
             resetQueues();
             return;
         }
@@ -227,6 +280,7 @@ public class AnimationController<T extends AnimatableEntity<?>> {
         if (this.currentAnimation != null) {
             Animation animation = this.animatable.getAnimation(this.currentAnimation.animationName);
             if (this.currentAnimation != animation) {
+                releaseSounds(false);
                 currentAnimation = null;
                 instructionKeyFrameExecutor = null;
                 animationQueue.clear();
@@ -256,9 +310,13 @@ public class AnimationController<T extends AnimatableEntity<?>> {
         PlayState playState = this.testAnimationPredicate(event);
         if (playState == PlayState.STOP || (this.currentAnimation == null && this.animationQueue.isEmpty())) {
             // 主动取消不结算旧片段的尾部，也不向下一次播放转移事件欠账。
-            if (playState == PlayState.STOP && currentAnimation != null) markNeedsReload();
+            if (playState == PlayState.STOP && currentAnimation != null) {
+                releaseSounds(false);
+                markNeedsReload();
+            }
             currentAnimation = null;
             instructionKeyFrameExecutor = null;
+            layerRotations = null;
             animationQueue.clear();
             resetQueues();
             this.animationState = AnimationState.STOPPED;
@@ -286,11 +344,13 @@ public class AnimationController<T extends AnimatableEntity<?>> {
             // 刚开始过渡，所以将当前动画设置为第一个
             if (resetTick || this.isJustStarting) {
                 this.justStartedTransition = false;
+                if (currentAnimation != null) releaseSounds(false);
                 Pair<ILoopType, Animation> current = this.animationQueue.poll();
                 if (current != null) {
                     this.currentAnimationLoop = current.getFirst();
                     this.currentAnimation = current.getSecond();
-                    this.instructionKeyFrameExecutor = new InstructionKeyFrameExecutor(current.getSecond().customInstructionKeyframes);
+                    this.instructionKeyFrameExecutor = new InstructionKeyFrameExecutor(
+                            current.getSecond().customInstructionKeyframes, afterZeroFrame);
                     switchAnimation();
                     if (transitionLengthTicks > 0 && !activeBoneAnimationQueues.isEmpty()
                             && !instructionKeyFrameExecutor.reachEnd()) {
@@ -380,7 +440,10 @@ public class AnimationController<T extends AnimatableEntity<?>> {
                 }
                 tick %= length;
             } else {
-                instructionKeyFrameExecutor.captureMotion(tick, animatable.frameMotion());
+                // 无指定时长的常驻层结束指令后没有下一圈；有限循环仍须保留跨圈轨迹。
+                if (length != Double.MAX_VALUE || !instructionKeyFrameExecutor.reachEnd()) {
+                    instructionKeyFrameExecutor.captureMotion(tick, animatable.frameMotion());
+                }
                 lap = (long) cycles;
                 // 避免 0.202 等非二进制周期的整数倍被分到前一圈。
                 double tolerance = Math.min(4 * Math.ulp(tick), length / 4);
@@ -395,7 +458,7 @@ public class AnimationController<T extends AnimatableEntity<?>> {
         if (finished && !scheduledUpdate) return;
         context.setAnimTime(tick / 20.0);
         // 末帧指令可能清除姿态所需的变量。仅在自然结束且存在该类指令时提前求值。
-        boolean deferEnd = scheduledUpdate && instructionKeyFrameExecutor.advance(evaluator, context, length, lap, tick, finished);
+        boolean deferEnd = scheduledUpdate && instructionKeyFrameExecutor.advance(evaluator, context, this, length, lap, tick, finished);
         var finalPose = deferEnd ? evaluator : null;
 
         // 循环遍历当前动画中的每个骨骼动画并处理值
@@ -418,9 +481,8 @@ public class AnimationController<T extends AnimatableEntity<?>> {
             }
         }
 
-        // TODO: 声音关键帧和粒子关键帧暂不支持
-
-        if (deferEnd) instructionKeyFrameExecutor.executeTo(evaluator, length);
+        if (deferEnd) instructionKeyFrameExecutor.advance(evaluator, context, this, length, lap, tick, false);
+        if (finished || (holding && tick == length && scheduledUpdate)) releaseSounds(true);
         if (finished) {
             // 本帧仍由旧片段提供骨骼；下一次 process 再进入队列中的后继片段。
             currentAnimation = null;
@@ -443,6 +505,10 @@ public class AnimationController<T extends AnimatableEntity<?>> {
 
     // 新过渡从上一帧所有控制器完成后提交的姿态开始。
     private void switchAnimation() {
+        layerRotations = name.startsWith("parallel_") && currentAnimationLoop.isRepeatingAfterEnd()
+                && currentAnimation.animationLength <= 1 && !currentAnimation.customInstructionKeyframes.isEmpty()
+                ? new IdentityHashMap<>() : null;
+        for (BoneAnimationQueue queue : activeBoneAnimationQueues) queue.animation = null;
         this.activeBoneAnimationQueues.clear();
         for (BoneAnimation animation : this.currentAnimation.boneAnimations) {
             BoneAnimationQueue queue = this.boneAnimationQueues.get(animation.boneName);
@@ -542,6 +608,10 @@ public class AnimationController<T extends AnimatableEntity<?>> {
     @FunctionalInterface
     public interface ISoundListener<A extends AnimatableEntity<?>> {
         void playSound(SoundKeyframeEvent<A> event);
+
+        default void stopSound(AnimationController<?> owner, String id) {}
+
+        default void releaseSounds(AnimationController<?> owner, boolean naturalEnd) {}
     }
 
     @FunctionalInterface

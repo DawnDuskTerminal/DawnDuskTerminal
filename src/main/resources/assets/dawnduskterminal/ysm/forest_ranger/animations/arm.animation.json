@@ -1794,22 +1794,6 @@
 				"1.5417": ["v.qh=0;", "v.qh2=0;"]
 			}
 		},
-		"hold_mainhand:bow": {
-			"loop": "hold_on_last_frame",
-			"bones": {
-				"RightHandLocator": {
-					"scale": 1.5
-				}
-			}
-		},
-		"hold_offhand:bow": {
-			"loop": "hold_on_last_frame",
-			"bones": {
-				"LeftHandLocator": {
-					"scale": 1.5
-				}
-			}
-		},
 		"use_mainhand:bow": {
 			"loop": "hold_on_last_frame",
 			"animation_length": 1,
@@ -1931,7 +1915,7 @@
 							"lerp_mode": "catmullrom"
 						},
 						"0.5": {
-							"post": [1.5, 1.5, 1.5],
+							"post": [1.5, 1.1, 1.5],
 							"lerp_mode": "catmullrom"
 						},
 						"1.0": {
@@ -2126,7 +2110,7 @@
 							"lerp_mode": "catmullrom"
 						},
 						"0.5": {
-							"post": [1.5, 1.5, 1.5],
+							"post": [1.5, 1.1, 1.5],
 							"lerp_mode": "catmullrom"
 						},
 						"1.0": {

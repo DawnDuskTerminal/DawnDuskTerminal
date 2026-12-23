@@ -104,7 +104,8 @@ public abstract class AnimatableEntity<E extends Entity> {
             if (!frozen) codeAnimations(event);
             event.animationTick = seekTime;
             frameMotion.sample(seekTime, position, yaw);
-            getPhysicsManager().update((float) seekTime);
+            if (rebind) physicsManager.reset();
+            physicsManager.update(seekTime);
             animationProcessor.tickAnimation(seekTime, event, ctx);
             committedModel = model;
             committedAnimations = animations;
@@ -149,7 +150,6 @@ public abstract class AnimatableEntity<E extends Entity> {
         if (this.currentModel == null || model != this.currentModel.geoModel()) {
             this.currentModel = new AnimatedGeoModel(model);
             this.animationProcessor.registerModelRenderer(this.currentModel.bones());
-            physicsManager.reset();
         }
         return true;
     }

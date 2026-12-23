@@ -129,6 +129,54 @@
       "dawnduskterminal:tower_ghast_hurt_5"
     ]
   },
+  "tower_ghast_ambient_1": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_ambient",
+    "sounds": ["dawnduskterminal:tower_ghast_ambient_1"]
+  },
+  "tower_ghast_ambient_2": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_ambient",
+    "sounds": ["dawnduskterminal:tower_ghast_ambient_2"]
+  },
+  "tower_ghast_ambient_3": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_ambient",
+    "sounds": ["dawnduskterminal:tower_ghast_ambient_3"]
+  },
+  "tower_ghast_ambient_4": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_ambient",
+    "sounds": ["dawnduskterminal:tower_ghast_ambient_4"]
+  },
+  "tower_ghast_ambient_5": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_ambient",
+    "sounds": ["dawnduskterminal:tower_ghast_ambient_5"]
+  },
+  "tower_ghast_ambient_6": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_ambient",
+    "sounds": ["dawnduskterminal:tower_ghast_ambient_6"]
+  },
+  "tower_ghast_ambient_7": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_ambient",
+    "sounds": ["dawnduskterminal:tower_ghast_ambient_7"]
+  },
+  "tower_ghast_hurt_1": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_hurt",
+    "sounds": ["dawnduskterminal:tower_ghast_hurt_1"]
+  },
+  "tower_ghast_hurt_2": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_hurt",
+    "sounds": ["dawnduskterminal:tower_ghast_hurt_2"]
+  },
+  "tower_ghast_hurt_3": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_hurt",
+    "sounds": ["dawnduskterminal:tower_ghast_hurt_3"]
+  },
+  "tower_ghast_hurt_4": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_hurt",
+    "sounds": ["dawnduskterminal:tower_ghast_hurt_4"]
+  },
+  "tower_ghast_hurt_5": {
+    "subtitle": "subtitles.dawnduskterminal.tower_ghast_hurt",
+    "sounds": ["dawnduskterminal:tower_ghast_hurt_5"]
+  },
   "string_ambient": {
     "subtitle": "subtitles.dawnduskterminal.string_ambient",
     "sounds": [

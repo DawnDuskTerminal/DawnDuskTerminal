@@ -28,6 +28,17 @@ public class MolangValue implements IValue {
         return null;
     }
 
+    // 链内反馈只允许读取作用域变量或其分量，不重复求值函数、赋值或复合程序。
+    boolean isScopedRead() {
+        if (expressions.length != 1) return false;
+        Expression expression = expressions[0];
+        if (expression instanceof UnaryExpression u && u.op() == UnaryExpression.Op.ARITHMETICAL_NEGATION) {
+            expression = u.expression();
+        }
+        if (expression instanceof StructAccessExpression field) expression = field.left();
+        return expression instanceof AssignableVariableExpression variable && ScopedVariableBinding.isScoped(variable.target());
+    }
+
     private static boolean isInitializer(Expression expression) {
         return switch (expression) {
             case DoubleExpression ignored -> true;

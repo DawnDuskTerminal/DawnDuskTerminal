@@ -17,6 +17,11 @@ public class RotationValue implements IValue {
         return value.reads(variable);
     }
 
+    public static boolean canSampleFeedback(IValue value) {
+        return value instanceof DoubleValue || value instanceof RotationValue rotation
+                && rotation.value instanceof MolangValue molang && molang.isScopedRead();
+    }
+
     public static float processValue(double value, boolean flip) {
         float ret = (float) Math.toRadians(value);
         if(flip) {

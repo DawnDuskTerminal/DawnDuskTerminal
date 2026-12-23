@@ -1,5 +1,6 @@
 package com.dawnduskterminal.client;
 
+import com.dawnduskterminal.client.animation.YsmPacks;
 import com.dawnduskterminal.geckolib3.geo.IGeoRenderer;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.raw.pojo.Converter;
@@ -17,6 +18,7 @@ import org.joml.Vector3f;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /** 在独立进程中逐顶点比较实际 JNI 批次与 Java 渲染器，不允许回退。 */
 public final class NativeMeshBatchTest implements IGeoRenderer<Object> {
@@ -46,7 +48,25 @@ public final class NativeMeshBatchTest implements IGeoRenderer<Object> {
         var raw = RawGeometryTree.parseHierarchy(Converter.fromJsonString(GEOMETRY));
         var model = new AnimatedGeoModel(GeoBuilder.getGeoBuilder().constructGeoModel(raw));
         model.bones().get("hidden").setCubesHidden(true);
-        var mesh = NativeGeoMesh.build(model.geoModel());
+        var previous = YsmPacks.buildNativeMesh(model.geoModel());
+        var offscreen = YsmPacks.buildNativeMesh(model.geoModel());
+        CompletableFuture.runAsync(() -> {
+                    try {
+                        YsmPacks.invalidate();
+                        throw new AssertionError("Background reload closed render-thread meshes");
+                    } catch (IllegalStateException expected) {
+                        if (previous.handle() == 0 || offscreen.handle() == 0) {
+                            throw new AssertionError("Thread check ran after mesh destruction");
+                        }
+                    }
+                })
+                .join();
+        YsmPacks.invalidate();
+        if (previous.handle() != 0 || offscreen.handle() != 0) {
+            throw new AssertionError("Reload retained an offscreen YSM mesh");
+        }
+        var mesh = YsmPacks.buildNativeMesh(model.geoModel());
+        previous.close();
         try {
             var test = new NativeMeshBatchTest();
             for (float z : new float[] {0, -2.5f}) {
@@ -64,7 +84,10 @@ public final class NativeMeshBatchTest implements IGeoRenderer<Object> {
                 test.compare(model, mesh, pose, "m32=" + z + ", invalid normal");
             }
         } finally {
-            mesh.close();
+            YsmPacks.invalidate();
+        }
+        if (mesh.handle() != 0) {
+            throw new AssertionError("Second generation not released");
         }
     }
 

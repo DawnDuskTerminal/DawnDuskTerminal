@@ -1,6 +1,7 @@
 package com.dawnduskterminal.geckolib3.core.processor;
 
 import com.dawnduskterminal.geckolib3.core.AnimatableEntity;
+import com.dawnduskterminal.geckolib3.core.AnimationState;
 import com.dawnduskterminal.geckolib3.core.controller.AnimationController;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.geckolib3.core.keyframe.BoneAnimationQueue;
@@ -56,6 +57,7 @@ public class AnimationProcessor<T extends AnimatableEntity<?>> {
 
         // InstancedAnimationFactory 仅保有一个 AnimationData 实例，与传入的 uniqueID 无关
         AnimationData manager = this.animatable.getAnimationData();
+        boolean stableLayers = true;
         for (AnimationController<T> controller : manager.getAnimationControllers()) {
             if (reloadAnimations) {
                 controller.markNeedsReload();
@@ -65,7 +67,11 @@ public class AnimationProcessor<T extends AnimatableEntity<?>> {
             // 将当前控制器设置为动画测试事件
             event.setController(controller);
             // 处理动画并向点队列添加新值
+            if (!stableLayers) controller.invalidateLayerRotations();
+            var previous = controller.getCurrentAnimation();
             controller.process(seekTime, event, evaluator, modelRendererList, false, rendererDirty, true);
+            // 前层切换或过渡时，不把两个片段的旋转配成同一段输入。
+            stableLayers &= previous == controller.getCurrentAnimation() && controller.getAnimationState() != AnimationState.TRANSITIONING;
             boolean isParallelController = controller.getName().startsWith("parallel_");
             // 遍历每个骨骼，并对属性进行插值计算
             for (BoneAnimationQueue boneAnimation : controller.getBoneAnimationQueues()) {
@@ -76,6 +82,7 @@ public class AnimationProcessor<T extends AnimatableEntity<?>> {
                 // 如果此骨骼有任何旋转值
                 if (!boneAnimation.rotationQueue().isEmpty()) {
                     Vector3f scale = boneAnimation.rotationQueue().poll().getLerpPoint(evaluator);
+                    if (stableLayers && isParallelController) controller.recordLayerRotation(boneAnimation, scale);
                     pointData.rotationValueX += scale.x();
                     pointData.rotationValueY += scale.y();
                     pointData.rotationValueZ += scale.z();

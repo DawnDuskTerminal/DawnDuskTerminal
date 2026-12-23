@@ -3,11 +3,16 @@ package com.dawnduskterminal.modules.experiment.entity;
 import com.dawnduskterminal.common.VolleyDamage;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import com.dawnduskterminal.modules.experiment.network.ExpowheelBurstPayload;
+import com.dawnduskterminal.modules.ysm.ExpowheelYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.registry.ModParticles;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -92,7 +97,10 @@ import java.util.UUID;
  * <p>转向仍受 {@value #TURN_DEGREES_PER_TICK} 度/tick 的上限约束：索敌给出的是「指向目标」的期望方向，
  * 弹体并不会瞬移掉头，而是斜着切过去。
  */
-public class ExpowheelEntity extends ThrowableProjectile {
+public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser {
+    private static final EntityDataAccessor<CompoundTag> DATA_YSM =
+            SynchedEntityData.defineId(ExpowheelEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
     /** 寿命：6 秒 */
     public static final int LIFETIME_TICKS = 120;
 
@@ -640,7 +648,19 @@ public class ExpowheelEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_YSM, new CompoundTag());
+    }
+
+    @Override
+    public EntityDataAccessor<CompoundTag> ysmData() {
+        return DATA_YSM;
+    }
+
+    @Override
+    public YsmModel defaultYsmModel() {
+        return ExpowheelYsm.MAIN;
+    }
 
     private int power;
     private int sharpness;

@@ -153,13 +153,24 @@ final class YsmHandAnimations {
                 return choice.clip();
             }
         }
-        String category = prefix + ":" + kind;
-        if (file.getAnimation(category) != null) {
+        String category = categoryClip(file, prefix, kind);
+        if (category != null) {
             return category;
         }
         UseAnim use = stack.getUseAnimation();
         String useClip = prefix + ":" + use.name().toLowerCase(Locale.ROOT);
         return use != UseAnim.NONE && file.getAnimation(useClip) != null ? useClip : null;
+    }
+
+    @Nullable
+    static String categoryClip(AnimationFile file, String prefix, String kind) {
+        String category = prefix + ":" + kind;
+        if (file.getAnimation(category) != null) return category;
+        if (kind.equals("fishing_rod") && (prefix.equals("hold_mainhand") || prefix.equals("hold_offhand"))) {
+            String alias = prefix + ":fishing";
+            if (file.getAnimation(alias) != null) return alias;
+        }
+        return null;
     }
 
     private void indexTagClips(AnimationFile file) {

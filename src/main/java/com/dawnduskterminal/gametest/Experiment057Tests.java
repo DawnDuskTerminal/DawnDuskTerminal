@@ -558,15 +558,16 @@ public final class Experiment057Tests {
 
         for (String resource : List.of(
                 "/assets/dawnduskterminal/textures/item/experiment_057.png",
-                "/assets/dawnduskterminal/geo/e_57_blade.geo.json",
-                "/assets/dawnduskterminal/animations/e_57_blade.animation.json",
-                "/assets/dawnduskterminal/textures/entity/e_57_blade.png")) {
+                "/assets/dawnduskterminal/ysm/experiment_057_blade/models/main.json",
+                "/assets/dawnduskterminal/ysm/experiment_057_blade/animations/main.animation.json",
+                "/assets/dawnduskterminal/ysm/experiment_057_blade/textures/main.png")) {
             helper.assertTrue(
                     Experiment057Tests.class.getResource(resource) != null,
                     resource + " must ship inside the mod resources");
         }
 
-        JsonObject animation = readJson(helper, "/assets/dawnduskterminal/animations/e_57_blade.animation.json");
+        JsonObject animation =
+                readJson(helper, "/assets/dawnduskterminal/ysm/experiment_057_blade/animations/main.animation.json");
         JsonObject bones = animation
                 .getAsJsonObject("animations")
                 .getAsJsonObject("parallel0")

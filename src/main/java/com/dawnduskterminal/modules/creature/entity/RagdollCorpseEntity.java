@@ -752,11 +752,14 @@ public final class RagdollCorpseEntity extends Entity {
         return super.makeBoundingBox();
     }
 
-    // 物理绑定和归档均属于原世界，跨维复制实体时不会随之迁移。
+    // 传送实体不会同步迁移整具骨架及其归档。遗体位置由物理世界通过 setPos 发布。
     @Override
     public boolean canChangeDimensions(Level oldLevel, Level newLevel) {
-        return oldLevel == level() && newLevel == level() && super.canChangeDimensions(oldLevel, newLevel);
+        return false;
     }
+
+    @Override
+    public void teleportTo(double x, double y, double z) {}
 
     @Override
     public boolean teleportTo(
@@ -767,15 +770,13 @@ public final class RagdollCorpseEntity extends Entity {
             Set<RelativeMovement> relativeMovements,
             float yRot,
             float xRot) {
-        if (level != level()) return false;
-        return super.teleportTo(level, x, y, z, relativeMovements, yRot, xRot);
+        return false;
     }
 
     @Override
     @Nullable
     public Entity changeDimension(DimensionTransition transition) {
-        if (transition.newLevel() != level()) return null;
-        return super.changeDimension(transition);
+        return null;
     }
 
     @Override

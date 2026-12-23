@@ -2,7 +2,6 @@ package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.animation.YsmAnimatable;
-import com.dawnduskterminal.client.animation.YsmAssets;
 import com.dawnduskterminal.client.animation.YsmEntityRenderer;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.geckolib3.core.molang.context.AnimationContext;
@@ -11,15 +10,10 @@ import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /**
  * 「大恶魂」的客户端注册
- *
- * <p>几何、动画与贴图各一份，按项目统一布局放置：{@code geo/<名称>.geo.json}、
- * {@code animations/<名称>.animation.json}、{@code textures/entity/<名称>.png}。
- * 三份文件均为模型作者提供的原件，未作任何改写。
  *
  * <p>动画共两段，均由并行动画控制器逐帧求值，没有主动画：
  * {@code parallel0} 为七根触手与四肢的柏林噪声摆动；
@@ -29,12 +23,6 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  */
 public final class GhastEliteRenderer {
     private GhastEliteRenderer() {}
-
-    private static final ResourceLocation GEO = YsmAssets.geometry(GhastElite.ID);
-
-    private static final ResourceLocation ANIMATIONS = YsmAssets.animation(GhastElite.ID);
-
-    private static final ResourceLocation TEXTURE = YsmAssets.texture(GhastElite.ID);
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(GhastElite.GHAST_ELITE.get(), Renderer::new);
@@ -49,17 +37,11 @@ public final class GhastEliteRenderer {
             // 碰撞箱为 8 格见方，影子半径取其一半
             this.shadowRadius = 4.0F;
         }
-
-        /** 几何的 {@code visible_bounds} 已是实际尺寸，不再按模型包元数据缩放 */
-        @Override
-        protected float scaleOf(GhastEliteEntity entity) {
-            return 1.0F;
-        }
     }
 
     private static final class Animatable extends YsmAnimatable<GhastEliteEntity> {
         private Animatable(GhastEliteEntity entity) {
-            super(entity, GEO, ANIMATIONS, TEXTURE);
+            super(entity);
         }
 
         /** 不存在主动画：全部通道均由并行动画层写入 */
@@ -81,6 +63,7 @@ public final class GhastEliteRenderer {
         @Override
         protected boolean animate(AnimationContext<?> context, AnimationEvent<?> event) {
             boolean updated = super.animate(context, event);
+            if (overridden()) return updated;
             GhastEliteEntity.Face face = this.entity.getFace();
             hideBone("annoyed", face != GhastEliteEntity.Face.ANNOYED);
             hideBone("atack", face != GhastEliteEntity.Face.ATTACK);

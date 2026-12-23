@@ -2,6 +2,9 @@ package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.ysm.StringYsm;
+import com.dawnduskterminal.modules.ysm.YsmModel;
+import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.ChronoRain;
@@ -108,7 +111,9 @@ import java.util.EnumSet;
  * 全身贴图不受光照压暗（emissive），做法在客户端 {@code client/StringRenderer} 的渲染层上，
  * 服务端没有对应状态。
  */
-public class StringEntity extends PathfinderMob implements Enemy {
+public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
+    private static final EntityDataAccessor<CompoundTag> DATA_YSM =
+            SynchedEntityData.defineId(StringEntity.class, EntityDataSerializers.COMPOUND_TAG);
     /** 大型出现的概率 */
     private static final float LARGE_CHANCE = 0.25F;
     /** 随机体型偏移的范围 */
@@ -291,6 +296,17 @@ public class StringEntity extends PathfinderMob implements Enemy {
         builder.define(DATA_LARGE, false);
         builder.define(DATA_SIZE, 1.0F);
         builder.define(DATA_KIND, (byte) Kind.SURFACE.ordinal());
+        builder.define(DATA_YSM, new CompoundTag());
+    }
+
+    @Override
+    public EntityDataAccessor<CompoundTag> ysmData() {
+        return DATA_YSM;
+    }
+
+    @Override
+    public YsmModel defaultYsmModel() {
+        return StringYsm.form(isLargeVariant());
     }
 
     @Override

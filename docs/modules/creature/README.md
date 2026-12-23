@@ -2,13 +2,16 @@
 
 [返回模块文档](../README.md)
 
-六种生物、液面异常，以及它们共用的射弹、目标与刷怪口径。
+本模块包含生物、液面异常，以及相关的射弹、目标与刷怪规则。
 
 ## 内容
 
 | 注册名 | 类 | 说明 |
 |---|---|---|
-| `tower_ghast` | `modules/creature/content/TowerGhast` | 高塔恶魂，使用目录式原件包 `assets/dawnduskterminal/ysm/tower_ghast/` |
+| `tower_ghast` | `modules/creature/content/TowerGhast` | 高塔恶魂，默认包声明手动动作与外观开关 |
+| `forest_ranger` | `modules/creature/content/ForestRanger` | 森林游侠，默认绑定包含三种外观与手部动画 |
+| `ghasbigail` | `modules/creature/content/Ghasbigail` | 无人机，复用恶果的动画 |
+| `ghayelliupiter` | `modules/creature/content/Ghayelliupiter` | 母体，使用独立的触须动作 |
 | `string` | `modules/creature/content/Strings` | 弦，水面与雨天的飞行型生物，含只能放在传送门流体边的刷怪蛋 |
 | `ghastfruity` | `modules/creature/content/GhastFruity` | 恶果，可被火球击退并接住反弹 |
 | `ghast_elite`、`ghast_elite_tear`、`ghast_elite_fireball` | `modules/creature/content/GhastElite` | 大恶魂与其泪、火球 |
@@ -31,6 +34,9 @@
 | `client/` | 各生物的渲染器、受击与泪雨的粒子 |
 | `item/` | 弦的刷怪蛋物品类（多一条流体边限制） |
 | `network/` | 大恶魂泪雨的同步负载 |
+
+八种生物的 YSM 绑定集中在 `modules/ysm/`，渲染器仍位于本模块的 `client/`。
+宿主列表与统一命令见[模型包切换](../../development/ysm/model-packs.md#模型包切换)。
 
 ## 详细说明
 

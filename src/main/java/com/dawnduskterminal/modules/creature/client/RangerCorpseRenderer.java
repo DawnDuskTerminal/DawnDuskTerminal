@@ -14,6 +14,8 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
+import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
+import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -43,19 +45,9 @@ import java.util.List;
 @EventBusSubscriber(modid = DawnDuskTerminal.MOD_ID, value = Dist.CLIENT)
 public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEntity>
         implements IGeoRenderer<RagdollCorpseEntity> {
-    private static final ResourceLocation[] GEOMETRY = {
-        DawnDuskTerminal.id("geo/forest_ranger.geo.json"),
-        DawnDuskTerminal.id("geo/forest_ranger2.geo.json"),
-        DawnDuskTerminal.id("geo/forest_ranger3.geo.json")
-    };
-    static final ResourceLocation[] TEXTURE = {
-        DawnDuskTerminal.id("textures/entity/forest_ranger.png"),
-        DawnDuskTerminal.id("textures/entity/forest_ranger2.png"),
-        DawnDuskTerminal.id("textures/entity/forest_ranger3.png")
-    };
-    static final float SCALE = 0.7F;
+    static final float SCALE = ForestRangerYsm.MAIN.scale();
 
-    private final BindModel[] models = new BindModel[GEOMETRY.length];
+    private final BindModel[] models = new BindModel[ForestRangerYsm.APPEARANCES.size()];
     private final ItemRenderer itemRenderer;
 
     private RangerCorpseRenderer(EntityRendererProvider.Context context) {
@@ -227,18 +219,22 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
     }
 
     private static int appearance(Frame pose) {
-        return pose != null && pose.appearance() >= 0 && pose.appearance() < GEOMETRY.length ? pose.appearance() : 0;
+        return pose != null && pose.appearance() >= 0 && pose.appearance() < ForestRangerYsm.APPEARANCES.size()
+                ? pose.appearance()
+                : 0;
     }
 
     private static float scale(Frame pose) {
         return pose.skeleton() == RagdollSkeleton.TOWER_GHAST
-                ? YsmPacks.get(TowerGhastRenderer.PACK).heightScale()
+                ? YsmPacks.get(TowerGhastYsm.MAIN.id()).heightScale()
                 : SCALE;
     }
 
     private static GeoModel geometry(Frame pose) {
-        if (pose.skeleton() != RagdollSkeleton.TOWER_GHAST) return YsmPacks.geometry(GEOMETRY[appearance(pose)]);
-        var pack = YsmPacks.get(TowerGhastRenderer.PACK);
+        if (pose.skeleton() != RagdollSkeleton.TOWER_GHAST)
+            return YsmPacks.geometry(
+                    ForestRangerYsm.appearance(appearance(pose)).geometry());
+        var pack = YsmPacks.get(TowerGhastYsm.MAIN.id());
         if (pack.model() == null || pack.texture() == null) return null;
         return YsmPacks.geometry(pack.model());
     }
@@ -250,8 +246,8 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
     @Override
     public ResourceLocation getTextureLocation(RagdollCorpseEntity entity) {
         if (entity.skeleton() == RagdollSkeleton.TOWER_GHAST)
-            return YsmPacks.get(TowerGhastRenderer.PACK).texture();
-        return TEXTURE[appearance(entity.currentPose())];
+            return YsmPacks.get(TowerGhastYsm.MAIN.id()).texture();
+        return ForestRangerYsm.appearance(appearance(entity.currentPose())).texture();
     }
 
     @Override

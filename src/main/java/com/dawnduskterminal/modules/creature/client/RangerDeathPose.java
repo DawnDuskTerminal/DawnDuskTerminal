@@ -121,6 +121,10 @@ public final class RangerDeathPose {
         if (state == null || !(state.animation() instanceof YsmAnimatable<?> animation)) {
             return;
         }
+        if (animation.overridden()) {
+            LIVE.remove(ranger.getUUID());
+            return;
+        }
         AnimatedGeoModel model = animation.getCurrentModel();
         if (model == null) {
             return;
@@ -245,9 +249,22 @@ public final class RangerDeathPose {
         }
     }
 
-    record LocalSample(Vec3 root, RotationArc[] rotations, Vector3f[] hipOffsets, long started) {
+    record LocalSample(
+            Vec3 root, RotationArc[] rotations, Vector3f[] hipOffsets, Map<String, BonePose> details, long started) {
+        private static final String[] HANDS = {"LeftHand", "RightHand", "LeftHandLocator", "RightHandLocator"};
+
         float alpha(long now) {
-            return (now - started) / BLEND_MILLIS;
+            return Mth.clamp((now - started) / BLEND_MILLIS, 0, 1);
+        }
+
+        void applyHands(AnimatedGeoModel model, float alpha) {
+            if (details.isEmpty()) return;
+            // 头部已由主段接管。手腕与挂点只写入各自的局部变换，由渲染器沿骨骼链合成一次。
+            for (String name : HANDS) {
+                var pose = details.get(name);
+                var bone = model.bones().get(name);
+                if (bone != null && bone.geoBone() == pose.bone.geoBone()) pose.applyLocal(bone, alpha);
+            }
         }
     }
 
@@ -274,7 +291,7 @@ public final class RangerDeathPose {
             }
         }
         Vec3 rootOffset = localRoot(from.centers[0], rotations[0].from, rig.parts.getFirst().y);
-        return new LocalSample(from.origin.add(rootOffset), rotations, hipOffsets, now);
+        return new LocalSample(from.origin.add(rootOffset), rotations, hipOffsets, from.details, now);
     }
 
     // 活体的下身不随 UpperBody 转动。先从大腿中心还原髋部，再换算为躯干局部的骨骼平移。
@@ -319,6 +336,22 @@ public final class RangerDeathPose {
             rotation.rotationZYX(bone.getRotationZ(), bone.getRotationY(), bone.getRotationX());
             scale.set(bone.getScaleX(), bone.getScaleY(), bone.getScaleZ());
             return position.isFinite() && rotation.isFinite() && scale.isFinite();
+        }
+
+        void applyLocal(AnimatedGeoBone target, float alpha) {
+            var bind = target.geoBone().rotation();
+            if (alpha >= 1) {
+                target.setPosition(0, 0, 0);
+                target.setRotation(bind.x, bind.y, bind.z);
+                target.setScale(1, 1, 1);
+                return;
+            }
+            float pixels = 16 * (1 - alpha);
+            target.setPosition(-position.x * pixels, position.y * pixels, position.z * pixels);
+            var angles = DeathRagdoll.localAngles(
+                    new Quaternionf().rotationZYX(bind.z, bind.y, bind.x).slerp(rotation, 1 - alpha));
+            target.setRotation(angles.x, angles.y, angles.z);
+            target.setScale(Mth.lerp(alpha, scale.x, 1), Mth.lerp(alpha, scale.y, 1), Mth.lerp(alpha, scale.z, 1));
         }
 
         Matrix4f matrix(float alpha) {

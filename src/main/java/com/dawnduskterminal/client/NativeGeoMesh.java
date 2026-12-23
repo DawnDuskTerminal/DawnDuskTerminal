@@ -24,10 +24,7 @@ import java.util.Map;
  * <p>模型换了就重新 build，旧句柄必须 close。
  */
 public final class NativeGeoMesh {
-    /**
-     * F3+T 资源重载会把实体渲染器整体换掉，旧实例没人再调 close，只能靠 Cleaner 在不可达时回收 native 句柄
-     * 每次重载约 550KB，不是小数目，而且没有别的兜底
-     */
+    /** 在资源重载前已不可达的网格仍须释放其句柄。 */
     private static final Cleaner CLEANER = Cleaner.create();
 
     private final GeoModel model;

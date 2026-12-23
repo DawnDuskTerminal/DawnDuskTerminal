@@ -1,6 +1,7 @@
 package com.dawnduskterminal.client.animation.functions;
 
 import com.dawnduskterminal.client.animation.struct.Vec3fStruct;
+import com.dawnduskterminal.geckolib3.core.controller.AnimationControllerContext;
 import com.dawnduskterminal.geckolib3.core.molang.context.IContext;
 import com.dawnduskterminal.geckolib3.core.molang.function.entity.EntityFunction;
 import com.dawnduskterminal.geckolib3.core.processor.AnimationProcessor;
@@ -12,6 +13,7 @@ import com.dawnduskterminal.molang.runtime.ExecutionContext;
 import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,8 +32,6 @@ import java.util.List;
  *
  * <p>按渲染器相同的局部变换从根到目标骨骼组合矩阵，包含父骨骼的旋转、缩放与动画位置偏移。
  * 返回目标骨骼的 pivot，而不应用目标骨骼自己的旋转与缩放。
- *
- * <p>每次调用都重算，不做缓存：模型骨骼链较短，而这些通道每帧只有几百次。
  */
 public class BonePivotAbs extends EntityFunction {
     @Override
@@ -45,8 +45,19 @@ public class BonePivotAbs extends EntityFunction {
             return null;
         }
 
+        AnimationControllerContext controller = context.entity().animationControllerContext();
+        Vector3fc pivot = controller == null
+                ? absolutePivot(processor, animated, null)
+                : controller.eventPivot(animated, () -> absolutePivot(processor, animated, controller));
+        // Molang 的相等比较会检查对象身份，每次查询仍须返回独立的结构体。
+        return pivot == null ? null : new PivotStruct(pivot);
+    }
+
+    private static Vector3f absolutePivot(
+            AnimationProcessor<?> processor, AnimatedGeoBone animated, AnimationControllerContext controller) {
         List<ILocationBone> chain = new ArrayList<>();
-        for (GeoBone bone = animated.geoBone(); bone != null; bone = bone.parent()) {
+        chain.add(animated);
+        for (GeoBone bone = animated.geoBone().parent(); bone != null; bone = bone.parent()) {
             IBone current = processor.getBone(bone.name());
             if (current == null) {
                 return null;
@@ -54,8 +65,7 @@ public class BonePivotAbs extends EntityFunction {
             chain.add(current);
         }
         Collections.reverse(chain);
-        Vector3f pivot = absolutePivot(chain);
-        return new PivotStruct(pivot.x, pivot.y, pivot.z);
+        return absolutePivot(chain, controller);
     }
 
     @Override
@@ -65,12 +75,19 @@ public class BonePivotAbs extends EntityFunction {
 
     /** 骨骼链顺序为根到目标；坐标输入与 {@code RenderUtils.prepMatrixForBone} 一致 */
     static Vector3f absolutePivot(List<? extends ILocationBone> chain) {
+        return absolutePivot(chain, null);
+    }
+
+    private static Vector3f absolutePivot(List<? extends ILocationBone> chain, AnimationControllerContext controller) {
         if (chain.isEmpty()) {
             throw new IllegalArgumentException("骨骼链不能为空");
         }
         Matrix4f transform = new Matrix4f();
         for (int index = 0; index < chain.size() - 1; index++) {
-            applyBoneTransform(transform, chain.get(index));
+            ILocationBone bone = chain.get(index);
+            Vector3f rotation =
+                    controller != null && bone instanceof IBone parent ? controller.pivotRotation(parent) : null;
+            applyBoneTransform(transform, bone, rotation);
         }
 
         ILocationBone target = chain.get(chain.size() - 1);
@@ -81,41 +98,42 @@ public class BonePivotAbs extends EntityFunction {
         return pivot.mul(-16.0F, 16.0F, 16.0F);
     }
 
-    private static void applyBoneTransform(Matrix4f transform, ILocationBone bone) {
+    private static void applyBoneTransform(Matrix4f transform, ILocationBone bone, Vector3f rotation) {
         float pivotX = bone.getPivotX() / 16.0F;
         float pivotY = bone.getPivotY() / 16.0F;
         float pivotZ = bone.getPivotZ() / 16.0F;
         transform.translate(-bone.getPositionX() / 16.0F, bone.getPositionY() / 16.0F, bone.getPositionZ() / 16.0F);
         transform.translate(pivotX, pivotY, pivotZ);
-        transform.rotateZYX(bone.getRotationZ(), bone.getRotationY(), bone.getRotationX());
+        if (rotation == null) transform.rotateZYX(bone.getRotationZ(), bone.getRotationY(), bone.getRotationX());
+        else transform.rotateZYX(rotation.z, rotation.y, rotation.x);
         transform.scale(bone.getScaleX(), bone.getScaleY(), bone.getScaleZ());
         transform.translate(-pivotX, -pivotY, -pivotZ);
     }
 
     private static final class PivotStruct extends Vec3fStruct {
-        private final double x;
-        private final double y;
-        private final double z;
+        private final float x;
+        private final float y;
+        private final float z;
 
-        private PivotStruct(double x, double y, double z) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
+        private PivotStruct(Vector3fc pivot) {
+            this.x = pivot.x();
+            this.y = pivot.y();
+            this.z = pivot.z();
         }
 
         @Override
         protected float getX() {
-            return (float) this.x;
+            return x;
         }
 
         @Override
         protected float getY() {
-            return (float) this.y;
+            return y;
         }
 
         @Override
         protected float getZ() {
-            return (float) this.z;
+            return z;
         }
     }
 }

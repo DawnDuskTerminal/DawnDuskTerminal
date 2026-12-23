@@ -1,6 +1,7 @@
 package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.client.animation.ContinuousYaw;
 import com.dawnduskterminal.client.animation.YsmEntityReload;
 import com.dawnduskterminal.client.model.HueBandModel;
 import com.dawnduskterminal.client.model.LoopTileModel;
@@ -183,6 +184,7 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(RagdollDragClient::unload);
         NeoForge.EVENT_BUS.addListener(RagdollDragClient::tick);
         NeoForge.EVENT_BUS.addListener(RagdollDragClient::render);
+        NeoForge.EVENT_BUS.addListener(ContinuousYaw::onTick);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onLeave);
