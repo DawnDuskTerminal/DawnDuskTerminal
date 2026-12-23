@@ -2,6 +2,7 @@
 build/
 bin/
 run/
+/tmp/
 logs/
 *.log
 build-log.txt
@@ -9,6 +10,7 @@ server-test.log
 .idea/
 *.iml
 .vscode/
+.eclipse/
 __pycache__/
 
 ref/
