@@ -12,6 +12,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
@@ -675,6 +676,55 @@ public final class ForestRangerTests {
                 }
                 target.setItemSlot(slot, ItemStack.EMPTY);
             }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void hiredRangerDefendsEmployer(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ForestRangerEntity ranger = spawnRanger(helper);
+        GameProfile profile = new GameProfile(UUID.randomUUID(), "ranger-employer");
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer owner = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), owner, cookie) {
+            @Override
+            public void send(Packet<?> packet) {}
+        };
+        owner.setPos(ranger.position().add(1, 0, 0));
+        level.addNewPlayer(owner);
+        try {
+            CompoundTag saved = ranger.saveWithoutId(new CompoundTag());
+            CompoundTag contract = new CompoundTag();
+            contract.putUUID("Owner", owner.getUUID());
+            contract.putBoolean("Permanent", true);
+            ListTag history = new ListTag();
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID("Player", owner.getUUID());
+            entry.putInt("Hires", 8);
+            history.add(entry);
+            contract.put("History", history);
+            saved.put("RangerContract", contract);
+            ranger.load(saved);
+            Player attacker = helper.makeMockPlayer(GameType.SURVIVAL);
+            attacker.setPos(ranger.position().add(5, 0, 0));
+            helper.assertFalse(ranger.canAttack(attacker), "hired ranger must stay neutral to unrelated players");
+            owner.setLastHurtByMob(attacker);
+            helper.assertTrue(ranger.canAttack(attacker), "hired ranger must retaliate against employer's attacker");
+            owner.setLastHurtByMob(null);
+            owner.setLastHurtMob(attacker);
+            helper.assertTrue(ranger.canAttack(attacker), "hired ranger must assist employer's attack");
+            owner.setLastHurtMob(null);
+            Mob zombie = still(helper.spawn(EntityType.ZOMBIE, new BlockPos(8, 4, 4)));
+            zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(TFItems.STEELEAF_SWORD.get()));
+            helper.assertFalse(ranger.canAttack(zombie), "hired ranger must stay neutral to unrelated steeleaf holder");
+            owner.setLastHurtByMob(zombie);
+            helper.assertTrue(
+                    ranger.canAttack(zombie), "hired ranger must retaliate against employer's steeleaf attacker");
+            attacker.discard();
+            zombie.discard();
+        } finally {
+            level.removePlayerImmediately(owner, Entity.RemovalReason.DISCARDED);
         }
         helper.succeed();
     }

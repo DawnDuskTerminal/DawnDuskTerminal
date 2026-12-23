@@ -5,6 +5,7 @@ import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
@@ -37,6 +39,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.UUID;
 
 /**
  * 「大恶魂」：暮色恶魂的精英形态
@@ -73,6 +76,9 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
     public static final String MINION_TAG = "dawnduskterminal:elite_minion";
 
     private static final String MINION_OWNER = "dawnduskterminal:elite_owner";
+    private static final String MINION_OWNER_CHUNK = "dawnduskterminal:elite_owner_chunk";
+    private static final String MINION_OWNER_MISSING = "dawnduskterminal:elite_owner_missing";
+    private static final int MINION_OWNER_GRACE = 100;
 
     /**
      * 嘴部在模型空间中的水平前伸量
@@ -469,6 +475,7 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
         }
         minion.getPersistentData().putBoolean(MINION_TAG, true);
         minion.getPersistentData().putUUID(MINION_OWNER, this.getUUID());
+        minion.getPersistentData().putLong(MINION_OWNER_CHUNK, ChunkPos.asLong(this.blockPosition()));
         // 本体存活期间小鬼不得自行消失：玩家拉开距离也无法摆脱它们
         minion.setPersistenceRequired();
         minion.goalSelector.addGoal(MINION_FOLLOW_PRIORITY, new MinionFollowGoal(minion, this));
@@ -537,8 +544,25 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
             }
             data.putUUID(MINION_OWNER, candidates.getFirst().getUUID());
         }
-        if (!(level.getEntity(data.getUUID(MINION_OWNER)) instanceof GhastEliteEntity elite) || !elite.isAlive()) {
+        UUID ownerId = data.getUUID(MINION_OWNER);
+        if (!(level.getEntity(ownerId) instanceof GhastEliteEntity elite) || !elite.isAlive()) {
+            if (data.contains(MINION_OWNER_CHUNK, Tag.TAG_LONG)
+                    && !level.areEntitiesLoaded(data.getLong(MINION_OWNER_CHUNK))) {
+                data.remove(MINION_OWNER_MISSING);
+                return;
+            }
+            int missing = data.getInt(MINION_OWNER_MISSING) + 1;
+            if (missing > MINION_OWNER_GRACE) {
+                minion.discard();
+            } else {
+                data.putInt(MINION_OWNER_MISSING, missing);
+            }
             return;
+        }
+        data.remove(MINION_OWNER_MISSING);
+        long ownerChunk = ChunkPos.asLong(elite.blockPosition());
+        if (!data.contains(MINION_OWNER_CHUNK, Tag.TAG_LONG) || data.getLong(MINION_OWNER_CHUNK) != ownerChunk) {
+            data.putLong(MINION_OWNER_CHUNK, ownerChunk);
         }
         boolean installed = minion.goalSelector.getAvailableGoals().stream()
                 .anyMatch(goal -> goal.getGoal() instanceof MinionFollowGoal follow && follow.elite == elite);

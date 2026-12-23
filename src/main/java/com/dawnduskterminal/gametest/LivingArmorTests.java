@@ -449,7 +449,8 @@ public final class LivingArmorTests {
         level.addFreshEntity(bait);
         mob.setTarget(bait);
         if (shield) {
-            // 距离远的时候不会自动举盾；先挨一下，靠 shieldHoldTicks 把举盾状态维持到量完
+            // 首击须从正面格挡，否则击退产生的反向位移会计入追击速度。
+            mob.setYHeadRot(mob.getYRot());
             mob.hurt(level.damageSources().mobAttack(bait), 1.0F);
         }
 

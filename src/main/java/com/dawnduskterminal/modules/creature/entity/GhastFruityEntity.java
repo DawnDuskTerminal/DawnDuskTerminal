@@ -12,6 +12,7 @@ import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -41,6 +42,7 @@ import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -235,6 +237,8 @@ public class GhastFruityEntity extends Ghast {
     /** 052 变体剩下的引信 tick；{@code -1} 表示没点着。只在服务端有意义 */
     private UUID carrierId;
 
+    private long carrierChunk = ChunkPos.INVALID_CHUNK_POS;
+
     private int missingCarrierTicks;
 
     private int drawArm = -1;
@@ -252,17 +256,27 @@ public class GhastFruityEntity extends Ghast {
         drawArm = arm;
         setNoAi(true);
         carrierId = carrier.getUUID();
+        carrierChunk = ChunkPos.asLong(carrier.blockPosition());
         setPersistenceRequired();
     }
 
     private void tickDrone(ServerLevel level) {
-        if (!(level.getEntity(carrierId) instanceof GhayelliupiterEntity mother)
-                || !mother.isAlive()
-                || !mother.owns(getUUID())) {
-            if (++missingCarrierTicks > 100) discard();
+        if (level.getEntity(carrierId) instanceof GhayelliupiterEntity mother) {
+            if (!mother.isAlive() || !mother.owns(getUUID())) {
+                if (++missingCarrierTicks > 100) discard();
+                return;
+            }
+            missingCarrierTicks = 0;
+            carrierChunk = ChunkPos.asLong(mother.blockPosition());
+            mother.rememberDrone(getUUID(), blockPosition());
+        } else {
+            if (carrierChunk == ChunkPos.INVALID_CHUNK_POS || level.areEntitiesLoaded(carrierChunk)) {
+                if (++missingCarrierTicks > 100) discard();
+            } else {
+                missingCarrierTicks = 0;
+            }
             return;
         }
-        missingCarrierTicks = 0;
         if (drawing()) {
             Vec3 p = mother.armPoint(drawArm, ++drawTime);
             setPos(p.x, p.y - getBbHeight() / 2, p.z);
@@ -600,6 +614,7 @@ public class GhastFruityEntity extends Ghast {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (carrierId != null) tag.putUUID("Carrier", carrierId);
+        if (carrierChunk != ChunkPos.INVALID_CHUNK_POS) tag.putLong("CarrierChunk", carrierChunk);
         if (drawing()) {
             tag.putInt("DrawArm", drawArm);
             tag.putInt("DrawTime", drawTime);
@@ -612,6 +627,7 @@ public class GhastFruityEntity extends Ghast {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("Carrier")) carrierId = tag.getUUID("Carrier");
+        if (tag.contains("CarrierChunk", Tag.TAG_LONG)) carrierChunk = tag.getLong("CarrierChunk");
         if (tag.contains("DrawArm")) {
             drawArm = Mth.clamp(tag.getInt("DrawArm"), 0, 3);
             drawTime = Mth.clamp(tag.getInt("DrawTime"), 0, GhayelliupiterEntity.DRAW_TICKS - 1);

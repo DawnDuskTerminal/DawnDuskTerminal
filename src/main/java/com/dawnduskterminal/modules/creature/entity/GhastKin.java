@@ -63,9 +63,9 @@ public final class GhastKin {
 
     public static boolean isFamilyShot(Projectile shot) {
         Entity owner = shot.getOwner();
-        // 无主泪滴只来自白地泪雨，属于恶魂同族射弹；玩家武器射出的泪滴有玩家发射者，不算同族。
+        // 玩家射出的泪滴在发射者下线或卸载后会失去所有者 只能凭入场时写入的阵营标记区分
         if (owner != null) return isGhastFamily(owner);
-        return shot instanceof GhastEliteTear || shot.getPersistentData().getBoolean(KIN_SHOT);
+        return shot.getPersistentData().getBoolean(KIN_SHOT);
     }
 
     public static boolean blocksDamage(Entity victim, DamageSource source) {

@@ -283,13 +283,10 @@ public class Experiment051BlockEntity extends BaseContainerBlockEntity implement
         }
         this.litDuration = burnTime;
         this.litTime = burnTime;
-        if (fuel.hasCraftingRemainingItem()) {
-            this.items.set(FUEL_SLOT, fuel.getCraftingRemainingItem());
-        } else {
-            fuel.shrink(1);
-            if (fuel.isEmpty()) {
-                this.items.set(FUEL_SLOT, ItemStack.EMPTY);
-            }
+        ItemStack remaining = fuel.getCraftingRemainingItem();
+        fuel.shrink(1);
+        if (fuel.isEmpty()) {
+            this.items.set(FUEL_SLOT, remaining);
         }
         return true;
     }

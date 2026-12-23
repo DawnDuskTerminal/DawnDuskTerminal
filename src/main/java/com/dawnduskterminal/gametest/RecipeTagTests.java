@@ -1,5 +1,6 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.crafting.PoisonPotionIngredient;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -9,6 +10,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -114,6 +117,26 @@ public final class RecipeTagTests {
     @GameTest(template = "ddt_empty")
     public static void vanillaCobblestoneRecipesAcceptModStones(GameTestHelper helper) {
         assertIngredientsAccept(helper, COBBLESTONE_RECIPES, "cobblestone");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void poisonPotionIngredientRejectsTippedArrow(GameTestHelper helper) {
+        helper.assertTrue(
+                PoisonPotionIngredient.INSTANCE.test(PotionContents.createItemStack(Items.POTION, Potions.POISON)),
+                "a poison potion must be accepted");
+        helper.assertTrue(
+                PoisonPotionIngredient.INSTANCE.test(
+                        PotionContents.createItemStack(Items.SPLASH_POTION, Potions.POISON)),
+                "a splash poison potion must be accepted");
+        helper.assertTrue(
+                PoisonPotionIngredient.INSTANCE.test(
+                        PotionContents.createItemStack(Items.LINGERING_POTION, Potions.POISON)),
+                "a lingering poison potion must be accepted");
+        helper.assertFalse(
+                PoisonPotionIngredient.INSTANCE.test(
+                        PotionContents.createItemStack(Items.TIPPED_ARROW, Potions.POISON)),
+                "a tipped arrow must not stand in for a poison potion");
         helper.succeed();
     }
 
