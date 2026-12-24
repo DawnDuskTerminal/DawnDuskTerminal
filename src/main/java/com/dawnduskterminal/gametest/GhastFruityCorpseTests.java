@@ -26,7 +26,7 @@ import java.util.List;
  * 恶果的服务端布娃娃接入：十九段骨架（主体与六组三节飘带）、持块变体外观、
  * 分别从根段下降 0.5 格和首次接地起计时，检查 200 刻后的整具休眠与地形穿透。
  */
-@GameTestHolder("dawnduskterminalragdoll")
+@GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class GhastFruityCorpseTests {
     private GhastFruityCorpseTests() {}

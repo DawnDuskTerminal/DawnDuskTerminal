@@ -30,7 +30,7 @@ import org.joml.Vector3f;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-@GameTestHolder("dawnduskterminalragdoll")
+@GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class FrostfleeeSkeletonTests {
     private FrostfleeeSkeletonTests() {}

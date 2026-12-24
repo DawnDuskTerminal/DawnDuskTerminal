@@ -20,7 +20,7 @@ class GameTestLaunchTest(unittest.TestCase):
             for engine in ('frostfleee',):
                 chosen = game_test.parse_test_engine(['test', engine], 'run.py')
                 args = game_test.vm_args(Path('.'), 'gameTestServer', 'legacy.txt', chosen)
-                self.assertEqual(args.splitlines(), ['-Dneoforge.enabledGameTestNamespaces=dawnduskterminalragdoll'])
+                self.assertEqual(args.splitlines(), ['-Dneoforge.enabledGameTestNamespaces=dawnduskterminal'])
             for target in ('server', 'client'):
                 self.assertNotIn('ragdoll.', game_test.vm_args(Path('.'), target, 'legacy.txt', None))
 

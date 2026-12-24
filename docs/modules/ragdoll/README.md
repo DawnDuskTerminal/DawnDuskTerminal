@@ -163,11 +163,11 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
 选型阶段的发行包已通过五平台网格原生文件与 c2me 校验。
 `distributionJarCheckTest` 要求拒绝缺失、空文件、篡改 c2me、额外嵌套包及损坏或不匹配的元数据。
 旧 ODE4j 包、类、来源、许可与坐标均有独立拒绝用例。
-正式实现与两个 mixin 配置均位于 `src/main`，开发测试与实机插桩不随 jar 分发。
+正式实现、GameTest 测试与两个 mixin 配置均位于 `src/main`，实机插桩与受限回归脚本位于 `tools/ragdoll`。
 
 ### 测试与验证记录
 按[验收命令][reg]运行 `ragdollPhysicsProbe` 和 GameTest，两者均固定使用 Frostfleee。
-普通开发 GameTest 须启用 `-Pddt_ragdoll_dev=true`，`check.sh` 会自动启用该属性。
+普通开发 GameTest 已并入默认主批次，运行 `./gradlew runGameTestServer` 即会执行。
 普通组须核对 `RAGDOLL_SUITE engine=frostfleee mode=server` 标记与必测项的实际通过情况。
 [受限回归][reg]的 `live` 与 `performance` 均先执行五项检查，`live` 覆盖双端试放、速度、真实死亡与切换。
 各组均须运行 `verify`，双端截图另行目检，静态校验不能替代实机验收。

@@ -8,5 +8,5 @@ echo "$CHECK_OUT"
 export TMPDIR=$CHECK_OUT
 cd "$ROOT"
 "${RAGDOLL_GRADLE:-./gradlew}" --offline --no-configuration-cache --project-cache-dir "$CHECK_OUT/cache" \
-  -I "$ROOT/tools/ragdoll/check.gradle" -Pddt_ragdoll_dev=true \
+  -I "$ROOT/tools/ragdoll/check.gradle" \
   -Pgametest_directory="$CHECK_OUT/gametest" "$@" > "$CHECK_OUT/gradle.log" 2>&1

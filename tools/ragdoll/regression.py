@@ -133,7 +133,7 @@ def build(out, stage, meta):
                '-Porg.gradle.java.installations.auto-download=false', '-I', BASE / 'restricted.gradle',
                '-x', 'downloadAssets', '--continue']
     if stage == 'checks':
-        command += ['classes', 'processRagdollDevResources', *CHECKS]
+        command += ['classes', *CHECKS]
         if meta['mode'] in ('live', 'performance'):
             command += PREPARE
     else:

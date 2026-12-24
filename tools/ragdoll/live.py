@@ -4,7 +4,7 @@ from game_test import dependencies, launch_test, parse_test_engine, program_args
 from placement import SCENES, resolve_side, local_scene
 import tempfile, subprocess, sys, os, shutil
 base=Path(__file__).resolve().parent
-root=base.parents[1]; build=Path(os.environ.get('CHECK_OUT',root)).resolve()/'build'; dev=root/'src/ragdollDev'
+root=base.parents[1]; build=Path(os.environ.get('CHECK_OUT',root)).resolve()/'build'
 argv=sys.argv[1:]
 restricted='--restricted' in argv
 motion='--motion' in argv
@@ -38,7 +38,7 @@ cache,twilight,extra=dependencies(md)
 main=build/'classes/java/main'
 # 使用独立的单一类目录，避免模组加载器优先选取未插桩的同名类。
 classes=shutil.copytree(main,out/'classes')
-folders=[classes,build/'resources/main',dev/'resources',build/'resources/ragdollDev']
+folders=[classes,build/'resources/main']
 for path in folders+extra: assert path.exists(),path
 cp=lambda target: list(dict.fromkeys((md/f'{target}LegacyClasspath.txt').read_text().splitlines()+list(map(str,extra))))
 src=[]
@@ -46,7 +46,7 @@ contacts=mode=='contacts'
 drag=mode=='drag'
 if engine or contacts or drag: mode='prepare'
 if mode=='test':
- src=list((dev/'java').rglob('*.java'))
+ src=[]
 else:
  corpse=root/'src/main/java/com/dawnduskterminal/modules/creature/entity/RagdollCorpseEntity.java'
  probe=instrument_live(corpse,out/corpse.name)
@@ -70,7 +70,8 @@ if contacts or drag:
  else:
   from contact_probe import instrument
  src.extend(instrument(root,out))
-subprocess.run(['javac','-J-XX:-UsePerfData',f'-J-Djava.io.tmpdir={out}','-proc:none','-cp',':'.join(compile_cp),'-d',classes,*src],check=True,stderr=(out/'compile.log').open('w'))
+if src:
+ subprocess.run(['javac','-J-XX:-UsePerfData',f'-J-Djava.io.tmpdir={out}','-proc:none','-cp',':'.join(compile_cp),'-d',classes,*src],check=True,stderr=(out/'compile.log').open('w'))
 if mode=='compile': sys.exit()
 # 母体的相机与屏障相距 40 格，两个客户端都须能追踪远侧对照生物。
 view=4 if death else 2
@@ -88,7 +89,7 @@ for name in (['gameTestServer'] if mode=='test' else ['server','client1','client
  args+=program_args(md,target,name)
  (d/'launch.args').write_text(args)
  if mode=='test':
-  launch_test(d,test_backend,81)
+  launch_test(d,test_backend,903)
   continue
  if target=='client':
   (d/'options.txt').write_text(f'version:3955\nrenderDistance:{view}\nsimulationDistance:5\nenableVsync:false\nmaxFps:35\ngraphicsMode:0\nparticles:0\nrenderClouds:"false"\nforceUnicodeFont:false\nlang:en_us\nlastServer:\nskipMultiplayerWarning:true\nonboardAccessibility:false\npauseOnLostFocus:false\n')

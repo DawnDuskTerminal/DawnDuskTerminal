@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-@GameTestHolder("dawnduskterminalragdoll")
+@GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class RagdollWeightTests {
     private RagdollWeightTests() {}

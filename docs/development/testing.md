@@ -102,6 +102,7 @@
 | 模板与挖矿小屋 | `StructureTemplateTests` | [模板与结构检查](#模板与结构检查) |
 | 大恶魂泪滴 | `GhastEliteTearTests` | [生物模块](../modules/creature/README.md) |
 | 主线程看门狗 | `ThreadWatchdogTests` | [主线程卡死取证](#主线程卡死取证) |
+| 布娃娃与遗体 | `FrostfleeeSkeletonTests`、`RangerCorpseTests` 等 11 类 | [布娃娃](../modules/ragdoll/README.md) |
 
 泪滴测试覆盖实际命中、伤害归属、受击冷却、碰撞取消、遮挡与高速体积碰撞。
 其他断言包括受击对象过滤、原粒子运动算术、保存重载、寿命上限、虚空清理及视觉协议边界。

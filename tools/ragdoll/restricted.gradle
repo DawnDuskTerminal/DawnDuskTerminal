@@ -64,7 +64,7 @@ beforeProject { p ->
             check(files.contains('-DlegacyClassPath.file=' + new File(md, 'gameTestServerLegacyClasspath.txt').path),
                     '类路径不符。')
             check(files.count('--gameDir') == 1 && files[files.indexOf('--gameDir') + 1] == '.', '游戏目录不符。')
-            def roots = ['classes/java/main', 'resources/main', 'classes/java/ragdollDev', 'resources/ragdollDev']
+            def roots = ['classes/java/main', 'resources/main']
             def folders = roots.collect { 'dawnduskterminal%%' + new File(md.parentFile, it).path }.join(':')
             check(propertyArgs('fml.modFolders') == ['-Dfml.modFolders=' + folders] && !task.environment['MOD_CLASSES'],
                     '模组目录不符。')

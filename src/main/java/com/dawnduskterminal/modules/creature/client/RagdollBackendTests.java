@@ -28,7 +28,7 @@ import twilightforest.init.TFEntities;
 import java.util.Map;
 import java.util.function.IntToDoubleFunction;
 
-@GameTestHolder("dawnduskterminalragdoll")
+@GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class RagdollBackendTests {
     private static final Vec3 ORIGIN = new Vec3(0, 16, 0);

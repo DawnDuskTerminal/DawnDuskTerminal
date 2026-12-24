@@ -36,7 +36,7 @@ import java.util.UUID;
  * 支撑移除与玩家推挤都能唤醒它并产生真实位移、与人形尸体接触时重叠受控、寿命届满移除。
  * 夹具使用 32×32×32 的 {@code ddt_large}，因为整具尸体连同触手约 23 格宽。
  */
-@GameTestHolder("dawnduskterminalragdoll")
+@GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class GhastEliteCorpseTests {
     /** 五条腿悬在脚底下方约 9 格，低于该高度时投放点与地形重叠。 */

@@ -13,6 +13,7 @@ public final class RagdollTestEngine {
 
     @SubscribeEvent
     public static void select(ServerStartedEvent event) {
+        if (!Boolean.getBoolean("ddt.ragdoll.testMode")) return;
         var server = event.getServer();
         var settings = RagdollSettings.get(server);
         settings.setMode(server, RagdollSettings.Mode.SERVER);

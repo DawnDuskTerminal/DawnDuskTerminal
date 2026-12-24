@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-@GameTestHolder("dawnduskterminalragdoll")
+@GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class RangerCorpseTests {
     private RangerCorpseTests() {}

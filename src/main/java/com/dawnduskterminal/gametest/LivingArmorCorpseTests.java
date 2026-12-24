@@ -41,7 +41,7 @@ import java.util.function.Consumer;
  * <p>每个用例独占一个批次，并在开始时移除上一批次遗留在共享物理场景里的尸体：
  * 一个维度只有一套 {@link RagdollPhysicsWorld}，运行上限为 8 具，前一用例的残留会挤掉本用例要观察的尸体。
  */
-@GameTestHolder("dawnduskterminalragdoll")
+@GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class LivingArmorCorpseTests {
     private LivingArmorCorpseTests() {}

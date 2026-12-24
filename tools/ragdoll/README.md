@@ -175,7 +175,7 @@ uv run --offline --no-project tools/ragdoll/paired.py --candidate stack-escape -
 当前工具从 `GRADLE_USER_HOME` 读取暮色森林和 MixinExtras，不需要旧物理库。
 
 ```bash
-./gradlew --offline -Pddt_ragdoll_dev=true classes processRagdollDevResources \
+./gradlew --offline classes \
   prepareGameTestServerRun prepareClientRun prepareServerRun
 ```
 
@@ -207,7 +207,7 @@ bash tools/ragdoll/check.sh spotlessCheck ragdollPhysicsProbe runGameTestServer 
 模式为 `test`、`prepare` 或 `compile`，输出目录为 `$RAGDOLL_OUT/stack-XXXXXXXX`。
 `run.py test` 与 `live.py test` 必须显式指定 `frostfleee`，不传参数时显示用法。
 两者均检查 `RAGDOLL_SUITE` 的引擎和服务端模式，并要求测试全部通过。
-前者以 18 项堆叠探针替换 29 项游侠用例，共 49 项；后者运行完整的 71 项普通开发测试。
+前者另加 18 项堆叠探针，共 921 项；后者运行 `dawnduskterminal` 命名空间的 903 项测试。
 `compile` 仅编译，`prepare` 生成双端启动文件，两种模式均不指定测试引擎。
 该夹具来自 P2 推压实验，探针已改为当前实体类 `RagdollCorpseEntity`，其余辅助方法沿用当前源码。
 

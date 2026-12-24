@@ -85,8 +85,7 @@ def gradle(stage, meta):
 
 def live_args(run, build, meta, preparing=False):
     classes_dir = 'load-classes' if meta.get('mode') == 'performance' else 'classes'
-    roots = [run / classes_dir, build / 'resources/main', ROOT / 'src/ragdollDev/resources',
-             build / 'resources/ragdollDev']
+    roots = [run / classes_dir, build / 'resources/main']
     for name in ('server', 'client1', 'client2'):
         side = run / name
         require(side.resolve() == side, side)

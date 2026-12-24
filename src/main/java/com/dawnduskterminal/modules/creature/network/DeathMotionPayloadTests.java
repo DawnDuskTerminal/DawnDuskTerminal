@@ -29,7 +29,7 @@ import twilightforest.init.TFEntities;
 
 import java.util.UUID;
 
-@GameTestHolder("dawnduskterminalragdoll")
+@GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class DeathMotionPayloadTests {
     @GameTest(template = "ddt_empty", batch = "ragdoll_death_motion")

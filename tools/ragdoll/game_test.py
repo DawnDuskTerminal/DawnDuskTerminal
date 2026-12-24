@@ -30,7 +30,7 @@ def vm_args(md, target, legacy, engine):
     if target == 'gameTestServer':
         if engine not in SCENES:
             raise ValueError('普通回归缺少有效引擎。')
-        lines.append('-Dneoforge.enabledGameTestNamespaces=dawnduskterminalragdoll')
+        lines.append('-Dneoforge.enabledGameTestNamespaces=dawnduskterminal')
     return '\n'.join(lines) + '\n'
 
 

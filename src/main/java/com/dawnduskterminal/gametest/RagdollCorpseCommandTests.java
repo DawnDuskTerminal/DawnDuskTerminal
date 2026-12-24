@@ -28,7 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /** `/ddt ragdoll` 指令与寿命的最小回归：队列、清空、寿命与会话状态。 */
-@GameTestHolder("dawnduskterminalragdoll")
+@GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class RagdollCorpseCommandTests {
     private RagdollCorpseCommandTests() {}

@@ -11,7 +11,7 @@ plugins {
 spotless {
     lineEndings = com.diffplug.spotless.LineEnding.UNIX
     java {
-        target 'src/main/java/**/*.java', 'src/test/java/**/*.java', 'src/ragdollDev/java/**/*.java',
+        target 'src/main/java/**/*.java', 'src/test/java/**/*.java',
             'tools/animcheck/*.java', 'tools/ragdoll/RagdollPhysicsProbe.java'
         targetExclude 'src/main/java/com/dawnduskterminal/geckolib3/**',
             'src/main/java/com/dawnduskterminal/molang/**',
@@ -35,8 +35,7 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-def ragdollDevEnabled = providers.gradleProperty('ddt_ragdoll_dev').map { it.toBoolean() }.getOrElse(false)
-// 布娃娃开发 GameTest 与离线探针仍在显式启用的运行配置中使用。
+// 布娃娃离线探针在独立源码集中编译。
 sourceSets {
     ragdollProbe {
         java {
@@ -46,21 +45,12 @@ sourceSets {
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.runtimeClasspath
     }
-    ragdollDev {
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-    }
 }
 
-def ragdollNamespace = 'dawnduskterminalragdoll'
 def gameTestNamespaces = project.findProperty('gametest_namespaces') ?:
-    (ragdollDevEnabled ? ragdollNamespace : "${mod_id},dawnduskterminal056,dawnduskterminal057")
+    "${mod_id},dawnduskterminal056,dawnduskterminal057"
 def gameTestDirectory = project.file(providers.gradleProperty('gametest_directory')
-    .getOrElse(ragdollDevEnabled ? 'run/ragdoll-gametest' : 'run/gametest'))
-tasks.named('processRagdollDevResources') {
-    from('src/main/resources/data/dawnduskterminal/structure/ddt_empty.nbt') {
-        into "data/${ragdollNamespace}/structure"
-    }
-}
+    .getOrElse('run/gametest'))
 
 neoForge {
     version = project.neo_version
@@ -71,23 +61,9 @@ neoForge {
     }
 
     runs {
-        if (ragdollDevEnabled) {
-            configureEach {
-                // 仅为未指定模式的开发存档提供服务端默认值。
-                systemProperty 'ddt.ragdoll.serverDefault', 'true'
-            }
-        }
         client {
             client()
             gameDirectory = project.file('run/client')
-            if (ragdollDevEnabled) {
-                def instance = providers.gradleProperty('ddt_ragdoll_client').getOrElse('1')
-                if (!(instance in ['1', '2'])) {
-                    throw new GradleException('ddt_ragdoll_client 必须为 1 或 2')
-                }
-                gameDirectory = project.file("run/ragdoll-client-${instance}")
-                programArguments.addAll '--username', "RagdollTester${instance}".toString()
-            }
             // 开发客户端的堆必须显式给：不给 -Xmx 时 JVM 按物理内存的 1/4 取（16G 的机器上约 3.9G），
             // 而 Windows 的提交上限是「物理内存 + 页面文件」，本机页面文件只有 833M，上限约 16.6G。
             // 堆一路涨满之后 JVM 自己的原生分配（JIT arena、线程栈、mixin）就 malloc 失败，
@@ -109,7 +85,7 @@ neoForge {
         }
         server {
             server()
-            gameDirectory = project.file(ragdollDevEnabled ? 'run/ragdoll-server' : 'run/server')
+            gameDirectory = project.file('run/server')
             programArguments.addAll '--nogui'
         }
         data {
@@ -126,6 +102,7 @@ neoForge {
             // native 故障注入会熔断内核，也必须使用独立进程。
             // 指定批次：./gradlew runGameTestServer -Pgametest_namespaces=dawnduskterminalexpo
             systemProperty 'neoforge.enabledGameTestNamespaces', gameTestNamespaces
+            systemProperty 'ddt.ragdoll.testMode', 'true'
             programArguments.addAll '--nogui'
         }
     }
@@ -133,9 +110,6 @@ neoForge {
     mods {
         "dawnduskterminal" {
             sourceSet sourceSets.main
-            if (ragdollDevEnabled) {
-                sourceSet sourceSets.ragdollDev
-            }
         }
     }
 }
@@ -320,8 +294,7 @@ repositories {
     mavenCentral {
         content {
             onlyForConfigurations 'compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath',
-                'ragdollProbeCompileClasspath', 'ragdollProbeRuntimeClasspath', 'ragdollDevCompileClasspath',
-                'ragdollDevRuntimeClasspath'
+                'ragdollProbeCompileClasspath', 'ragdollProbeRuntimeClasspath'
             includeGroup 'org.slf4j'
         }
     }

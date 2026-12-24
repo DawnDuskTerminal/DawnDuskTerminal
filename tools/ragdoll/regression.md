@@ -6,7 +6,7 @@
 ## 普通开发回归与独立探针
 
 普通回归与下文的受限入口分别验收。
-`check.sh` 自动启用 `-Pddt_ragdoll_dev=true`，每次创建独立的构建、缓存和游戏目录。
+`check.sh` 每次创建独立的构建、缓存和游戏目录，GameTest 使用主批次默认命名空间。
 普通 GameTest 与 `ragdollPhysicsProbe` 均固定使用 `frostfleee` 引擎，无需额外引擎属性。
 以下命令要求完整离线缓存，须逐组保留输出目录、退出码与日志。
 
@@ -22,7 +22,7 @@ test "$rc" = 0
 ```
 
 该组须退出 0，核对 `gradle.log` 的探针求解器类及该轮 `gametest/logs/latest.log`。
-普通组须记录 `RAGDOLL_SUITE engine=frostfleee mode=server` 和 `All 81 required tests passed`。
+普通组须记录 `RAGDOLL_SUITE engine=frostfleee mode=server` 和 `All 957 required tests passed`。
 `RagdollTestEngine` 在服务端固定使用 Frostfleee，共享夹具另行核对实际绑定，不能用总数或双端接地场景替代。
 `check.sh` 不提供下文的运行时网络防护。
 `build` 包括 `verifyDistributionJar` 与 `distributionJarCheckTest`，须核对发行包与拒绝用例。
