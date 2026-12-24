@@ -256,7 +256,7 @@ public final class BandProcessor extends StructureProcessor {
     }
 
     /** 位置哈希：同一格世界坐标加上同一颗盐，永远得到同一个数 */
-    private static int positionHash(BlockPos pos, long salt) {
+    static int positionHash(BlockPos pos, long salt) {
         long h = pos.asLong() * 0x9E3779B97F4A7C15L + salt;
         h ^= h >>> 29;
         h *= 0xBF58476D1CE4E5B9L;

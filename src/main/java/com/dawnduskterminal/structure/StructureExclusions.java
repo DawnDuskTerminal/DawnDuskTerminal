@@ -51,6 +51,7 @@ public final class StructureExclusions {
         ALLOWED.put("塔木挖矿小屋", DawnDuskTerminal.id("towerwood_mining_hut"));
         ALLOWED.put("塔木挖矿小屋 上层", DawnDuskTerminal.id("towerwood_mining_hut_upper"));
         ALLOWED.put("塔木装饰门", DawnDuskTerminal.id(TowerwoodDecoGateStructure.ID));
+        ALLOWED.put("塔木瞭望塔", DawnDuskTerminal.id(TowerwoodWatchtowerStructure.ID));
         ALLOWED.put("树洞", TFStructures.HOLLOW_TREE.location());
         ALLOWED.put("倒下的空心木头", TFStructures.FALLEN_TRUNK.location());
         ALLOWED.put("蘑菇城堡", TFStructures.MUSHROOM_TOWER.location());

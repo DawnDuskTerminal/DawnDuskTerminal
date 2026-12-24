@@ -1,6 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.structure.BandProcessor;
 import com.dawnduskterminal.structure.MiningHutPlacer;
@@ -8,6 +9,7 @@ import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.structure.MiningHutTemplateCatalog;
 import com.dawnduskterminal.structure.StructureExclusions;
 import com.dawnduskterminal.structure.TowerwoodDecoGateStructure;
+import com.dawnduskterminal.structure.TowerwoodWatchtowerStructure;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -26,6 +28,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -46,14 +49,20 @@ import net.minecraft.world.entity.vehicle.MinecartChest;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -61,6 +70,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
@@ -77,6 +87,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
+import twilightforest.init.TFItems;
+import twilightforest.loot.TFLootTables;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -158,6 +170,217 @@ public final class StructureTemplateTests {
         Vec3i size = notch.getSize();
         helper.assertTrue(size.equals(new Vec3i(1, 7, 1)), "结构件 " + NOTCH + " 应为 1×7×1（凹口那一列，楼面到女儿墙顶），实际 " + size);
         helper.succeed();
+    }
+
+    /** 两个结构集各自选点，候选区块接近或重合时仍应保留双方的生成机会。 */
+    @GameTest(template = "ddt_empty", batch = "towerwood_watchtower")
+    public static void watchtowerAndDecoGateChooseIndependently(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var access = level.registryAccess();
+        var sets = access.registryOrThrow(Registries.STRUCTURE_SET);
+        var tower = (RandomSpreadStructurePlacement)
+                sets.get(DawnDuskTerminal.id(TowerwoodWatchtowerStructure.ID)).placement();
+        var gate = (RandomSpreadStructurePlacement)
+                sets.get(DawnDuskTerminal.id(TowerwoodDecoGateStructure.ID)).placement();
+        var forest = access.registryOrThrow(Registries.BIOME)
+                .getHolderOrThrow(ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("old_growth_birch_forest")));
+        int nearby = 0;
+        int samples = 0;
+        for (long seed : new long[] {0L, 1L, -1L, 12345L}) {
+            var state = ChunkGeneratorStructureState.createForNormal(
+                    level.getChunkSource().randomState(), seed, new FixedBiomeSource(forest), sets.asLookup());
+            for (int x = -16; x < 16; x++) {
+                for (int z = -16; z < 16; z++) {
+                    var pos = tower.getPotentialStructureChunk(seed, x * tower.spacing(), z * tower.spacing());
+                    var other = gate.getPotentialStructureChunk(seed, x * gate.spacing(), z * gate.spacing());
+                    helper.assertTrue(tower.isStructureChunk(state, pos.x, pos.z), "瞭望塔候选区块被排除 " + pos);
+                    helper.assertTrue(gate.isStructureChunk(state, other.x, other.z), "装饰门候选区块被排除 " + other);
+                    if (pos.getChessboardDistance(other) <= 1) nearby++;
+                    samples++;
+                }
+            }
+        }
+        // 两次独立抽取时，每轴距离至多为一的概率为 (24 + 2 × 23) / 24²，两轴合计约为 1.48%。
+        helper.assertTrue(nearby > 0 && nearby < samples * 0.03, "瞭望塔与装饰门选点过近或重合的次数异常：" + nearby);
+        helper.succeed();
+    }
+
+    /** 从注册表生成真实结构件，核对原有朝向、塔基外的地形、随机做旧和盆栽。 */
+    @GameTest(template = "ddt_treehouse_test", batch = "towerwood_watchtower", timeoutTicks = 240)
+    public static void towerwoodWatchtowerKeepsItsDecorations(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ResourceLocation id = DawnDuskTerminal.id(TowerwoodWatchtowerStructure.ID);
+        var manager = level.getStructureManager();
+        StructureTemplate template = manager.get(id).orElseThrow();
+        helper.assertTrue(template.getSize().equals(new Vec3i(15, 48, 15)), "塔木瞭望塔尺寸不符");
+        Structure structure =
+                level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(id);
+        helper.assertTrue(
+                structure instanceof TowerwoodWatchtowerStructure && StructureExclusions.isAllowed(id), "塔木瞭望塔未放行");
+        helper.assertTrue(
+                structure.biomes().size() == 1
+                        && structure.biomes().get(0).is(DawnDuskTerminal.id("old_growth_birch_forest")),
+                "塔木瞭望塔只能在原始白桦树林生成");
+        helper.assertTrue(
+                level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).containsKey(id), "缺少结构集");
+        var access = level.registryAccess();
+        var noise = access.registryOrThrow(Registries.NOISE_SETTINGS)
+                .getHolderOrThrow(ResourceKey.create(Registries.NOISE_SETTINGS, DawnDuskTerminal.id("chrono")));
+        var biomes = new FixedBiomeSource(structure.biomes().get(0));
+        var generator = new NoiseBasedChunkGenerator(biomes, noise);
+        var random = RandomState.create(noise.value(), access.lookupOrThrow(Registries.NOISE), 12345L);
+        // 从同一块陆地取四种实际生成的结构件，旋转中心应始终在区块中心。
+        var site = java.util.stream.IntStream.range(0, 64)
+                .mapToObj(i -> new ChunkPos(i * 13 - 48, i * 7 - 23))
+                .filter(chunk -> structure
+                        .generate(
+                                access,
+                                generator,
+                                biomes,
+                                random,
+                                manager,
+                                12345L,
+                                chunk,
+                                0,
+                                level,
+                                structure.biomes()::contains)
+                        .isValid())
+                .findFirst()
+                .orElseThrow();
+        int ground = generator.getBaseHeight(
+                site.getMiddleBlockX(), site.getMiddleBlockZ(), Heightmap.Types.WORLD_SURFACE_WG, level, random);
+        Set<Rotation> seen = new HashSet<>();
+        CompoundTag source = template.save(new CompoundTag());
+        for (long seed = 1; seed <= 128 && seen.size() < 4; seed++) {
+            var start = structure.generate(
+                    access, generator, biomes, random, manager, seed, site, 0, level, structure.biomes()::contains);
+            var piece = (PoolElementStructurePiece) start.getPieces().getFirst();
+            Rotation rotation = piece.getRotation();
+            if (!seen.add(rotation)) continue;
+            var box = piece.getBoundingBox();
+            helper.assertTrue(
+                    box.minX() == site.getMinBlockX() + 1
+                            && box.maxX() == site.getMaxBlockX()
+                            && box.minZ() == site.getMinBlockZ() + 1
+                            && box.maxZ() == site.getMaxBlockZ()
+                            && box.minY() + TowerwoodWatchtowerStructure.GROUND == ground,
+                    "旋转后塔基错位 " + rotation);
+
+            int i = seen.size() - 1;
+            BlockPos sample = helper.absolutePos(new BlockPos(16 + 16 * (i % 2), 4, 16 + 16 * (i / 2)));
+            var chunk = new ChunkPos(sample);
+            piece.move(
+                    chunk.getMinBlockX() - site.getMinBlockX(),
+                    sample.getY() - box.minY(),
+                    chunk.getMinBlockZ() - site.getMinBlockZ());
+            BlockPos corner = new BlockPos(chunk.getMinBlockX() + 1, sample.getY(), chunk.getMinBlockZ() + 1);
+            level.setBlock(corner, Blocks.DIAMOND_BLOCK.defaultBlockState(), 2);
+            start.placeInChunk(
+                    level,
+                    level.structureManager(),
+                    level.getChunkSource().getGenerator(),
+                    level.random,
+                    writableArea(level, chunk),
+                    chunk);
+            helper.assertTrue(level.getBlockState(corner).is(Blocks.DIAMOND_BLOCK), "地下室外的地形被改写");
+            checkWatchtower(helper, source, corner.offset(7, 0, 7), rotation);
+        }
+        helper.assertTrue(seen.size() == 4, "塔木瞭望塔未覆盖四种朝向：" + seen);
+        helper.succeed();
+    }
+
+    private static void checkWatchtower(GameTestHelper helper, CompoundTag source, BlockPos center, Rotation rotation) {
+        var level = helper.getLevel();
+        var palette = source.getList("palette", Tag.TAG_COMPOUND);
+        var blocks = source.getList("blocks", Tag.TAG_COMPOUND);
+        var plants = new HashSet<Block>();
+        var aged = new HashSet<Block>();
+        var mismatches = new java.util.LinkedHashSet<String>();
+        var lootSeeds = new HashSet<Long>();
+        var darkLoot = ResourceKey.create(Registries.LOOT_TABLE, DawnDuskTerminal.id("chests/towerwood_watchtower"));
+        int oakChests = 0, darkChests = 0;
+        int pots = 0, banners = 0, strips = 0, solids = 0;
+        for (int i = 0; i < blocks.size(); i++) {
+            var entry = blocks.getCompound(i);
+            var raw = palette.getCompound(entry.getInt("state"));
+            var name = raw.getString("Name");
+            if (name.equals("minecraft:air")) continue;
+            solids++;
+            var xyz = entry.getList("pos", Tag.TAG_INT);
+            var local = new BlockPos(xyz.getInt(0) - 7, xyz.getInt(1), xyz.getInt(2) - 7);
+            BlockPos at = center.offset(local.rotate(rotation));
+            var actual = level.getBlockState(at);
+            if (actual.is(TFBlocks.TWILIGHT_OAK_CHEST.get()) || actual.is(TFBlocks.DARK_CHEST.get())) {
+                boolean oak = actual.is(TFBlocks.TWILIGHT_OAK_CHEST.get());
+                if (oak) oakChests++;
+                else darkChests++;
+                var expected = oak ? TFLootTables.STRONGHOLD_CACHE : darkLoot;
+                var chest = (RandomizableContainer) level.getBlockEntity(at);
+                helper.assertTrue(chest != null && expected.equals(chest.getLootTable()), "瞭望塔宝箱战利品表错误 " + at);
+                helper.assertTrue(
+                        chest.getLootTableSeed() != 0 && lootSeeds.add(chest.getLootTableSeed()), "宝箱种子重复或缺失 " + at);
+                chest.getItem(0);
+                helper.assertTrue(!chest.isEmpty() && chest.getLootTable() == null, "宝箱首次开启时未生成战利品 " + at);
+            }
+            if (name.equals("minecraft:flower_pot")) {
+                pots++;
+                helper.assertTrue(
+                        actual.getBlock() instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR, "缺少盆栽 " + at);
+                plants.add(actual.getBlock());
+                continue;
+            }
+            if (name.equals("minecraft:white_wall_banner")) {
+                banners++;
+                helper.assertTrue(
+                        level.getBlockEntity(at) instanceof BannerBlockEntity banner
+                                && banner.getPatterns().layers().size() == 1,
+                        "旗帜图案缺失 " + at);
+            }
+            if (name.equals("dawnduskterminal:canopy_quarter_strip")) strips++;
+            String placed = BuiltInRegistries.BLOCK.getKey(actual.getBlock()).toString();
+            if (!name.equals(placed)) {
+                helper.assertTrue(
+                        placed.replace(":mossy_", ":").replace(":cracked_", ":").equals(name),
+                        rotation + " 方块错误 " + at + " " + name + " -> " + placed);
+                aged.add(actual.getBlock());
+            }
+            var original = raw.getCompound("Properties");
+            var result = NbtUtils.writeBlockState(actual).getCompound("Properties");
+            // 独立按方位映射属性，不能用待测方块的 rotate 方法推算期望结果。
+            for (String key : original.getAllKeys()) {
+                String target = key;
+                String expected = original.getString(key);
+                if (key.equals("facing")) {
+                    expected = rotation.rotate(Direction.byName(expected)).getName();
+                } else if (key.equals("axis") && !expected.equals("y")) {
+                    expected = rotation.rotate(expected.equals("x") ? Direction.EAST : Direction.SOUTH)
+                            .getAxis()
+                            .getName();
+                } else {
+                    Direction side = Direction.byName(key.replace("_fence", ""));
+                    if (side != null && side.getAxis().isHorizontal()) {
+                        target = key.replace(
+                                side.getName(), rotation.rotate(side).getName());
+                    }
+                }
+                if (!expected.equals(result.getString(target))) {
+                    mismatches.add(name + " " + target + "=" + expected + " 实际 " + result.getString(target));
+                }
+            }
+        }
+        helper.assertTrue(mismatches.isEmpty(), rotation + " 方位错误 " + mismatches);
+        helper.assertTrue(oakChests == 1 && darkChests == 2, "瞭望塔应有一个暮色橡木箱和两个黑木箱");
+        helper.assertTrue(solids == 2144 && strips == 24 && pots == 18 && banners == 14, "瞭望塔模板内容不完整");
+        helper.assertTrue(plants.size() > 1, "盆栽必须分别抽取");
+        helper.assertTrue(
+                aged.containsAll(List.of(
+                        Blocks.MOSSY_STONE_BRICKS,
+                        Blocks.CRACKED_STONE_BRICKS,
+                        TFBlocks.CRACKED_TOWERWOOD.get(),
+                        TFBlocks.MOSSY_TOWERWOOD.get(),
+                        TFBlocks.CRACKED_UNDERBRICK.get(),
+                        TFBlocks.MOSSY_UNDERBRICK.get())),
+                "做旧变体不完整");
     }
 
     /** 塔木装饰门的下半段空气必须存成结构空位，上半段仍是空气。 */
@@ -1616,10 +1839,14 @@ public final class StructureTemplateTests {
             }
         }
         // 我们自己那几张表的内容：每个 item 都要能解析，而且不许嵌套引用别的表
+        var experiments = new HashSet<ResourceLocation>();
+        ModExperiments.numberedItems().values().forEach(item -> experiments.add(item.getId()));
+        var experiment115 = TFItems.EXPERIMENT_115.getId();
         int checked = 0;
         for (String name : List.of(
                 "chests/mining_hut",
                 "chests/towerwood_mining_hut",
+                "chests/towerwood_watchtower",
                 "chests/towerwood_furnace",
                 "chests/chrono_mineshaft")) {
             String resource = "/data/dawnduskterminal/loot_table/" + name + ".json";
@@ -1628,6 +1855,7 @@ public final class StructureTemplateTests {
                 JsonObject json = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8))
                         .getAsJsonObject();
                 for (JsonElement pool : json.getAsJsonArray("pools")) {
+                    var weights = new HashMap<ResourceLocation, Integer>();
                     for (JsonElement element : pool.getAsJsonObject().getAsJsonArray("entries")) {
                         JsonObject loot = element.getAsJsonObject();
                         String type = loot.get("type").getAsString();
@@ -1638,8 +1866,18 @@ public final class StructureTemplateTests {
                             ResourceLocation id =
                                     ResourceLocation.parse(loot.get("name").getAsString());
                             helper.assertTrue(BuiltInRegistries.ITEM.containsKey(id), name + " 里的物品 " + id + " 没有注册");
+                            if (experiments.contains(id) || id.equals(experiment115)) {
+                                int weight =
+                                        loot.has("weight") ? loot.get("weight").getAsInt() : 1;
+                                helper.assertTrue(weights.put(id, weight) == null, name + " 的同一池中重复列出了 " + id);
+                            }
                             checked++;
                         }
+                    }
+                    // 仅含 115 的补给池独立抽取，不能替代试验物品池中的 115。
+                    if (weights.keySet().stream().anyMatch(experiments::contains)) {
+                        helper.assertTrue(weights.containsKey(experiment115), name + " 的试验物品池缺少 115");
+                        helper.assertTrue(weights.values().stream().distinct().count() == 1, name + " 的试验物品应当等权抽取");
                     }
                 }
             } catch (IOException error) {

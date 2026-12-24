@@ -506,6 +506,11 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "twilightforest:experiment_115",
+          "weight": 1
         }
       ]
     }

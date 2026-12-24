@@ -2,6 +2,7 @@ package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.structure.BandProcessor;
+import com.dawnduskterminal.structure.WatchtowerProcessor;
 import com.dawnduskterminal.world.structure.TwilightOakTreehouseProcessor;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
@@ -20,6 +21,9 @@ public final class ModProcessors {
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<TwilightOakTreehouseProcessor>>
             TWILIGHT_OAK_TREEHOUSE =
                     TYPES.register("twilight_oak_treehouse", () -> () -> TwilightOakTreehouseProcessor.CODEC);
+
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<WatchtowerProcessor>>
+            WATCHTOWER = TYPES.register("watchtower", () -> () -> WatchtowerProcessor.CODEC);
 
     private ModProcessors() {}
 

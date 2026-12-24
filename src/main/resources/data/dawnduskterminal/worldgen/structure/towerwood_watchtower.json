@@ -1,0 +1,7 @@
+{
+  "type": "dawnduskterminal:towerwood_watchtower",
+  "biomes": "#dawnduskterminal:has_structure/towerwood_watchtower",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

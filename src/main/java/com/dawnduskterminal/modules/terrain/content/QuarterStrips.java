@@ -27,6 +27,7 @@ public final class QuarterStrips {
         Map<String, DeferredBlock<QuarterStripBlock>> map = new LinkedHashMap<>();
         map.put("dawnduskterminal:encased_towerbeam", register("towerbeam_quarter_strip"));
         map.put("minecraft:stripped_birch_wood", register("birch_quarter_strip"));
+        map.put("twilightforest:canopy_log", register("canopy_quarter_strip"));
         map.put("twilightforest:uncrafting_table", register("refined_quarter_strip"));
         map.put("dawnduskterminal:blazing_block", register("blazing_quarter_strip"));
         BY_MATERIAL = Collections.unmodifiableMap(map);
