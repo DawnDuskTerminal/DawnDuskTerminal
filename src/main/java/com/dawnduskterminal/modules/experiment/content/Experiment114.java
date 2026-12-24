@@ -40,7 +40,8 @@ public final class Experiment114 {
     /**
      * 试验物品 114：能吃能摆
      *
-     * <p>食物数值 32 与 0.3 就是 8 份暮色森林试验物品 115（一份 4 与 0.3），摆下来的那一块每片也是 4 与 0.3，
+     * <p>食物数值就是一个 {@link Experiment114Item#FOOD_VALUE}：8 片 × 每片 4 点饥饿、2.4 点饱和度，
+     * 即 32 点饥饿与 19.2 点饱和度（系数 0.3）；摆下来的那一块每片也是 4 点饥饿、2.4 点饱和度，
      * 所以吃一个 114、吃光一块摆着的 114、吃 8 个 115 是同一件事
      */
     public static final DeferredItem<Experiment114Item> ITEM = ITEMS.register(
@@ -49,8 +50,8 @@ public final class Experiment114 {
                     BLOCK.get(),
                     new Item.Properties()
                             .food(new FoodProperties.Builder()
-                                    .nutrition(Experiment114Item.NUTRITION)
-                                    .saturationModifier(Experiment114Item.SATURATION_MODIFIER)
+                                    .nutrition(Experiment114Item.FOOD_VALUE.nutrition())
+                                    .saturationModifier(Experiment114Item.FOOD_VALUE.saturationModifier())
                                     .build())));
 
     /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */

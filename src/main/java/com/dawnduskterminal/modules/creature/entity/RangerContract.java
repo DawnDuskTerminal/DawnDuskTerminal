@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
-import com.dawnduskterminal.modules.food.registry.SusCakeRegistry;
+import com.dawnduskterminal.modules.food.content.SusCakes;
 import com.dawnduskterminal.modules.trophy.content.RangerFigurine;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -148,7 +148,7 @@ public final class RangerContract {
 
     public static boolean specialCake(ItemStack stack) {
         return stack.is(TFItems.EXPERIMENT_115.get())
-                || SusCakeRegistry.items().values().stream().anyMatch(item -> stack.is(item.get()));
+                || SusCakes.SLICES.values().stream().anyMatch(item -> stack.is(item.get()));
     }
 
     void purchase(ForestRangerEntity ranger, Player player, boolean special) {

@@ -19,7 +19,7 @@ import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
 import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.experiment.world.Experiment065Field;
-import com.dawnduskterminal.modules.food.registry.SusCakeRegistry;
+import com.dawnduskterminal.modules.food.registry.FoodRegistry;
 import com.dawnduskterminal.modules.machine.registry.MachineRegistry;
 import com.dawnduskterminal.modules.material.registry.MaterialRegistry;
 import com.dawnduskterminal.modules.portal.block.NetherGateBlock;
@@ -78,7 +78,7 @@ public final class DawnDuskTerminal {
         PortalRegistry.register(modBus);
         ScorchingTwilightRegistry.register(modBus);
         MachineRegistry.register(modBus);
-        SusCakeRegistry.register(modBus);
+        FoodRegistry.register(modBus);
         BlockEntityRegistry.register(modBus);
         TerrainRegistry.register(modBus);
         ChronoOreRegistry.register(modBus);
@@ -183,5 +183,12 @@ public final class DawnDuskTerminal {
 
     public static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    /**
+     * 物品翻译键：{@code item.<命名空间>.<路径>}，与 {@link #id(String)} 配套
+     */
+    public static String itemTranslationKey(String path) {
+        return "item." + MOD_ID + "." + path;
     }
 }

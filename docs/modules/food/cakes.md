@@ -4,34 +4,29 @@
 
 ## 口味与注册
 
-`modules/food/content/SusCakes` 按 `FLAVORS` 注册七种 `SusCakeBlock` 与 `SusCakeItem`。
-注册名为 `sus_<口味>_cake`。
-口味键为 `bloodorange`、`cheese`、`cherrycheese`、`lamington`、`pavlova`、`pineapple` 与 `redvelvet`。
+口味枚举列出七种口味的注册名与每片数值，方块与物品两边都按它生成。
+注册名为 `sus_cake_<口味>`，对应 `blood_orange`、`cheese`、`cherry_cheese`、`lamington`、
+`pavlova`、`pineapple` 与 `red_velvet`。
+新增口味时只需在枚举中补一项，并补齐模型、贴图与本地化资源。
 
 ## 放置、食用与补片
 
-单件物品代表一片，放置时 `omnomnom=7`，完整方块为 8 片。
-持同种物品对未满蛋糕使用可补一片；对完整蛋糕使用则返回 `FAIL`。
-潜行可取回一片，取回最后一片时移除方块并返还物品。
-空手食用经 `useWithoutItem` 处理。
-比较器输出为 `8 - omnomnom`，没有独立红石信号，也没有 `regenerate` 状态。
-随机刻选中未满方块时补一片，不作第二次概率判定。
-默认 `randomTickSpeed=3` 时平均约 68 秒补一片。
+单件物品代表一片，摆下来是只剩一片的方块，补满共 8 片。
+持同种物品可给未满的蛋糕补片，满片时拒绝；潜行可逐片取回，取回最后一片时整块收回。
+空手可食用一片，片数归零时方块消失。
+比较器直接输出剩余片数。
+随机刻会为未满的蛋糕自行补片，不另作概率判定。
 
 ## 营养、模型与配方
 
-`modules/food/content/SusCakes#SERVINGS` 定义每片营养：默认饥饿值 6、饱和度 4，系数为 1/3。
-血橙与红丝绒为 8 与 8，系数为 0.5。
-方块沿用 115 的切口与碰撞形状，以及 `noLootTable`、`DESTROY`、羊毛音效和 0.5 硬度。
-每种口味有八个片数模型；四张表面贴图使用本模组资源，`top_2` 仍引用暮色森林的 `blank`。
-红丝绒贴图仍为占位资源，正式美术资源可在原路径替换。
-六条无序配方不包含红丝绒，原料表见 `data/dawnduskterminal/recipe/sus_*_cake.json`。
+每种口味的一片数值由口味枚举给出，分为默认档与加量档；数值直接写成饥饿点数与饱和度点数。
+方块沿用试验物品 115 的方块属性与切口形状。
+每种口味有对应 8 个片数的模型与贴图，贴图可按原路径替换。
+配方只覆盖有配方的口味，原料表见[合成与标签文档](../../reference/crafting/README.md)。
 
 ## 试验物品 107
 
-`modules/experiment/item/Experiment107Item` 是整块红丝绒蛋糕的物品，方块仍为 `sus_redvelvet_cake`。
-它放置完整 8 片，没有食物组件，进入试验物品栏的 107 号。
-描述 ID 使用自身物品键，模型以 `block/sus_redvelvet_cake_8_8` 为父。
-`registerBlocks` 必须为空，避免覆盖 `Item.BY_BLOCK` 中单片物品的映射，影响补片、取片与 `asItem()`。
+试验物品 107 是红丝绒蛋糕的整块物品，复用 `sus_cake_red_velvet` 方块。
+它与单片物品的差别只有两处：摆下来就是满的 8 片，且不带食物组件、不能拿在手里吃。
+它必须保持方块对外的物品仍是单片那一件，否则补片与取片会指向整块物品。
 其余交互与单片红丝绒共用。
-测试入口为 `gametest/SusCakeTests`。

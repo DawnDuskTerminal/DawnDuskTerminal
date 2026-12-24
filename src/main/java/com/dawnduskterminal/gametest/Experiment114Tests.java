@@ -25,7 +25,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import twilightforest.init.TFBlocks;
 
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,11 +32,11 @@ import java.util.stream.Collectors;
 /**
  * 试验物品 114 的规格
  *
- * <p>方块这一半要钉住的是「照抄 115」：状态集、补满与撒粉的交互、红石与比较器输出，都按 115 的数值断言；
- * 装了暮色森林时再直接拿它的 {@code twilightforest:experiment_115} 比一遍状态名。
+ * <p>方块这一半要钉住的是「照抄 115」：补满与撒粉的交互、红石与比较器输出，都按 115 的数值断言；
+ * 状态按剩余片数记（{@code slices} 1 到 8），与 115 的 {@code omnomnom} 相反。
  *
  * <p>与 115 的差别也各有断言：摆下来就是满的 8 片（115 默认剩 1 片）、补片一次补满、只有全满的收得走、
- * 吃一片走 4 营养 0.3 饱和度、没有随机刻（115 的随机刻用来给 {@code regenerate} 版补片，我们那版改成响一声）
+ * 吃一片给 4 点饥饿、2.4 点饱和度、没有随机刻（115 的随机刻用来给 {@code regenerate} 版补片，我们那版改成响一声）
  */
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
@@ -76,28 +75,26 @@ public final class Experiment114Tests {
         Block block = Experiment114.BLOCK.get();
         BlockState placed = block.defaultBlockState();
         helper.assertTrue(
-                placed.getValue(Experiment114Block.BITES_TAKEN) == 0,
-                "a placed experiment_114 must be the full 8 slices, got omnomnom="
-                        + placed.getValue(Experiment114Block.BITES_TAKEN));
+                placed.getValue(Experiment114Block.SLICES) == 8,
+                "a placed experiment_114 must be the full 8 slices, got slices="
+                        + placed.getValue(Experiment114Block.SLICES));
         helper.assertFalse(
-                placed.getValue(Experiment114Block.REGENERATE),
+                placed.getValue(Experiment114Block.WAILING),
                 "a placed experiment_114 must not be the regenerating variant");
         helper.assertTrue(
-                Experiment114Block.BITES_TAKEN.getPossibleValues().size() == 8,
-                "omnomnom must run 0..7, got " + Experiment114Block.BITES_TAKEN.getPossibleValues());
+                Experiment114Block.SLICES.getPossibleValues().size() == 8,
+                "slices must run 1..8, got " + Experiment114Block.SLICES.getPossibleValues());
         helper.assertTrue(
-                Experiment114Block.BITES_TAKEN.getName().equals("omnomnom"),
-                "the bites property must keep 115's name omnomnom, got " + Experiment114Block.BITES_TAKEN.getName());
+                Experiment114Block.SLICES.getName().equals("slices"),
+                "the slices property must be named slices, got " + Experiment114Block.SLICES.getName());
 
-        // 状态名逐字比一遍：114 的方块照 115 写，属性少一个就说明没跟上
+        // 状态集只有 slices 与 wailing 两个：114 照 115 写，只是片数按剩余片数记
         {
-            Block theirs = TFBlocks.EXPERIMENT_115.get();
             Set<String> ours = propertyNames(placed);
-            Set<String> expected = propertyNames(theirs.defaultBlockState());
+            Set<String> expected = Set.of("slices", "wailing");
             helper.assertTrue(
                     ours.equals(expected),
-                    "experiment_114 must carry the same block states as twilightforest:experiment_115, " + ours + " vs "
-                            + expected);
+                    "experiment_114 must carry slices and wailing only, " + ours + " vs " + expected);
         }
         helper.succeed();
     }
@@ -118,10 +115,10 @@ public final class Experiment114Tests {
                 "sprinkling redstone on a full experiment_114 must be consumed, got " + applied);
         helper.assertTrue(
                 level.getBlockState(pos).is(Experiment114.BLOCK.get()),
-                "sprinkling redstone must stay on the same block, only the regenerate state flips");
+                "sprinkling redstone must stay on the same block, only the wailing state flips");
         helper.assertTrue(
-                level.getBlockState(pos).getValue(Experiment114Block.REGENERATE),
-                "sprinkling redstone must set regenerate=true");
+                level.getBlockState(pos).getValue(Experiment114Block.WAILING),
+                "sprinkling redstone must set wailing=true");
         helper.assertTrue(dust.isEmpty(), "sprinkling redstone must consume one dust, " + dust.getCount() + " left");
 
         // 已经撒过的那版再撒不重复生效
@@ -132,7 +129,7 @@ public final class Experiment114Tests {
 
         // 吃到一半的撒不上粉
         level.setBlockAndUpdate(
-                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 3));
+                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.SLICES, 5));
         ItemStack refused = new ItemStack(Items.REDSTONE);
         ItemInteractionResult notApplied =
                 level.getBlockState(pos).useItemOn(refused, level, player, InteractionHand.MAIN_HAND, hit);
@@ -149,7 +146,7 @@ public final class Experiment114Tests {
         BlockHitResult hit = hitOn(pos);
 
         level.setBlockAndUpdate(
-                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 3));
+                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.SLICES, 5));
         ItemStack cake = new ItemStack(Experiment114.ITEM.get());
         ItemInteractionResult refilled =
                 level.getBlockState(pos).useItemOn(cake, level, player, InteractionHand.MAIN_HAND, hit);
@@ -157,9 +154,9 @@ public final class Experiment114Tests {
                 refilled.consumesAction(),
                 "right clicking a bitten experiment_114 with another experiment_114 must refill it, got " + refilled);
         helper.assertTrue(
-                level.getBlockState(pos).getValue(Experiment114Block.BITES_TAKEN) == 0,
-                "one experiment_114 must refill the whole block, omnomnom should be 0, got "
-                        + level.getBlockState(pos).getValue(Experiment114Block.BITES_TAKEN));
+                level.getBlockState(pos).getValue(Experiment114Block.SLICES) == 8,
+                "one experiment_114 must refill the whole block, slices should be 8, got "
+                        + level.getBlockState(pos).getValue(Experiment114Block.SLICES));
         helper.assertTrue(cake.isEmpty(), "refilling must consume the item");
 
         // 满的那块补不了
@@ -182,7 +179,7 @@ public final class Experiment114Tests {
 
         // 吃到一半的收不走
         level.setBlockAndUpdate(
-                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 2));
+                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.SLICES, 6));
         ItemInteractionResult bitten = level.getBlockState(pos)
                 .useItemOn(new ItemStack(Items.STICK), level, player, InteractionHand.MAIN_HAND, hit);
         helper.assertFalse(bitten.consumesAction(), "a bitten experiment_114 must not be picked up, got " + bitten);
@@ -209,7 +206,7 @@ public final class Experiment114Tests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         level.setBlockAndUpdate(
-                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.BITES_TAKEN, 3));
+                pos, Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.SLICES, 5));
         Player eater = mockPlayerAt(helper, pos);
         eater.getFoodData().setFoodLevel(10);
         eater.getFoodData().setSaturation(0.0F);
@@ -217,9 +214,9 @@ public final class Experiment114Tests {
         InteractionResult eaten = level.getBlockState(pos).useWithoutItem(level, eater, hitOn(pos));
         helper.assertTrue(eaten.consumesAction(), "an empty hand right click must eat a slice, got " + eaten);
         helper.assertTrue(
-                level.getBlockState(pos).getValue(Experiment114Block.BITES_TAKEN) == 4,
-                "one bite must move omnomnom from 3 to 4, got "
-                        + level.getBlockState(pos).getValue(Experiment114Block.BITES_TAKEN));
+                level.getBlockState(pos).getValue(Experiment114Block.SLICES) == 4,
+                "one bite must move slices from 5 to 4, got "
+                        + level.getBlockState(pos).getValue(Experiment114Block.SLICES));
         helper.assertTrue(
                 eater.getFoodData().getFoodLevel() == 10 + SLICE_NUTRITION,
                 "one slice must be " + SLICE_NUTRITION + " nutrition, food level is "
@@ -237,9 +234,9 @@ public final class Experiment114Tests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         BlockState plain = Experiment114.BLOCK.get().defaultBlockState();
-        BlockState signal = plain.setValue(Experiment114Block.REGENERATE, true);
+        BlockState signal = plain.setValue(Experiment114Block.WAILING, true);
 
-        // 115 的公式：比较器 8 - omnomnom + (regenerate ? 7 : 0)，直连信号 15 - omnomnom * 2
+        // 115 的公式换算成剩余片数：比较器 slices + (wailing ? 7 : 0)，直连信号 15 - (8 - slices) * 2
         helper.assertTrue(plain.hasAnalogOutputSignal(), "experiment_114 must drive a comparator");
         helper.assertTrue(
                 plain.getAnalogOutputSignal(level, pos) == 8,
@@ -254,7 +251,7 @@ public final class Experiment114Tests {
         helper.assertTrue(
                 signal.getSignal(level, pos, Direction.UP) == 15,
                 "a full regenerating experiment_114 must emit 15, got " + signal.getSignal(level, pos, Direction.UP));
-        BlockState lastSlice = signal.setValue(Experiment114Block.BITES_TAKEN, 7);
+        BlockState lastSlice = signal.setValue(Experiment114Block.SLICES, 1);
         helper.assertTrue(
                 lastSlice.getSignal(level, pos, Direction.UP) == 1,
                 "the last slice must emit 1, got " + lastSlice.getSignal(level, pos, Direction.UP));

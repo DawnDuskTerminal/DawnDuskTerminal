@@ -53,7 +53,7 @@ Java 版本为 Java 21。
 | 模块 | 目录内容 |
 |---|---|
 | `experiment/` | `content/`、`block/`、`item/`、`entity/`、`inventory/`、`network/`、`particle/`、`world/`、`client/` |
-| `food/` | 可疑蛋糕：`block/`、`item/`、`content/` |
+| `food/` | 食物，如：可疑蛋糕|
 | `machine/` | 塔木机器：`block/`、`block/entity/`、`content/`、`inventory/`、`world/`、`client/` |
 | `equipment/` | 装备：`item/`、`entity/`、`client/`、`network/` 与三层材料注册表 |
 | `terrain/` | 地形与植被：`content/`、`block/`、`block/entity/`、`item/`、`entity/`、`ore/`、`world/`、`client/` |

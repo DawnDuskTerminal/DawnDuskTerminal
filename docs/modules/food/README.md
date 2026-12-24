@@ -7,20 +7,15 @@
 
 ## 内容
 
-| 注册名 | 类 | 说明 |
-|---|---|---|
-| `sus_<口味>_cake` | `modules/food/content/SusCakes` `CAKES` | 七种口味的蛋糕方块 |
-| `sus_<口味>_cake` | `modules/food/content/SusCakes` `SLICES` | 与上面同名的物品，一件即一片 |
-| — | `block/SusCakeBlock` | 蛋糕方块类，按 `omnomnom` 记余片数，靠随机刻自己补片 |
-| — | `item/SusCakeItem` | 取片与补片共用的物品类 |
+- 七种口味分别为血橙、奶酪、樱桃奶酪、拉明顿、帕夫洛娃、菠萝与红丝绒，注册名统一为 `sus_cake_<口味>`。
+- 每种口味各有一块方块与一件单片物品，方块与物品同名。
+- 实验模块的整块红丝绒蛋糕物品复用红丝绒那一块方块。
 
-七种口味为血橙、奶酪、樱桃奶酪、拉明顿、帕夫洛娃、菠萝与红丝绒。
-`food/` 注册红丝绒蛋糕方块与单片物品，`experiment/` 只注册整块红丝绒蛋糕的物品。
+## 组织方式
 
-## 注册与入口
-
-- 注册表：`modules/food/registry/SusCakeRegistry`，持 `BLOCKS` 与 `ITEMS` 两张表。
-- 内容类：`modules/food/content/SusCakes` 按口味表生成两张映射表，该集合类没有统一的 `ID`。
+- 口味名与每片数值集中写在口味枚举里，新增口味只改这一处。
+- 分片方块的共用行为放在本模块的 `common/`，方块与物品各有共用父类，营养与饱和度由 `FoodValue` 表达。
+- 注册经本模块的注册表完成。
 
 ## 详细说明
 

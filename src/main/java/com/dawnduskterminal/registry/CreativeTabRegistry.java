@@ -15,7 +15,7 @@ import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
 import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
-import com.dawnduskterminal.modules.food.registry.SusCakeRegistry;
+import com.dawnduskterminal.modules.food.content.SusCakes;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
 import com.dawnduskterminal.modules.machine.content.AntibuiltBlock;
@@ -212,7 +212,7 @@ public final class CreativeTabRegistry {
                         accept(output, Materials.CARMINITE_GHAST_MEAT.get());
                         accept(output, Materials.COOKED_CARMIN_GHAST_MEAT.get());
                         // 115 的七种衍生物：一片 6 饥饿 4 饱和（血橙与红丝绒是 8 与 8），摆下来那块不用撒红石粉也会自己补片
-                        SusCakeRegistry.susCakes().values().forEach(cake -> accept(output, cake.get()));
+                        SusCakes.CAKES.values().forEach(cake -> accept(output, cake.get()));
                         accept(output, Materials.CARMINITE_BALL.get());
                         accept(output, Weapons.PRISM_STAFF.get());
                         accept(output, Weapons.FIREWORK_MACHINEBOW.get());

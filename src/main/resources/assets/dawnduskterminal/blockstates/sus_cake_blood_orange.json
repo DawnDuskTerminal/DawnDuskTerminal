@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "slices=8": {
+      "model": "dawnduskterminal:block/sus_cake_blood_orange_8_8"
+    },
+    "slices=7": {
+      "model": "dawnduskterminal:block/sus_cake_blood_orange_7_8"
+    },
+    "slices=6": {
+      "model": "dawnduskterminal:block/sus_cake_blood_orange_6_8"
+    },
+    "slices=5": {
+      "model": "dawnduskterminal:block/sus_cake_blood_orange_5_8"
+    },
+    "slices=4": {
+      "model": "dawnduskterminal:block/sus_cake_blood_orange_4_8"
+    },
+    "slices=3": {
+      "model": "dawnduskterminal:block/sus_cake_blood_orange_3_8"
+    },
+    "slices=2": {
+      "model": "dawnduskterminal:block/sus_cake_blood_orange_2_8"
+    },
+    "slices=1": {
+      "model": "dawnduskterminal:block/sus_cake_blood_orange_1_8"
+    }
+  }
+}
