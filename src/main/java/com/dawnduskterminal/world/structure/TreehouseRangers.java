@@ -2,7 +2,7 @@ package com.dawnduskterminal.world.structure;
 
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.google.common.base.Suppliers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -33,7 +33,7 @@ public final class TreehouseRangers {
     public static void onPotentialSpawns(LevelEvent.PotentialSpawns event) {
         if (event.getMobCategory() == MobCategory.MONSTER
                 && event.getLevel() instanceof ServerLevel level
-                && level.dimension().equals(ModDimensions.CHRONO)) {
+                && level.dimension().equals(DimensionRegistry.CHRONO)) {
             var entry = spawnEntryAt(level, event.getPos());
             if (entry != null) {
                 event.addSpawnerData(entry);
@@ -51,7 +51,8 @@ public final class TreehouseRangers {
             return;
         }
         ServerLevel level = event.getLevel().getLevel();
-        BlockPos home = level.dimension().equals(ModDimensions.CHRONO) ? findAt(level, ranger.blockPosition()) : null;
+        BlockPos home =
+                level.dimension().equals(DimensionRegistry.CHRONO) ? findAt(level, ranger.blockPosition()) : null;
         if (home == null) {
             event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
         } else {
@@ -72,7 +73,7 @@ public final class TreehouseRangers {
             alertResidents(level, BlockPos.of(data.getLong(ForestRangerEntity.TREEHOUSE_TAG)), event.getEntity());
             return;
         }
-        BlockPos home = level.dimension().equals(ModDimensions.CHRONO) ? findAt(level, event.getPos()) : null;
+        BlockPos home = level.dimension().equals(DimensionRegistry.CHRONO) ? findAt(level, event.getPos()) : null;
         if (home != null) {
             alertResidents(level, home, event.getEntity());
         }

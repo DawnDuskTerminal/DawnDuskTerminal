@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world.structure;
 
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -63,7 +63,7 @@ public final class HollowTreeShaftPiece extends StructurePiece {
     private final int depth;
 
     public HollowTreeShaftPiece(BoundingBox box, int hollow, Direction vineDirection, int depth) {
-        super(ModStructures.HOLLOW_TREE_SHAFT.get(), 0, box);
+        super(StructureRegistry.HOLLOW_TREE_SHAFT.get(), 0, box);
         // 与原版结构件同一套朝向约定：件内的局部坐标从包围盒的 minX/minY/minZ 起算
         this.setOrientation(Direction.SOUTH);
         this.hollow = Math.max(0, hollow);
@@ -72,7 +72,7 @@ public final class HollowTreeShaftPiece extends StructurePiece {
     }
 
     public HollowTreeShaftPiece(StructurePieceSerializationContext context, CompoundTag tag) {
-        super(ModStructures.HOLLOW_TREE_SHAFT.get(), tag);
+        super(StructureRegistry.HOLLOW_TREE_SHAFT.get(), tag);
         this.hollow = Math.max(0, tag.getInt(HOLLOW_TAG));
         this.vineDirection = Direction.from2DDataValue(Mth.clamp(tag.getInt(VINE_TAG), 0, 3));
         this.depth = Mth.clamp(tag.getInt(DEPTH_TAG), 0, this.boundingBox.getYSpan());

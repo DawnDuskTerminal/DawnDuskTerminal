@@ -1,7 +1,7 @@
 package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
@@ -58,7 +58,7 @@ public final class ChronoRainTextures {
             return original;
         }
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || !level.dimension().equals(ModDimensions.CHRONO)) {
+        if (level == null || !level.dimension().equals(DimensionRegistry.CHRONO)) {
             return original;
         }
         return ddt$available() ? RAIN : original;

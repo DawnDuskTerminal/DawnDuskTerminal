@@ -1,8 +1,8 @@
 package com.dawnduskterminal.modules.experiment.entity;
 
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -117,7 +117,7 @@ public class CarminiteFieldEntity extends Entity {
     }
 
     private void damageInField() {
-        DamageSource source = this.damageSources().source(ModDamageTypes.CARMINITE_FIELD, this.owner, this);
+        DamageSource source = this.damageSources().source(DamageTypeRegistry.CARMINITE_FIELD, this.owner, this);
         float damage = DAMAGE + DAMAGE_PER_POWER * this.power;
         // 粗筛用方盒子，精筛在下面按圆柱
         AABB bounds = this.getBoundingBox().inflate(RADIUS);
@@ -163,7 +163,7 @@ public class CarminiteFieldEntity extends Entity {
             double angle = Mth.TWO_PI * i / RING_POINTS;
             this.level()
                     .addParticle(
-                            ModParticles.CARMINITE_EFFECT.get(),
+                            ParticleRegistry.CARMINITE_EFFECT.get(),
                             this.getX() + Math.cos(angle) * RING_RADIUS + (this.random.nextDouble() - 0.5D) * 0.6D,
                             this.getY(),
                             this.getZ() + Math.sin(angle) * RING_RADIUS + (this.random.nextDouble() - 0.5D) * 0.6D,

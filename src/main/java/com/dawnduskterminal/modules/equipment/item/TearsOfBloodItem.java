@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.equipment.item;
 
 import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -71,11 +71,11 @@ public final class TearsOfBloodItem extends EnchantableWeaponItem {
                 }
                 prepay(server, stack, player);
             }
-            player.setData(ModAttachments.TEARS_OF_BLOOD_CENTER_SHOT, server.random.nextInt(shots));
+            player.setData(AttachmentRegistry.TEARS_OF_BLOOD_CENTER_SHOT, server.random.nextInt(shots));
         }
         int shot = windowTick * shots / INTERVAL;
         if (windowTick == 0 || shot != (windowTick - 1) * shots / INTERVAL) {
-            boolean center = shot == player.getData(ModAttachments.TEARS_OF_BLOOD_CENTER_SHOT);
+            boolean center = shot == player.getData(AttachmentRegistry.TEARS_OF_BLOOD_CENTER_SHOT);
             int power = Math.min(5, CarminiteBallEntity.enchantmentLevel(stack, Enchantments.POWER));
             int piercing = Math.min(4, CarminiteBallEntity.enchantmentLevel(stack, Enchantments.PIERCING));
             GhastEliteTear.spawnRain(server, player, aim(server, player), center, power, piercing);

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.content;
 
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.BLOCKS;
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.ITEMS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.terrain.block.QuarterStripBlock;
 import net.minecraft.world.level.block.SoundType;

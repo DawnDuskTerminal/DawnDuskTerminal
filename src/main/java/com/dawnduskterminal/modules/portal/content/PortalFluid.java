@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.portal.content;
 
-import static com.dawnduskterminal.modules.portal.registry.ModPortal.FLUIDS;
-import static com.dawnduskterminal.modules.portal.registry.ModPortal.FLUID_TYPES;
+import static com.dawnduskterminal.modules.portal.registry.PortalRegistry.FLUIDS;
+import static com.dawnduskterminal.modules.portal.registry.PortalRegistry.FLUID_TYPES;
 
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.material.Fluid;

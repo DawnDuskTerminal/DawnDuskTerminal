@@ -5,9 +5,9 @@ import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.HazardousFluid;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
@@ -586,7 +586,7 @@ public class VirtualImageEntity extends Monster implements YsmPackUser {
         return level.getBlockState(pos.below()).is(RosyGround.ROSY_GRASS.get())
                 && Monster.checkAnyLightMonsterSpawnRules(type, level, spawnType, pos, random)
                 && (spawnType != MobSpawnType.NATURAL
-                        || !level.getLevel().dimension().equals(ModDimensions.CHRONO)
+                        || !level.getLevel().dimension().equals(DimensionRegistry.CHRONO)
                         || hasNaturalSpawnRoom(level.getLevel(), pos));
     }
 
@@ -691,7 +691,7 @@ public class VirtualImageEntity extends Monster implements YsmPackUser {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return source.is(ModDamageTypes.STABILITY) || super.isInvulnerableTo(source);
+        return source.is(DamageTypeRegistry.STABILITY) || super.isInvulnerableTo(source);
     }
 
     // ---------------------------------------------------------------- 音效
@@ -719,17 +719,17 @@ public class VirtualImageEntity extends Monster implements YsmPackUser {
             return;
         }
         this.ambientTimer = AMBIENT_PERIOD_TICKS;
-        this.playSound(ModSounds.STRING_AMBIENT.get(), 1.0F, 1.0F);
+        this.playSound(SoundRegistry.STRING_AMBIENT.get(), 1.0F, 1.0F);
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ModSounds.STRING_HIT.get();
+        return SoundRegistry.STRING_HIT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ModSounds.STRING_HIT.get();
+        return SoundRegistry.STRING_HIT.get();
     }
 
     /** 死亡时同样落一圈泪滴：它不是被打死的，是散了形 */

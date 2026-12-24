@@ -5,8 +5,8 @@ import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.ysm.StringYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.ChronoRain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -1133,7 +1133,7 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return source.is(ModDamageTypes.STABILITY) || super.isInvulnerableTo(source);
+        return source.is(DamageTypeRegistry.STABILITY) || super.isInvulnerableTo(source);
     }
 
     // ---------------------------------------------------------------- 音效与死亡
@@ -1163,17 +1163,17 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
             return;
         }
         this.ambientTimer = AMBIENT_PERIOD_TICKS;
-        this.playSound(ModSounds.STRING_AMBIENT.get(), 1.0F, 1.0F);
+        this.playSound(SoundRegistry.STRING_AMBIENT.get(), 1.0F, 1.0F);
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ModSounds.STRING_HIT.get();
+        return SoundRegistry.STRING_HIT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ModSounds.STRING_HIT.get();
+        return SoundRegistry.STRING_HIT.get();
     }
 
     /**

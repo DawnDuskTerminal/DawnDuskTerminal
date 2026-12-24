@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.creature.content;
 
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.entity;
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.stringSpawnEgg;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.entity;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.stringSpawnEgg;
 
 import com.dawnduskterminal.common.ModColors;
 import com.dawnduskterminal.modules.creature.entity.StringEntity;
@@ -37,7 +37,7 @@ public final class Strings {
     public static final DeferredItem<StringSpawnEggItem> SPAWN_EGG =
             stringSpawnEgg(STRING, ModColors.PORTAL_PURPLE, 0xE6D5F5);
 
-    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.ModCreatures} 按固定顺序调度 */
+    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.CreatureRegistry} 按固定顺序调度 */
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(STRING.get(), StringEntity.createAttributes().build());
     }

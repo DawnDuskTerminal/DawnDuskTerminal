@@ -4,7 +4,7 @@ import com.dawnduskterminal.modules.machine.block.CampCarminiteFireBlock;
 import com.dawnduskterminal.modules.machine.block.entity.CampCarminiteFireBlockEntity;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
 import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -164,7 +164,7 @@ public final class CampCarminiteFireTests {
                 Math.abs(pig.getHealth() - (PIG_HEALTH - CONTACT_DAMAGE)) < 1.0E-4F,
                 "a lit campfire must deal exactly 2 damage on contact, the pig has " + pig.getHealth());
         helper.assertTrue(
-                pig.getLastDamageSource() != null && pig.getLastDamageSource().is(ModDamageTypes.CARMINITE_FIRE),
+                pig.getLastDamageSource() != null && pig.getLastDamageSource().is(DamageTypeRegistry.CARMINITE_FIRE),
                 "the campfire must hit with the carminite_fire damage type, got " + pig.getLastDamageSource());
         helper.assertTrue(
                 pig.getRemainingFireTicks() == fireTicksBefore,

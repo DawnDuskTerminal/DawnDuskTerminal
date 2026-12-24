@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.material.content;
 
-import static com.dawnduskterminal.modules.material.registry.ModMaterials.ITEMS;
-import static com.dawnduskterminal.modules.material.registry.ModMaterials.register;
+import static com.dawnduskterminal.modules.material.registry.MaterialRegistry.ITEMS;
+import static com.dawnduskterminal.modules.material.registry.MaterialRegistry.register;
 
 import com.dawnduskterminal.modules.material.entity.CanopyBoatEntity;
 import com.dawnduskterminal.modules.material.item.CanopyBoatItem;

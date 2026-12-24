@@ -60,12 +60,13 @@
 每 10 tick 生成一圈约 24±4 颗音符，水平初速为 3.2 格/tick。
 整圈随机旋转，各粒子角度抖动最多为格点间隔的 ±35%，速度抖动 ±8%。
 出生半径抖动为 0 至 0.7 格，高度抖动 ±0.4 格，竖直初速小幅随机。
-`ModParticles#REQUIEM_NOTE` 使用 `minecraft:note`，颜色由客户端按原版正弦公式随机取值。
+`ParticleRegistry#REQUIEM_NOTE` 使用 `minecraft:note`。
+颜色由客户端按原版正弦公式随机取值。
 摩擦为 0.9，寿命为 40±4 tick，尺寸为两倍并从 0 增至完整大小。
 初始上升后每 tick 额外上升 0.006 至 0.016；不能用会将横向速度清零的原版 `NOTE` 替代。
 
 素材在 `assets/dawnduskterminal/sounds/requiem/`，当前六支，长度为 17 至 25 秒。
-新增曲目时同步 `.ogg`、`sounds.json`、`ModSounds#REQUIEM_TRACKS` 与 `jukebox_song` 条目，服务端每次随机选择曲目下标。
+新增曲目时同步 `.ogg`、`sounds.json`、`SoundRegistry#REQUIEM_TRACKS` 与 `jukebox_song` 条目，服务端每次随机选择曲目下标。
 协议为 `RequiemStartPayload`（实体 ID 与曲目下标）和 `RequiemStopPayload`（实体 ID）。
 `modules/experiment/client/RequiemSounds` 管理跟随施放者的 `RequiemSoundInstance`，音源为 `RECORDS`，开启 `looping`。
 每条曲目均须设置 `stream: true` 与 `attenuation_distance: 32`。
@@ -89,7 +90,8 @@
 客户端接管原版那条唱片播放路径：`mixin/LevelRendererJukeboxMixin` 取消 `playJukeboxSong`，改起 `modules/experiment/client/JukeboxRequiemSound`。
 该实例位置固定在唱片机上，音量 1.0，音源 `RECORDS`，开启 `looping`，可听半径仍由 `attenuation_distance: 32` 决定。
 原版那支音量 4.0，会把可听半径放大到 128 格且不循环，不能沿用。
-唱片机这边每支曲子放满两遍换下一支，时长常量在 `ModSounds#REQUIEM_TRACK_TICKS`，由 `tools/audio/requiem_track_ticks.py` 从 Ogg granule 测得。
+唱片机这边每支曲子放满两遍换下一支，时长常量在 `SoundRegistry#REQUIEM_TRACK_TICKS`。
+时长由 `tools/audio/requiem_track_ticks.py` 从 Ogg granule 测得。
 换曲发生在声音 tick 回调里，新实例必须走 `queueTickingSound`。
 按住右键那一版不换曲：一支曲子循环到松手，与本次改动前一致。
 唱片机在放时比较器输出与红石信号均为 15，3 格内的鹦鹉会随之起舞。

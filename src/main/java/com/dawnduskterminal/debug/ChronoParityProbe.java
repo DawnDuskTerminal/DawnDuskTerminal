@@ -1,7 +1,7 @@
 package com.dawnduskterminal.debug;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import net.minecraft.core.BlockPos;
@@ -52,7 +52,7 @@ public final class ChronoParityProbe {
     }
 
     private static void run(MinecraftServer server) {
-        ServerLevel level = server.getLevel(ModDimensions.CHRONO);
+        ServerLevel level = server.getLevel(DimensionRegistry.CHRONO);
         if (level == null) {
             DawnDuskTerminal.LOGGER.error("DDT_CHRONO_PARITY chrono dimension is not loaded");
             server.halt(false);

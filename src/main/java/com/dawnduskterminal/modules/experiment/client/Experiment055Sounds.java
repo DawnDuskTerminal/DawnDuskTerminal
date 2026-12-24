@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.client;
 
 import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -48,9 +48,9 @@ public final class Experiment055Sounds {
     public static void handle(int casterId, int mode) {
         switch (mode) {
             case Experiment055SoundPayload.MODE_CHARGE ->
-                ensure(casterId, ModSounds.EXPERIMENT_055_CHARGE.get(), CHARGE_TICKS, false);
+                ensure(casterId, SoundRegistry.EXPERIMENT_055_CHARGE.get(), CHARGE_TICKS, false);
             case Experiment055SoundPayload.MODE_GEIGER ->
-                ensure(casterId, ModSounds.EXPERIMENT_055_GEIGER.get(), GEIGER_TICKS, true);
+                ensure(casterId, SoundRegistry.EXPERIMENT_055_GEIGER.get(), GEIGER_TICKS, true);
             case Experiment055SoundPayload.MODE_FULL -> {
                 stop(casterId);
                 playFull(casterId);
@@ -130,7 +130,7 @@ public final class Experiment055Sounds {
         minecraft
                 .getSoundManager()
                 .play(new SimpleSoundInstance(
-                        ModSounds.EXPERIMENT_055_FULL.get(),
+                        SoundRegistry.EXPERIMENT_055_FULL.get(),
                         net.minecraft.sounds.SoundSource.PLAYERS,
                         1.0F,
                         1.0F,

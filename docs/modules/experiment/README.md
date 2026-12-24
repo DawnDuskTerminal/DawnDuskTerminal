@@ -11,7 +11,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 | 子目录 | 职责 |
 |---|---|
 | `content/` | 每号一个内容类 `Experiment0NN`，声明 `ID` 并注册全部形式 |
-| `registry/` | `ModExperiments` 持五张注册表与编号索引；另含 `ModDataComponents`、`ModJukeboxSongs` |
+| `registry/` | `ExperimentRegistry` 持五张注册表与编号索引；另含 `DataComponentRegistry`、`JukeboxSongRegistry` |
 | `block/`、`block/entity/` | 有方块形态的那几号与它们的方块实体；`InstrumentTier` 是乐器档位 |
 | `item/` | 有行为的物品类与几段持续过程 |
 | `entity/` | 砷铅铁弹、场、碎片、盘子与飞刃等射弹 |
@@ -23,13 +23,13 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 
 ## 注册与资源约定
 
-`ModExperiments.register(bus)` 按编号升序调用各内容类的 `touch()`。
+`ExperimentRegistry.register(bus)` 按编号升序调用各内容类的 `touch()`。
 `./gradlew contentIdCheck` 检查各内容类是否声明 `public static final String ID`。
 `behaviorItems()` 收录有独立行为的物品。
 `simpleItems()` 合并 32 项有独立图标的 `textured()` 条目和 40 项使用 `experiment_temp.png` 的 `placeholders()` 条目。
 `ExperimentItemTests#placeholderTableMatchesTheIcons` 核对编号物品的模型和图标表。
 
-`ModCreativeTabs` 按 `numberedItems()` 的顺序显示 001 至 114，115 直接引用暮色森林的 `TFItems.EXPERIMENT_115`。
+`CreativeTabRegistry` 按 `numberedItems()` 的顺序显示 001 至 114，115 直接引用暮色森林的 `TFItems.EXPERIMENT_115`。
 `withTabsBefore(dawnduskterminal:main)` 确保试验物品栏位于主栏目之后。
 未声明相对位置的栏目由 NeoForge 按注册名字母序排列，注册顺序不能保证栏目相邻。
 博览轮舞、可疑蛋糕与 115 再生机没有独立试验序号，位于主栏目。

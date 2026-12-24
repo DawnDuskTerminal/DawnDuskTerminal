@@ -2,10 +2,10 @@ package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.EffectRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -48,14 +48,14 @@ import net.minecraft.world.phys.Vec3;
  *       恶魂、蝙蝠、蜜蜂都是 {@code ON_GROUND} 出生却常年飘着
  *   <li><b>飞行的与水生的不挨</b>：它们本来就能自己离开雨区，给它们写「躲雨」是另一套复杂的行为逻辑，
  *       这一版不做——所以它们也不吃这一下。水生用 {@code #minecraft:aquatic} 兜掉在岸上搁浅的鱼
- *   <li><b>带稳定效果的免疫</b>：{@link ModEffects#STABILITY} 就是传送门流体的那条稳定效果，
+ *   <li><b>带稳定效果的免疫</b>：{@link EffectRegistry#STABILITY} 就是传送门流体的那条稳定效果，
  *       有它的玩家与生物都不挨。这是唯一合法的豁免方式
  * </ul>
  *
  * <h2>伤害</h2>
  *
  * <p>每 {@value #DAMAGE_INTERVAL_TICKS} tick 一点，伤害类型取传送门流体的接触伤害
- * {@link ModDamageTypes#STABILITY}，与站在 {@code portal_fluid} 里挨的是同一类。伤害本身不产生击退：
+ * {@link DamageTypeRegistry#STABILITY}，与站在 {@code portal_fluid} 里挨的是同一类。伤害本身不产生击退：
  * 没有攻击者的伤害在 {@code LivingEntity#hurt} 里照样会走那段 {@code knockback(0.4, 0, 0)}，
  * 把竖直速度抬一下，所以结算完把速度原样放回去，见 {@link #hurtInRain(LivingEntity)}
  *
@@ -112,7 +112,7 @@ public final class ChronoRain {
 
     /** 每名非旁观玩家每半秒获得一次额外的近距离尝试。 */
     public static void tickPlayerTears(MinecraftServer server) {
-        ServerLevel level = server.getLevel(ModDimensions.CHRONO);
+        ServerLevel level = server.getLevel(DimensionRegistry.CHRONO);
         if (level == null || !isRainy(level) || level.getGameTime() % 10 != 0) return;
         for (var player : level.players()) {
             if (player.isSpectator()) continue;
@@ -138,7 +138,7 @@ public final class ChronoRain {
 
     /** 这个维度此刻正在下雨 */
     public static boolean isRainy(Level level) {
-        return level.dimension().equals(ModDimensions.CHRONO) && level.isRaining();
+        return level.dimension().equals(DimensionRegistry.CHRONO) && level.isRaining();
     }
 
     /**
@@ -192,7 +192,7 @@ public final class ChronoRain {
      * <p>接入处在 {@code mixin/ChronoSnowAccumulationMixin}
      */
     public static boolean snowAccumulates(ResourceKey<Level> dimension) {
-        return !dimension.equals(ModDimensions.CHRONO);
+        return !dimension.equals(DimensionRegistry.CHRONO);
     }
 
     /** 这一格是露天的、所在群系会下雨、并且此刻正在下雨 */
@@ -207,7 +207,7 @@ public final class ChronoRain {
 
     /** 带稳定效果：传送门流体那条稳定效果，淋雨也免 */
     public static boolean isRainImmune(LivingEntity entity) {
-        return entity.hasEffect(ModEffects.STABILITY);
+        return entity.hasEffect(EffectRegistry.STABILITY);
     }
 
     /**
@@ -246,7 +246,7 @@ public final class ChronoRain {
     }
 
     /**
-     * 淋雨的那一下：{@link ModDamageTypes#STABILITY} 接触伤害，1 点，不产生击退
+     * 淋雨的那一下：{@link DamageTypeRegistry#STABILITY} 接触伤害，1 点，不产生击退
      *
      * <p>没有攻击者的伤害来源在 {@code LivingEntity#hurt} 里仍然会走到那段
      * {@code knockback(0.4, 0, 0)}（水平方向是零向量，竖直方向被抬 0.4），所以先记下速度、
@@ -259,7 +259,7 @@ public final class ChronoRain {
      * @return 真的掉血了才返回 {@code true}；创造模式、已死、免疫 {@code stability} 的都返回 {@code false}
      */
     public static boolean hurtInRain(LivingEntity entity) {
-        DamageSource source = entity.damageSources().source(ModDamageTypes.STABILITY);
+        DamageSource source = entity.damageSources().source(DamageTypeRegistry.STABILITY);
         Vec3 motion = entity.getDeltaMovement();
         if (!entity.hurt(source, DAMAGE)) {
             return false;
@@ -273,7 +273,7 @@ public final class ChronoRain {
                         entity.getX(),
                         entity.getY(),
                         entity.getZ(),
-                        ModSounds.PORTAL_HURT.get(),
+                        SoundRegistry.PORTAL_HURT.get(),
                         entity.getSoundSource(),
                         1.0F,
                         0.8F + entity.getRandom().nextFloat() * 0.4F);

@@ -67,7 +67,7 @@
 
 音效按原版对齐：紫苏岩一档（紫苏岩本体、赤钼矿、狄拉克矿与六块 `charnockite_*_ore`）用
 `SoundType.DEEPSLATE`，与深板岩一致；苍穹石一档与其余石类用 `SoundType.STONE`。
-矿石的音效跟着宿主石走，`ModChronoOres` 里由 `HostTier` 一处给定。
+矿石的音效跟着宿主石走，`ChronoOreRegistry` 里由 `HostTier` 一处给定。
 
 `BlockStyleTests` 盯这几件事：两组的变体数与旋转档（有向 4 条只转 0/180，无向 8 条四档各配镜像，
 两组都必须带镜像模型并复用同一张贴图），霞土的四条纯旋转（且不得有镜像模型），以及紫苏岩一族的音效。

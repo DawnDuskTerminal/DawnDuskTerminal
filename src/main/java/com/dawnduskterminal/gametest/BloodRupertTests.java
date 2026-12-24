@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.terrain.content.BlazingBlock;
 import com.google.gson.JsonObject;
@@ -32,7 +32,7 @@ import java.util.List;
  * 匹配到的配方 ID 也必须对得上，否则玩家手里的试验物品029 会被当成前者白白吃掉一份
  *
  * <p>试验物品030 现在有自己的图标（{@code textures/item/experiment_030.png}），
- * 所以它从占位表搬到了 {@link ModExperiments#textured()}；这条的对应断言在
+ * 所以它从占位表搬到了 {@link ExperimentRegistry#textured()}；这条的对应断言在
  * {@code ExperimentItemTests#placeholdersOnlyCoverTheBlankIcons} 与
  * {@code ExperimentItemTests#placeholderTableMatchesTheIcons} 里
  */
@@ -83,14 +83,14 @@ public final class BloodRupertTests {
         assertRecipeId(helper, fromBloodRupert, "experiment_030");
         ItemStack single = resultOf(helper, fromBloodRupert);
         helper.assertTrue(
-                single.is(ModExperiments.textured().get(30).get()),
+                single.is(ExperimentRegistry.textured().get(30).get()),
                 "the cauldron recipe must yield experiment_030, got " + single);
         helper.assertTrue(single.getCount() == 1, "the blood rupert recipe must yield 1, got " + single.getCount());
 
         var from029 = crafting(
                 helper,
                 List.of(
-                        new ItemStack(ModExperiments.textured().get(29).get()),
+                        new ItemStack(ExperimentRegistry.textured().get(29).get()),
                         new ItemStack(Materials.RAW_SCARLET_MOLYBDENUM.get()),
                         new ItemStack(Materials.RAW_SCARLET_MOLYBDENUM.get()),
                         new ItemStack(Items.CAULDRON)));
@@ -109,7 +109,7 @@ public final class BloodRupertTests {
      */
     @GameTest(template = "ddt_empty", batch = "blood_rupert")
     public static void experiment030SmeltsIntoScarletMolybdenumIngot(GameTestHelper helper) {
-        ItemStack input = new ItemStack(ModExperiments.textured().get(30).get());
+        ItemStack input = new ItemStack(ExperimentRegistry.textured().get(30).get());
         var smelting = helper.getLevel()
                 .getRecipeManager()
                 .getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input), helper.getLevel());
@@ -145,7 +145,7 @@ public final class BloodRupertTests {
         var from029 = crafting(
                 helper,
                 List.of(
-                        new ItemStack(ModExperiments.textured().get(29).get()),
+                        new ItemStack(ExperimentRegistry.textured().get(29).get()),
                         new ItemStack(Items.GLASS_BOTTLE),
                         new ItemStack(Items.GHAST_TEAR),
                         new ItemStack(BlazingBlock.BLAZING_BLOCK_ITEM.get())));
@@ -191,10 +191,10 @@ public final class BloodRupertTests {
         }
 
         helper.assertTrue(
-                ModExperiments.textured().containsKey(30),
-                "experiment_030 owns its icon now, so it must be listed in ModExperiments.textured()");
+                ExperimentRegistry.textured().containsKey(30),
+                "experiment_030 owns its icon now, so it must be listed in ExperimentRegistry.textured()");
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(30),
+                ExperimentRegistry.placeholders().containsKey(30),
                 "experiment_030 owns its icon now, it must not stay a placeholder");
         helper.succeed();
     }

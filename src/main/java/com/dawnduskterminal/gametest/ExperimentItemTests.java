@@ -18,7 +18,7 @@ import com.dawnduskterminal.modules.experiment.content.Experiment074;
 import com.dawnduskterminal.modules.experiment.content.Experiment104;
 import com.dawnduskterminal.modules.experiment.item.Experiment020Item;
 import com.dawnduskterminal.modules.experiment.item.UnknownMeatItem;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -384,8 +384,10 @@ public final class ExperimentItemTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experiment016CraftsExperiment013(GameTestHelper helper) {
-        ItemStack from016 = new ItemStack(ModExperiments.simpleItems().get(16).get());
-        ItemStack expected = new ItemStack(ModExperiments.simpleItems().get(13).get());
+        ItemStack from016 =
+                new ItemStack(ExperimentRegistry.simpleItems().get(16).get());
+        ItemStack expected =
+                new ItemStack(ExperimentRegistry.simpleItems().get(13).get());
         CraftingInput input = CraftingInput.of(
                 2,
                 2,
@@ -609,8 +611,8 @@ public final class ExperimentItemTests {
      */
     @GameTest(template = "ddt_empty")
     public static void placeholdersOnlyCoverTheBlankIcons(GameTestHelper helper) {
-        SortedMap<Integer, DeferredItem<Item>> placeholders = ModExperiments.placeholders();
-        SortedMap<Integer, DeferredItem<Item>> textured = ModExperiments.textured();
+        SortedMap<Integer, DeferredItem<Item>> placeholders = ExperimentRegistry.placeholders();
+        SortedMap<Integer, DeferredItem<Item>> textured = ExperimentRegistry.textured();
         // 图标还是 experiment_temp 的那 39 个号
         helper.assertTrue(
                 placeholders.size() == 39,
@@ -620,9 +622,9 @@ public final class ExperimentItemTests {
         helper.assertTrue(
                 textured.size() == 32, "32 numbers already own their icon, expected 32, got " + textured.size());
         helper.assertTrue(
-                ModExperiments.simpleItems().size() == placeholders.size() + textured.size(),
+                ExperimentRegistry.simpleItems().size() == placeholders.size() + textured.size(),
                 "simpleItems() must be exactly the two tables put together, got "
-                        + ModExperiments.simpleItems().size());
+                        + ExperimentRegistry.simpleItems().size());
 
         for (int number : new int[] {2, 34, 39, 44, 53, 96, 112}) {
             helper.assertTrue(placeholders.containsKey(number), "number " + number + " must have a placeholder item");
@@ -647,7 +649,7 @@ public final class ExperimentItemTests {
         }
         // 注册名必须就是补零三位的序号，不然补出来的是个对不上号的空壳
         for (SortedMap<Integer, DeferredItem<Item>> table :
-                List.of(placeholders, textured, ModExperiments.simpleItems())) {
+                List.of(placeholders, textured, ExperimentRegistry.simpleItems())) {
             table.forEach((number, holder) -> helper.assertTrue(
                     holder.getId().getPath().equals("experiment_%03d".formatted(number)),
                     "number " + number + " registered as " + holder.getId()));
@@ -682,8 +684,8 @@ public final class ExperimentItemTests {
                     ? textures.get("layer0").getAsString()
                     : "";
             boolean borrowsTemplate = layer0.equals("dawnduskterminal:item/experiment_temp");
-            boolean isPlaceholder = ModExperiments.placeholders().containsKey(number);
-            boolean isTextured = ModExperiments.textured().containsKey(number);
+            boolean isPlaceholder = ExperimentRegistry.placeholders().containsKey(number);
+            boolean isTextured = ExperimentRegistry.textured().containsKey(number);
             helper.assertFalse(
                     isPlaceholder && isTextured, "number " + number + " cannot be both placeholder and textured");
             if (borrowsTemplate) {
@@ -718,12 +720,12 @@ public final class ExperimentItemTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experiment003SmeltsIntoCopperIngot(GameTestHelper helper) {
-        ItemStack input = new ItemStack(ModExperiments.textured().get(3).get());
+        ItemStack input = new ItemStack(ExperimentRegistry.textured().get(3).get());
         helper.assertTrue(
-                input.is(ModExperiments.textured().get(3).get()),
+                input.is(ExperimentRegistry.textured().get(3).get()),
                 "number 3 must resolve to the textured experiment_003");
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(3),
+                ExperimentRegistry.placeholders().containsKey(3),
                 "number 3 owns its icon, it must not be a placeholder any more");
         var smelting = helper.getLevel()
                 .getRecipeManager()

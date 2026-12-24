@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.block;
 
 import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
-import com.dawnduskterminal.registry.ModBlockSetTypes;
+import com.dawnduskterminal.registry.BlockSetTypeRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.properties.Half;
  * 四条薄边用 {@code block/wrought_iron_glass_particle} 的前几行像素
  *
  * <p>状态、开合、红石、含水全走原版 {@link TrapDoorBlock}；方块组用
- * {@link ModBlockSetTypes#WROUGHT_IRON_GLASS}（空手点得开、玻璃音效、铁活板门的开合声）
+ * {@link BlockSetTypeRegistry#WROUGHT_IRON_GLASS}（空手点得开、玻璃音效、铁活板门的开合声）
  *
  * <p>内部面剔除：原版活板门是实心贴图，两面挨着只是多画一层；这里是半透明的，两个活板门贴在一起、
  * 或者活板门压在锻铁玻璃上，会看到两条边框叠在一起。所以 {@link #skipRendering} 把「两块板子真的贴住」
@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.properties.Half;
  */
 public class WroughtIronGlassTrapdoorBlock extends TrapDoorBlock {
     public WroughtIronGlassTrapdoorBlock(BlockBehaviour.Properties properties) {
-        super(ModBlockSetTypes.WROUGHT_IRON_GLASS, properties);
+        super(BlockSetTypeRegistry.WROUGHT_IRON_GLASS, properties);
     }
 
     @Override

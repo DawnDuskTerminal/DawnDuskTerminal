@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.modules.experiment.content.Experiment001;
-import com.dawnduskterminal.registry.ModBlockTags;
+import com.dawnduskterminal.registry.BlockTagRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,7 +21,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  *
  * <p>重点是那两条 {@code stillValid} 断言。原版 {@code CraftingMenu#stillValid} 把判定写死成
  * {@code Blocks.CRAFTING_TABLE}，不接管的话本方块开合成界面会被服务端当场关掉；接管方式见
- * {@code mixin/CraftingMenuMixin}，它读 {@link ModBlockTags#CRAFTING_TABLES}。直接问菜单要答案，
+ * {@code mixin/CraftingMenuMixin}，它读 {@link BlockTagRegistry#CRAFTING_TABLES}。直接问菜单要答案，
  * 比开一个真界面再等它关靠谱
  */
 @GameTestHolder("dawnduskterminal")
@@ -54,14 +54,14 @@ public final class ExperimentBlockTests {
     @GameTest(template = "ddt_empty")
     public static void craftingTableTagHoldsBoth(GameTestHelper helper) {
         helper.assertTrue(
-                Experiment001.BLOCK.get().defaultBlockState().is(ModBlockTags.CRAFTING_TABLES),
+                Experiment001.BLOCK.get().defaultBlockState().is(BlockTagRegistry.CRAFTING_TABLES),
                 SUBJECT + " must be in #dawnduskterminal:crafting_tables, otherwise its crafting menu closes at once");
         helper.assertTrue(
-                Blocks.CRAFTING_TABLE.defaultBlockState().is(ModBlockTags.CRAFTING_TABLES),
+                Blocks.CRAFTING_TABLE.defaultBlockState().is(BlockTagRegistry.CRAFTING_TABLES),
                 "minecraft:crafting_table must stay in #dawnduskterminal:crafting_tables, "
                         + "otherwise the vanilla crafting table breaks");
         helper.assertFalse(
-                Blocks.DIRT.defaultBlockState().is(ModBlockTags.CRAFTING_TABLES),
+                Blocks.DIRT.defaultBlockState().is(BlockTagRegistry.CRAFTING_TABLES),
                 "minecraft:dirt must not be in #dawnduskterminal:crafting_tables");
         helper.succeed();
     }

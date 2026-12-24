@@ -19,7 +19,7 @@
 
 ## 注册与入口
 
-- 注册表：`modules/food/registry/ModSusCakes`，持 `BLOCKS` 与 `ITEMS` 两张表。
+- 注册表：`modules/food/registry/SusCakeRegistry`，持 `BLOCKS` 与 `ITEMS` 两张表。
 - 内容类：`modules/food/content/SusCakes` 按口味表生成两张映射表，该集合类没有统一的 `ID`。
 
 ## 详细说明

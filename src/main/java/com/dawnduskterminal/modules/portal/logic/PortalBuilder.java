@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.portal.logic;
 
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -51,9 +51,9 @@ public final class PortalBuilder {
     }
 
     public static void rememberOrigin(net.minecraft.world.entity.player.Player player) {
-        PortalState state = player.getData(ModAttachments.PORTAL_STATE);
+        PortalState state = player.getData(AttachmentRegistry.PORTAL_STATE);
         player.setData(
-                ModAttachments.PORTAL_STATE,
+                AttachmentRegistry.PORTAL_STATE,
                 state.withReturn(
                         player.level().dimension().location().toString(), player.getX(), player.getY(), player.getZ()));
     }

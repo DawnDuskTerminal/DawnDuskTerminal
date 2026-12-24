@@ -18,7 +18,7 @@
 
 ## 注册与入口
 
-- 注册表：`modules/material/registry/ModMaterials`，持 `BLOCKS`、`ITEMS` 与 `ENTITIES` 三张表。
+- 注册表：`modules/material/registry/MaterialRegistry`，持 `BLOCKS`、`ITEMS` 与 `ENTITIES` 三张表。
 - 内容类：`modules/material/content/CanopyBoat` 声明 `ID`；其余三件是集合类，没有统一的 `ID`。
 
 ## 机制

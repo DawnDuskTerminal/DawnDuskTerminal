@@ -2,8 +2,8 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
-import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
-import com.dawnduskterminal.registry.ModCreativeTabs;
+import com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry;
+import com.dawnduskterminal.registry.CreativeTabRegistry;
 import com.dawnduskterminal.world.ChronoVeinPalette;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -44,7 +44,7 @@ public final class OverworldOreTests {
     private static final List<String> ORE_FEATURES =
             List.of("ore_copper", "ore_iron", "ore_gold", "ore_redstone", "ore_diamond", "ore_lapis");
 
-    /** 原版十二块矿石，顺序与 {@link ModChronoOres#overworldOres()} 一一对应 */
+    /** 原版十二块矿石，顺序与 {@link ChronoOreRegistry#overworldOres()} 一一对应 */
     private static final List<Block> VANILLA_ORES = List.of(
             Blocks.COPPER_ORE,
             Blocks.IRON_ORE,
@@ -109,7 +109,7 @@ public final class OverworldOreTests {
      */
     @GameTest(template = "ddt_empty")
     public static void vanillaOresBecomeThePaletteOres(GameTestHelper helper) {
-        List<Block> palette = ModChronoOres.overworldOres().stream()
+        List<Block> palette = ChronoOreRegistry.overworldOres().stream()
                 .map(holder -> (Block) holder.get())
                 .toList();
         helper.assertTrue(
@@ -130,7 +130,7 @@ public final class OverworldOreTests {
     public static void paletteOresKeepTheirHostStoneHardness(GameTestHelper helper) {
         Block canopy = TerrainStones.CANOPY_STONE.get();
         Block charnockite = TerrainStones.CHARNOCKITE.get();
-        List<Block> palette = ModChronoOres.overworldOres().stream()
+        List<Block> palette = ChronoOreRegistry.overworldOres().stream()
                 .map(holder -> (Block) holder.get())
                 .toList();
         for (int index = 0; index < palette.size(); index++) {
@@ -150,12 +150,12 @@ public final class OverworldOreTests {
     /** 十二块矿石只作为世界生成的产物，创造栏里一个都不出现 */
     @GameTest(template = "ddt_empty")
     public static void overworldOresStayOutOfTheCreativeTabs(GameTestHelper helper) {
-        CreativeModeTab tab = ModCreativeTabs.MAIN.get();
+        CreativeModeTab tab = CreativeTabRegistry.MAIN.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
                 FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
         List<Item> listed =
                 tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
-        for (var item : ModChronoOres.overworldOreItems()) {
+        for (var item : ChronoOreRegistry.overworldOreItems()) {
             helper.assertTrue(
                     !listed.contains(item.get()),
                     item.get() + " must stay out of the creative tab, it is world generation only");
@@ -172,7 +172,7 @@ public final class OverworldOreTests {
     @GameTest(template = "ddt_empty")
     public static void paletteOresShipTheirOwnLootTables(GameTestHelper helper) {
         var registries = helper.getLevel().getServer().reloadableRegistries();
-        for (var holder : ModChronoOres.overworldOres()) {
+        for (var holder : ChronoOreRegistry.overworldOres()) {
             LootTable table = registries.getLootTable(holder.get().getLootTable());
             helper.assertTrue(
                     table != LootTable.EMPTY,
@@ -190,7 +190,7 @@ public final class OverworldOreTests {
      */
     @GameTest(template = "ddt_empty")
     public static void oreFeaturesPlaceOnlyThePaletteOres(GameTestHelper helper) {
-        Set<Block> palette = new HashSet<>(ModChronoOres.overworldOres().stream()
+        Set<Block> palette = new HashSet<>(ChronoOreRegistry.overworldOres().stream()
                 .map(holder -> (Block) holder.get())
                 .toList());
         for (String path : ORE_FEATURES) {

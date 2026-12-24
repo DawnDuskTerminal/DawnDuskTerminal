@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.StringSpawner;
 import net.minecraft.server.MinecraftServer;
@@ -53,7 +53,7 @@ public final class SurfaceAnomalySpawner {
             return;
         }
         for (ServerLevel level : server.getAllLevels()) {
-            if (!level.dimension().equals(ModDimensions.CHRONO) || level.getDifficulty() == Difficulty.PEACEFUL) {
+            if (!level.dimension().equals(DimensionRegistry.CHRONO) || level.getDifficulty() == Difficulty.PEACEFUL) {
                 continue;
             }
             for (ServerPlayer player : level.players()) {

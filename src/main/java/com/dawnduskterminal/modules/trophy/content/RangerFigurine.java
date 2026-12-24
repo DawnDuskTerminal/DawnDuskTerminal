@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.trophy.content;
 
 import com.dawnduskterminal.modules.trophy.entity.RangerFigurineEntity;
-import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
+import com.dawnduskterminal.modules.trophy.registry.TrophyRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.BlockItem;
@@ -33,8 +33,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
  */
 public class RangerFigurine extends Block {
     public static final String ID = "forest_ranger_figurine";
-    public static final DeferredBlock<RangerFigurine> BLOCK = ModTrophies.BLOCKS.register(ID, RangerFigurine::new);
-    public static final DeferredItem<BlockItem> ITEM = ModTrophies.ITEMS.registerSimpleBlockItem(BLOCK);
+    public static final DeferredBlock<RangerFigurine> BLOCK = TrophyRegistry.BLOCKS.register(ID, RangerFigurine::new);
+    public static final DeferredItem<BlockItem> ITEM = TrophyRegistry.ITEMS.registerSimpleBlockItem(BLOCK);
     private static final VoxelShape SHAPE = box(2, 0, 2, 14, 15, 14);
 
     private RangerFigurine() {

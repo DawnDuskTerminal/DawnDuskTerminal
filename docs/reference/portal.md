@@ -288,6 +288,6 @@ Minecraft 把声音交给 OpenAL，而 OpenAL 对多声道缓冲区不做空间�
 
 ## 已知遗留
 
-`ModEffects` 仍注册 `portal_sickness`，但已没有代码再施加该效果。
+`EffectRegistry` 仍注册 `portal_sickness`，但已没有代码再施加该效果。
 
 语言文件中的 `message.dawnduskterminal.searching` 已不再使用。

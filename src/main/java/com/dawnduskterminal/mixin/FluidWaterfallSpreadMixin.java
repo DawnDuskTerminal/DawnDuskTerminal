@@ -2,7 +2,7 @@ package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
 import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -30,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class FluidWaterfallSpreadMixin {
     @Inject(method = "spread", at = @At("HEAD"), cancellable = true)
     private void ddt$stopDetachedWaterfall(Level level, BlockPos pos, FluidState state, CallbackInfo ci) {
-        if (!level.dimension().equals(ModDimensions.CHRONO)) {
+        if (!level.dimension().equals(DimensionRegistry.CHRONO)) {
             return;
         }
         WaterfallFluid type = WaterfallFluid.of(state.getType());

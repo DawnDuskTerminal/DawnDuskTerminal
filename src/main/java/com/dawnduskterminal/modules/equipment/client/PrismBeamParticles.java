@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.equipment.client;
 
 import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -115,7 +115,7 @@ public final class PrismBeamParticles {
 
     private static ColorParticleOption randomColor(RandomSource random) {
         return ColorParticleOption.create(
-                ModParticles.PRISM_TRACE.get(),
+                ParticleRegistry.PRISM_TRACE.get(),
                 ((random.nextFloat() * 0.5F) + 0.5F) * RED_SCALE,
                 ((random.nextFloat() * 0.5F) + 0.5F) * GREEN_SCALE,
                 ((random.nextFloat() * 0.5F) + 0.5F) * BLUE_SCALE);

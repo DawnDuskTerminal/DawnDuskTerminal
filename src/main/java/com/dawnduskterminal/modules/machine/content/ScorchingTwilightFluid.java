@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.machine.content;
 
 import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
 import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
@@ -46,17 +46,17 @@ public abstract class ScorchingTwilightFluid extends FlowingFluid {
 
     @Override
     public FluidType getFluidType() {
-        return ModScorchingTwilight.TYPE.value();
+        return ScorchingTwilightRegistry.TYPE.value();
     }
 
     @Override
     public Fluid getFlowing() {
-        return ModScorchingTwilight.FLOWING.get();
+        return ScorchingTwilightRegistry.FLOWING.get();
     }
 
     @Override
     public Fluid getSource() {
-        return ModScorchingTwilight.SOURCE.get();
+        return ScorchingTwilightRegistry.SOURCE.get();
     }
 
     @Override
@@ -127,7 +127,7 @@ public abstract class ScorchingTwilightFluid extends FlowingFluid {
 
     @Override
     public boolean isSame(Fluid fluid) {
-        return fluid == ModScorchingTwilight.SOURCE.get() || fluid == ModScorchingTwilight.FLOWING.get();
+        return fluid == ScorchingTwilightRegistry.SOURCE.get() || fluid == ScorchingTwilightRegistry.FLOWING.get();
     }
 
     @Override

@@ -10,7 +10,7 @@ import com.dawnduskterminal.modules.machine.content.DroneBuilt;
 import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -619,7 +619,7 @@ public class GhastFruityEntity extends Ghast implements YsmPackUser {
                         this.getX(),
                         this.getY() + SPAWN_LIFT,
                         this.getZ(),
-                        ModSounds.EXPERIMENT_052_IGNITE.get(),
+                        SoundRegistry.EXPERIMENT_052_IGNITE.get(),
                         SoundSource.HOSTILE,
                         VOICE_VOLUME,
                         1.0F);
@@ -733,17 +733,17 @@ public class GhastFruityEntity extends Ghast implements YsmPackUser {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return ModSounds.GHAST_UNIVERSAL_AMBIENT.get();
+        return SoundRegistry.GHAST_UNIVERSAL_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ModSounds.GHAST_UNIVERSAL_HURT.get();
+        return SoundRegistry.GHAST_UNIVERSAL_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ModSounds.GHAST_UNIVERSAL_DEATH.get();
+        return SoundRegistry.GHAST_UNIVERSAL_DEATH.get();
     }
 
     /**

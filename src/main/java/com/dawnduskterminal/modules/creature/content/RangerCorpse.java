@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.creature.content;
 
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.entity;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.entity;
 
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;

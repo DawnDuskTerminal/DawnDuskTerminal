@@ -23,8 +23,8 @@
 
 ## 注册与入口
 
-- 注册表：`modules/terrain/registry/ModTerrain` 持 `BLOCKS`、`ITEMS` 与 `ENTITIES`；
-  `modules/terrain/ore/registry/ModChronoOres` 持矿石的 `BLOCKS` 与 `ITEMS`。
+- 注册表：`modules/terrain/registry/TerrainRegistry` 持 `BLOCKS`、`ITEMS` 与 `ENTITIES`；
+  `modules/terrain/ore/registry/ChronoOreRegistry` 持矿石的 `BLOCKS` 与 `ITEMS`。
 - 内容类：每件各自声明 `ID`；`TerrainProperties` 只有静态方法。
 
 ## 机制

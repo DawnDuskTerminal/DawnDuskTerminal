@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.terrain.block.entity;
 
-import com.dawnduskterminal.registry.ModBlockEntities;
+import com.dawnduskterminal.registry.BlockEntityRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -40,7 +40,7 @@ public final class PottedFlowerBlockEntity extends BlockEntity {
     private float faceZ;
 
     public PottedFlowerBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.POTTED_FLOWER.get(), pos, state);
+        super(BlockEntityRegistry.POTTED_FLOWER.get(), pos, state);
     }
 
     /** 缓存的顶点；还没算过时为 {@code null} */

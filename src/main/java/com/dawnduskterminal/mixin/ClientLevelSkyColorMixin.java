@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
@@ -28,7 +28,7 @@ public abstract class ClientLevelSkyColorMixin {
             at = @At("RETURN"))
     private Vec3 ddt$dimChronoSky(Vec3 original) {
         ClientLevel level = (ClientLevel) (Object) this;
-        if (!level.dimension().equals(ModDimensions.CHRONO)) {
+        if (!level.dimension().equals(DimensionRegistry.CHRONO)) {
             return original;
         }
         return original.scale(SKY_BRIGHTNESS);

@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.client;
 
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
@@ -42,7 +42,7 @@ public final class ExpowheelParticles {
             double dirX = Math.cos(angle);
             double dirZ = Math.sin(angle);
             level.addParticle(
-                    ModParticles.CARMINITE_RING.get(),
+                    ParticleRegistry.CARMINITE_RING.get(),
                     x + dirX * RING_RADIUS,
                     y,
                     z + dirZ * RING_RADIUS,

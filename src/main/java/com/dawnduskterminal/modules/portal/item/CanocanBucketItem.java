@@ -16,7 +16,7 @@ import net.minecraft.world.level.material.Fluid;
  * 走的都是这两条，于是酿完、合完退回来的是苍穹罐
  *
  * <p>不写 {@code Properties#craftRemainder} 有两个原因：一是它只认一个固定物品，
- * 而热情暮光那桶在 {@code ModScorchingTwilight} 里注册，那时 {@code Canocan.ITEM} 还没绑定，
+ * 而热情暮光那桶在 {@code ScorchingTwilightRegistry} 里注册，那时 {@code Canocan.ITEM} 还没绑定，
  * 取不到；二是物品栈敏感的钩子按调用那一刻取，注册顺序就无所谓了
  *
  * <p>右键把流体泼出去那一条不经上面两条钩子（{@code BucketItem#use} 调的是静态的

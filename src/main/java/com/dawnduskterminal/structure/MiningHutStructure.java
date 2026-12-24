@@ -1,7 +1,7 @@
 package com.dawnduskterminal.structure;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -2256,6 +2256,6 @@ public class MiningHutStructure extends Structure {
 
     @Override
     public StructureType<?> type() {
-        return ModStructures.MINING_HUT.get();
+        return StructureRegistry.MINING_HUT.get();
     }
 }

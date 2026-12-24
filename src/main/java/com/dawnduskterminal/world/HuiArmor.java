@@ -1,9 +1,9 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.mixin.HuiTotemAccess;
-import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
-import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
+import com.dawnduskterminal.registry.AttachmentRegistry;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -23,7 +23,7 @@ public final class HuiArmor {
     private HuiArmor() {}
 
     public static boolean equipped(Player player) {
-        var items = ModEquipment.sets().get("hui").items();
+        var items = EquipmentRegistry.sets().get("hui").items();
         return player.getItemBySlot(EquipmentSlot.HEAD).is(items.get(5).get())
                 && player.getItemBySlot(EquipmentSlot.CHEST).is(items.get(6).get())
                 && player.getItemBySlot(EquipmentSlot.LEGS).is(items.get(7).get())
@@ -31,23 +31,23 @@ public final class HuiArmor {
     }
 
     private static HuiVitals state(Player player) {
-        return player.getData(ModAttachments.HUI_VITALS);
+        return player.getData(AttachmentRegistry.HUI_VITALS);
     }
 
     public static boolean downed(Player player) {
-        return player.hasData(ModAttachments.HUI_VITALS) && state(player).downed;
+        return player.hasData(AttachmentRegistry.HUI_VITALS) && state(player).downed;
     }
 
     public static float visibleShield(Player player) {
-        return player.hasData(ModAttachments.HUI_VITALS) && equipped(player) ? state(player).shield : 0;
+        return player.hasData(AttachmentRegistry.HUI_VITALS) && equipped(player) ? state(player).shield : 0;
     }
 
     private static void sync(Player player) {
-        player.syncData(ModAttachments.HUI_VITALS);
+        player.syncData(AttachmentRegistry.HUI_VITALS);
     }
 
     public static boolean armoredHit(Player player) {
-        return player.hasData(ModAttachments.HUI_VITALS) && state(player).armoredHit;
+        return player.hasData(AttachmentRegistry.HUI_VITALS) && state(player).armoredHit;
     }
 
     public static void setArmoredHit(Player player, boolean active) {
@@ -137,7 +137,7 @@ public final class HuiArmor {
         vitals.shield = 0;
         vitals.exhaustion = 0;
         sync(player);
-        DamageSource source = player.damageSources().source(ModDamageTypes.HUI_DEATH);
+        DamageSource source = player.damageSources().source(DamageTypeRegistry.HUI_DEATH);
         player.getCombatTracker().recordDamage(source, player.getHealth());
         vitals.finalizingDeath = true;
         try {
@@ -180,7 +180,7 @@ public final class HuiArmor {
             return;
         }
         if (!equipped(player)) {
-            if (player.hasData(ModAttachments.HUI_VITALS)) {
+            if (player.hasData(AttachmentRegistry.HUI_VITALS)) {
                 state(player).recoveryTicks = 0;
                 state(player).primaryTicks = 0;
             }

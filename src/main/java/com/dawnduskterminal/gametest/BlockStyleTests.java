@@ -3,7 +3,7 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.ore.content.OwnOres;
-import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -125,7 +125,7 @@ public final class BlockStyleTests {
         assertSound(helper, OwnOres.DEEP_SCARLET.get(), SoundType.DEEPSLATE);
         assertSound(helper, OwnOres.DIRAC_ORE.get(), SoundType.DEEPSLATE);
         assertSound(helper, TerrainStones.CANOPY_STONE.get(), SoundType.STONE);
-        for (var holder : ModChronoOres.overworldOres()) {
+        for (var holder : ChronoOreRegistry.overworldOres()) {
             Block ore = holder.get();
             String path = BuiltInRegistries.BLOCK.getKey(ore).getPath();
             SoundType expected = path.startsWith("charnockite_") ? SoundType.DEEPSLATE : SoundType.STONE;

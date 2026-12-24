@@ -3,7 +3,7 @@ package com.dawnduskterminal.client.animation;
 import com.dawnduskterminal.geckolib3.core.event.SoundKeyframeEvent;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
@@ -39,7 +39,7 @@ final class YsmEntitySound extends EntityBoundSoundInstance implements YsmSounds
             return location;
         }
         if (!TOWER_PACK.equals(pack)) return null;
-        return ModSounds.TowerGhastVoices.EVENTS.get(name);
+        return SoundRegistry.TowerGhastVoices.EVENTS.get(name);
     }
 
     @Nullable

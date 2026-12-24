@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.entity;
 
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import com.dawnduskterminal.world.CarminiteBlast;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -103,7 +103,7 @@ public class CarminiteShrapnelEntity extends ThrowableProjectile {
         double jitter = 0.15D;
         this.level()
                 .addParticle(
-                        ModParticles.CARMINITE_EMBER.get(),
+                        ParticleRegistry.CARMINITE_EMBER.get(),
                         this.getX() + (this.random.nextDouble() - 0.5D) * jitter,
                         this.getY() + (this.random.nextDouble() - 0.5D) * jitter,
                         this.getZ() + (this.random.nextDouble() - 0.5D) * jitter,

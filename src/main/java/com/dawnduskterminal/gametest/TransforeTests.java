@@ -3,7 +3,7 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.terrain.ore.content.OwnOres;
-import com.dawnduskterminal.registry.ModPotions;
+import com.dawnduskterminal.registry.PotionRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -137,7 +137,7 @@ public final class TransforeTests {
                         new ItemStack(Materials.TRANSFORE.get()),
                         new ItemStack(Materials.STRING.get()),
                         new ItemStack(Materials.ILLUSTRIOUS_POWDER.get()),
-                        new ItemStack(ModPotions.STABILITY_POTION.get())));
+                        new ItemStack(PotionRegistry.STABILITY_POTION.get())));
         assertRecipeId(helper, potent, "potent_transformation_powder");
         ItemStack potentResult = potent.value().getResultItem(helper.getLevel().registryAccess());
         helper.assertTrue(

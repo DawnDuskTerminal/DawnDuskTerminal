@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.food.content;
 
-import static com.dawnduskterminal.modules.food.registry.ModSusCakes.BLOCKS;
-import static com.dawnduskterminal.modules.food.registry.ModSusCakes.ITEMS;
+import static com.dawnduskterminal.modules.food.registry.SusCakeRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.food.registry.SusCakeRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.food.block.SusCakeBlock;
 import com.dawnduskterminal.modules.food.item.SusCakeItem;

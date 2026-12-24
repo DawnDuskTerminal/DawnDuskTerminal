@@ -1,7 +1,7 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.mixin.DensityNoiseAccessor;
-import com.dawnduskterminal.registry.ModDensityFunctions;
+import com.dawnduskterminal.registry.DensityFunctionRegistry;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -138,6 +138,6 @@ public record ChronoTerrain(
 
     @Override
     public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-        return ModDensityFunctions.CHRONO_TERRAIN_CODEC;
+        return DensityFunctionRegistry.CHRONO_TERRAIN_CODEC;
     }
 }

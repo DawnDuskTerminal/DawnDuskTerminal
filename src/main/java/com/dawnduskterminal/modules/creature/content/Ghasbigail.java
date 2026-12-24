@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.creature.content;
 
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.entity;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.entity;
 
 import com.dawnduskterminal.modules.creature.entity.GhasbigailEntity;
 import net.minecraft.world.entity.EntityType;
@@ -31,7 +31,7 @@ public final class Ghasbigail {
 
     /** 恶果的刷怪蛋：暗红果肉（{@code 0x5B1420}）与米白果皮（{@code 0xF0DCD2}） */
 
-    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.ModCreatures} 按固定顺序调度 */
+    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.CreatureRegistry} 按固定顺序调度 */
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(DRONE.get(), GhasbigailEntity.createAttributes().build());
     }

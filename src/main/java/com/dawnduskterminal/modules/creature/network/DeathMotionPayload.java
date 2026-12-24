@@ -6,7 +6,7 @@ import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Decision;
 import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -55,7 +55,7 @@ public record DeathMotionPayload(
     }
 
     static DeathMotionPayload from(LivingEntity source, Decision decision, UUID session, UUID ticket) {
-        Pending pending = source.getExistingDataOrNull(ModAttachments.PENDING_DEATH.get());
+        Pending pending = source.getExistingDataOrNull(AttachmentRegistry.PENDING_DEATH.get());
         return new DeathMotionPayload(
                 source.getId(),
                 source.getUUID(),
@@ -116,7 +116,7 @@ public record DeathMotionPayload(
 
         public static Decision capture(Mob source, LivingDeathEvent event, RagdollBackend.Kind kind) {
             // NeoForge 在原版检查 dead 之前发布死亡事件，重复调用 die 不得改变既有决策。
-            Pending previous = source.getExistingDataOrNull(ModAttachments.PENDING_DEATH.get());
+            Pending previous = source.getExistingDataOrNull(AttachmentRegistry.PENDING_DEATH.get());
             if (previous != null && !previous.event.isCanceled()) return null;
             LOCAL.remove(source);
             ServerLevel level = (ServerLevel) source.level();
@@ -130,7 +130,7 @@ public record DeathMotionPayload(
             ZombieGear gear =
                     decision.route() == Mode.CLIENT && kind.standardZombie() ? ZombieGear.capture(source) : null;
             Pending pending = new Pending(event, level, decision, gear);
-            source.setData(ModAttachments.PENDING_DEATH, pending);
+            source.setData(AttachmentRegistry.PENDING_DEATH, pending);
             if (decision.route() == Mode.CLIENT) LOCAL.put(source, pending);
             return decision;
         }
@@ -193,11 +193,11 @@ public record DeathMotionPayload(
     public static void beforeTick(EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof Mob mob)
                 || mob.level().isClientSide
-                || !mob.hasData(ModAttachments.PENDING_DEATH)) return;
-        Pending pending = mob.getData(ModAttachments.PENDING_DEATH);
+                || !mob.hasData(AttachmentRegistry.PENDING_DEATH)) return;
+        Pending pending = mob.getData(AttachmentRegistry.PENDING_DEATH);
         if (pending.event.isCanceled() || !mob.isDeadOrDying() || mob.isRemoved() || mob.level() != pending.level) {
             Pending.LOCAL.remove(mob);
-            mob.removeData(ModAttachments.PENDING_DEATH);
+            mob.removeData(AttachmentRegistry.PENDING_DEATH);
         } else if (!pending.sent && pending.decision.route() != Mode.SERVER) {
             pending.sent = true;
             if (pending.decision.route() == Mode.CLIENT && !Pending.LOCAL.remove(mob, pending)) return;

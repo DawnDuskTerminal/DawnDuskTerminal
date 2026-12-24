@@ -10,13 +10,13 @@
 | T2 | `scarlet_molybd`、`dirac` | 绯色钼与狄拉克 |
 | T3 | `hui` | 慧 |
 
-工具参数由 `ModTiers` 定义，护甲材料由 `ModArmorMaterials` 定义。
-`ModEquipment#sets()` 每套先列剑、镐、斧、锹、锄，再列头盔、胸甲、护腿、靴子。
+工具参数由 `TierRegistry` 定义，护甲材料由 `ArmorMaterialRegistry` 定义。
+`EquipmentRegistry#sets()` 每套先列剑、镐、斧、锹、锄，再列头盔、胸甲、护腿、靴子。
 创造模式物品栏按此顺序读取装备。
 
 ## 绯色钼护甲
 
-`ScarletMolybdArmor` 注册具有套装效果的四件护甲；`ModEquipment` 引用这些条目，不重复注册。
+`ScarletMolybdArmor` 注册具有套装效果的四件护甲；`EquipmentRegistry` 引用这些条目，不重复注册。
 服务端每 10 刻检查四个装备槽位，穿齐时施加持续 60 刻的生命恢复 I。
 卸下一件便不再刷新，已施加的效果按剩余时间结束。
 内外甲层使用同一张 `textures/entities/carmarmort1.png`，读取物品组件时去除护甲纹饰。

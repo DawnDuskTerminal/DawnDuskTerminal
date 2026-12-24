@@ -78,7 +78,7 @@ public class Experiment051Menu extends AbstractContainerMenu {
     /**
      * 客户端用：服务端把方块坐标写在开界面的包里，这里按坐标把方块实体找回来
      *
-     * <p>{@code ModExperiments.MENUS} 注册的工厂就是这个静态方法
+     * <p>{@code ExperimentRegistry.MENUS} 注册的工厂就是这个静态方法
      */
     public static Experiment051Menu fromNetwork(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         BlockPos pos = buffer.readBlockPos();

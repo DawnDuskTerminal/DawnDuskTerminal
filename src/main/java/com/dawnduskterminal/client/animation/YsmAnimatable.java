@@ -21,7 +21,7 @@ import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.molang.runtime.HashMapStruct;
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import it.unimi.dsi.fastutil.objects.Object2FloatOpenHashMap;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
@@ -54,18 +54,20 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     /** 实体持有动画，渲染器不保存实体索引；更换渲染器或模型包时替换原实例。 */
     public static <E extends Entity, A extends YsmAnimatable<E>> A cached(
             E entity, Object renderer, Function<E, A> factory) {
-        ModAttachments.ClientAnimation state = entity.getExistingDataOrNull(ModAttachments.CLIENT_ANIMATION.get());
+        AttachmentRegistry.ClientAnimation state =
+                entity.getExistingDataOrNull(AttachmentRegistry.CLIENT_ANIMATION.get());
         A animation = resolve(state, entity, renderer, factory, YsmAnimatable::isCurrent);
         if (state == null || state.animation() != animation) {
             entity.setData(
-                    ModAttachments.CLIENT_ANIMATION.get(), new ModAttachments.ClientAnimation(renderer, animation));
+                    AttachmentRegistry.CLIENT_ANIMATION.get(),
+                    new AttachmentRegistry.ClientAnimation(renderer, animation));
         }
         return animation;
     }
 
     @SuppressWarnings("unchecked")
     static <E extends Entity, A extends YsmAnimatable<E>> A resolve(
-            @Nullable ModAttachments.ClientAnimation state,
+            @Nullable AttachmentRegistry.ClientAnimation state,
             E entity,
             Object renderer,
             Function<E, A> factory,
@@ -90,7 +92,8 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     private long swingSequence;
 
     public static void onAcceptedSwing(Mob entity) {
-        ModAttachments.ClientAnimation state = entity.getExistingDataOrNull(ModAttachments.CLIENT_ANIMATION.get());
+        AttachmentRegistry.ClientAnimation state =
+                entity.getExistingDataOrNull(AttachmentRegistry.CLIENT_ANIMATION.get());
         if (state != null && state.animation() instanceof YsmAnimatable<?> animation) {
             animation.swingSequence++;
         }

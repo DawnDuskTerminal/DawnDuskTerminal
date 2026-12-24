@@ -4,7 +4,7 @@ import com.dawnduskterminal.modules.portal.block.entity.PortalWaterfallBlockEnti
 import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
 import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
 import com.dawnduskterminal.modules.portal.logic.PortalWaterfallSupply;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.PortalWaterfallColumns;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -71,7 +71,7 @@ public final class PortalWaterfallBlock extends Block implements EntityBlock {
             LevelAccessor level, BlockPos pos, BlockState replaced, Direction direction, WaterfallFluid fluid) {
         return direction == Direction.DOWN
                 && level instanceof ServerLevel server
-                && server.dimension().equals(ModDimensions.CHRONO)
+                && server.dimension().equals(DimensionRegistry.CHRONO)
                 && tryPlace(server, pos, replaced, fluid);
     }
 

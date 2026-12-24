@@ -19,7 +19,7 @@ import java.util.List;
  * 试验物品 095：镇魂曲
  *
  * <p>按住右键不放就在原地奏一支曲子：每 0.5 秒朝四周甩出一圈音符，曲子本身循环播放
- * （周围 32 格内都听得见，每次按住随机挑一支，见 {@link RequiemProcess} 与 {@code ModSounds#REQUIEM_TRACKS}），
+ * （周围 32 格内都听得见，每次按住随机挑一支，见 {@link RequiemProcess} 与 {@code SoundRegistry#REQUIEM_TRACKS}），
  * 同时 32 格内除自己以外的活物每 tick 挨一次 {@code 0.5 × (32 - 距离)} 的伤害。
  * 起手有 {@value RequiemProcess#CHARGE_TICKS} tick（1 秒）的充能，这 1 秒里只有曲子与音符、没有伤害，
  * 所以连点右键点不出伤害；充能走完才开始结算。每按住 1 秒扣 1 点耐久，
@@ -33,7 +33,7 @@ import java.util.List;
  * 不需要配 {@code item/bow} 那套变换
  *
  * <p>这件物品同时可以放进唱片机：注册时挂了 {@code minecraft:jukebox_playable} 组件，指到
- * {@code dawnduskterminal:requiem/*} 里的一条 {@code jukebox_song}，见 {@code ModJukeboxSongs}。
+ * {@code dawnduskterminal:requiem/*} 里的一条 {@code jukebox_song}，见 {@code JukeboxSongRegistry}。
  * 放进唱片机之后的行为由 {@link JukeboxRequiem} 接管，与这里按住右键那一段互不影响
  */
 public class Experiment095Item extends EnchantableWeaponItem {

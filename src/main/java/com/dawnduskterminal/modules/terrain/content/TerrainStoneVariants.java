@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.content;
 
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.BLOCKS;
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.ITEMS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.ITEMS;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
@@ -25,7 +25,7 @@ import java.util.Map;
  * <p>属性一律由本体复制（{@code ofFullCopy}），因为三者在本体之外只多两件事：墙要 {@code forceSolidOn}
  * 以免被当成可穿过的方块，楼梯要把本体的默认状态交给 {@link StairBlock} 用于形状判定。
  * 复制本体的前提是本体已注册，所以 {@code touch()} 必须在 {@code TerrainStones} 之后调用，
- * 见 {@code ModTerrain#register}。
+ * 见 {@code TerrainRegistry#register}。
  */
 public final class TerrainStoneVariants {
 
@@ -37,7 +37,7 @@ public final class TerrainStoneVariants {
      *
      * <p>创造栏是一张手写的白名单，注册了却没写进去的方块在游戏里整个不出现：
      * 创造栏里没有，JEI 照创造栏取列表，同样没有，所以物品句柄要交出去，
-     * 好让 {@code ModCreativeTabs} 把三件变体摆在本体后面
+     * 好让 {@code CreativeTabRegistry} 把三件变体摆在本体后面
      */
     public static final Map<String, Family> FAMILIES = new LinkedHashMap<>();
 

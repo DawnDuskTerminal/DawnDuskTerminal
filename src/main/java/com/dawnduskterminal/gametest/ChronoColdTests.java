@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModEffects;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.EffectRegistry;
 import com.dawnduskterminal.world.ChronoCold;
 import com.dawnduskterminal.world.ChronoSnowPalette;
 import com.google.gson.JsonObject;
@@ -148,8 +148,8 @@ public final class ChronoColdTests {
 
         Cow stable = EntityType.COW.create(level);
         helper.assertTrue(stable != null, "cow must create");
-        stable.addEffect(new MobEffectInstance(ModEffects.STABILITY));
-        helper.assertTrue(stable.hasEffect(ModEffects.STABILITY), "稳定效果本身确实在生效");
+        stable.addEffect(new MobEffectInstance(EffectRegistry.STABILITY));
+        helper.assertTrue(stable.hasEffect(EffectRegistry.STABILITY), "稳定效果本身确实在生效");
         helper.assertFalse(ChronoCold.breathesFreely(stable), "稳定效果不等于能呼吸");
         helper.assertTrue(ChronoCold.eligible(stable), "稳定效果不豁免极寒");
 
@@ -165,7 +165,7 @@ public final class ChronoColdTests {
         helper.assertTrue(ChronoCold.DAMAGE_INTERVAL_TICKS == 20, "20 tick 一次即每秒一次");
         helper.assertTrue(ChronoCold.DAMAGE == 2.0F, "每次 2 点，合每秒 2 点");
         helper.assertTrue(ChronoCold.AIR_CONSUME == 1, "氧气按水下节拍消耗");
-        helper.assertTrue(ModDamageTypes.FREEZE.size() == 4, "四条极寒伤害");
+        helper.assertTrue(DamageTypeRegistry.FREEZE.size() == 4, "四条极寒伤害");
         helper.succeed();
     }
 
@@ -174,14 +174,14 @@ public final class ChronoColdTests {
     public static void freezeDeathMessagesExist(GameTestHelper helper) {
         for (String locale : new String[] {"zh_cn", "en_us"}) {
             JsonObject lang = readJson(helper, "/assets/dawnduskterminal/lang/" + locale + ".json");
-            for (ResourceKey<net.minecraft.world.damagesource.DamageType> key : ModDamageTypes.FREEZE) {
+            for (ResourceKey<net.minecraft.world.damagesource.DamageType> key : DamageTypeRegistry.FREEZE) {
                 String expected = "death.attack." + key.location().getPath();
                 helper.assertTrue(lang.has(expected), locale + " 缺少 " + expected);
             }
         }
         ServerLevel level = helper.getLevel();
         var damageTypes = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE);
-        for (ResourceKey<net.minecraft.world.damagesource.DamageType> key : ModDamageTypes.FREEZE) {
+        for (ResourceKey<net.minecraft.world.damagesource.DamageType> key : DamageTypeRegistry.FREEZE) {
             helper.assertTrue(damageTypes.get(key).isPresent(), "伤害类型未注册：" + key.location());
         }
         helper.succeed();

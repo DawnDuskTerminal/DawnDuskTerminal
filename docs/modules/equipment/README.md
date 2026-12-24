@@ -8,7 +8,7 @@
 
 | 注册名 | 类 | 说明 |
 |---|---|---|
-| 六套材料装备 | `modules/equipment/registry/ModEquipment` | 每套含五件工具与四件护甲 |
+| 六套材料装备 | `modules/equipment/registry/EquipmentRegistry` | 每套含五件工具与四件护甲 |
 | `scarlet_molybd_*` 护甲 | `modules/equipment/content/ScarletMolybdArmor` | 属于 T2，穿齐四件时刷新生命恢复 I |
 | `prism_staff`、`firework_machinebow` | `modules/equipment/content/Weapons` | 棱镜权杖与火箭机弩 |
 | `melongun`、`pumpkingun` | `modules/equipment/content/Weapons` | 西瓜炮与南瓜炮，投射物实体也在这里注册 |
@@ -16,8 +16,8 @@
 
 ## 注册与入口
 
-- 注册表：`modules/equipment/registry/ModEquipment` 持 `ITEMS` 与 `ENTITIES`；
-  另有 `ModArmorMaterials`（护甲材料）与 `ModTiers`（工具层级）两张跨物品表。
+- 注册表：`modules/equipment/registry/EquipmentRegistry` 持 `ITEMS` 与 `ENTITIES`；
+  另有 `ArmorMaterialRegistry`（护甲材料）与 `TierRegistry`（工具层级）两张跨物品表。
 - 内容类：`modules/equipment/content/ScarletMolybdArmor` 声明 `ID`；`modules/equipment/content/Weapons` 是集合类，没有统一的 `ID`。
 
 ## 机制

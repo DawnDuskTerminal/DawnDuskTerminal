@@ -4,7 +4,7 @@ Ogg 的最后一个页带着整条流的总采样数（granule position），开
 两者一除就是秒数。游戏里要「每循环两次换一支」，所以循环边界必须落在 tick 上，
 即 ceil(采样数 * 20 / 采样率)。
 
-只读文件，不写任何东西；结果打印出来，供 ModSounds.REQUIEM_TRACK_TICKS 抄写。
+只读文件，不写任何东西；结果打印出来，供 SoundRegistry.REQUIEM_TRACK_TICKS 抄写。
 """
 
 import glob

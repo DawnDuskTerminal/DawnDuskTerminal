@@ -1,7 +1,7 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.modules.terrain.block.AbstractSunflowerBlock;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -106,9 +106,9 @@ public final class GhoflowerSight {
      */
     public static void playWhisper(ServerLevel level, BlockPos pos, Player target) {
         SoundEvent sound = switch (level.getRandom().nextInt(3)) {
-            case 0 -> ModSounds.GHOFLOWER_CAVE_1.get();
-            case 1 -> ModSounds.GHOFLOWER_CAVE_2.get();
-            default -> ModSounds.GHOFLOWER_CAVE_10.get();
+            case 0 -> SoundRegistry.GHOFLOWER_CAVE_1.get();
+            case 1 -> SoundRegistry.GHOFLOWER_CAVE_2.get();
+            default -> SoundRegistry.GHOFLOWER_CAVE_10.get();
         };
         target.playNotifySound(sound, SoundSource.AMBIENT, 1.0F, 1.0F);
     }

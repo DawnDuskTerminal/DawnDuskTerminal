@@ -4,7 +4,7 @@
 
 ## 易矿
 
-易矿（`dawnduskterminal:transfore_ore`，方块在 `ModChronoOres`）是本模组自己的矿，
+易矿（`dawnduskterminal:transfore_ore`，方块在 `ChronoOreRegistry`）是本模组自己的矿，
 挖下来掉 `dawnduskterminal:transfore`，烧成暮色森林的转换粉。属性照苍穹石那一档的矿石抄：
 
 | 项 | 值 |
@@ -50,7 +50,7 @@
 战利品表写在 `data/dawnduskterminal/loot_table/blocks/` 下，逐条对着原版矿石的表抄：
 精准采集掉本体，否则掉原料（铜、铁、金三块掉粗矿），数量区间、时运公式与爆炸衰减都与原版一致。
 
-**它们不进创造模式物品栏**：创造栏的条目由 `ModCreativeTabs` 逐个点名，这十二块只作为世界生成的产物存在，
+**它们不进创造模式物品栏**：创造栏的条目由 `CreativeTabRegistry` 逐个点名，这十二块只作为世界生成的产物存在，
 想要带在身上只能精准采集。`OverworldOreTests.overworldOresStayOutOfTheCreativeTabs` 钉住这一条。
 
 方块状态、方块模型、物品模型与战利品表都由 `tools/generate_overworld_ore_assets.py` 按同一张六种矿石的表生成。

@@ -11,8 +11,8 @@ import com.dawnduskterminal.modules.portal.logic.PortalState;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
-import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.AttachmentRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -117,7 +117,7 @@ public final class PortalTeleporterTests {
             TestPlayer player = returningPlayer(chrono);
             Vec3 origin = new Vec3(CURRENT.getX() + 0.25D, CURRENT.getY(), CURRENT.getZ() + 0.75D);
             player.setData(
-                    ModAttachments.PORTAL_STATE,
+                    AttachmentRegistry.PORTAL_STATE,
                     new PortalState(Level.OVERWORLD.location().toString(), origin.x, origin.y, origin.z));
             // 平坦测试世界处处低于落地下限，回程搜索必然失败并落进不铺平台的分支
             helper.assertTrue(
@@ -146,7 +146,7 @@ public final class PortalTeleporterTests {
             PortalTeleporter.teleportEntity(player);
             assertLanding(helper, player, overworld, CURRENT);
             helper.assertTrue(
-                    player.getData(ModAttachments.PORTAL_STATE).equals(PortalState.empty()),
+                    player.getData(AttachmentRegistry.PORTAL_STATE).equals(PortalState.empty()),
                     "Returning without a record must not create one");
         });
         helper.succeed();
@@ -157,12 +157,12 @@ public final class PortalTeleporterTests {
         withWorlds(helper, (overworld, chrono) -> {
             TestPlayer player = returningPlayer(chrono);
             PortalState state = new PortalState(Level.NETHER.location().toString(), -32.25D, 64.75D, -48.25D);
-            player.setData(ModAttachments.PORTAL_STATE, state);
+            player.setData(AttachmentRegistry.PORTAL_STATE, state);
             prepareLanding(overworld, CURRENT);
             PortalTeleporter.teleportEntity(player);
             assertLanding(helper, player, overworld, CURRENT);
             helper.assertTrue(
-                    player.getData(ModAttachments.PORTAL_STATE).equals(state),
+                    player.getData(AttachmentRegistry.PORTAL_STATE).equals(state),
                     "A dimension mismatch must preserve the existing return record");
         });
         helper.succeed();
@@ -175,7 +175,7 @@ public final class PortalTeleporterTests {
             Vec3 origin = new Vec3(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
             player.setPos(origin);
             player.setData(
-                    ModAttachments.PORTAL_STATE,
+                    AttachmentRegistry.PORTAL_STATE,
                     new PortalState(
                             Level.OVERWORLD.location().toString(), RETURN.getX(), RETURN.getY(), RETURN.getZ()));
             prepareArrivalGroundAt(chrono, CURRENT.below(2));
@@ -184,7 +184,7 @@ public final class PortalTeleporterTests {
                     player.teleports == 1 && player.destination == chrono,
                     "Entering must teleport once to the chrono dimension");
             helper.assertTrue(
-                    player.getData(ModAttachments.PORTAL_STATE)
+                    player.getData(AttachmentRegistry.PORTAL_STATE)
                             .equals(new PortalState(
                                     Level.OVERWORLD.location().toString(), origin.x, origin.y, origin.z)),
                     "Entering must remember the original dimension and exact coordinates");
@@ -496,7 +496,7 @@ public final class PortalTeleporterTests {
             var line = ChronoLineState.serverLine();
             BlockPos landing = BlockPos.containing(line.originX(), 64, line.originZ());
             prepareLanding(chrono, landing);
-            PortalState before = player.getData(ModAttachments.PORTAL_STATE);
+            PortalState before = player.getData(AttachmentRegistry.PORTAL_STATE);
             try {
                 int result = overworld
                         .getServer()
@@ -509,7 +509,7 @@ public final class PortalTeleporterTests {
             }
             assertLanding(helper, player, chrono, landing);
             helper.assertTrue(
-                    player.getData(ModAttachments.PORTAL_STATE).equals(before),
+                    player.getData(AttachmentRegistry.PORTAL_STATE).equals(before),
                     "The management command must not overwrite the portal return record");
         });
         helper.succeed();
@@ -784,7 +784,7 @@ public final class PortalTeleporterTests {
         TestPlayer player = new TestPlayer(level);
         player.setPos(CURRENT.getX() + 0.25D, CURRENT.getY(), CURRENT.getZ() + 0.75D);
         player.setData(
-                ModAttachments.PORTAL_STATE,
+                AttachmentRegistry.PORTAL_STATE,
                 new PortalState(Level.OVERWORLD.location().toString(), -32.25D, 64.75D, -48.25D));
         return player;
     }
@@ -900,19 +900,19 @@ public final class PortalTeleporterTests {
         try (var storage = LevelStorageSource.createDefault(Files.createTempDirectory("ddt-r01-worlds-"))
                         .createAccess("portal");
                 var overworld = new TrackingLevel(original, storage, Level.OVERWORLD);
-                var chrono = new TrackingLevel(original, storage, ModDimensions.CHRONO)) {
+                var chrono = new TrackingLevel(original, storage, DimensionRegistry.CHRONO)) {
             var levels = server.forgeGetWorldMap();
             ServerLevel previousOverworld = levels.put(Level.OVERWORLD, overworld);
-            ServerLevel previousChrono = levels.put(ModDimensions.CHRONO, chrono);
+            ServerLevel previousChrono = levels.put(DimensionRegistry.CHRONO, chrono);
             server.markWorldsDirty();
             try {
                 test.accept(overworld, chrono);
             } finally {
                 levels.put(Level.OVERWORLD, previousOverworld);
                 if (previousChrono == null) {
-                    levels.remove(ModDimensions.CHRONO);
+                    levels.remove(DimensionRegistry.CHRONO);
                 } else {
-                    levels.put(ModDimensions.CHRONO, previousChrono);
+                    levels.put(DimensionRegistry.CHRONO, previousChrono);
                 }
                 server.markWorldsDirty();
             }

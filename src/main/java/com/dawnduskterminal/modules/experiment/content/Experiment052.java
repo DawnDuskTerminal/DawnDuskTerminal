@@ -1,8 +1,8 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.BLOCKS;
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.register;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.register;
 
 import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;

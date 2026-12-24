@@ -31,7 +31,7 @@ import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 import com.dawnduskterminal.molang.runtime.Function;
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import com.google.gson.JsonParser;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -776,7 +776,7 @@ public final class AnimationControllerTest {
     }
 
     // 仅替代实体上的附件读写；代次判断、控制器注册、序号消费与骨骼求值均由运行时完成。
-    private static Rig reload(ModAttachments.ClientAnimation state, Object renderer, Sync sync, boolean current)
+    private static Rig reload(AttachmentRegistry.ClientAnimation state, Object renderer, Sync sync, boolean current)
             throws Exception {
         Rig source = new Rig("pre_parallel2", 0);
         GeckoLibCache.getInstance().getAnimations().put(PACK, source.animationFile);
@@ -803,7 +803,7 @@ public final class AnimationControllerTest {
             r.source.expectOrder("01");
             if (i == 0) {
                 YsmPacks.invalidate();
-                r = reload(new ModAttachments.ClientAnimation(renderer, r), renderer, sync, true);
+                r = reload(new AttachmentRegistry.ClientAnimation(renderer, r), renderer, sync, true);
             }
         }
     }
@@ -818,9 +818,9 @@ public final class AnimationControllerTest {
         r.frame(25, 0, false, 0, 0);
         check(!r.isPlayingAction(), "action did not finish");
         YsmPacks.invalidate();
-        Rig next = reload(new ModAttachments.ClientAnimation(renderer, r), renderer, first, true);
+        Rig next = reload(new AttachmentRegistry.ClientAnimation(renderer, r), renderer, first, true);
         check(next != r && !next.isPlayingAction(), "reload replayed the last action");
-        var state = new ModAttachments.ClientAnimation(renderer, next);
+        var state = new AttachmentRegistry.ClientAnimation(renderer, next);
         check(state.renderer().refersTo(renderer), "renderer identity was lost");
         state.renderer().clear();
         renderer = new Object();
@@ -828,12 +828,12 @@ public final class AnimationControllerTest {
         check(other != next && !other.isPlayingAction(), "renderer replacement replayed the last action");
         YsmPacks.invalidate();
         var second = new Sync(2, 0, "");
-        Rig returned = reload(new ModAttachments.ClientAnimation(renderer, other), renderer, second, true);
+        Rig returned = reload(new AttachmentRegistry.ClientAnimation(renderer, other), renderer, second, true);
         check(returned.isPlayingAction(), "offscreen action lost");
         returned.frame(3, 0, false, 0, 0);
         returned.frame(4, 0, false, 0, 0);
         returned.source.expectOrder("011");
-        var active = new ModAttachments.ClientAnimation(renderer, returned);
+        var active = new AttachmentRegistry.ClientAnimation(renderer, returned);
         Rig same = YsmAnimatable.resolve(active, null, renderer, ignored -> null, ignored -> true);
         check(same == returned, "unchanged renderer replaced the active animation");
         Rig changed = reload(active, renderer, second, false);

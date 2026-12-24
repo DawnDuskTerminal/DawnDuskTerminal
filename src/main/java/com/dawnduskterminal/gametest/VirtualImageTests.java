@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.creature.content.VirtualImage;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageEntity;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.world.VirtualImageSpawns;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
@@ -207,7 +207,7 @@ public final class VirtualImageTests {
                 !image.canBeAffected(new MobEffectInstance(MobEffects.POISON)),
                 "virtual image must ignore potion effects");
         helper.assertTrue(
-                image.isInvulnerableTo(helper.getLevel().damageSources().source(ModDamageTypes.STABILITY)),
+                image.isInvulnerableTo(helper.getLevel().damageSources().source(DamageTypeRegistry.STABILITY)),
                 "portal fluid damage must not hurt the virtual image");
         helper.assertTrue(
                 !image.isPushable() && !image.isPushedByFluid(),

@@ -118,7 +118,7 @@
 ## 047 至 050：护甲
 
 四件 `item/ExperimentArmorItem` 依次为头盔、胸甲、护腿与靴子。
-`ModArmorMaterials#EXPERIMENT_ARMOR` 的护甲值为 2/6/5/2，总计 15。
+`ArmorMaterialRegistry#EXPERIMENT_ARMOR` 的护甲值为 2/6/5/2，总计 15。
 每件韧性 2，附魔值 9，耐久倍率 15。
 砷铅铁锭、绯红钼锭或䤧锭中任意一种即可维修，不要求同时提供。
 护甲层贴图为 `textures/entities/experiment_armor.png`。

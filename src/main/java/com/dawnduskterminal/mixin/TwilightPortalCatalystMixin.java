@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -18,7 +18,7 @@ public abstract class TwilightPortalCatalystMixin {
     @Inject(method = "tryToCreatePortal", at = @At("HEAD"), cancellable = true, remap = false)
     private void ddt$reserveChronoDiamond(
             Level level, BlockPos pos, ItemEntity item, Player player, CallbackInfoReturnable<Boolean> result) {
-        if (level.dimension().equals(ModDimensions.CHRONO) && item.getItem().is(Items.DIAMOND)) {
+        if (level.dimension().equals(DimensionRegistry.CHRONO) && item.getItem().is(Items.DIAMOND)) {
             result.setReturnValue(false);
         }
     }

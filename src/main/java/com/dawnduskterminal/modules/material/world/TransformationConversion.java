@@ -7,7 +7,7 @@ import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.Sands;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.ore.content.OverworldOres;
-import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,7 +34,7 @@ import java.util.Map;
  *
  * <ul>
  *   <li>方块照 {@code docs/reference/worldgen/biomes.md} 附录那张「原版方块到模组方块」表，再加上
- *       {@link ModChronoOres#overworldOres()} 那十二块两档矿石；
+ *       {@link ChronoOreRegistry#overworldOres()} 那十二块两档矿石；
  *       岩浆（热情的暮光）不参与转换；模组独有的矿（赤钼、狄拉克、carid、易矿）与混乱石、
  *       炽热的方块没有对应物，保持原样
  *   <li>群系照「占位不改注册名」那条约定：副本的 ID 等于它顶替的原版群系，所以同一 ID 换命名空间即可；

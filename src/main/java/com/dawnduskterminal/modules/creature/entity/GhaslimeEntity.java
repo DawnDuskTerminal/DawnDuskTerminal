@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.modules.creature.content.Ghaslime;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -109,10 +109,10 @@ public final class GhaslimeEntity extends Slime implements GhastKin.Member {
             charge = 0;
             return;
         }
-        if (++charge == 10) GhastVoice.playVoice(this, ModSounds.GHAST_UNIVERSAL_CHARGE.get());
+        if (++charge == 10) GhastVoice.playVoice(this, SoundRegistry.GHAST_UNIVERSAL_CHARGE.get());
         if (charge < 20) return;
         GhaslimeFireball.fire(this, target, getBoundingBox().getCenter());
-        GhastVoice.playVoice(this, ModSounds.GHAST_UNIVERSAL_SHOOT.get());
+        GhastVoice.playVoice(this, SoundRegistry.GHAST_UNIVERSAL_SHOOT.get());
         charge = -60;
     }
 
@@ -170,16 +170,16 @@ public final class GhaslimeEntity extends Slime implements GhastKin.Member {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return ModSounds.GHAST_UNIVERSAL_AMBIENT.get();
+        return SoundRegistry.GHAST_UNIVERSAL_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ModSounds.GHAST_UNIVERSAL_HURT.get();
+        return SoundRegistry.GHAST_UNIVERSAL_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ModSounds.GHAST_UNIVERSAL_DEATH.get();
+        return SoundRegistry.GHAST_UNIVERSAL_DEATH.get();
     }
 }

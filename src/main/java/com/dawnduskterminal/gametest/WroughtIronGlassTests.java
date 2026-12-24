@@ -2,7 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
-import com.dawnduskterminal.registry.ModBlockSetTypes;
+import com.dawnduskterminal.registry.BlockSetTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -226,7 +226,8 @@ public final class WroughtIronGlassTests {
                 "活板门的物品必须是它自己的 BlockItem");
 
         // 空手点得开：原版铁那一档 canOpenByHand 是 false，用错了就是「活板门点不动」
-        helper.assertTrue(ModBlockSetTypes.WROUGHT_IRON_GLASS.canOpenByHand(), "锻铁玻璃活板门那一档方块组必须 canOpenByHand，否则空手点不开");
+        helper.assertTrue(
+                BlockSetTypeRegistry.WROUGHT_IRON_GLASS.canOpenByHand(), "锻铁玻璃活板门那一档方块组必须 canOpenByHand，否则空手点不开");
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         helper.setBlock(new BlockPos(1, 1, 1), trapdoor);

@@ -4,7 +4,7 @@ import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.FruitKind;
 import com.dawnduskterminal.modules.equipment.entity.FruitProjectileEntity;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -131,7 +131,7 @@ public class FruitGunItem extends EnchantableWeaponItem {
                 player.getX(),
                 player.getEyeY(),
                 player.getZ(),
-                ModSounds.MELONGUN_SHOOT.get(),
+                SoundRegistry.MELONGUN_SHOOT.get(),
                 SoundSource.PLAYERS,
                 1.0F,
                 Mth.nextFloat(level.random, MIN_PITCH, MAX_PITCH));

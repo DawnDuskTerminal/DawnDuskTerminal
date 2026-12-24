@@ -3,8 +3,8 @@ package com.dawnduskterminal.modules.portal.logic;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
-import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.AttachmentRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -61,7 +61,7 @@ public final class PortalTeleporter {
         if (!(entity.level() instanceof ServerLevel current)) {
             return;
         }
-        boolean entering = !current.dimension().equals(ModDimensions.CHRONO);
+        boolean entering = !current.dimension().equals(DimensionRegistry.CHRONO);
         if (route == null || route.destination(current.dimension()) == null) return;
         FailedExit previous = FAILED_EXITS.get(entity);
         if (previous != null
@@ -119,7 +119,7 @@ public final class PortalTeleporter {
         double originZ = entity.getZ();
         int originY = (int) entity.getY();
         if (entity instanceof Player player) {
-            PortalState state = player.getData(ModAttachments.PORTAL_STATE);
+            PortalState state = player.getData(AttachmentRegistry.PORTAL_STATE);
             if (state.hasReturn()
                     && state.returnDim().equals(target.dimension().location().toString())) {
                 originX = state.x();

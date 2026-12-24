@@ -3,8 +3,8 @@ package com.dawnduskterminal.modules.machine.block;
 import com.dawnduskterminal.modules.machine.block.entity.CampCarminiteFireBlockEntity;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
 import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -260,7 +260,7 @@ public class CampCarminiteFireBlock extends BaseEntityBlock implements SimpleWat
         if (level.isClientSide || !state.getValue(LIT)) {
             return;
         }
-        entity.hurt(level.damageSources().source(ModDamageTypes.CARMINITE_FIRE), DAMAGE);
+        entity.hurt(level.damageSources().source(DamageTypeRegistry.CARMINITE_FIRE), DAMAGE);
     }
 
     /**
@@ -289,7 +289,7 @@ public class CampCarminiteFireBlock extends BaseEntityBlock implements SimpleWat
         }
         for (int i = 0; i < EMBER_PARTICLES; i++) {
             level.addParticle(
-                    ModParticles.CARMINITE_EMBER.get(),
+                    ParticleRegistry.CARMINITE_EMBER.get(),
                     pos.getX() + 0.3D + random.nextDouble() * 0.4D,
                     pos.getY() + 0.35D + random.nextDouble() * 0.35D,
                     pos.getZ() + 0.3D + random.nextDouble() * 0.4D,

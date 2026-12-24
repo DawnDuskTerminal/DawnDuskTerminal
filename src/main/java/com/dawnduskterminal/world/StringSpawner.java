@@ -2,7 +2,7 @@ package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.entity.StringEntity;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -68,7 +68,7 @@ public final class StringSpawner {
             return;
         }
         for (ServerLevel level : server.getAllLevels()) {
-            if (!level.dimension().equals(ModDimensions.CHRONO)) {
+            if (!level.dimension().equals(DimensionRegistry.CHRONO)) {
                 continue;
             }
             if (level.getDifficulty() == Difficulty.PEACEFUL) {

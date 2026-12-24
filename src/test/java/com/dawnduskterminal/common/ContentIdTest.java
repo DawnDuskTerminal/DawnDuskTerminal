@@ -48,7 +48,7 @@ public final class ContentIdTest {
             "Paintings",
             // 辅助类
             "ExperimentItemSupport",
-            // 只实现流体行为，注册在 ModPortal / ModScorchingTwilight 里
+            // 只实现流体行为，注册在 PortalRegistry / ScorchingTwilightRegistry 里
             "ScorchingTwilightFluid",
             "FallingPortalFluid",
             "WaterfallFluid");

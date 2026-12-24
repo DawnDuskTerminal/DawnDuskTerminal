@@ -107,11 +107,11 @@ import com.dawnduskterminal.modules.terrain.content.TowerWood;
 import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
 import com.dawnduskterminal.modules.trophy.client.RangerFigurineEntityRenderer;
 import com.dawnduskterminal.modules.trophy.content.Paintings;
-import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
-import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModParticles;
-import com.dawnduskterminal.registry.ModPotions;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.modules.trophy.registry.TrophyRegistry;
+import com.dawnduskterminal.registry.BlockEntityRegistry;
+import com.dawnduskterminal.registry.ParticleRegistry;
+import com.dawnduskterminal.registry.PotionRegistry;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoPlantTints;
 import net.minecraft.client.color.item.ItemColor;
@@ -653,12 +653,12 @@ public final class DdtClient {
                         .getColor());
         event.register(
                 potionColor,
-                ModPotions.STABILITY_POTION.get(),
-                ModPotions.STABILITY_SPLASH_POTION.get(),
-                ModPotions.STABILITY_LINGERING_POTION.get(),
-                ModPotions.COMPOUND_EROSION_POTION.get(),
-                ModPotions.COMPOUND_EROSION_SPLASH_POTION.get(),
-                ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
+                PotionRegistry.STABILITY_POTION.get(),
+                PotionRegistry.STABILITY_SPLASH_POTION.get(),
+                PotionRegistry.STABILITY_LINGERING_POTION.get(),
+                PotionRegistry.COMPOUND_EROSION_POTION.get(),
+                PotionRegistry.COMPOUND_EROSION_SPLASH_POTION.get(),
+                PotionRegistry.COMPOUND_EROSION_LINGERING_POTION.get());
     }
 
     /**
@@ -679,8 +679,8 @@ public final class DdtClient {
     private static void onClientSetup(FMLClientSetupEvent event) {
         ItemBlockRenderTypes.setRenderLayer(PortalFluid.FLUID.get(), RenderType.translucent());
         ItemBlockRenderTypes.setRenderLayer(PortalFluid.FLOWING.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(ModScorchingTwilight.SOURCE.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(ModScorchingTwilight.FLOWING.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(ScorchingTwilightRegistry.SOURCE.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(ScorchingTwilightRegistry.FLOWING.get(), RenderType.translucent());
         // 红篝火：原版把 minecraft:campfire / soul_campfire 以 cutout 写进 ItemBlockRenderTypes 的
         // TYPE_BY_BLOCK 里，火舌那两张贴图正是靠这一条才有透明度。本方块的模型只是继承了原版模板，
         // 渲染层却不在那张表里，不补这一行火舌就会落到 solid 上、透明像素变成不透明的黑块
@@ -714,7 +714,7 @@ public final class DdtClient {
         event.registerEntityRenderer(Weapons.MELON_PROJECTILE.get(), FruitProjectileRenderer::new);
         event.registerEntityRenderer(Weapons.PUMPKIN_PROJECTILE.get(), FruitProjectileRenderer::new);
         // 被红石信号甩出去的游侠雕像：按出发时的方块状态画一格方块，见 RangerFigurineEntityRenderer
-        event.registerEntityRenderer(ModTrophies.RANGER_FIGURINE.get(), RangerFigurineEntityRenderer::new);
+        event.registerEntityRenderer(TrophyRegistry.RANGER_FIGURINE.get(), RangerFigurineEntityRenderer::new);
         // 两瓶转换粉同样用投掷物渲染器：手上那张图标摆成朝镜头的面片，与喷溅药水一个观感
         event.registerEntityRenderer(Materials.POTENT_POWDER_PROJECTILE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(Materials.REVERSED_POWDER_PROJECTILE.get(), ThrownItemRenderer::new);
@@ -742,9 +742,9 @@ public final class DdtClient {
         // 红篝火火堆上那四格食材：自带的渲染器，照原版 CampfireRenderer 的摆法画
         event.registerBlockEntityRenderer(CampCarminiteFire.BLOCK_ENTITY.get(), CampCarminiteFireRenderer::new);
         // 向日葵：柱身与叶片按株底坐标现算并缓存，花盘每帧朝向太阳或月亮
-        event.registerBlockEntityRenderer(ModBlockEntities.SUNFLOWER.get(), SunflowerRenderer::new);
+        event.registerBlockEntityRenderer(BlockEntityRegistry.SUNFLOWER.get(), SunflowerRenderer::new);
         // 花盆里的向日葵与月葵：同一套几何，按一格高的那株画，花盆本身仍走方块模型
-        event.registerBlockEntityRenderer(ModBlockEntities.POTTED_FLOWER.get(), PottedFlowerRenderer::new);
+        event.registerBlockEntityRenderer(BlockEntityRegistry.POTTED_FLOWER.get(), PottedFlowerRenderer::new);
         // 鬼花射弹：昼、夜两个实体类型，各自一份贴图，自绘一个面向镜头的四边形
         event.registerEntityRenderer(
                 Sunflowers.GHOFLOWER_PROJECTILE.get(),
@@ -756,25 +756,26 @@ public final class DdtClient {
 
     /** 三种粒子共用一支实现，只差参数，见 {@link CarminiteParticle}；027 的红石点、043 的大火焰与 095 的音符各一支 */
     private static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(ModParticles.CARMINITE_BALL.get(), CarminiteParticle::ballProvider);
-        event.registerSpriteSet(ModParticles.CARMINITE_TRACE.get(), CarminiteParticle::traceProvider);
-        event.registerSpriteSet(ModParticles.CARMINITE_EFFECT.get(), CarminiteParticle::effectProvider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_BALL.get(), CarminiteParticle::ballProvider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_TRACE.get(), CarminiteParticle::traceProvider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_EFFECT.get(), CarminiteParticle::effectProvider);
         // 爆炸专用：同一套贴图、更慢的帧序，见 CarminiteParticle#blastProvider
-        event.registerSpriteSet(ModParticles.CARMINITE_BLAST.get(), CarminiteParticle::blastProvider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_BLAST.get(), CarminiteParticle::blastProvider);
         // 博览轮舞到点那一圈：同一套贴图，摩擦压到 0.8 让它自己停下来
-        event.registerSpriteSet(ModParticles.CARMINITE_RING.get(), CarminiteParticle::ringProvider);
-        event.registerSpriteSet(ModParticles.EXPERIMENT_027.get(), Experiment027Particle::provider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_RING.get(), CarminiteParticle::ringProvider);
+        event.registerSpriteSet(ParticleRegistry.EXPERIMENT_027.get(), Experiment027Particle::provider);
         // 砷铅铁余烬：火焰向上飘的星火与碎片拖的红线，见 CarminiteEmberParticle
-        event.registerSpriteSet(ModParticles.CARMINITE_EMBER.get(), CarminiteEmberParticle::provider);
-        event.registerSpriteSet(ModParticles.JET_FLAME.get(), JetFlameParticle::provider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_EMBER.get(), CarminiteEmberParticle::provider);
+        event.registerSpriteSet(ParticleRegistry.JET_FLAME.get(), JetFlameParticle::provider);
         // 095 那圈音符：物理照抄原版音符粒子，只是初速是服务端给的，见 RequiemNoteParticle
-        event.registerSpriteSet(ModParticles.REQUIEM_NOTE.get(), RequiemNoteParticle::provider);
+        event.registerSpriteSet(ParticleRegistry.REQUIEM_NOTE.get(), RequiemNoteParticle::provider);
         // 棱镜射线上的光点：带颜色、恒满亮的 SpellParticle，见 PrismTraceParticle
-        event.registerSpriteSet(ModParticles.PRISM_TRACE.get(), PrismTraceParticle.Provider::new);
+        event.registerSpriteSet(ParticleRegistry.PRISM_TRACE.get(), PrismTraceParticle.Provider::new);
         // 雨天的水花：贴图借原版 rain，颜色固定成传送门流体的色相，见 PortalRainParticle
-        event.registerSpriteSet(ModParticles.PORTAL_RAIN.get(), PortalRainParticle.Provider::new);
-        event.registerSpriteSet(ModParticles.WHITE_LAND_SPLASH.get(), PortalRainParticle.Provider::new);
-        event.registerSpriteSet(ModParticles.PORTAL_WATERFALL_DUST.get(), PortalWaterfallDustParticle.Provider::new);
+        event.registerSpriteSet(ParticleRegistry.PORTAL_RAIN.get(), PortalRainParticle.Provider::new);
+        event.registerSpriteSet(ParticleRegistry.WHITE_LAND_SPLASH.get(), PortalRainParticle.Provider::new);
+        event.registerSpriteSet(
+                ParticleRegistry.PORTAL_WATERFALL_DUST.get(), PortalWaterfallDustParticle.Provider::new);
     }
 
     /**
@@ -789,6 +790,6 @@ public final class DdtClient {
 
     private static void registerFluidExtensions(RegisterClientExtensionsEvent event) {
         event.registerFluidType(PortalFluidExtensions.INSTANCE, PortalFluid.TYPE.get());
-        event.registerFluidType(ScorchingTwilightFluidExtensions.INSTANCE, ModScorchingTwilight.TYPE.get());
+        event.registerFluidType(ScorchingTwilightFluidExtensions.INSTANCE, ScorchingTwilightRegistry.TYPE.get());
     }
 }

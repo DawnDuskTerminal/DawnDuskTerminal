@@ -1,6 +1,6 @@
 package com.dawnduskterminal.structure;
 
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -80,6 +80,6 @@ public class ChronoMineshaftStructure extends Structure {
 
     @Override
     public StructureType<?> type() {
-        return ModStructures.MINESHAFT.get();
+        return StructureRegistry.MINESHAFT.get();
     }
 }

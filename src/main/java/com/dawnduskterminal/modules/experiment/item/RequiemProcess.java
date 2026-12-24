@@ -2,9 +2,9 @@ package com.dawnduskterminal.modules.experiment.item;
 
 import com.dawnduskterminal.modules.experiment.network.RequiemStartPayload;
 import com.dawnduskterminal.modules.experiment.network.RequiemStopPayload;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModParticles;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.ParticleRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -100,7 +100,7 @@ public final class RequiemProcess {
 
     /** 物品那一路：摇一支曲子，把「开始放」发下去 */
     public static RequiemProcess start(ServerLevel level, Player caster) {
-        int count = ModSounds.requiemTrackCount();
+        int count = SoundRegistry.requiemTrackCount();
         int track = count <= 0 ? -1 : level.getRandom().nextInt(count);
         RequiemProcess process = new RequiemProcess(level, caster, track);
         ACTIVE.add(process);
@@ -188,7 +188,7 @@ public final class RequiemProcess {
     }
 
     private void strike() {
-        DamageSource source = this.level.damageSources().source(ModDamageTypes.EXPERIMENT_095, this.caster);
+        DamageSource source = this.level.damageSources().source(DamageTypeRegistry.EXPERIMENT_095, this.caster);
         AABB search = this.caster.getBoundingBox().inflate(RADIUS);
         List<LivingEntity> targets = this.level.getEntitiesOfClass(LivingEntity.class, search, this::isTarget);
         for (LivingEntity target : targets) {
@@ -233,7 +233,7 @@ public final class RequiemProcess {
             double sin = Math.sin(angle);
             // 水平分量取 (cos, -sin)：x 向东、z 向南，俯视是逆时针，和砷铅铁爆炸那圈同一个方向
             level.sendParticles(
-                    ModParticles.REQUIEM_NOTE.get(),
+                    ParticleRegistry.REQUIEM_NOTE.get(),
                     centreX + cos * radius,
                     centreY + (random.nextDouble() - 0.5D) * SPAWN_LIFT,
                     centreZ - sin * radius,

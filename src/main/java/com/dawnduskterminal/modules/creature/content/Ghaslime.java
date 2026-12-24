@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.creature.content;
 
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.entity;
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.spawnEgg;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.entity;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.spawnEgg;
 
 import com.dawnduskterminal.modules.creature.entity.GhaslimeEntity;
 import com.dawnduskterminal.modules.creature.entity.GhaslimeFireball;

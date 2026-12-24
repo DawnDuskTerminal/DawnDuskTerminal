@@ -3,7 +3,7 @@ package com.dawnduskterminal.modules.portal.block;
 import com.dawnduskterminal.mixin.PortalFrameAccess;
 import com.dawnduskterminal.modules.portal.content.NetherGate;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -44,7 +44,7 @@ public class NetherGateBlock extends RoutePortalBlock {
         if (side.getAxis().isVertical() || side.getAxis() == state.getValue(BlockStateProperties.HORIZONTAL_AXIS)) {
             boolean frame = neighbor.is(Blocks.OBSIDIAN)
                     || (level instanceof Level world
-                            && world.dimension().equals(ModDimensions.CHRONO)
+                            && world.dimension().equals(DimensionRegistry.CHRONO)
                             && neighbor.is(ChaosStone.CHAOS_STONE.get()));
             if (!neighbor.equals(state) && !frame) return Blocks.AIR.defaultBlockState();
         }
@@ -86,7 +86,7 @@ public class NetherGateBlock extends RoutePortalBlock {
 
     public static void ignite(PlayerInteractEvent.RightClickBlock event) {
         Level level = event.getLevel();
-        if (!level.dimension().equals(ModDimensions.CHRONO)
+        if (!level.dimension().equals(DimensionRegistry.CHRONO)
                 || !event.getItemStack().is(Items.FLINT_AND_STEEL)
                 || event.getFace() == null
                 || !event.getEntity().mayBuild()) return;

@@ -4,8 +4,8 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.AnomalySurface;
 import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
 import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -65,7 +65,7 @@ public final class SurfaceAnomalyEntity extends Entity {
     }
 
     public static boolean spawnAt(ServerLevel level, double x, double z, boolean natural) {
-        if (!level.dimension().equals(ModDimensions.CHRONO)) {
+        if (!level.dimension().equals(DimensionRegistry.CHRONO)) {
             return false;
         }
         BlockPos pos =
@@ -294,7 +294,7 @@ public final class SurfaceAnomalyEntity extends Entity {
 
     public static void onProjectileImpact(ProjectileImpactEvent event) {
         Projectile projectile = event.getProjectile();
-        if (projectile.level().dimension().equals(ModDimensions.CHRONO)) {
+        if (projectile.level().dimension().equals(DimensionRegistry.CHRONO)) {
             checkProjectileImpact(event);
         }
     }
@@ -309,7 +309,7 @@ public final class SurfaceAnomalyEntity extends Entity {
 
     public static void onProjectileTick(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof Projectile projectile
-                && projectile.level().dimension().equals(ModDimensions.CHRONO)) {
+                && projectile.level().dimension().equals(DimensionRegistry.CHRONO)) {
             consumeProjectile(projectile, new Vec3(projectile.xo, projectile.yo, projectile.zo), projectile.position());
         }
     }
@@ -371,7 +371,7 @@ public final class SurfaceAnomalyEntity extends Entity {
         int message = this.random.nextInt(3);
         String worldName = level.getServer().getWorldData().getLevelName();
         return new DamageSource(
-                level.damageSources().source(ModDamageTypes.SURFACE_ANOMALY).typeHolder()) {
+                level.damageSources().source(DamageTypeRegistry.SURFACE_ANOMALY).typeHolder()) {
             @Override
             public Component getLocalizedDeathMessage(LivingEntity victim) {
                 return switch (message) {
@@ -388,13 +388,13 @@ public final class SurfaceAnomalyEntity extends Entity {
     }
 
     public static void suppressExperience(LivingDeathEvent event) {
-        if (event.getSource().is(ModDamageTypes.SURFACE_ANOMALY)) {
+        if (event.getSource().is(DamageTypeRegistry.SURFACE_ANOMALY)) {
             event.getEntity().skipDropExperience();
         }
     }
 
     public static void suppressDrops(LivingDropsEvent event) {
-        if (event.getSource().is(ModDamageTypes.SURFACE_ANOMALY)) {
+        if (event.getSource().is(DamageTypeRegistry.SURFACE_ANOMALY)) {
             event.setCanceled(true);
         }
     }

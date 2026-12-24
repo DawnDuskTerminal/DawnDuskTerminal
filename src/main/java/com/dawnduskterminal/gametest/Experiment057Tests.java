@@ -3,7 +3,7 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.modules.experiment.content.Experiment057;
 import com.dawnduskterminal.modules.experiment.entity.Experiment057BladeEntity;
 import com.dawnduskterminal.modules.experiment.item.Experiment057Item;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -81,7 +81,7 @@ public final class Experiment057Tests {
     @GameTest(template = "ddt_empty")
     public static void itemIsAnEightOnePointSixBlade(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(57),
+                ExperimentRegistry.placeholders().containsKey(57),
                 "number 57 must not be a placeholder anymore, it has a real item now");
         Item item = Experiment057.ITEM.get();
         ItemStack stack = new ItemStack(item);

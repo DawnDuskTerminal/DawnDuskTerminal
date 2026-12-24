@@ -2,7 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.content.Experiment069;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.experiment.world.CubeField;
 import com.dawnduskterminal.modules.experiment.world.CubeFieldMarker;
 import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
@@ -63,7 +63,7 @@ public final class Experiment069Tests {
     @GameTest(template = "ddt_empty", batch = "ddt069_registration")
     public static void blockReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(69),
+                ExperimentRegistry.placeholders().containsKey(69),
                 "number 69 must not be a placeholder anymore, it has a block now");
         Item item = Experiment069.ITEM.get();
         helper.assertTrue(

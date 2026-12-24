@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.machine.block.AntibuilderType2Block;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
 import com.dawnduskterminal.modules.machine.world.AntibuilderType2Field;
-import com.dawnduskterminal.registry.ModCreativeTabs;
+import com.dawnduskterminal.registry.CreativeTabRegistry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -152,7 +152,7 @@ public final class AntibuilderType2Tests {
      */
     @GameTest(template = "ddt_empty")
     public static void bothBlocksAreListedInTheMainTab(GameTestHelper helper) {
-        CreativeModeTab tab = ModCreativeTabs.MAIN.get();
+        CreativeModeTab tab = CreativeTabRegistry.MAIN.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
                 FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
         List<Item> listed =

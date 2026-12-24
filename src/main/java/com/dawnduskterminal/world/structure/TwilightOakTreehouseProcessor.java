@@ -3,7 +3,7 @@ package com.dawnduskterminal.world.structure;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
-import com.dawnduskterminal.registry.ModProcessors;
+import com.dawnduskterminal.registry.ProcessorRegistry;
 import com.dawnduskterminal.structure.BandProcessor;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -92,7 +92,7 @@ public final class TwilightOakTreehouseProcessor extends StructureProcessor {
 
     @Override
     protected StructureProcessorType<?> getType() {
-        return ModProcessors.TWILIGHT_OAK_TREEHOUSE.get();
+        return ProcessorRegistry.TWILIGHT_OAK_TREEHOUSE.get();
     }
 
     @Override

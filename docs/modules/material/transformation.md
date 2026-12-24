@@ -90,7 +90,7 @@
 `modules/material/world/TransformationConversion` 集中定义转换关系，来源如下。
 
 - 方块映射取自 [调色板对照表](../../reference/worldgen/biomes.md#附录原版方块到模组方块)。
-  映射还包含 `ModChronoOres` 登记的两档共十二种矿石。
+  映射还包含 `ChronoOreRegistry` 登记的两档共十二种矿石。
   岩浆与热情的暮光（`enthu_fluid`）不参与转换；模组独有的矿（赤钼、狄拉克、carid、易矿）与混乱石、
   炽热的方块没有对应物，转换时原样留着，不会瞎猜一个替身
 - 群系照「占位不改注册名」那条约定：副本的 ID 等于它顶替的原版群系，同一 ID 换命名空间即可。

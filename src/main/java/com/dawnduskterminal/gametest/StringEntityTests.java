@@ -3,7 +3,7 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.entity.StringEntity;
 import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -319,7 +319,7 @@ public final class StringEntityTests {
         helper.assertTrue(
                 !string.canBeAffected(new MobEffectInstance(MobEffects.POISON)), "string must ignore potion effects");
         helper.assertTrue(
-                string.isInvulnerableTo(helper.getLevel().damageSources().source(ModDamageTypes.STABILITY)),
+                string.isInvulnerableTo(helper.getLevel().damageSources().source(DamageTypeRegistry.STABILITY)),
                 "portal fluid damage must not hurt string");
         helper.assertTrue(
                 !string.isPushable() && !string.isPushedByFluid(),

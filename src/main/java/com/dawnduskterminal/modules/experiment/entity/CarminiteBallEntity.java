@@ -2,9 +2,9 @@ package com.dawnduskterminal.modules.experiment.entity;
 
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModParticles;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.ParticleRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -87,7 +87,7 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
                 firedFromWeapon);
         this.pickup = Pickup.DISALLOWED;
         this.setBaseDamage(BASE_DAMAGE);
-        this.setSoundEvent(ModSounds.CARMINITE_FIELD.get());
+        this.setSoundEvent(SoundRegistry.CARMINITE_FIELD.get());
     }
 
     /** 读某个附魔的等级，没有武器来源或没附魔时是 0 */
@@ -122,10 +122,12 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
         this.applyLift();
         if (this.level().isClientSide) {
             double y = this.getY() + PARTICLE_Y_OFFSET;
-            this.level().addParticle(ModParticles.CARMINITE_TRACE.get(), this.getX(), y, this.getZ(), 0.0D, 0.0D, 0.0D);
+            this.level()
+                    .addParticle(ParticleRegistry.CARMINITE_TRACE.get(), this.getX(), y, this.getZ(), 0.0D, 0.0D, 0.0D);
             if (this.level().getGameTime() % BALL_PARTICLE_PERIOD == 0L) {
                 this.level()
-                        .addParticle(ModParticles.CARMINITE_BALL.get(), this.getX(), y, this.getZ(), 0.0D, 0.0D, 0.0D);
+                        .addParticle(
+                                ParticleRegistry.CARMINITE_BALL.get(), this.getX(), y, this.getZ(), 0.0D, 0.0D, 0.0D);
             }
         }
     }
@@ -178,7 +180,7 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
         LivingEntity owner = this.getOwner() instanceof LivingEntity living ? living : null;
         if (level instanceof ServerLevel server) {
             server.sendParticles(
-                    ModParticles.CARMINITE_BALL.get(),
+                    ParticleRegistry.CARMINITE_BALL.get(),
                     this.getX(),
                     this.getY() + PARTICLE_Y_OFFSET,
                     this.getZ(),
@@ -203,7 +205,7 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
                 this.getX(),
                 this.getY(),
                 this.getZ(),
-                ModSounds.CARMINITE_FIELD.get(),
+                SoundRegistry.CARMINITE_FIELD.get(),
                 SoundSource.NEUTRAL,
                 1.5F,
                 1.0F);
@@ -240,6 +242,6 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
     }
 
     private DamageSource fieldDamageSource() {
-        return this.damageSources().source(ModDamageTypes.CARMINITE_FIELD, this.getOwner(), this);
+        return this.damageSources().source(DamageTypeRegistry.CARMINITE_FIELD, this.getOwner(), this);
     }
 }

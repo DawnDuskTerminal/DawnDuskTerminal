@@ -3,8 +3,8 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.modules.experiment.content.Experiment095;
 import com.dawnduskterminal.modules.experiment.item.Experiment095Item;
 import com.dawnduskterminal.modules.experiment.item.RequiemProcess;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -52,7 +52,7 @@ public final class Experiment095Tests {
     @GameTest(template = "ddt_empty", batch = "experiment_095")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(Integer.valueOf(95)),
+                ExperimentRegistry.placeholders().containsKey(Integer.valueOf(95)),
                 "95 must not be a placeholder item anymore");
         ItemStack stack = new ItemStack(Experiment095.ITEM.get());
         helper.assertTrue(
@@ -198,12 +198,12 @@ public final class Experiment095Tests {
      */
     @GameTest(template = "ddt_empty", batch = "experiment_095")
     public static void everyTrackShipsWithItsOwnOgg(GameTestHelper helper) {
-        int count = ModSounds.requiemTrackCount();
+        int count = SoundRegistry.requiemTrackCount();
         helper.assertTrue(count >= 1, "the requiem must ship at least one track");
         JsonObject sounds = readJson(helper, "/assets/dawnduskterminal/sounds.json");
         Set<String> seen = new HashSet<>();
         for (int index = 0; index < count; index++) {
-            SoundEvent event = ModSounds.requiemTrack(index);
+            SoundEvent event = SoundRegistry.requiemTrack(index);
             helper.assertTrue(event != null, "track " + index + " must be registered");
             String path = event.getLocation().getPath();
             helper.assertTrue(

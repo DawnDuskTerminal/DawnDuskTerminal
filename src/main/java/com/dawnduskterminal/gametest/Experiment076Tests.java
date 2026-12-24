@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.modules.experiment.content.Experiment076;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.experiment.world.Experiment076Reaction;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -52,7 +52,7 @@ public final class Experiment076Tests {
     @GameTest(template = "ddt_empty")
     public static void blockReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(76),
+                ExperimentRegistry.placeholders().containsKey(76),
                 "number 76 must not be a placeholder anymore, it has a block now");
         Item item = Experiment076.ITEM.get();
         helper.assertTrue(

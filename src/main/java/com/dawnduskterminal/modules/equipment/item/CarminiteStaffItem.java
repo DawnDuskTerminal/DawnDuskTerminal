@@ -3,7 +3,7 @@ package com.dawnduskterminal.modules.equipment.item;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -107,7 +107,7 @@ public class CarminiteStaffItem extends Item {
                     player.getX(),
                     player.getY(),
                     player.getZ(),
-                    ModSounds.CARMINITE_STAFF_SHOOT.get(),
+                    SoundRegistry.CARMINITE_STAFF_SHOOT.get(),
                     SoundSource.PLAYERS,
                     1.0F,
                     1.0F);

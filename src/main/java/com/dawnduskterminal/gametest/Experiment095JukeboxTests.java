@@ -4,9 +4,9 @@ import com.dawnduskterminal.modules.experiment.content.Experiment095;
 import com.dawnduskterminal.modules.experiment.item.Experiment095Item;
 import com.dawnduskterminal.modules.experiment.item.JukeboxRequiem;
 import com.dawnduskterminal.modules.experiment.item.RequiemProcess;
-import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
-import com.dawnduskterminal.modules.experiment.registry.ModJukeboxSongs;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
+import com.dawnduskterminal.modules.experiment.registry.JukeboxSongRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -69,16 +69,16 @@ public final class Experiment095JukeboxTests {
                 playable != null,
                 "experiment_095 must carry minecraft:jukebox_playable, otherwise a jukebox refuses it");
         helper.assertTrue(
-                playable.song().key().equals(ModJukeboxSongs.key(0)),
+                playable.song().key().equals(JukeboxSongRegistry.key(0)),
                 "the default song must be the first track, got "
                         + playable.song().key());
         helper.assertFalse(
                 playable.showInTooltip(),
                 "the song title must not add a second line to the tooltip, the item already carries its own");
         helper.assertTrue(
-                ModJukeboxSongs.trackOf(playable.song().key()) == 0,
+                JukeboxSongRegistry.trackOf(playable.song().key()) == 0,
                 "trackOf must read the key back as track 0, got "
-                        + ModJukeboxSongs.trackOf(playable.song().key()));
+                        + JukeboxSongRegistry.trackOf(playable.song().key()));
         helper.succeed();
     }
 
@@ -92,11 +92,11 @@ public final class Experiment095JukeboxTests {
     public static void jukeboxSongsArePinned(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         helper.assertTrue(
-                ModSounds.requiemTrackCount() == ModJukeboxSongs.TRACK_NAMES.size(),
-                "there must be one jukebox_song per track, got " + ModSounds.requiemTrackCount() + " tracks against "
-                        + ModJukeboxSongs.TRACK_NAMES.size() + " names");
-        for (int index = 0; index < ModSounds.requiemTrackCount(); index++) {
-            String path = ModSounds.requiemTrack(index).getLocation().getPath();
+                SoundRegistry.requiemTrackCount() == JukeboxSongRegistry.TRACK_NAMES.size(),
+                "there must be one jukebox_song per track, got " + SoundRegistry.requiemTrackCount()
+                        + " tracks against " + JukeboxSongRegistry.TRACK_NAMES.size() + " names");
+        for (int index = 0; index < SoundRegistry.requiemTrackCount(); index++) {
+            String path = SoundRegistry.requiemTrack(index).getLocation().getPath();
             JsonObject song = readJson(helper, "/data/dawnduskterminal/jukebox_song/" + path + ".json");
             helper.assertTrue(
                     song.get("sound_event").getAsString().equals("dawnduskterminal:" + path),
@@ -113,7 +113,7 @@ public final class Experiment095JukeboxTests {
                             .getAsString()
                             .equals("jukebox_song.dawnduskterminal.requiem"),
                     path + " must name the requiem in the now-playing line, got " + song.get("description"));
-            ResourceKey<JukeboxSong> key = ModJukeboxSongs.key(index);
+            ResourceKey<JukeboxSong> key = JukeboxSongRegistry.key(index);
             helper.assertTrue(
                     level.registryAccess()
                             .registryOrThrow(Registries.JUKEBOX_SONG)
@@ -121,8 +121,8 @@ public final class Experiment095JukeboxTests {
                             .isPresent(),
                     key.location() + " must resolve in the jukebox_song registry");
             helper.assertTrue(
-                    ModJukeboxSongs.trackOf(key) == index,
-                    "the registry key must read back as track " + index + ", got " + ModJukeboxSongs.trackOf(key));
+                    JukeboxSongRegistry.trackOf(key) == index,
+                    "the registry key must read back as track " + index + ", got " + JukeboxSongRegistry.trackOf(key));
         }
         helper.succeed();
     }
@@ -135,16 +135,16 @@ public final class Experiment095JukeboxTests {
     @GameTest(template = "ddt_empty", batch = "experiment_095_jukebox")
     public static void loopTicksMatchTheAudio(GameTestHelper helper) {
         helper.assertTrue(
-                ModSounds.REQUIEM_TRACK_TICKS.size() == ModSounds.requiemTrackCount(),
-                "REQUIEM_TRACK_TICKS must hold one entry per track, got " + ModSounds.REQUIEM_TRACK_TICKS.size()
-                        + " against " + ModSounds.requiemTrackCount());
+                SoundRegistry.REQUIEM_TRACK_TICKS.size() == SoundRegistry.requiemTrackCount(),
+                "REQUIEM_TRACK_TICKS must hold one entry per track, got " + SoundRegistry.REQUIEM_TRACK_TICKS.size()
+                        + " against " + SoundRegistry.requiemTrackCount());
         helper.assertTrue(
-                ModSounds.REQUIEM_LOOPS_PER_TRACK == 2,
-                "a track must run through twice before the next one, got " + ModSounds.REQUIEM_LOOPS_PER_TRACK);
-        for (int index = 0; index < ModSounds.requiemTrackCount(); index++) {
-            String path = ModSounds.requiemTrack(index).getLocation().getPath();
+                SoundRegistry.REQUIEM_LOOPS_PER_TRACK == 2,
+                "a track must run through twice before the next one, got " + SoundRegistry.REQUIEM_LOOPS_PER_TRACK);
+        for (int index = 0; index < SoundRegistry.requiemTrackCount(); index++) {
+            String path = SoundRegistry.requiemTrack(index).getLocation().getPath();
             int measured = oggLoopTicks(helper, "/assets/dawnduskterminal/sounds/" + path + ".ogg");
-            int pinned = ModSounds.requiemTrackTicks(index);
+            int pinned = SoundRegistry.requiemTrackTicks(index);
             helper.assertTrue(
                     Math.abs(measured - pinned) <= 1,
                     path + " is " + measured + " ticks long, the pinned table says " + pinned);
@@ -238,7 +238,7 @@ public final class Experiment095JukeboxTests {
                 helper.assertTrue(playable != null, "the item in the jukebox must keep its playable component");
                 ResourceKey<JukeboxSong> key = playable.song().key();
                 helper.assertTrue(
-                        ModJukeboxSongs.trackOf(key) >= 0,
+                        JukeboxSongRegistry.trackOf(key) >= 0,
                         "round " + round + " picked " + key.location() + ", which is not one of the requiem songs");
                 seen.add(key);
             }
@@ -268,21 +268,22 @@ public final class Experiment095JukeboxTests {
                     stored.getItem() instanceof Experiment095Item,
                     "the requiem must have gone in through the vanilla insertion path");
             helper.assertTrue(
-                    player.getUUID().equals(stored.get(ModDataComponents.REQUIEM_OWNER)),
+                    player.getUUID().equals(stored.get(DataComponentRegistry.REQUIEM_OWNER)),
                     "the player who put the item in must be written onto the item itself, got "
-                            + stored.get(ModDataComponents.REQUIEM_OWNER));
+                            + stored.get(DataComponentRegistry.REQUIEM_OWNER));
 
             // 取出来（掉落物）再由没有玩家的那一路塞回去：组件必须原样带回来
             ItemStack carried = stored.copy();
             jukebox.setTheItem(ItemStack.EMPTY);
             helper.assertTrue(
-                    player.getUUID().equals(carried.get(ModDataComponents.REQUIEM_OWNER)),
-                    "taking the item out must not lose the owner, got " + carried.get(ModDataComponents.REQUIEM_OWNER));
+                    player.getUUID().equals(carried.get(DataComponentRegistry.REQUIEM_OWNER)),
+                    "taking the item out must not lose the owner, got "
+                            + carried.get(DataComponentRegistry.REQUIEM_OWNER));
             jukebox.setTheItem(carried);
             helper.assertTrue(
-                    player.getUUID().equals(jukebox.getTheItem().get(ModDataComponents.REQUIEM_OWNER)),
+                    player.getUUID().equals(jukebox.getTheItem().get(DataComponentRegistry.REQUIEM_OWNER)),
                     "a hopper style insertion must keep the owner the item carries, got "
-                            + jukebox.getTheItem().get(ModDataComponents.REQUIEM_OWNER));
+                            + jukebox.getTheItem().get(DataComponentRegistry.REQUIEM_OWNER));
             helper.succeed();
         });
     }
@@ -303,7 +304,7 @@ public final class Experiment095JukeboxTests {
             Mob golem = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(12.5D, 4.0D, 8.5D)));
             Mob owner = stillMob(helper.spawn(EntityType.ZOMBIE, new Vec3(4.5D, 4.0D, 8.5D)));
             // 直接写物品上的组件：与玩家亲手投入是同一条读法
-            jukebox.getTheItem().set(ModDataComponents.REQUIEM_OWNER, owner.getUUID());
+            jukebox.getTheItem().set(DataComponentRegistry.REQUIEM_OWNER, owner.getUUID());
 
             float golemBefore = golem.getHealth();
             float ownerBefore = owner.getHealth();

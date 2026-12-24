@@ -4,7 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
 import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
 import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2LongMap;
 import it.unimi.dsi.fastutil.longs.Long2LongMaps;
@@ -62,7 +62,7 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
 
     public static void addSectionGeometry(AddSectionGeometryEvent event) {
         if (!(event.getLevel() instanceof ClientLevel level)
-                || !level.dimension().equals(ModDimensions.CHRONO)) {
+                || !level.dimension().equals(DimensionRegistry.CHRONO)) {
             return;
         }
         BlockPos origin = event.getSectionOrigin();

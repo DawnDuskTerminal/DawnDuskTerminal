@@ -1,7 +1,7 @@
 package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.modules.portal.client.PortalRainParticle;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import com.dawnduskterminal.world.ChronoRain;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -33,7 +33,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * {@code portal_fluid} 的色相上，只能换掉生成水花的那一段；而原版生成水花的地方是
  * {@code LevelRenderer#tickRain}，它第一句就问这个维度的 {@link DimensionSpecialEffects}：
  * 返回 {@code true} 表示「本维度自己处理」。于是这个类接管它，刷
- * {@link ModParticles#PORTAL_RAIN}（见 {@link PortalRainParticle}，贴图是转好色相的水花）。
+ * {@link ParticleRegistry#PORTAL_RAIN}（见 {@link PortalRainParticle}，贴图是转好色相的水花）。
  * 天空里那道竖着的雨丝由原版画，贴图在 {@code LevelRendererRainTextureMixin} 里换成
  * {@link ChronoRainTextures} 那一张
  *
@@ -126,7 +126,7 @@ public final class ChronoDimensionEffects extends DimensionSpecialEffects.Overwo
         double height = Math.max(shape.max(Direction.Axis.Y, x, z), fluid.getHeight(level, ground));
         ParticleOptions particle =
                 !fluid.is(FluidTags.LAVA) && !state.is(Blocks.MAGMA_BLOCK) && !CampfireBlock.isLitCampfire(state)
-                        ? (tears ? ModParticles.WHITE_LAND_SPLASH.get() : ModParticles.PORTAL_RAIN.get())
+                        ? (tears ? ParticleRegistry.WHITE_LAND_SPLASH.get() : ParticleRegistry.PORTAL_RAIN.get())
                         : ParticleTypes.SMOKE;
         level.addParticle(
                 particle,

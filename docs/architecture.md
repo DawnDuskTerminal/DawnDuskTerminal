@@ -30,13 +30,13 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 
 ## 入口与注册
 
-`DawnDuskTerminal` 在构造函数中依次调用各 `ModXxx.register(modBus)`，再注册 `ModNetwork::registerPayloads`
+`DawnDuskTerminal` 在构造函数中依次调用各 `XxxRegistry.register(modBus)`，再注册 `ModNetwork::registerPayloads`
 与 COMMON 配置 `DdtConfig.SPEC`。
 `FMLCommonSetupEvent` 补上流体反应与药水的发射器行为，客户端额外调用 `DdtClient.init`。
 服务端与客户端的事件监听都在主类里一次性挂完，不分散到内容类。
 配置定义、默认值与兼容键见 [配置项](development/configuration.md)。
 
-每个注册类别对应一个 `ModXxx` 类并使用 `DeferredRegister`，资源 ID 一律由 `DawnDuskTerminal.id(path)` 生成。
+每个注册类别对应一个 `XxxRegistry` 类并使用 `DeferredRegister`，资源 ID 一律由 `DawnDuskTerminal.id(path)` 生成。
 `DeferredRegister` 的条目在字段初始化时收集，因此每个内容类都必须被调用一次 `touch()`。
 
 ## 内容模块
@@ -94,7 +94,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 ## 结构与废弃矿井
 
 `structure/StructureExclusions` 是唯一结构白名单，启动时校验引用，缺失时记录日志。
-`ModStructures` 注册 `dawnduskterminal:mining_hut` 与 `dawnduskterminal:mineshaft`。
+`StructureRegistry` 注册 `dawnduskterminal:mining_hut` 与 `dawnduskterminal:mineshaft`。
 件类型必须注册，否则既有区块中的结构无法反序列化。
 巨型暮色橡树下的竖井件类型是 `hollow_tree_shaft`，由 `world/structure/` 下的类实现，挂在暮色森林的结构上，
 规则见 [树下的竖井](reference/worldgen/structures.md#树下的竖井)。

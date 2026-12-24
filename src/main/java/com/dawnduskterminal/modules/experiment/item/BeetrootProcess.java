@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.experiment.item;
 
 import com.dawnduskterminal.modules.experiment.network.Experiment055RayPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.world.CarminiteBlast;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -212,7 +212,7 @@ public final class BeetrootProcess {
         if (radius <= 0.0D) {
             return;
         }
-        DamageSource source = this.level.damageSources().source(ModDamageTypes.EXPERIMENT_055, this.caster);
+        DamageSource source = this.level.damageSources().source(DamageTypeRegistry.EXPERIMENT_055, this.caster);
         AABB search = this.caster.getBoundingBox().inflate(radius);
         for (LivingEntity target : this.level.getEntitiesOfClass(LivingEntity.class, search, this::isTarget)) {
             float damage = damageAt(this.damageFactor(), radius, this.caster.distanceTo(target));
@@ -249,7 +249,7 @@ public final class BeetrootProcess {
 
     /** 充满之后，使用者自己每 tick 挨 1 点同类型伤害（节拍同样交给无敌帧） */
     private void hurtCaster() {
-        DamageSource source = this.level.damageSources().source(ModDamageTypes.EXPERIMENT_055, this.caster);
+        DamageSource source = this.level.damageSources().source(DamageTypeRegistry.EXPERIMENT_055, this.caster);
         this.caster.hurt(source, CASTER_DAMAGE);
     }
 

@@ -4,7 +4,7 @@
 
 ## 变体、实体与资源
 
-- `ModPaintingVariants.Kind` 将变体键与唯一对应的物品关联；实体和物品共用该映射。
+- `PaintingVariantRegistry.Kind` 将变体键与唯一对应的物品关联；实体和物品共用该映射。
 - 变体定义位于 `data/dawnduskterminal/painting_variant/`，尺寸只在变体 JSON 中声明。
 - 展示贴图位于 `assets/dawnduskterminal/textures/painting/`，物品图标另存于 `textures/item/`。
 

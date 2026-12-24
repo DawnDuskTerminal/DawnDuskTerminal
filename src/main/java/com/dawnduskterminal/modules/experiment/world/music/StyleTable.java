@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.world.music;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoTemperature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -336,7 +336,7 @@ public final class StyleTable {
     public static StyleProfile resolve(ServerLevel level, BlockPos pos) {
         Holder<Biome> holder = level.getBiome(pos);
         int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ());
-        if (level.dimension().equals(ModDimensions.CHRONO)) {
+        if (level.dimension().equals(DimensionRegistry.CHRONO)) {
             return resolveChrono(
                     holder, surface, pos, level.getChunkSource().randomState().sampler(), level.getSeed());
         }

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.item;
 
 import com.dawnduskterminal.modules.creature.entity.GhastKin;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
@@ -40,7 +40,7 @@ import java.util.List;
  * <p>对象是<b>所有活物</b>：怪物、动物、玩家都会被拽、都会掉血——这本书以后要装到敌怪身上打玩家；
  * <b>掉落物</b>也一样被吸过去（伤害只落在活物身上），所以拿它捡地上的东西是顺手的用法。
  * 所以不能只认 {@code Mob}。唯一排除的是施放者自己（不然吸口就在自己脸上），与观察者模式。伤害走
- * {@link ModDamageTypes#EXPERIMENT_066}，那条类型在 {@code no_knockback} 里，不然伤害自带的那点推力
+ * {@link DamageTypeRegistry#EXPERIMENT_066}，那条类型在 {@code no_knockback} 里，不然伤害自带的那点推力
  * 会和牵引互相抵消
  *
  * <p>过程整段挂在 {@code ServerTickEvent.Post} 上推进（{@code tickAll} / {@code clear}），施放者死了、
@@ -242,7 +242,7 @@ public final class GhastTrapProcess {
      */
     private void damage() {
         this.damageTries++;
-        DamageSource source = this.level.damageSources().source(ModDamageTypes.EXPERIMENT_066, this.owner);
+        DamageSource source = this.level.damageSources().source(DamageTypeRegistry.EXPERIMENT_066, this.owner);
         for (LivingEntity target : this.targets()) {
             // 暮色恶魂的免伤在 UrGhast#hurt 里按相位打折，先把相位压回去，见 UrGhastPhaseSuppressor
             UrGhastPhaseSuppressor.avoidTantrum(target);

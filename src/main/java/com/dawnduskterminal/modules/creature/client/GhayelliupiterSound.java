@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.modules.creature.entity.GhayelliupiterEntity;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.sounds.SoundSource;
@@ -16,7 +16,7 @@ public final class GhayelliupiterSound extends EntityBoundSoundInstance {
     private final GhayelliupiterEntity mother;
 
     private GhayelliupiterSound(GhayelliupiterEntity mother) {
-        super(ModSounds.GHAYELLIUPITER_AMBIENT.get(), SoundSource.HOSTILE, 1F, 1F, mother, mother.getId());
+        super(SoundRegistry.GHAYELLIUPITER_AMBIENT.get(), SoundSource.HOSTILE, 1F, 1F, mother, mother.getId());
         this.mother = mother;
         looping = true;
     }

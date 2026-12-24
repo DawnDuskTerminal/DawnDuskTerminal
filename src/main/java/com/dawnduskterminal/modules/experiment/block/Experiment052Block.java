@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.block;
 
 import com.dawnduskterminal.modules.experiment.entity.CarminiteShrapnelEntity;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.CarminiteBlast;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -87,7 +87,7 @@ public class Experiment052Block extends Block {
             return;
         }
         level.setBlockAndUpdate(pos, state.setValue(ACTIVE, true));
-        level.playSound(null, pos, ModSounds.EXPERIMENT_052_IGNITE.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
+        level.playSound(null, pos, SoundRegistry.EXPERIMENT_052_IGNITE.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
         level.scheduleTick(pos, this, FUSE_TICKS);
     }
 

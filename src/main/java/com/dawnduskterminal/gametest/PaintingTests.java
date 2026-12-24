@@ -2,7 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.modules.trophy.entity.GhastPaintingEntity;
 import com.dawnduskterminal.modules.trophy.item.GhastPaintingItem;
-import com.dawnduskterminal.modules.trophy.registry.ModPaintingVariants;
+import com.dawnduskterminal.modules.trophy.registry.PaintingVariantRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -47,19 +47,19 @@ import java.util.Set;
 public final class PaintingTests {
     /** 十幅画与它们在数据包里写的宽高（{@code data/dawnduskterminal/painting_variant/*.json}） */
     private static final List<Spec> SPECS = List.of(
-            new Spec(ModPaintingVariants.GHAST_1, 3, 2),
-            new Spec(ModPaintingVariants.GHAST_2, 2, 3),
-            new Spec(ModPaintingVariants.GHAST_2_SUB, 1, 2),
-            new Spec(ModPaintingVariants.GHAST_3, 3, 2),
-            new Spec(ModPaintingVariants.GHAST_4, 2, 3),
-            new Spec(ModPaintingVariants.GHAST_5, 2, 3),
-            new Spec(ModPaintingVariants.GHAST_6, 2, 3),
-            new Spec(ModPaintingVariants.GHAST_7, 2, 3),
-            new Spec(ModPaintingVariants.GHAST_8, 2, 3),
-            new Spec(ModPaintingVariants.GHAST_9, 6, 4));
+            new Spec(PaintingVariantRegistry.GHAST_1, 3, 2),
+            new Spec(PaintingVariantRegistry.GHAST_2, 2, 3),
+            new Spec(PaintingVariantRegistry.GHAST_2_SUB, 1, 2),
+            new Spec(PaintingVariantRegistry.GHAST_3, 3, 2),
+            new Spec(PaintingVariantRegistry.GHAST_4, 2, 3),
+            new Spec(PaintingVariantRegistry.GHAST_5, 2, 3),
+            new Spec(PaintingVariantRegistry.GHAST_6, 2, 3),
+            new Spec(PaintingVariantRegistry.GHAST_7, 2, 3),
+            new Spec(PaintingVariantRegistry.GHAST_8, 2, 3),
+            new Spec(PaintingVariantRegistry.GHAST_9, 6, 4));
 
     /** 一幅画的期望值：种类与 JSON 里那一对宽高 */
-    private record Spec(ModPaintingVariants.Kind kind, int width, int height) {
+    private record Spec(PaintingVariantRegistry.Kind kind, int width, int height) {
         String name() {
             return this.kind.variant().location().toString();
         }
@@ -74,7 +74,7 @@ public final class PaintingTests {
     @GameTest(template = "ddt_empty")
     public static void variantsMatchTheirTextures(GameTestHelper helper) {
         for (Spec spec : SPECS) {
-            PaintingVariant variant = ModPaintingVariants.holder(
+            PaintingVariant variant = PaintingVariantRegistry.holder(
                             helper.getLevel().registryAccess(), spec.kind())
                     .value();
             helper.assertTrue(
@@ -93,7 +93,7 @@ public final class PaintingTests {
     @GameTest(template = "ddt_empty")
     public static void vanillaPaintingItemCannotPlaceThem(GameTestHelper helper) {
         for (Spec spec : SPECS) {
-            boolean placeable = ModPaintingVariants.holder(helper.getLevel().registryAccess(), spec.kind())
+            boolean placeable = PaintingVariantRegistry.holder(helper.getLevel().registryAccess(), spec.kind())
                     .is(PaintingVariantTags.PLACEABLE);
             helper.assertFalse(
                     placeable,
@@ -159,7 +159,7 @@ public final class PaintingTests {
         ServerLevel level = helper.getLevel();
         for (Spec spec : SPECS) {
             Painting vanilla = new Painting(EntityType.PAINTING, level);
-            vanilla.setVariant(ModPaintingVariants.holder(level.registryAccess(), spec.kind()));
+            vanilla.setVariant(PaintingVariantRegistry.holder(level.registryAccess(), spec.kind()));
             helper.assertFalse(
                     vanilla.getVariant().is(spec.kind().variant()),
                     "a vanilla painting must never accept " + spec.name() + " (PaintingVariantGuardMixin)");

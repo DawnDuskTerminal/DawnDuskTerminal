@@ -21,8 +21,8 @@ import com.dawnduskterminal.modules.portal.logic.PortalRoute;
 import com.dawnduskterminal.modules.portal.logic.PortalTrigger;
 import com.dawnduskterminal.network.ChronoLinePayload;
 import com.dawnduskterminal.progression.BossProgressTracker;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import com.dawnduskterminal.structure.StructureExclusions;
 import com.dawnduskterminal.world.ChronoCold;
 import com.dawnduskterminal.world.ChronoLineState;
@@ -222,7 +222,8 @@ public final class DdtServerEvents {
         if (entity.tickCount % ChronoCold.DAMAGE_INTERVAL_TICKS != 0) {
             return;
         }
-        entity.hurt(entity.damageSources().source(ModDamageTypes.randomFreeze(entity.getRandom())), ChronoCold.DAMAGE);
+        entity.hurt(
+                entity.damageSources().source(DamageTypeRegistry.randomFreeze(entity.getRandom())), ChronoCold.DAMAGE);
     }
 
     /**
@@ -399,7 +400,7 @@ public final class DdtServerEvents {
         FluidState fluidState = level.getFluidState(pos);
         if (!fluidState.isSource()
                 || (fluidState.getType() != PortalFluid.FLUID.get()
-                        && fluidState.getType() != ModScorchingTwilight.SOURCE.get())) {
+                        && fluidState.getType() != ScorchingTwilightRegistry.SOURCE.get())) {
             return;
         }
         event.setCanceled(true);

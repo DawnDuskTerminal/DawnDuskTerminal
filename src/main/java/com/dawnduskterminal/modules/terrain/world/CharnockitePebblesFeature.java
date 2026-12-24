@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.terrain.world;
 
 import com.dawnduskterminal.modules.terrain.content.CharnockitePebbles;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -18,7 +18,7 @@ public final class CharnockitePebblesFeature extends Feature<NoneFeatureConfigur
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         var level = context.level();
-        if (!level.getLevel().dimension().equals(ModDimensions.CHRONO)) return false;
+        if (!level.getLevel().dimension().equals(DimensionRegistry.CHRONO)) return false;
         var random = context.random();
         var origin = context.origin();
 

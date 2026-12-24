@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.modules.experiment.client.JukeboxRequiemSounds;
-import com.dawnduskterminal.modules.experiment.registry.ModJukeboxSongs;
+import com.dawnduskterminal.modules.experiment.registry.JukeboxSongRegistry;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public final class LevelRendererJukeboxMixin {
     @Inject(method = "playJukeboxSong", at = @At("HEAD"), cancellable = true)
     private void ddt$playRequiem(Holder<JukeboxSong> song, BlockPos pos, CallbackInfo ci) {
-        int track = ModJukeboxSongs.trackOf(song);
+        int track = JukeboxSongRegistry.trackOf(song);
         if (track < 0) {
             return;
         }

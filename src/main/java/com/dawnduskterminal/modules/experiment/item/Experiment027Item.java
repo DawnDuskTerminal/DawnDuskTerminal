@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.item;
 
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -63,7 +63,8 @@ public class Experiment027Item extends Item {
             return;
         }
         // count=1、速度 0：客户端拿到一个静止的点
-        server.sendParticles(ModParticles.EXPERIMENT_027.get(), point.x, point.y, point.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        server.sendParticles(
+                ParticleRegistry.EXPERIMENT_027.get(), point.x, point.y, point.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
     }
 
     /**

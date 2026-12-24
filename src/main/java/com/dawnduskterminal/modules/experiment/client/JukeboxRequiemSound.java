@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.client;
 
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
@@ -44,11 +44,11 @@ public final class JukeboxRequiemSound extends AbstractTickableSoundInstance {
         if (this.isStopped()) {
             return;
         }
-        int loopTicks = ModSounds.requiemTrackTicks(this.track);
+        int loopTicks = SoundRegistry.requiemTrackTicks(this.track);
         if (loopTicks <= 0) {
             return;
         }
-        if (++this.ticksPlayed >= loopTicks * ModSounds.REQUIEM_LOOPS_PER_TRACK) {
+        if (++this.ticksPlayed >= loopTicks * SoundRegistry.REQUIEM_LOOPS_PER_TRACK) {
             JukeboxRequiemSounds.advance(this.pos, this.track);
         }
     }

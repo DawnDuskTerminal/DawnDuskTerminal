@@ -6,8 +6,8 @@ import com.dawnduskterminal.modules.portal.logic.PortalRoute;
 import com.dawnduskterminal.modules.portal.logic.PortalShape;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.modules.portal.logic.PortalTrigger;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModEffects;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.EffectRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -110,8 +110,8 @@ public class PortalBlock extends LiquidBlock {
                 return;
             }
             boolean teleports = living instanceof Player
-                    ? !living.hasEffect(ModEffects.STABILITY)
-                    : living.hasEffect(ModEffects.STABILITY);
+                    ? !living.hasEffect(EffectRegistry.STABILITY)
+                    : living.hasEffect(EffectRegistry.STABILITY);
             if (teleports) {
                 // 完整门与游泳豁免原来只在 PortalTrigger 里，但没有调用方；不接上的话
                 // 单格传送门流体和游泳状态也会直接过门
@@ -121,13 +121,13 @@ public class PortalBlock extends LiquidBlock {
                 PortalTeleporter.teleportEntity(living, PortalRoute.from(state), pos);
                 living.setPortalCooldown(REENTRY_GUARD_TICKS);
             } else if (living.tickCount % 40 == 0
-                    && living.hurt(living.damageSources().source(ModDamageTypes.STABILITY), 2.0F)) {
+                    && living.hurt(living.damageSources().source(DamageTypeRegistry.STABILITY), 2.0F)) {
                 level.playSound(
                         null,
                         living.getX(),
                         living.getY(),
                         living.getZ(),
-                        com.dawnduskterminal.registry.ModSounds.PORTAL_HURT.get(),
+                        com.dawnduskterminal.registry.SoundRegistry.PORTAL_HURT.get(),
                         living.getSoundSource(),
                         1.0F,
                         0.8F + living.getRandom().nextFloat() * 0.4F);
@@ -173,7 +173,7 @@ public class PortalBlock extends LiquidBlock {
         serverLevel.playSound(
                 null,
                 pos,
-                com.dawnduskterminal.registry.ModSounds.PORTAL_OPEN.get(),
+                com.dawnduskterminal.registry.SoundRegistry.PORTAL_OPEN.get(),
                 net.minecraft.sounds.SoundSource.BLOCKS,
                 1.0F,
                 1.0F);

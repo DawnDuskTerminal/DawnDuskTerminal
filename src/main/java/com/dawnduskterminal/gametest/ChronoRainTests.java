@@ -5,10 +5,10 @@ import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
 import com.dawnduskterminal.modules.creature.entity.SeekRainShelterGoal;
 import com.dawnduskterminal.modules.creature.entity.StringEntity;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.EffectRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoPlantTints;
 import com.dawnduskterminal.world.ChronoRain;
@@ -136,10 +136,10 @@ public final class ChronoRainTests {
         helper.assertTrue(ChronoRain.takesRainDamage(player), "玩家一律挨，滑翔与飞行也不豁免");
 
         // 唯一合法的豁免：稳定效果
-        player.addEffect(new MobEffectInstance(ModEffects.STABILITY));
+        player.addEffect(new MobEffectInstance(EffectRegistry.STABILITY));
         helper.assertTrue(ChronoRain.isRainImmune(player), "稳定效果必须算免疫");
         helper.assertFalse(ChronoRain.takesRainDamage(player), "带稳定效果的玩家免疫雨天伤害");
-        zombie.addEffect(new MobEffectInstance(ModEffects.STABILITY));
+        zombie.addEffect(new MobEffectInstance(EffectRegistry.STABILITY));
         helper.assertFalse(ChronoRain.takesRainDamage(zombie), "带稳定效果的生物免疫雨天伤害");
         helper.succeed();
     }
@@ -209,7 +209,7 @@ public final class ChronoRainTests {
      */
     @GameTest(template = "ddt_empty", batch = "chrono_rain")
     public static void snowAccumulationIsOffInChronoDimension(GameTestHelper helper) {
-        helper.assertFalse(ChronoRain.snowAccumulates(ModDimensions.CHRONO), "晨昏线的天气不得堆雪层");
+        helper.assertFalse(ChronoRain.snowAccumulates(DimensionRegistry.CHRONO), "晨昏线的天气不得堆雪层");
         helper.assertTrue(ChronoRain.snowAccumulates(Level.OVERWORLD), "别的维度仍按原版积雪");
         ServerLevel level = helper.getLevel();
         helper.assertTrue(ChronoRain.snowAccumulates(level.dimension()), "测试维度是主世界，必须按原版积雪");
@@ -269,7 +269,7 @@ public final class ChronoRainTests {
         level.addFreshEntity(cow);
         cow.setHealth(cow.getMaxHealth());
 
-        helper.assertTrue(ModSounds.PORTAL_HURT.isBound(), "传送门流体的接触音必须已注册");
+        helper.assertTrue(SoundRegistry.PORTAL_HURT.isBound(), "传送门流体的接触音必须已注册");
         Vec3 motion = new Vec3(0.25D, 0.0D, -0.25D);
         cow.setDeltaMovement(motion);
         float before = cow.getHealth();
@@ -281,7 +281,7 @@ public final class ChronoRainTests {
                         + " max=" + cow.getMaxHealth()
                         + "）");
         helper.assertTrue(
-                cow.getLastDamageSource() != null && cow.getLastDamageSource().is(ModDamageTypes.STABILITY),
+                cow.getLastDamageSource() != null && cow.getLastDamageSource().is(DamageTypeRegistry.STABILITY),
                 "伤害类型必须是传送门流体的接触伤害 stability");
         helper.assertTrue(
                 cow.getDeltaMovement().distanceToSqr(motion) < 1.0E-9D,

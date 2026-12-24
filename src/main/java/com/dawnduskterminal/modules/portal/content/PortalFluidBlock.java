@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.portal.content;
 
-import static com.dawnduskterminal.modules.portal.registry.ModPortal.BLOCKS;
+import static com.dawnduskterminal.modules.portal.registry.PortalRegistry.BLOCKS;
 
 import com.dawnduskterminal.modules.portal.block.PortalBlock;
 import net.minecraft.world.level.block.SoundType;

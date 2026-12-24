@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.terrain.content.BlazingBlock;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
@@ -41,16 +41,16 @@ public final class FluidReactions {
         FluidInteractionRegistry.addInteraction(
                 PortalFluid.TYPE.value(),
                 new FluidInteractionRegistry.InteractionInformation(
-                        ModScorchingTwilight.TYPE.value(),
+                        ScorchingTwilightRegistry.TYPE.value(),
                         TerrainStones.CANOPY_STONE.get().defaultBlockState()));
 
         // 热情暮光（enthu_fluid）
         FluidInteractionRegistry.addInteraction(
-                ModScorchingTwilight.TYPE.value(),
+                ScorchingTwilightRegistry.TYPE.value(),
                 new FluidInteractionRegistry.InteractionInformation(
                         NeoForgeMod.WATER_TYPE.value(), auroraBlock().defaultBlockState()));
         FluidInteractionRegistry.addInteraction(
-                ModScorchingTwilight.TYPE.value(),
+                ScorchingTwilightRegistry.TYPE.value(),
                 new FluidInteractionRegistry.InteractionInformation(
                         NeoForgeMod.LAVA_TYPE.value(),
                         BlazingBlock.BLAZING_BLOCK.get().defaultBlockState()));

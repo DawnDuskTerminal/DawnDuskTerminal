@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Ghast;
@@ -100,10 +100,10 @@ public final class GhastShootGoal<T extends Ghast> extends Goal {
         if (target.distanceToSqr(this.ghast) < rangeSqr(ghast) && this.ghast.hasLineOfSight(target)) {
             this.chargeTime++;
             if (this.chargeTime == CHARGING_FROM) {
-                GhastVoice.playVoice(this.ghast, ModSounds.GHAST_UNIVERSAL_CHARGE.get());
+                GhastVoice.playVoice(this.ghast, SoundRegistry.GHAST_UNIVERSAL_CHARGE.get());
             }
             if (this.chargeTime == CHARGE_TICKS) {
-                GhastVoice.playVoice(this.ghast, ModSounds.GHAST_UNIVERSAL_SHOOT.get());
+                GhastVoice.playVoice(this.ghast, SoundRegistry.GHAST_UNIVERSAL_SHOOT.get());
                 this.volley.fire(target, this.muzzle.mouth(this.ghast));
                 this.chargeTime = -COOLDOWN_TICKS;
             }

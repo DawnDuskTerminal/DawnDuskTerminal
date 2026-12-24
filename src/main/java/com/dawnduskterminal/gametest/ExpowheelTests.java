@@ -4,7 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelEntity;
 import com.dawnduskterminal.modules.experiment.item.ExpowheelFleshbookItem;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -546,10 +546,10 @@ public final class ExpowheelTests {
                 soundEvents.has("expowheel_shoot") && soundEvents.has("expowheel_ambient"),
                 "sounds.json must declare both events, got its keys " + soundEvents.keySet());
         helper.assertTrue(
-                ModSounds.EXPOWHEEL_SHOOT.get().getLocation().equals(DawnDuskTerminal.id("expowheel_shoot")),
+                SoundRegistry.EXPOWHEEL_SHOOT.get().getLocation().equals(DawnDuskTerminal.id("expowheel_shoot")),
                 "the shoot event must be registered as dawnduskterminal:expowheel_shoot");
         helper.assertTrue(
-                ModSounds.EXPOWHEEL_AMBIENT.get().getLocation().equals(DawnDuskTerminal.id("expowheel_ambient")),
+                SoundRegistry.EXPOWHEEL_AMBIENT.get().getLocation().equals(DawnDuskTerminal.id("expowheel_ambient")),
                 "the ambient event must be registered as dawnduskterminal:expowheel_ambient");
 
         for (String lang : new String[] {"en_us", "zh_cn"}) {

@@ -56,8 +56,8 @@ cmp "$src/forest_ranger.png" "$dst/textures/main.png"
 
 1. 在 `content/ForestRanger` 中查看公开的 `ID`、实体类型、刷怪蛋、属性与生成条件。
    游侠的碰撞箱宽 0.6 格、高 1.8 格，眼高 1.62 格，与客户端显示缩放分别设置。
-2. 在 `registry/ModCreatures` 中核对 `touch()`、属性事件和生成条件事件。
-   `DawnDuskTerminal` 的构造函数通过 `ModCreatures.register(modBus)` 接入注册流程。
+2. 在 `registry/CreatureRegistry` 中核对 `touch()`、属性事件和生成条件事件。
+   `DawnDuskTerminal` 的构造函数通过 `CreatureRegistry.register(modBus)` 接入注册流程。
 3. 在 `entity/ForestRangerEntity` 中追踪 AI、装备、技能和外观选择。
    Java 负责实现生物能力、保存持久状态，并通过网络将服务端判定的状态同步至客户端。
    优先复用现有实体同步数据，不能以本地动画事件代替服务端伤害或物品消耗判定。

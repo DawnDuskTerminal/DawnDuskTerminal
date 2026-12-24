@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.ore.content;
 
-import static com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres.BLOCKS;
-import static com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres.ITEMS;
+import static com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry.ITEMS;
 
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.IntProvider;
@@ -32,7 +32,7 @@ import java.util.List;
  * {@code loot_table/blocks/} 下，与其原版矿石一致
  *
  * <p>它们不进创造模式物品栏：只作为世界生成的产物存在，想要带在身上只能精准采集。
- * 创造栏的条目是在 {@code ModCreativeTabs} 里逐个点名的，这里不加就自然没有
+ * 创造栏的条目是在 {@code CreativeTabRegistry} 里逐个点名的，这里不加就自然没有
  */
 public final class OverworldOres {
 

@@ -6,7 +6,7 @@ import com.dawnduskterminal.modules.experiment.block.Experiment051Block;
 import com.dawnduskterminal.modules.experiment.block.entity.Experiment051BlockEntity;
 import com.dawnduskterminal.modules.experiment.content.Experiment017;
 import com.dawnduskterminal.modules.experiment.content.Experiment051;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.material.content.Materials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -329,7 +329,7 @@ public final class Experiment051Tests {
     @GameTest(template = "ddt_empty")
     public static void experiment018UncraftsIntoIngotAndClay(GameTestHelper helper) {
         assertUncraftsIntoIngotAndClay(
-                helper, ModExperiments.textured().get(18).get(), Materials.CARMINITE_INGOT.get());
+                helper, ExperimentRegistry.textured().get(18).get(), Materials.CARMINITE_INGOT.get());
     }
 
     /**
@@ -341,7 +341,7 @@ public final class Experiment051Tests {
     @GameTest(template = "ddt_empty")
     public static void experiment035UncraftsIntoIngotAndClay(GameTestHelper helper) {
         assertUncraftsIntoIngotAndClay(
-                helper, ModExperiments.textured().get(35).get(), Materials.SCARLET_MOLYBDENUM_INGOT.get());
+                helper, ExperimentRegistry.textured().get(35).get(), Materials.SCARLET_MOLYBDENUM_INGOT.get());
     }
 
     /** 拆一次：第一格那颗锭、第二格黏土块，其余七格空着 */

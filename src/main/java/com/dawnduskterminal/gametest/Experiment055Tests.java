@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.experiment.content.Experiment055;
 import com.dawnduskterminal.modules.experiment.item.BeetrootProcess;
 import com.dawnduskterminal.modules.experiment.item.Experiment055Item;
 import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -49,7 +49,7 @@ public final class Experiment055Tests {
     @GameTest(template = "ddt_empty", batch = "experiment_055")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(Integer.valueOf(55)),
+                ExperimentRegistry.placeholders().containsKey(Integer.valueOf(55)),
                 "55 must not be a placeholder item anymore");
         ItemStack stack = new ItemStack(Experiment055.ITEM.get());
         helper.assertTrue(

@@ -5,8 +5,8 @@ import com.dawnduskterminal.modules.creature.entity.RagdollSettings;
 import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.dawnduskterminal.structure.MiningHutPlacer;
 import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.world.ChronoLine;
@@ -217,7 +217,8 @@ public final class DdtCommands {
                                                     .registryOrThrow(Registries.STRUCTURE);
                                             registry.entrySet().stream()
                                                     .filter(entry ->
-                                                            entry.getValue().type() == ModStructures.MINING_HUT.get())
+                                                            entry.getValue().type()
+                                                                    == StructureRegistry.MINING_HUT.get())
                                                     .forEach(entry -> builder.suggest(entry.getKey()
                                                             .location()
                                                             .toString()));
@@ -251,7 +252,7 @@ public final class DdtCommands {
                                         .executes(ctx -> {
                                             ServerPlayer player =
                                                     ctx.getSource().getPlayerOrException();
-                                            ServerLevel chrono = player.server.getLevel(ModDimensions.CHRONO);
+                                            ServerLevel chrono = player.server.getLevel(DimensionRegistry.CHRONO);
                                             if (chrono == null) {
                                                 ctx.getSource()
                                                         .sendFailure(

@@ -1,8 +1,8 @@
 package com.dawnduskterminal.modules.portal.content;
 
 import com.dawnduskterminal.modules.portal.logic.PortalWaterfallSupply;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 /** 保存在瀑布锚点中的流体种类。 */
 public enum WaterfallFluid implements StringRepresentable {
     PORTAL("portal", () -> PortalFluid.FLOWING.get()),
-    SCORCHING("scorching", () -> ModScorchingTwilight.FLOWING.get()),
+    SCORCHING("scorching", () -> ScorchingTwilightRegistry.FLOWING.get()),
     WATER("water", () -> Fluids.FLOWING_WATER),
     LAVA("lava", () -> Fluids.FLOWING_LAVA);
 
@@ -61,7 +61,7 @@ public enum WaterfallFluid implements StringRepresentable {
         return !state.isEmpty()
                 && state.getValue(FlowingFluid.FALLING)
                 && level instanceof ServerLevel server
-                && server.dimension().equals(ModDimensions.CHRONO)
+                && server.dimension().equals(DimensionRegistry.CHRONO)
                 && !PortalWaterfallSupply.isSupplied(server, pos, flowing());
     }
 }

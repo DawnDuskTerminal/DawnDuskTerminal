@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -52,7 +52,7 @@ public final class GhastDeflect {
         shot.setPos(center.add(shot.position().subtract(shot.getBoundingBox().getCenter())));
         shot.setDeltaMovement(direction.scale(Math.max(incoming.length(), MIN_SPEED)));
         shot.hasImpulse = true;
-        GhastVoice.playVoice(mob, ModSounds.GHAST_UNIVERSAL_DEFLECT.get());
+        GhastVoice.playVoice(mob, SoundRegistry.GHAST_UNIVERSAL_DEFLECT.get());
     }
 
     private GhastDeflect() {}

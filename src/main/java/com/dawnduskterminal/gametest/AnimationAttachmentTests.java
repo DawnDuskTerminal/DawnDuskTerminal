@@ -3,7 +3,7 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.experiment.content.Experiment057;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.Entity;
@@ -24,18 +24,18 @@ public final class AnimationAttachmentTests {
             Experiment057.BLADE.get().create(helper.getLevel())
         }) {
             helper.assertTrue(entity != null, "the model entity must be constructible");
-            var type = ModAttachments.CLIENT_ANIMATION.get();
+            var type = AttachmentRegistry.CLIENT_ANIMATION.get();
             helper.assertTrue(entity.getExistingDataOrNull(type) == null, "animation must be lazy");
             Object renderer = new Object();
             // 模拟动画反向持有实体；引用只存在于实体自身的附件中，不建立全局实体索引。
-            var state = new ModAttachments.ClientAnimation(renderer, entity);
+            var state = new AttachmentRegistry.ClientAnimation(renderer, entity);
             entity.setData(type, state);
             helper.assertTrue(entity.getExistingDataOrNull(type) == state, "the same entity must retain its animation");
             var saved = entity.serializeAttachments(helper.getLevel().registryAccess());
             helper.assertTrue(
                     saved == null || !saved.contains("dawnduskterminal:client_animation"),
                     "client animation must never be serialised");
-            var replacement = new ModAttachments.ClientAnimation(new Object(), new Object());
+            var replacement = new AttachmentRegistry.ClientAnimation(new Object(), new Object());
             entity.setData(type, replacement);
             helper.assertTrue(
                     entity.getExistingDataOrNull(type) == replacement, "renderer reload must replace old state");

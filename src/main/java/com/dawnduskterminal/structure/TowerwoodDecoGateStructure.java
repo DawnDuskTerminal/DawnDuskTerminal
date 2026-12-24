@@ -1,7 +1,7 @@
 package com.dawnduskterminal.structure;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -87,6 +87,6 @@ public final class TowerwoodDecoGateStructure extends Structure {
 
     @Override
     public StructureType<?> type() {
-        return ModStructures.TOWERWOOD_DECO_GATE.get();
+        return StructureRegistry.TOWERWOOD_DECO_GATE.get();
     }
 }

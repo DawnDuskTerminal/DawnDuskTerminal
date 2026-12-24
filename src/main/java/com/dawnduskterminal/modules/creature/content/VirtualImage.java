@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.creature.content;
 
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.entity;
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.spawnEgg;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.entity;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.spawnEgg;
 
 import com.dawnduskterminal.common.ModColors;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageEntity;
@@ -40,7 +40,7 @@ public final class VirtualImage {
     public static final DeferredItem<DeferredSpawnEggItem> SPAWN_EGG =
             spawnEgg(VIRTUAL_IMAGE, ModColors.PORTAL_PURPLE, 0xC7E8F5);
 
-    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.ModCreatures} 按固定顺序调度 */
+    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.CreatureRegistry} 按固定顺序调度 */
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(VIRTUAL_IMAGE.get(), VirtualImageEntity.createAttributes().build());
     }

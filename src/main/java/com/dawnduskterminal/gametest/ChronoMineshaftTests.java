@@ -2,7 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.config.DdtConfig;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.dawnduskterminal.structure.ChronoMineshaftPieces;
 import com.dawnduskterminal.structure.ChronoMineshaftStructure;
 import com.dawnduskterminal.structure.ChronoMineshaftWoods;
@@ -101,7 +101,7 @@ public final class ChronoMineshaftTests {
         helper.assertTrue(
                 structure instanceof ChronoMineshaftStructure, id + " must be our own mineshaft, got " + structure);
         helper.assertTrue(
-                structure.type() == ModStructures.MINESHAFT.get(),
+                structure.type() == StructureRegistry.MINESHAFT.get(),
                 "the mineshaft must use dawnduskterminal:mineshaft as its structure type, got " + structure.type());
 
         HolderSet<Biome> biomes = access.registryOrThrow(Registries.BIOME)
@@ -141,10 +141,10 @@ public final class ChronoMineshaftTests {
         // 件类型必须注册在自己的命名空间下，存档里的件才认得回来
         Registry<StructurePieceType> pieceTypes = access.registryOrThrow(Registries.STRUCTURE_PIECE);
         for (var holder : List.of(
-                ModStructures.MINESHAFT_ROOM,
-                ModStructures.MINESHAFT_CORRIDOR,
-                ModStructures.MINESHAFT_CROSSING,
-                ModStructures.MINESHAFT_STAIRS)) {
+                StructureRegistry.MINESHAFT_ROOM,
+                StructureRegistry.MINESHAFT_CORRIDOR,
+                StructureRegistry.MINESHAFT_CROSSING,
+                StructureRegistry.MINESHAFT_STAIRS)) {
             ResourceLocation key = pieceTypes.getKey(holder.get());
             helper.assertTrue(
                     key != null && MOD_ID.equals(key.getNamespace()),

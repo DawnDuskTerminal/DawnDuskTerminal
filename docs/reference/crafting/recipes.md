@@ -71,7 +71,7 @@
 同一个输入出现多条匹配，熔炉取哪一条不确定。
 
 所以这两条用本模组自己的配方类型 `dawnduskterminal:tag_smelting`（`crafting/TagSmeltingRecipe`，
-序列化器注册在 `registry/ModRecipeSerializers`），配方的 `result_tag` 写通用标签：
+序列化器注册在 `registry/RecipeSerializerRegistry`），配方的 `result_tag` 写通用标签：
 
 ```json
 {

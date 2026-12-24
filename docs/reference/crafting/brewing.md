@@ -5,7 +5,7 @@
 ## 十三 稳定药水的炼药
 
 药水没有数据包形式：1.21.1 的炼药配方硬编码在 `PotionBrewing#addVanillaMixes` 里，
-模组只能挂 `RegisterBrewingRecipesEvent` 往那份表上补，写法在 `registry/ModPotions#registerBrewingRecipes`。
+模组只能挂 `RegisterBrewingRecipesEvent` 往那份表上补，写法在 `registry/PotionRegistry#registerBrewingRecipes`。
 
 | 步骤 | 上格原料 | 下面那瓶 | 产物 |
 |---|---|---|---|
@@ -30,7 +30,7 @@
 - 默认药水内容（`ModifyDefaultComponentsEvent` 补的那份）取本型 3 分钟，
   与最基础的那条配方产物一致。
 - 两瓶投掷型照原版那两瓶的行为走，各有一处要补：
-  发射器在 `ModPotions#registerDispenserBehaviors` 里登记 `ProjectileDispenseBehavior`（否则只会扔出一件物品）；
+  发射器在 `PotionRegistry#registerDispenserBehaviors` 里登记 `ProjectileDispenseBehavior`（否则只会扔出一件物品）；
   滞留型的落地判定由 `mixin/ThrownPotionLingeringMixin` 放宽，
   原版 `ThrownPotion#isLingering` 只认物品本身，不放宽的话模组这瓶只会按喷溅结算。
 - `gametest/StabilityPotionTests` 把四条链各酿一遍，
@@ -52,7 +52,7 @@
 - 「加罐」那一条不是 `addMix`：原版的药水规则只按瓶里的药水换内容、瓶子本身不变，
   酿出来会是 `stability_potion` 里装着 `compound_erosion`，而不是模组自己那件 `compound_erosion_potion`。
   它走 NeoForge 的 `addRecipe(Ingredient, Ingredient, ItemStack)`，
-  输入侧由 `registry/ModPotions#potionBottle` 生成
+  输入侧由 `registry/PotionRegistry#potionBottle` 生成
   （`DataComponentIngredient` 非严格模式，比对物品与 `potion_contents`），本型与延长型各一条。
 - 这一条写成 NeoForge 自带的 `BrewingRecipe` 而不是自写 `IBrewingRecipe`，是为了 JEI：
   它的酿造页只模拟 `potionMixes` 与 `containerMixes` 两张表，自写的 `IBrewingRecipe` 不在其中，
@@ -68,7 +68,7 @@
   NeoForge 补过的 `BrewingStandBlockEntity#doBrew` 会把原料的剩余物写回原料槽，
   所以酿完之后那一格变回一个苍穹罐。这也是酿造台上唯一会退还容器的原料。
 - 三种瓶型与稳定那三瓶同构：同样的 `addContainer` 登记、同样的红石/火药/龙息三条规则、
-  同样挂进客户端取色与发射器（`ModPotions#registerDispenserBehaviors`）。
+  同样挂进客户端取色与发射器（`PotionRegistry#registerDispenserBehaviors`）。
 - 效果 `compound_erosion`（`world/CompoundErosionEffect`）每 2 秒造成 3 点 `stability` 接触伤害，
   与泡在不稳定液体里那一下是同一个伤害类型，同时也播 `portal_hurt`；
   颜色与 `stability` 一样是 `0x7F159E`，所以两瓶药水看起来完全相同。

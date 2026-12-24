@@ -2,7 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.modules.experiment.content.Experiment045;
 import com.dawnduskterminal.modules.experiment.item.Experiment045Item;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.gametest.framework.GameTest;
@@ -38,7 +38,7 @@ public final class Experiment045Tests {
     @GameTest(template = "ddt_empty")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(Integer.valueOf(45)),
+                ExperimentRegistry.placeholders().containsKey(Integer.valueOf(45)),
                 "number 45 must not be a placeholder anymore, it has a real item now");
         Item item = Experiment045.ITEM.get();
         ItemStack stack = new ItemStack(item);

@@ -2,7 +2,7 @@ package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.client.Experiment076Cube;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.PaletteBiomeSource;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -98,7 +98,7 @@ final class WildVoidArtifacts {
         ChunkPos chunk = player == null ? null : player.chunkPosition();
         if (player == null
                 || client.level == null
-                || !client.level.dimension().equals(ModDimensions.CHRONO)
+                || !client.level.dimension().equals(DimensionRegistry.CHRONO)
                 || !client.level.getChunkSource().hasChunk(chunk.x, chunk.z)
                 || !client.level.getBiome(player.blockPosition()).is(PaletteBiomeSource.WILD_VOID)) {
             if (activePlayer != null) {

@@ -12,7 +12,7 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -117,7 +117,7 @@ public final class RangerDeathPose {
                 || ranger.isInvisibleTo(Minecraft.getInstance().player)) {
             return;
         }
-        var state = ranger.getExistingDataOrNull(ModAttachments.CLIENT_ANIMATION.get());
+        var state = ranger.getExistingDataOrNull(AttachmentRegistry.CLIENT_ANIMATION.get());
         if (state == null || !(state.animation() instanceof YsmAnimatable<?> animation)) {
             return;
         }

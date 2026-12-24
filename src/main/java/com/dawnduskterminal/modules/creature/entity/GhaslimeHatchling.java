@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -45,17 +45,17 @@ public final class GhaslimeHatchling extends Ghast {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return ModSounds.GHAST_UNIVERSAL_AMBIENT.get();
+        return SoundRegistry.GHAST_UNIVERSAL_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ModSounds.GHAST_UNIVERSAL_HURT.get();
+        return SoundRegistry.GHAST_UNIVERSAL_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ModSounds.GHAST_UNIVERSAL_DEATH.get();
+        return SoundRegistry.GHAST_UNIVERSAL_DEATH.get();
     }
 
     /**

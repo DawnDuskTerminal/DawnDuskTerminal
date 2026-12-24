@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.portal.content;
 
-import static com.dawnduskterminal.modules.portal.registry.ModPortal.BLOCKS;
-import static com.dawnduskterminal.modules.portal.registry.ModPortal.BLOCK_ENTITIES;
+import static com.dawnduskterminal.modules.portal.registry.PortalRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.portal.registry.PortalRegistry.BLOCK_ENTITIES;
 
 import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
 import com.dawnduskterminal.modules.portal.block.entity.PortalWaterfallBlockEntity;

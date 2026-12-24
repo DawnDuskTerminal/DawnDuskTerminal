@@ -2,7 +2,7 @@ package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.ore.content.OverworldOres;
-import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,7 +24,7 @@ import java.util.Map;
  *
  * <p>所以 {@code ore_veins_enabled: true} 时，数据包说什么都没用，维度照样长原版花岗岩、原版凝灰岩
  * 与原版矿石方块。这里只换方块，不动矿脉自己的生成概率与高度：花岗岩换成赭石，凝灰岩换成暮光石，
- * 矿石换成 {@link ModChronoOres} 的两档副本——原版石头一档的矿进苍穹石，深板岩一档的矿进紫苏岩。
+ * 矿石换成 {@link ChronoOreRegistry} 的两档副本——原版石头一档的矿进苍穹石，深板岩一档的矿进紫苏岩。
  * 粗矿块（{@code RAW_COPPER_BLOCK} 与 {@code RAW_IRON_BLOCK}）原样保留
  *
  * <p>矿脉不是这六种矿的唯一来源：六种矿各自还有一条特征

@@ -6,13 +6,13 @@ import com.dawnduskterminal.modules.experiment.block.entity.Experiment056BlockEn
 import com.dawnduskterminal.modules.experiment.block.entity.InstrumentTier;
 import com.dawnduskterminal.modules.experiment.content.Experiment056;
 import com.dawnduskterminal.modules.experiment.network.Experiment056NotePayload;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.experiment.world.Experiment056Melody;
 import com.dawnduskterminal.modules.experiment.world.music.OpeningPhrase;
 import com.dawnduskterminal.modules.experiment.world.music.StyleProfile;
 import com.dawnduskterminal.modules.experiment.world.music.StyleTable;
 import com.dawnduskterminal.modules.experiment.world.music.Texture;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -260,7 +260,7 @@ public final class Experiment056Tests {
     public static void togglesAndReplaysAtAnotherPosition(GameTestHelper helper) {
         var block = Experiment056.BLOCK.get();
         helper.assertTrue(Experiment056.ITEM.get().getBlock() == block, "方块物品应放置残响");
-        helper.assertFalse(ModExperiments.placeholders().containsKey(56), "应移除原有占位物品");
+        helper.assertFalse(ExperimentRegistry.placeholders().containsKey(56), "应移除原有占位物品");
         helper.setBlock(FIRST, block);
         helper.setBlock(SECOND, block);
         ServerLevel level = helper.getLevel();
@@ -409,7 +409,7 @@ public final class Experiment056Tests {
         helper.assertTrue(Math.abs(clay.pitch(66) - 1.0F) < 1.0E-3F, "音符盒音高应以 MIDI 66 为基准");
         int[] anchors = {53, 65, 77, 89};
         for (int midi = 48; midi <= 95; midi++) {
-            int sample = ModSounds.EXPERIMENT_056_TONES.indexOf(dirt.soundForNote(midi));
+            int sample = SoundRegistry.EXPERIMENT_056_TONES.indexOf(dirt.soundForNote(midi));
             helper.assertTrue(sample >= 0, "自制音色应选择已注册的样本");
             float vanillaPitch = clay.pitch(midi);
             int vanillaMidi = 66 + (int) Math.round(12 * Math.log(vanillaPitch) / Math.log(2));

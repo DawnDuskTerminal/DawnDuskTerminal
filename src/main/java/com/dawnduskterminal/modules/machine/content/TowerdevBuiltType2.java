@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.machine.content;
 
-import static com.dawnduskterminal.modules.machine.registry.ModMachines.BLOCKS;
-import static com.dawnduskterminal.modules.machine.registry.ModMachines.ITEMS;
+import static com.dawnduskterminal.modules.machine.registry.MachineRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.machine.registry.MachineRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.machine.block.TowerdevBuiltType2Block;
 import net.minecraft.world.item.BlockItem;

@@ -1,9 +1,9 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.experiment.item.Experiment107Item;
-import com.dawnduskterminal.modules.food.registry.ModSusCakes;
+import com.dawnduskterminal.modules.food.registry.SusCakeRegistry;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
 
@@ -15,7 +15,7 @@ public final class Experiment107 {
     /** 本内容类的注册名，全部条目都由它拼出来 */
     public static final String ID = "experiment_107";
 
-    /** 红丝绒那一块在 {@link ModSusCakes#susCakes()} 里的键，试验物品 107 用它 */
+    /** 红丝绒那一块在 {@link SusCakeRegistry#susCakes()} 里的键，试验物品 107 用它 */
     private static final String RED_VELVET_CAKE = "sus_redvelvet_cake";
 
     /**
@@ -27,7 +27,7 @@ public final class Experiment107 {
     public static final DeferredItem<Experiment107Item> ITEM = ITEMS.register(
             ID,
             () -> new Experiment107Item(
-                    ModSusCakes.susCakes().get(RED_VELVET_CAKE).get(), new Item.Properties()));
+                    SusCakeRegistry.susCakes().get(RED_VELVET_CAKE).get(), new Item.Properties()));
 
     /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
     public static void touch() {}

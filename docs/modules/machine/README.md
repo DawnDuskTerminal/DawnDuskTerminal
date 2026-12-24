@@ -19,7 +19,7 @@
 
 ## 注册与入口
 
-- 注册表：`modules/machine/registry/ModMachines`，持 `BLOCKS`、`ITEMS`、`BLOCK_ENTITIES` 与 `MENUS` 四张表。
+- 注册表：`modules/machine/registry/MachineRegistry`，持 `BLOCKS`、`ITEMS`、`BLOCK_ENTITIES` 与 `MENUS` 四张表。
 - 内容类：每件各自声明 `ID`，注册名一律由它拼出。
 
 ## 机制

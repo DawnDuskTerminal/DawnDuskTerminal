@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.block.entity;
 
 import com.dawnduskterminal.modules.experiment.world.music.Texture;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -88,14 +88,14 @@ public final class InstrumentTier {
         if (sound.isPresent()) {
             return sound.get();
         }
-        return ModSounds.EXPERIMENT_056_TONES.get(toneIndex(midi));
+        return SoundRegistry.EXPERIMENT_056_TONES.get(toneIndex(midi));
     }
 
     private static int toneIndex(int midi) {
         return Mth.clamp(
                 Math.floorDiv(midi - LOWEST_TONE_MIDI + OCTAVE / 2, OCTAVE),
                 0,
-                ModSounds.EXPERIMENT_056_TONES.size() - 1);
+                SoundRegistry.EXPERIMENT_056_TONES.size() - 1);
     }
 
     public boolean unpitched() {

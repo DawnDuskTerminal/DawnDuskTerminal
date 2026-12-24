@@ -1,7 +1,7 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.modules.portal.content.PortalFluid;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.material.Fluid;
@@ -24,8 +24,8 @@ public final class HazardousFluid {
         Fluid type = fluid.getType();
         return type == PortalFluid.FLUID.get()
                 || type == PortalFluid.FLOWING.get()
-                || type == ModScorchingTwilight.SOURCE.get()
-                || type == ModScorchingTwilight.FLOWING.get();
+                || type == ScorchingTwilightRegistry.SOURCE.get()
+                || type == ScorchingTwilightRegistry.FLOWING.get();
     }
 
     /** 这一格流体是不是不稳定液体（{@code portal_fluid}） */

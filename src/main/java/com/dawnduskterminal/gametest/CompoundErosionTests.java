@@ -1,10 +1,10 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.modules.portal.content.Canocan;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModPotions;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.EffectRegistry;
+import com.dawnduskterminal.registry.PotionRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.CompoundErosionEffect;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -41,19 +41,19 @@ public final class CompoundErosionTests {
 
     @GameTest(template = "ddt_empty")
     public static void potionIsFortyFiveSecondsOfErosion(GameTestHelper helper) {
-        assertDefaultContents(helper, ModPotions.COMPOUND_EROSION_POTION.get());
+        assertDefaultContents(helper, PotionRegistry.COMPOUND_EROSION_POTION.get());
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void splashPotionDefaultsToFortyFiveSecondsOfErosion(GameTestHelper helper) {
-        assertDefaultContents(helper, ModPotions.COMPOUND_EROSION_SPLASH_POTION.get());
+        assertDefaultContents(helper, PotionRegistry.COMPOUND_EROSION_SPLASH_POTION.get());
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void lingeringPotionDefaultsToFortyFiveSecondsOfErosion(GameTestHelper helper) {
-        assertDefaultContents(helper, ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
+        assertDefaultContents(helper, PotionRegistry.COMPOUND_EROSION_LINGERING_POTION.get());
         helper.succeed();
     }
 
@@ -61,8 +61,8 @@ public final class CompoundErosionTests {
     @GameTest(template = "ddt_empty")
     public static void colourMatchesTheStabilityPotion(GameTestHelper helper) {
         int stability =
-                contents(new ItemStack(ModPotions.STABILITY_POTION.get())).getColor();
-        int erosion = contents(new ItemStack(ModPotions.COMPOUND_EROSION_POTION.get()))
+                contents(new ItemStack(PotionRegistry.STABILITY_POTION.get())).getColor();
+        int erosion = contents(new ItemStack(PotionRegistry.COMPOUND_EROSION_POTION.get()))
                 .getColor();
         helper.assertTrue(
                 stability == erosion,
@@ -76,13 +76,13 @@ public final class CompoundErosionTests {
     public static void redstoneExtendsToNinetySeconds(GameTestHelper helper) {
         PotionBrewing brewing = helper.getLevel().potionBrewing();
         ItemStack redstone = new ItemStack(Items.REDSTONE);
-        ItemStack base = new ItemStack(ModPotions.COMPOUND_EROSION_POTION.get());
+        ItemStack base = new ItemStack(PotionRegistry.COMPOUND_EROSION_POTION.get());
         helper.assertTrue(brewing.hasMix(base, redstone), "redstone must be accepted on the erosion potion");
 
         ItemStack extended = brewing.mix(redstone, base);
         PotionContents contents = contents(extended);
         helper.assertTrue(
-                contents.is(ModPotions.LONG_COMPOUND_EROSION),
+                contents.is(PotionRegistry.LONG_COMPOUND_EROSION),
                 "redstone must brew dawnduskterminal:long_compound_erosion, got " + contents.potion());
         helper.assertTrue(
                 singleEffect(helper, contents).getDuration() == 90 * 20,
@@ -94,29 +94,30 @@ public final class CompoundErosionTests {
     @GameTest(template = "ddt_empty")
     public static void gunpowderAndDragonBreathSwapTheBottle(GameTestHelper helper) {
         PotionBrewing brewing = helper.getLevel().potionBrewing();
-        ItemStack plain = new ItemStack(ModPotions.COMPOUND_EROSION_POTION.get());
+        ItemStack plain = new ItemStack(PotionRegistry.COMPOUND_EROSION_POTION.get());
 
         ItemStack gunpowder = new ItemStack(Items.GUNPOWDER);
         helper.assertTrue(brewing.hasMix(plain, gunpowder), "gunpowder must be accepted on the erosion potion");
         ItemStack splash = brewing.mix(gunpowder, plain);
         helper.assertTrue(
-                splash.is(ModPotions.COMPOUND_EROSION_SPLASH_POTION.get()),
+                splash.is(PotionRegistry.COMPOUND_EROSION_SPLASH_POTION.get()),
                 "gunpowder must brew dawnduskterminal:compound_erosion_splash_potion, got " + splash);
-        helper.assertTrue(contents(splash).is(ModPotions.COMPOUND_EROSION), "gunpowder must keep the potion contents");
+        helper.assertTrue(
+                contents(splash).is(PotionRegistry.COMPOUND_EROSION), "gunpowder must keep the potion contents");
 
         ItemStack dragonBreath = new ItemStack(Items.DRAGON_BREATH);
         helper.assertTrue(brewing.hasMix(splash, dragonBreath), "dragon breath must be accepted on the splash potion");
         ItemStack lingering = brewing.mix(dragonBreath, splash);
         helper.assertTrue(
-                lingering.is(ModPotions.COMPOUND_EROSION_LINGERING_POTION.get()),
+                lingering.is(PotionRegistry.COMPOUND_EROSION_LINGERING_POTION.get()),
                 "dragon breath must brew dawnduskterminal:compound_erosion_lingering_potion, got " + lingering);
         helper.assertTrue(
-                contents(lingering).is(ModPotions.COMPOUND_EROSION), "dragon breath must keep the potion contents");
+                contents(lingering).is(PotionRegistry.COMPOUND_EROSION), "dragon breath must keep the potion contents");
 
         for (Item bottle : List.of(
-                ModPotions.COMPOUND_EROSION_POTION.get(),
-                ModPotions.COMPOUND_EROSION_SPLASH_POTION.get(),
-                ModPotions.COMPOUND_EROSION_LINGERING_POTION.get())) {
+                PotionRegistry.COMPOUND_EROSION_POTION.get(),
+                PotionRegistry.COMPOUND_EROSION_SPLASH_POTION.get(),
+                PotionRegistry.COMPOUND_EROSION_LINGERING_POTION.get())) {
             helper.assertTrue(
                     brewing.isInput(new ItemStack(bottle)),
                     bottle.getDescriptionId() + " must be accepted as a brewing input");
@@ -146,20 +147,20 @@ public final class CompoundErosionTests {
                 "the portal bucket must hand the canopy can back, got " + bucket.getCraftingRemainingItem());
 
         for (boolean extended : new boolean[] {false, true}) {
-            ItemStack bottle = new ItemStack(ModPotions.STABILITY_POTION.get());
+            ItemStack bottle = new ItemStack(PotionRegistry.STABILITY_POTION.get());
             if (extended) {
-                bottle.set(DataComponents.POTION_CONTENTS, new PotionContents(ModPotions.LONG_STABILITY));
+                bottle.set(DataComponents.POTION_CONTENTS, new PotionContents(PotionRegistry.LONG_STABILITY));
             }
             String tier = extended ? "the eight-minute stability potion" : "the three-minute stability potion";
             helper.assertTrue(brewing.hasMix(bottle, bucket), tier + " must accept a portal bucket");
 
             ItemStack brewed = brewing.mix(bucket, bottle);
             helper.assertTrue(
-                    brewed.is(ModPotions.COMPOUND_EROSION_POTION.get()),
+                    brewed.is(PotionRegistry.COMPOUND_EROSION_POTION.get()),
                     tier + " must brew dawnduskterminal:compound_erosion_potion, got " + brewed);
             PotionContents contents = contents(brewed);
             helper.assertTrue(
-                    contents.is(extended ? ModPotions.LONG_COMPOUND_EROSION : ModPotions.COMPOUND_EROSION),
+                    contents.is(extended ? PotionRegistry.LONG_COMPOUND_EROSION : PotionRegistry.COMPOUND_EROSION),
                     tier + " must brew the matching tier, got " + contents.potion());
             helper.assertTrue(
                     singleEffect(helper, contents).getDuration() == (extended ? 90 : 45) * 20,
@@ -180,7 +181,7 @@ public final class CompoundErosionTests {
      */
     @GameTest(template = "ddt_empty")
     public static void erosionTicksEveryTwoSecondsForThreePoints(GameTestHelper helper) {
-        CompoundErosionEffect erosion = (CompoundErosionEffect) ModEffects.COMPOUND_EROSION.get();
+        CompoundErosionEffect erosion = (CompoundErosionEffect) EffectRegistry.COMPOUND_EROSION.get();
         helper.assertTrue(
                 !erosion.shouldApplyEffectTickThisTick(39, 0), "the effect must not tick one tick before the interval");
         helper.assertTrue(erosion.shouldApplyEffectTickThisTick(40, 0), "the effect must tick every 40 ticks");
@@ -190,7 +191,7 @@ public final class CompoundErosionTests {
         helper.assertTrue(
                 erosion.shouldApplyEffectTickThisTick(880, 0),
                 "the first hit must land on the first multiple of the interval below the duration");
-        helper.assertTrue(ModSounds.PORTAL_HURT.isBound(), "the portal hurt sound must be registered");
+        helper.assertTrue(SoundRegistry.PORTAL_HURT.isBound(), "the portal hurt sound must be registered");
 
         ServerLevel level = helper.getLevel();
         Cow cow = EntityType.COW.create(level);
@@ -205,7 +206,7 @@ public final class CompoundErosionTests {
                 Math.abs(cow.getHealth() - (before - CompoundErosionEffect.DAMAGE)) < 1.0E-4F,
                 "each tick must deal " + CompoundErosionEffect.DAMAGE + " points, lost " + (before - cow.getHealth()));
         helper.assertTrue(
-                cow.getLastDamageSource() != null && cow.getLastDamageSource().is(ModDamageTypes.STABILITY),
+                cow.getLastDamageSource() != null && cow.getLastDamageSource().is(DamageTypeRegistry.STABILITY),
                 "the damage type must be the portal fluid contact one (stability)");
         helper.succeed();
     }
@@ -214,13 +215,13 @@ public final class CompoundErosionTests {
     private static void assertDefaultContents(GameTestHelper helper, Item item) {
         PotionContents contents = contents(new ItemStack(item));
         helper.assertTrue(
-                contents.is(ModPotions.COMPOUND_EROSION),
+                contents.is(PotionRegistry.COMPOUND_EROSION),
                 item.getDescriptionId() + " must default to dawnduskterminal:compound_erosion, got "
                         + contents.potion());
 
         MobEffectInstance effect = singleEffect(helper, contents);
         helper.assertTrue(
-                effect.getEffect().value() == ModEffects.COMPOUND_EROSION.get(),
+                effect.getEffect().value() == EffectRegistry.COMPOUND_EROSION.get(),
                 "the effect must be dawnduskterminal:compound_erosion, got " + effect.getEffect());
         helper.assertTrue(
                 effect.getDuration() == 45 * 20,

@@ -3,7 +3,7 @@ package com.dawnduskterminal.modules.creature.entity;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -128,12 +128,12 @@ public class TowerGhastEntity extends PathfinderMob implements YsmPackUser, Ghas
         return resolvedPack().equals(TowerGhastYsm.MAIN.id())
                         && YsmPackUser.parseRoaming(roamingBlob()).getOrDefault("mute", 0.0) == 1.0
                 ? null
-                : ModSounds.TOWER_GHAST_AMBIENT.get();
+                : SoundRegistry.TOWER_GHAST_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ModSounds.TOWER_GHAST_HURT.get();
+        return SoundRegistry.TOWER_GHAST_HURT.get();
     }
 
     @Override

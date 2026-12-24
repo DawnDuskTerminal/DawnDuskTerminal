@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * 客户端收到就去 {@link RequiemSounds#start} 里起一支循环音。重复的包是幂等的——
  * 客户端看到同一个施放者已经在响就直接忽略，所以「每秒重发」不会叠音
  *
- * <p>曲子下标对应 {@code ModSounds.REQUIEM_TRACKS} 那张有序表，由服务端摇出来，客户端照单点菜；
+ * <p>曲子下标对应 {@code SoundRegistry.REQUIEM_TRACKS} 那张有序表，由服务端摇出来，客户端照单点菜；
  * 下标越界时客户端干脆不出声
  */
 public record RequiemStartPayload(int casterId, int track) implements CustomPacketPayload {

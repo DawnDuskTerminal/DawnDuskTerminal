@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoSkyLight;
@@ -46,7 +46,7 @@ public abstract class MonsterSpawnLightMixin {
     private static void ddt$chronoDarkEnoughToSpawn(
             ServerLevelAccessor accessor, BlockPos pos, RandomSource random, CallbackInfoReturnable<Boolean> cir) {
         ServerLevel level = accessor.getLevel();
-        if (!level.dimension().equals(ModDimensions.CHRONO)) {
+        if (!level.dimension().equals(DimensionRegistry.CHRONO)) {
             return;
         }
         // 第一步：天光不得高于 0 到 31 的随机数

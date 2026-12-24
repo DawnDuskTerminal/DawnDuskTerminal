@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.trophy.entity;
 
-import com.dawnduskterminal.modules.trophy.registry.ModPaintingVariants;
+import com.dawnduskterminal.modules.trophy.registry.PaintingVariantRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -15,7 +15,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 
 /**
- * 恶魂画：十幅画共用这一个类，每幅画自己的种类由 {@link ModPaintingVariants.Kind} 带进来
+ * 恶魂画：十幅画共用这一个类，每幅画自己的种类由 {@link PaintingVariantRegistry.Kind} 带进来
  *
  * <p>尺寸从 1x2 到 6x4 都有（{@code painting_ghast_2_sub} 最小，{@code painting_feuer} 最大），
  * 各占一个实体类型、各配一件物品；尺寸本身只写在
@@ -34,12 +34,12 @@ import net.minecraft.world.level.Level;
  */
 public class GhastPaintingEntity extends Painting {
     /** 这一幅画：变体键与它唯一对应的物品，构造时定下，之后不再变 */
-    private final ModPaintingVariants.Kind kind;
+    private final PaintingVariantRegistry.Kind kind;
 
-    public GhastPaintingEntity(EntityType<? extends Painting> type, Level level, ModPaintingVariants.Kind kind) {
+    public GhastPaintingEntity(EntityType<? extends Painting> type, Level level, PaintingVariantRegistry.Kind kind) {
         super(type, level);
         this.kind = kind;
-        this.setVariant(ModPaintingVariants.holder(level.registryAccess(), kind));
+        this.setVariant(PaintingVariantRegistry.holder(level.registryAccess(), kind));
     }
 
     /**
@@ -54,7 +54,7 @@ public class GhastPaintingEntity extends Painting {
     public GhastPaintingEntity(
             EntityType<? extends Painting> type,
             Level level,
-            ModPaintingVariants.Kind kind,
+            PaintingVariantRegistry.Kind kind,
             BlockPos pos,
             Direction direction) {
         this(type, level, kind);
@@ -63,7 +63,7 @@ public class GhastPaintingEntity extends Painting {
     }
 
     /** 这一幅画自己的种类 */
-    public ModPaintingVariants.Kind kind() {
+    public PaintingVariantRegistry.Kind kind() {
         return this.kind;
     }
 
@@ -73,7 +73,7 @@ public class GhastPaintingEntity extends Painting {
      */
     @Override
     public void setVariant(Holder<PaintingVariant> variant) {
-        super.setVariant(ModPaintingVariants.holder(this.registryAccess(), this.kind));
+        super.setVariant(PaintingVariantRegistry.holder(this.registryAccess(), this.kind));
     }
 
     @Override

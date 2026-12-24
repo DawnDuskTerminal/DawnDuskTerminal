@@ -1,7 +1,7 @@
 package com.dawnduskterminal.world.structure;
 
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -72,7 +72,7 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
             long seed,
             @Nullable BlockPos rangerTreehouse) {
         super(
-                ModStructures.TWILIGHT_OAK_TREEHOUSE.get(),
+                StructureRegistry.TWILIGHT_OAK_TREEHOUSE.get(),
                 0,
                 bounds(part, origin(part, anchor, rotation), rotation, height));
         validateHeight(part, height);
@@ -87,7 +87,7 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
     }
 
     public TwilightOakTreehousePiece(StructurePieceSerializationContext context, CompoundTag tag) {
-        super(ModStructures.TWILIGHT_OAK_TREEHOUSE.get(), tag);
+        super(StructureRegistry.TWILIGHT_OAK_TREEHOUSE.get(), tag);
         this.part = TwilightOakTreehouses.Part.valueOf(tag.getString("part"));
         this.rotation = Rotation.valueOf(tag.getString("rotation"));
         int[] position = tag.getIntArray("origin");

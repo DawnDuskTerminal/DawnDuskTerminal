@@ -183,7 +183,7 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
    `forType` 按类型对象匹配，`of` 再区分尺寸或变体，拒绝未经适配的实例。
    `appearance` 编码外观、持物状态或缩放，同步、渲染和归档须一致。
 2. 在 `RagdollSkeleton` 定义分段形状、质量、父子关系、锚点、局部轴与限位，核对 `FrostfleeeSolver` 建体。
-   在内容类声明遗体类型并由 `ModCreatures` 调用 `touch()`，或复用兼容类型。
+   在内容类声明遗体类型并由 `CreatureRegistry` 调用 `touch()`，或复用兼容类型。
    将遗体类型绑定到 `Kind`，核对 `RagdollPhysicsWorld` 的死亡接管、姿态同步与唯一恢复。
    参照 `RangerCorpseRenderer` 注册绘制器，在 `DeathRagdoll.hasServerCorpse` 检查同源姿态与几何。
 3. 本地求解端在 `RagdollRig.forMob` 按实际模型建立骨架，计入渲染缩放，不以实体宽高推断触须或闭环。

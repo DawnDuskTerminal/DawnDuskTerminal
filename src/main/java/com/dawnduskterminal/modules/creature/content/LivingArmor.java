@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.creature.content;
 
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.entity;
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.spawnEgg;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.entity;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.spawnEgg;
 
 import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
 import net.minecraft.world.entity.EntityType;
@@ -26,7 +26,7 @@ public final class LivingArmor {
      * 本体不显示外观（见 {@code LivingArmorRenderer}），撞得到、打得着靠的都是这个箱子
      *
      * <p>不注册自然生成：作者暂时不做自然生成，现在只有刷怪蛋与 {@code /summon} 两条路能放出来，
-     * 所以 {@code ModCreatures#onRegisterSpawnPlacements} 里也没有它
+     * 所以 {@code CreatureRegistry#onRegisterSpawnPlacements} 里也没有它
      */
     public static final DeferredHolder<EntityType<?>, EntityType<LivingArmorEntity>> LIVING_ARMOR = entity(
             ID,
@@ -38,7 +38,7 @@ public final class LivingArmor {
     /** 活盔甲的刷怪蛋：甲片灰（{@code 0x6E7377}）与月光白（{@code 0xE8E4D8}） */
     public static final DeferredItem<DeferredSpawnEggItem> SPAWN_EGG = spawnEgg(LIVING_ARMOR, 0x6E7377, 0xE8E4D8);
 
-    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.ModCreatures} 按固定顺序调度 */
+    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.CreatureRegistry} 按固定顺序调度 */
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(LIVING_ARMOR.get(), LivingArmorEntity.createAttributes().build());
     }

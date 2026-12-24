@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 试验物品 047~050：那套护甲
  *
- * <p>四件共用一个材质 {@link com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials#EXPERIMENT_ARMOR}，
+ * <p>四件共用一个材质 {@link com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry#EXPERIMENT_ARMOR}，
  * 穿戴贴图是源文件那张 64×64 的 {@code textures/entities/experiment_armor.png}，内外两层共用；
  * 发光层由 {@code mixin/ExperimentArmorGlowMixin} 叠上去，暗处也看得见
  */

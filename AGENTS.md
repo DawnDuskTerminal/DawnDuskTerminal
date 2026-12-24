@@ -62,7 +62,7 @@ Java 版本为 Java 21。
 | `creature/` | 生物与刷怪蛋：`content/`、`entity/`、`item/`、`client/`、`network/` |
 | `portal/` | 传送门：`block/`、`logic/`、`content/`、`client/` |
 
-仍留在机制目录的内容：六瓶药水与它们的物品表在 `registry/ModPotions`；方块标签在 `registry/ModBlockTags`；
+仍留在机制目录的内容：六瓶药水与它们的物品表在 `registry/PotionRegistry`；方块标签在 `registry/BlockTagRegistry`；
 跨模块的世界生成机制留在 `world/`，动画运行时、native 网格内核与维度级视觉效果留在 `client/`。
 跨模块复用的颜色字面量放在 `common/ModColors`。
 
@@ -214,7 +214,7 @@ TouhouLittleMaid（MIT），说明及与上游的差异见 `docs/development/ysm
 泪滴直接穿过同族，其他同族攻击射弹统一反射，不得为每种恶魂重复注册反射监听器。
 新增恶魂时须扩充 `GhastKinTests` 的交叉测试。
 
-每个注册类别对应一个 `ModXxx` 类，并使用 `DeferredRegister`。
+每个注册类别对应一个 `XxxRegistry` 类，并使用 `DeferredRegister`。
 模块内的注册类放在 `modules/<模块>/registry/`，跨模块共享的留在 `registry/`。
 
 对应的注册必须在 `DawnDuskTerminal` 构造函数中调用 `register(modBus)` 完成。
@@ -226,7 +226,7 @@ TouhouLittleMaid（MIT），说明及与上游的差异见 `docs/development/ysm
 每个 `modules/<模块>/content/<X>` 内容类都要声明 `public static final String ID`，其值为内容的注册名。
 注册名一律由它拼出来：`ID`、`ID + "_plate"`、`ID + "_spawn_egg"`、`"potted_" + ID`，
 注册调用不得分散使用字面量。`ID` 必须公开，以供数据包、游戏测试或其他模块引用。
-两处共用一个注册名的（如 `ModScorchingTwilight.ID`）由内容类直接引用，不复制字面量。
+两处共用一个注册名的（如 `ScorchingTwilightRegistry.ID`）由内容类直接引用，不复制字面量。
 
 一文件注册多件互不相关的内容时没有统一 ID，这类集合类列在 `src/test/java/com/dawnduskterminal/common/ContentIdTest.java`
 的例外表里，新增例外须在该处写明理由。检查由 `./gradlew contentIdCheck` 执行，已挂在 `check` 上。

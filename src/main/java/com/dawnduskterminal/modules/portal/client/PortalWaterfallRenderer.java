@@ -3,7 +3,7 @@ package com.dawnduskterminal.modules.portal.client;
 import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
 import com.dawnduskterminal.modules.portal.block.entity.PortalWaterfallBlockEntity;
 import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
@@ -113,7 +113,7 @@ public final class PortalWaterfallRenderer implements BlockEntityRenderer<Portal
         }
         double drift = 0.0007 + 0.0011 * random.nextDouble();
         if (minecraft.particleEngine.createParticle(
-                        ModParticles.PORTAL_WATERFALL_DUST.get(), x, y, z, dx * drift, 0, dz * drift)
+                        ParticleRegistry.PORTAL_WATERFALL_DUST.get(), x, y, z, dx * drift, 0, dz * drift)
                 != null) {
             particlesLeft--;
         }

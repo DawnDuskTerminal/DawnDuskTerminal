@@ -20,7 +20,7 @@
 废弃矿井是原版两份类的副本，不叠 mixin：`structure/ChronoMineshaftStructure` 与
 `structure/ChronoMineshaftPieces` 照原版逐行搬运，只改包名、注册名与下面几处刻意偏离。
 `data/dawnduskterminal/worldgen/structure/mineshaft.json` 的 `type` 指向 `dawnduskterminal:mineshaft`，
-四个件类型也各自注册在 `ModStructures` 下。
+四个件类型也各自注册在 `StructureRegistry` 下。
 
 **群系名单就是整张调色板**：`data/dawnduskterminal/tags/worldgen/biome/has_structure/mineshaft.json` 只写一条
 `#dawnduskterminal:palette_biomes`，等于把维度里可能出现的每一个群系都放行。

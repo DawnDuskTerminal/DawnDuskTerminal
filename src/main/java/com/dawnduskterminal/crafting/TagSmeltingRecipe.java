@@ -1,6 +1,6 @@
 package com.dawnduskterminal.crafting;
 
-import com.dawnduskterminal.registry.ModRecipeSerializers;
+import com.dawnduskterminal.registry.RecipeSerializerRegistry;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -85,7 +85,7 @@ public class TagSmeltingRecipe extends SmeltingRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return ModRecipeSerializers.TAG_SMELTING.get();
+        return RecipeSerializerRegistry.TAG_SMELTING.get();
     }
 
     /** 标签里有没有东西；这就是「这一局里有没有银」那一条判定 */

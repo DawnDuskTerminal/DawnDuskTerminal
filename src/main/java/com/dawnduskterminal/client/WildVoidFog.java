@@ -1,6 +1,6 @@
 package com.dawnduskterminal.client;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.PaletteBiomeSource;
 import net.minecraft.client.Camera;
 import net.minecraft.core.BlockPos;
@@ -39,7 +39,7 @@ final class WildVoidFog {
             return;
         }
         Level level = camera.getEntity().level();
-        if (!level.dimension().equals(ModDimensions.CHRONO)) {
+        if (!level.dimension().equals(DimensionRegistry.CHRONO)) {
             return;
         }
         double presence = presence(level, camera.getPosition());

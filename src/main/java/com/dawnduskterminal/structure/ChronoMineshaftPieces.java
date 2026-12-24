@@ -2,7 +2,7 @@ package com.dawnduskterminal.structure;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.config.DdtConfig;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.google.common.collect.Lists;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
@@ -51,7 +51,7 @@ import java.util.List;
  *   <li>木材套组从 {@code MineshaftStructure.Type}（原版只有橡木与深色橡木两个值）换成
  *       {@link ChronoMineshaftWoods}：落笔点读 {@code woods.log()/planks()/fence()}，
  *       取哪一套由中心房间那一列的地表群系决定（见 {@link ChronoMineshaftWoods#atSurface}）</li>
- *   <li>件的类型换成 {@link ModStructures} 里注册的那四个，存档读回来才认得自己的件</li>
+ *   <li>件的类型换成 {@link StructureRegistry} 里注册的那四个，存档读回来才认得自己的件</li>
  *   <li>箱车战利品表换成 {@link #LOOT}</li>
  *   <li>箱车的抽取挪到铺完地板之后，概率改走配置项（默认与原版的 1/100 一致），见
  *       {@code placeChestMinecarts}：本维度矿井所在的 y 带以空腔为主，原版那条「脚下必须有方块」的判定
@@ -149,7 +149,7 @@ public class ChronoMineshaftPieces {
         private final int numSections;
 
         public MineShaftCorridor(CompoundTag p_227737_) {
-            super(ModStructures.MINESHAFT_CORRIDOR.get(), p_227737_);
+            super(StructureRegistry.MINESHAFT_CORRIDOR.get(), p_227737_);
             this.hasRails = p_227737_.getBoolean("hr");
             this.spiderCorridor = p_227737_.getBoolean("sc");
             this.hasPlacedSpider = p_227737_.getBoolean("hps");
@@ -171,7 +171,7 @@ public class ChronoMineshaftPieces {
                 BoundingBox p_227733_,
                 Direction p_227734_,
                 ChronoMineshaftWoods p_227735_) {
-            super(ModStructures.MINESHAFT_CORRIDOR.get(), p_227731_, p_227735_, p_227733_);
+            super(StructureRegistry.MINESHAFT_CORRIDOR.get(), p_227731_, p_227735_, p_227733_);
             this.setOrientation(p_227734_);
             this.hasRails = p_227732_.nextInt(3) == 0;
             this.spiderCorridor = !this.hasRails && p_227732_.nextInt(23) == 0;
@@ -809,7 +809,7 @@ public class ChronoMineshaftPieces {
         private final boolean isTwoFloored;
 
         public MineShaftCrossing(CompoundTag p_227834_) {
-            super(ModStructures.MINESHAFT_CROSSING.get(), p_227834_);
+            super(StructureRegistry.MINESHAFT_CROSSING.get(), p_227834_);
             this.isTwoFloored = p_227834_.getBoolean("tf");
             this.direction = Direction.from2DDataValue(p_227834_.getInt("D"));
         }
@@ -823,7 +823,7 @@ public class ChronoMineshaftPieces {
 
         public MineShaftCrossing(
                 int p_227829_, BoundingBox p_227830_, @Nullable Direction p_227831_, ChronoMineshaftWoods p_227832_) {
-            super(ModStructures.MINESHAFT_CROSSING.get(), p_227829_, p_227832_, p_227830_);
+            super(StructureRegistry.MINESHAFT_CROSSING.get(), p_227829_, p_227832_, p_227830_);
             this.direction = p_227831_;
             this.isTwoFloored = p_227830_.getYSpan() > 3;
         }
@@ -1332,7 +1332,7 @@ public class ChronoMineshaftPieces {
         public MineShaftRoom(
                 int p_227902_, RandomSource p_227903_, int p_227904_, int p_227905_, ChronoMineshaftWoods p_227906_) {
             super(
-                    ModStructures.MINESHAFT_ROOM.get(),
+                    StructureRegistry.MINESHAFT_ROOM.get(),
                     p_227902_,
                     p_227906_,
                     new BoundingBox(
@@ -1346,7 +1346,7 @@ public class ChronoMineshaftPieces {
         }
 
         public MineShaftRoom(CompoundTag p_227908_) {
-            super(ModStructures.MINESHAFT_ROOM.get(), p_227908_);
+            super(StructureRegistry.MINESHAFT_ROOM.get(), p_227908_);
             BoundingBox.CODEC
                     .listOf()
                     .parse(NbtOps.INSTANCE, p_227908_.getList("Entrances", 11))
@@ -1565,12 +1565,12 @@ public class ChronoMineshaftPieces {
     public static class MineShaftStairs extends ChronoMineshaftPieces.MineShaftPiece {
         public MineShaftStairs(
                 int p_227932_, BoundingBox p_227933_, Direction p_227934_, ChronoMineshaftWoods p_227935_) {
-            super(ModStructures.MINESHAFT_STAIRS.get(), p_227932_, p_227935_, p_227933_);
+            super(StructureRegistry.MINESHAFT_STAIRS.get(), p_227932_, p_227935_, p_227933_);
             this.setOrientation(p_227934_);
         }
 
         public MineShaftStairs(CompoundTag p_227937_) {
-            super(ModStructures.MINESHAFT_STAIRS.get(), p_227937_);
+            super(StructureRegistry.MINESHAFT_STAIRS.get(), p_227937_);
         }
 
         @Nullable

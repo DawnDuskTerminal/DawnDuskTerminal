@@ -7,7 +7,7 @@ import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
 import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import com.dawnduskterminal.world.HazardousFluid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -157,10 +157,10 @@ public final class HazardousFluidAvoidanceTests {
                 HazardousFluid.isHazard(PortalFluid.FLOWING.get().defaultFluidState()),
                 "flowing portal fluid must be a hazard");
         helper.assertTrue(
-                HazardousFluid.isHazard(ModScorchingTwilight.SOURCE.get().defaultFluidState()),
+                HazardousFluid.isHazard(ScorchingTwilightRegistry.SOURCE.get().defaultFluidState()),
                 "enthu fluid source must be a hazard");
         helper.assertTrue(
-                HazardousFluid.isHazard(ModScorchingTwilight.FLOWING.get().defaultFluidState()),
+                HazardousFluid.isHazard(ScorchingTwilightRegistry.FLOWING.get().defaultFluidState()),
                 "flowing enthu fluid must be a hazard");
         helper.assertFalse(
                 HazardousFluid.isHazard(Fluids.WATER.getSource(false)),

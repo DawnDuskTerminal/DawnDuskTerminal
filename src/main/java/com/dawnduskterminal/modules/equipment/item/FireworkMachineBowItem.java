@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.equipment.item;
 
 import com.dawnduskterminal.modules.equipment.client.FireworkMachineBowBob;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.MachinebowFireworks;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -336,9 +336,9 @@ public class FireworkMachineBowItem extends Item {
      * 这里改用本模组自己的 launch 事件（素材同样是原版烟花的 launch1）
      */
     private static void playShotSounds(ServerLevel level, Player player) {
-        SoundEvent launch = ModSounds.FIREWORK_MACHINEBOW_LAUNCH.get();
-        SoundEvent shoot = ModSounds.FIREWORK_MACHINEBOW_SHOOT.get();
-        SoundEvent draw = ModSounds.FIREWORK_MACHINEBOW_DRAW.get();
+        SoundEvent launch = SoundRegistry.FIREWORK_MACHINEBOW_LAUNCH.get();
+        SoundEvent shoot = SoundRegistry.FIREWORK_MACHINEBOW_SHOOT.get();
+        SoundEvent draw = SoundRegistry.FIREWORK_MACHINEBOW_DRAW.get();
         ClientboundStopSoundPacket stopShoot = new ClientboundStopSoundPacket(shoot.getLocation(), SoundSource.PLAYERS);
         ClientboundStopSoundPacket stopDraw = new ClientboundStopSoundPacket(draw.getLocation(), SoundSource.PLAYERS);
         for (ServerPlayer listener : level.players()) {

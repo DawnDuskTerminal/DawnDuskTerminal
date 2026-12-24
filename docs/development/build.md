@@ -224,7 +224,7 @@ c2me 本体采用 MIT，嵌套 jar 保留许可证。
 
 模块与注册入口见 [架构总览](../architecture.md#目录与模块职责)。
 世界生成数据放在 `src/main/resources/data/dawnduskterminal/worldgen/`。
-新特征注册于 `ModFeatures`。
-矿石注册于 `ModChronoOres`，资源生成脚本见 [主世界矿石](../reference/worldgen/ores.md#主世界矿石)。
+新特征注册于 `FeatureRegistry`。
+矿石注册于 `ChronoOreRegistry`，资源生成脚本见 [主世界矿石](../reference/worldgen/ores.md#主世界矿石)。
 新画的变体、实体、物品与贴图配对见 [恶魂画](../modules/trophy/paintings.md)，不得在 Java 中重复声明尺寸。
 配置位于 `DdtConfig`，指令位于 `DdtCommands`，进度数据位于 `data/dawnduskterminal/advancement/`。

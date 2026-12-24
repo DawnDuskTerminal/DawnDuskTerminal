@@ -7,7 +7,7 @@ import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
 import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
 import com.dawnduskterminal.modules.portal.logic.PortalWaterfallSupply;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -117,7 +117,8 @@ public final class PortalWaterfallTests {
         BlockPos anchor = helper.absolutePos(new BlockPos(6, 90, 6));
         prepareColumn(level, anchor);
         BlockPos source = anchor.above(PortalWaterfallBlock.FALLING_RUN + 1);
-        var falling = ModScorchingTwilight.FLOWING.get().getFlowing(8, true).createLegacyBlock();
+        var falling =
+                ScorchingTwilightRegistry.FLOWING.get().getFlowing(8, true).createLegacyBlock();
         for (int dy = 1; dy <= PortalWaterfallBlock.FALLING_RUN; dy++) {
             level.setBlock(anchor.above(dy), falling, Block.UPDATE_ALL);
         }
@@ -139,7 +140,7 @@ public final class PortalWaterfallTests {
                 "the portal variant must not reuse a scorching anchor");
         helper.assertTrue(state.getFluidState().isEmpty(), "the decorative segment must not add ticking fluid");
         helper.assertTrue(
-                ModScorchingTwilight.FLOWING.get().getTickDelay(level)
+                ScorchingTwilightRegistry.FLOWING.get().getTickDelay(level)
                         > PortalFluid.FLOWING.get().getTickDelay(level),
                 "scorching twilight must retain its longer flow delay");
 
@@ -215,7 +216,8 @@ public final class PortalWaterfallTests {
         for (int i = 0; i < 15; i++) {
             level.removeBlock(scorching.below(i), false);
         }
-        var falling = ModScorchingTwilight.FLOWING.get().getFlowing(8, true).createLegacyBlock();
+        var falling =
+                ScorchingTwilightRegistry.FLOWING.get().getFlowing(8, true).createLegacyBlock();
         for (int i = 1; i <= PortalWaterfallBlock.FALLING_RUN; i++) {
             level.setBlock(scorching.above(i), falling, Block.UPDATE_ALL);
         }

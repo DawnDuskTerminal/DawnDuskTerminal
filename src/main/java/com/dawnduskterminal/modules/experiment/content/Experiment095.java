@@ -1,9 +1,9 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.experiment.item.Experiment095Item;
-import com.dawnduskterminal.modules.experiment.registry.ModJukeboxSongs;
+import com.dawnduskterminal.modules.experiment.registry.JukeboxSongRegistry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -30,7 +30,7 @@ public final class Experiment095 {
             ID,
             () -> new Experiment095Item(new Item.Properties()
                     .durability(Experiment095Item.DURABILITY)
-                    .component(DataComponents.JUKEBOX_PLAYABLE, ModJukeboxSongs.playable(0))));
+                    .component(DataComponents.JUKEBOX_PLAYABLE, JukeboxSongRegistry.playable(0))));
 
     /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
     public static void touch() {}

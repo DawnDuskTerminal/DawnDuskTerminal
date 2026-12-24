@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.creature.content;
 
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.BLOCKS;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.BLOCKS;
 
 import com.dawnduskterminal.modules.creature.block.AnomalySurfaceBlock;
 import net.minecraft.world.level.block.SoundType;

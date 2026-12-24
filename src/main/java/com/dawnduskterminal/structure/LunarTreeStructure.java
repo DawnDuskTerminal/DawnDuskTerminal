@@ -3,7 +3,7 @@ package com.dawnduskterminal.structure;
 import com.dawnduskterminal.modules.terrain.content.LunarLog;
 import com.dawnduskterminal.modules.terrain.world.LunarTree;
 import com.dawnduskterminal.modules.terrain.world.LunarTreeRasterizer;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -64,7 +64,7 @@ public final class LunarTreeStructure extends Structure {
 
     @Override
     public StructureType<?> type() {
-        return ModStructures.LUNAR_TREE.get();
+        return StructureRegistry.LUNAR_TREE.get();
     }
 
     /** 同一结构件只保存种子、直径与基点；各区块只写入自身范围内的枝段。 */
@@ -76,7 +76,7 @@ public final class LunarTreeStructure extends Structure {
         private final List<LunarTree.Segment> segments;
 
         public Piece(BlockPos base, long seed, int diameter, List<LunarTree.Segment> segments) {
-            super(ModStructures.LUNAR_TREE_PIECE.get(), 0, bounds(base, segments));
+            super(StructureRegistry.LUNAR_TREE_PIECE.get(), 0, bounds(base, segments));
             this.base = base;
             this.seed = seed;
             this.diameter = diameter;
@@ -85,7 +85,7 @@ public final class LunarTreeStructure extends Structure {
         }
 
         public Piece(CompoundTag tag) {
-            super(ModStructures.LUNAR_TREE_PIECE.get(), tag);
+            super(StructureRegistry.LUNAR_TREE_PIECE.get(), tag);
             base = BlockPos.of(tag.getLong("Base"));
             seed = tag.getLong("Seed");
             diameter = tag.getInt("Diameter");

@@ -1,11 +1,11 @@
 package com.dawnduskterminal.modules.creature.content;
 
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.entity;
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.spawnEgg;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.entity;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.spawnEgg;
 
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import com.dawnduskterminal.modules.creature.entity.RangerInventoryMenu;
-import com.dawnduskterminal.modules.creature.registry.ModCreatures;
+import com.dawnduskterminal.modules.creature.registry.CreatureRegistry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
@@ -30,7 +30,8 @@ public final class ForestRanger {
                     .clientTrackingRange(8));
 
     public static final DeferredHolder<MenuType<?>, MenuType<RangerInventoryMenu>> MENU =
-            ModCreatures.MENUS.register(ID, () -> new MenuType<>(RangerInventoryMenu::new, FeatureFlags.DEFAULT_FLAGS));
+            CreatureRegistry.MENUS.register(
+                    ID, () -> new MenuType<>(RangerInventoryMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
     public static final DeferredItem<DeferredSpawnEggItem> SPAWN_EGG = spawnEgg(FOREST_RANGER, 0x36462E, 0xB7A483);
 

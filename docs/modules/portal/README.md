@@ -16,8 +16,8 @@
 
 ## 注册与入口
 
-- 注册表：`modules/portal/registry/ModPortal` 持 `BLOCKS`、`ITEMS`、`BLOCK_ENTITIES`、`FLUID_TYPES` 与 `FLUIDS`；
-  `ModPortalPois` 持兴趣点类型。
+- 注册表：`modules/portal/registry/PortalRegistry` 持 `BLOCKS`、`ITEMS`、`BLOCK_ENTITIES`、`FLUID_TYPES` 与 `FLUIDS`；
+  `PortalPoiRegistry` 持兴趣点类型。
 - 内容类：除容器外每件各自声明 `ID`；`modules/portal/content/Canocan` 是集合类，没有统一的 `ID`。
 
 ## 机制

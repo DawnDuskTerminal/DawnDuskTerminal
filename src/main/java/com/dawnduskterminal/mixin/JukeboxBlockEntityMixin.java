@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 也不会碰耐久。摇曲子放在 {@code setTheItem} 的头上——那一刻物品还没被读，
  * 组件一改，紧接着的 {@code play} 用的就是新曲子；漏斗投料也走同一条路
  *
- * <p>投入者不在这里：它记在物品自己的组件上，见 {@code ModDataComponents#REQUIEM_OWNER}，
+ * <p>投入者不在这里：它记在物品自己的组件上，见 {@code DataComponentRegistry#REQUIEM_OWNER}，
  * 随物品一起存档，方块实体不必另存一份
  */
 @Mixin(JukeboxBlockEntity.class)

@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world.structure;
 
-import com.dawnduskterminal.registry.ModLootFunctions;
+import com.dawnduskterminal.registry.LootFunctionRegistry;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.RegistryAccess;
@@ -37,7 +37,7 @@ public final class TreehouseTravellersGearFunction extends LootItemConditionalFu
 
     @Override
     public LootItemFunctionType<TreehouseTravellersGearFunction> getType() {
-        return ModLootFunctions.TREEHOUSE_TRAVELLERS_GEAR.get();
+        return LootFunctionRegistry.TREEHOUSE_TRAVELLERS_GEAR.get();
     }
 
     @Override

@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import com.dawnduskterminal.modules.terrain.content.NightGlowBush;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.modules.terrain.world.SunflowerPlant;
-import com.dawnduskterminal.registry.ModBlockEntities;
+import com.dawnduskterminal.registry.BlockEntityRegistry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -204,7 +204,7 @@ public final class PottedFlowerTests {
                     blockEntity instanceof PottedFlowerBlockEntity,
                     name + " must carry a PottedFlowerBlockEntity for the renderer, got " + blockEntity);
             helper.assertTrue(
-                    ModBlockEntities.POTTED_FLOWER.get().isValid(potted.defaultBlockState()),
+                    BlockEntityRegistry.POTTED_FLOWER.get().isValid(potted.defaultBlockState()),
                     name + " must be listed in the potted_flower block entity type");
             level.removeBlock(pos, false);
 

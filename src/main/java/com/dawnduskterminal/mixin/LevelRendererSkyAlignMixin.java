@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -57,7 +57,7 @@ public abstract class LevelRendererSkyAlignMixin {
 
     private static void ddt$yawToLineNormal(PoseStack poseStack) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || !level.dimension().equals(ModDimensions.CHRONO)) {
+        if (level == null || !level.dimension().equals(DimensionRegistry.CHRONO)) {
             return;
         }
         ChronoLine line = ChronoLineState.clientLine();

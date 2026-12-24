@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.portal.content;
 
-import static com.dawnduskterminal.modules.portal.registry.ModPortal.ITEMS;
+import static com.dawnduskterminal.modules.portal.registry.PortalRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.portal.item.CanocanBucketItem;
 import com.dawnduskterminal.modules.portal.item.CanocanItem;

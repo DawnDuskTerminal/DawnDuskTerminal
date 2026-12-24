@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.world;
 
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoRain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -31,7 +31,7 @@ public final class WildMagicTreeFeature extends Feature<WildMagicTreeFeature.Con
     public boolean place(FeaturePlaceContext<Configuration> context) {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
-        if (!level.getLevel().dimension().equals(ModDimensions.CHRONO)) {
+        if (!level.getLevel().dimension().equals(DimensionRegistry.CHRONO)) {
             return false;
         }
 

@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffectUtil;
@@ -76,7 +76,7 @@ public final class ChronoCold {
     /** 完整的极寒判据：维度、天气、地表、温度、资格 */
     public static boolean freezes(LivingEntity entity) {
         Level level = entity.level();
-        if (level.isClientSide() || !level.dimension().equals(ModDimensions.CHRONO)) {
+        if (level.isClientSide() || !level.dimension().equals(DimensionRegistry.CHRONO)) {
             return false;
         }
         if (!level.isRaining()) {

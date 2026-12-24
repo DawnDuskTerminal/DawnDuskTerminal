@@ -6,7 +6,7 @@ import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
 import com.dawnduskterminal.modules.experiment.particle.JetFlameParticleOptions;
 import com.dawnduskterminal.modules.machine.block.CarminiteFireBlock;
 import com.dawnduskterminal.modules.machine.content.CarminiteFire;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -286,7 +286,7 @@ public final class FireJetProcess {
         }
         this.spawnFireReactRing(player);
         double reach = player.entityInteractionRange();
-        DamageSource source = this.level.damageSources().source(ModDamageTypes.FIRE_REACT, player);
+        DamageSource source = this.level.damageSources().source(DamageTypeRegistry.FIRE_REACT, player);
         for (LivingEntity target : this.level.getEntitiesOfClass(
                 LivingEntity.class,
                 player.getBoundingBox().inflate(reach),
@@ -323,7 +323,7 @@ public final class FireJetProcess {
 
     private void damage() {
         this.damagePulses++;
-        DamageSource source = this.level.damageSources().source(ModDamageTypes.EXPERIMENT_043, this.owner);
+        DamageSource source = this.level.damageSources().source(DamageTypeRegistry.EXPERIMENT_043, this.owner);
         boolean burnOwner = !this.aimed;
         AABB broad = new AABB(this.muzzle, this.muzzle.add(this.direction.scale(14.0))).inflate(6.0);
         List<LivingEntity> targets = this.level.getEntitiesOfClass(

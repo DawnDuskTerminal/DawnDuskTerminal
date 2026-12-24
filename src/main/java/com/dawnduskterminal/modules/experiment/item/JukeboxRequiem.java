@@ -1,8 +1,8 @@
 package com.dawnduskterminal.modules.experiment.item;
 
-import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
-import com.dawnduskterminal.modules.experiment.registry.ModJukeboxSongs;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
+import com.dawnduskterminal.modules.experiment.registry.JukeboxSongRegistry;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -78,7 +78,7 @@ public final class JukeboxRequiem {
      * 不给每件物品单独摇曲子就永远只有同一支。摇在「装进方块实体」这一刻，随物品存档，
      * 所以取出来、再放进去，听到的还是放进去时那一支
      *
-     * <p>投入者是另一个组件（{@link com.dawnduskterminal.modules.experiment.registry.ModDataComponents#REQUIEM_OWNER}），
+     * <p>投入者是另一个组件（{@link com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry#REQUIEM_OWNER}），
      * 记在物品上，这里不碰：漏斗投料没有投入者，但物品自己记得上一位主人，
      * 场照样对他免疫，所以这里既不清也不写
      */
@@ -89,7 +89,7 @@ public final class JukeboxRequiem {
         if (!(stack.getItem() instanceof Experiment095Item)) {
             return;
         }
-        stack.set(DataComponents.JUKEBOX_PLAYABLE, ModJukeboxSongs.random(level.getRandom()));
+        stack.set(DataComponents.JUKEBOX_PLAYABLE, JukeboxSongRegistry.random(level.getRandom()));
     }
 
     /** 某个方块实体里那一段还该不该继续：曲子还在放、物品还是 095 */
@@ -106,7 +106,7 @@ public final class JukeboxRequiem {
      */
     @Nullable
     public static UUID ownerOf(ItemStack stack) {
-        return stack.get(ModDataComponents.REQUIEM_OWNER);
+        return stack.get(DataComponentRegistry.REQUIEM_OWNER);
     }
 
     /**
@@ -115,7 +115,7 @@ public final class JukeboxRequiem {
      * <p>与手持版同一个做法（066 那本恶魂陷阱书也是），不往 {@code bypasses_cooldown} 里挤
      */
     private static void strike(ServerLevel level, BlockPos pos, Vec3 centre, @Nullable UUID owner) {
-        DamageSource source = level.damageSources().source(ModDamageTypes.EXPERIMENT_095);
+        DamageSource source = level.damageSources().source(DamageTypeRegistry.EXPERIMENT_095);
         AABB search = new AABB(pos).inflate(RADIUS);
         List<LivingEntity> targets =
                 level.getEntitiesOfClass(LivingEntity.class, search, other -> isTarget(other, owner));

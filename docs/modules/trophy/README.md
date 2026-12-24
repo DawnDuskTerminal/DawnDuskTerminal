@@ -13,12 +13,12 @@
 | 同上 | `modules/trophy/content/Trophies` | 十幅画的物品形态，一件只放自己那一幅 |
 | `forest_ranger_figurine` | `modules/trophy/content/RangerFigurine` | 游侠雕像，红石触发后甩出抛物线并落地变回方块 |
 
-画的物品与实体共用注册名，`ModPaintingVariants` 记录每幅画的变体键及其物品。
+画的物品与实体共用注册名，`PaintingVariantRegistry` 记录每幅画的变体键及其物品。
 游侠雕像的方块与飞行实体也共用注册名，实体在 `modules/trophy/entity/RangerFigurineEntity`。
 
 ## 注册与入口
 
-- 注册表：`modules/trophy/registry/ModTrophies` 持 `BLOCKS`、`ITEMS` 与 `ENTITIES` 三张表。
+- 注册表：`modules/trophy/registry/TrophyRegistry` 持 `BLOCKS`、`ITEMS` 与 `ENTITIES` 三张表。
 - 内容类：`modules/trophy/content/Trophies` 与 `modules/trophy/content/Paintings` 是集合类，没有统一的 `ID`。
 
 ## 详细说明

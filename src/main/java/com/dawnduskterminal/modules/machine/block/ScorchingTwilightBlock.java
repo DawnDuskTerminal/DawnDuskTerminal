@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.machine.block;
 
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,7 +30,7 @@ public class ScorchingTwilightBlock extends LiquidBlock {
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         super.entityInside(state, level, pos, entity);
         if (!level.isClientSide && entity instanceof LivingEntity living) {
-            living.hurt(living.damageSources().source(ModDamageTypes.ENTHU_FLUID), 6.0F);
+            living.hurt(living.damageSources().source(DamageTypeRegistry.ENTHU_FLUID), 6.0F);
         }
     }
 }

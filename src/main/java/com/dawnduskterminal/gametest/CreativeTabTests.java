@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModCreativeTabs;
+import com.dawnduskterminal.registry.CreativeTabRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,7 +24,7 @@ import java.util.List;
  *
  * <p>NeoForge 的 {@link CreativeModeTabRegistry} 给创造栏做拓扑排序，比较器是注册名的字母序，
  * 而且没写 {@code tabsBefore}/{@code tabsAfter} 的栏目都只挂一条「排在最后一个原版栏目之后」的边，
- * 所以光靠注册先后（也就是 {@code ModCreativeTabs} 里字段的声明顺序）并不能让两个栏目挨在一起，
+ * 所以光靠注册先后（也就是 {@code CreativeTabRegistry} 里字段的声明顺序）并不能让两个栏目挨在一起，
  * 别的模组的栏目会按名字插进来。要挨着就必须显式声明边，这里把那条声明钉住
  *
  * <p>内容那条断言是给「某个号从 {@code simpleItems()} 挪进 {@code TAKEN}」这件事兜底的：
@@ -37,8 +37,8 @@ import java.util.List;
 public final class CreativeTabTests {
     @GameTest(template = "ddt_empty")
     public static void experimentTabSitsRightAfterMainTab(GameTestHelper helper) {
-        CreativeModeTab main = ModCreativeTabs.MAIN.get();
-        CreativeModeTab experiment = ModCreativeTabs.EXPERIMENT_ITEMS.get();
+        CreativeModeTab main = CreativeTabRegistry.MAIN.get();
+        CreativeModeTab experiment = CreativeTabRegistry.EXPERIMENT_ITEMS.get();
         helper.assertTrue(
                 experiment.tabsBefore.contains(DawnDuskTerminal.id("main")),
                 "experiment_items must declare dawnduskterminal:main as a tab before it, got " + experiment.tabsBefore);
@@ -64,7 +64,7 @@ public final class CreativeTabTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experimentTabListsEveryNumberedItemInOrder(GameTestHelper helper) {
-        CreativeModeTab tab = ModCreativeTabs.EXPERIMENT_ITEMS.get();
+        CreativeModeTab tab = CreativeTabRegistry.EXPERIMENT_ITEMS.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
                 FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
         List<Item> listed =
@@ -107,7 +107,7 @@ public final class CreativeTabTests {
      */
     @GameTest(template = "ddt_empty")
     public static void mainTabListsEveryStoneVariant(GameTestHelper helper) {
-        CreativeModeTab tab = ModCreativeTabs.MAIN.get();
+        CreativeModeTab tab = CreativeTabRegistry.MAIN.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
                 FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
         List<Item> listed =

@@ -18,7 +18,7 @@ import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.content.WhiteLand;
-import com.dawnduskterminal.registry.ModFeatures;
+import com.dawnduskterminal.registry.FeatureRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -225,7 +225,7 @@ public final class TerrainDecorationTests {
             for (int z = 0; z < 16; z++) helper.setBlock(new BlockPos(x, 1, z), WhiteLand.GRASS.get());
         long seed = 0;
         while (RandomSource.create(seed).nextInt(24) != 0) seed++;
-        ModFeatures.WHITE_LAND
+        FeatureRegistry.WHITE_LAND
                 .get()
                 .place(
                         NoneFeatureConfiguration.INSTANCE,

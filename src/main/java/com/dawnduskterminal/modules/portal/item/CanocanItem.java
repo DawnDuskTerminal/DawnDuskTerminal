@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.portal.item;
 
 import com.dawnduskterminal.modules.experiment.content.Experiment028;
 import com.dawnduskterminal.modules.portal.content.PortalFluid;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -113,7 +113,7 @@ public class CanocanItem extends Item {
         var fluidState = level.getFluidState(pos);
         if (!fluidState.isSource()
                 || (fluidState.getType() != PortalFluid.FLUID.get()
-                        && fluidState.getType() != ModScorchingTwilight.SOURCE.get())) {
+                        && fluidState.getType() != ScorchingTwilightRegistry.SOURCE.get())) {
             return InteractionResultHolder.pass(stack);
         }
         ItemStack filled = bucketPickup.pickupBlock(player, level, pos, blockState);

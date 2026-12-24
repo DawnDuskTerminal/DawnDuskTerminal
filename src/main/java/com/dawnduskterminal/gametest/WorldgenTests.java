@@ -3,7 +3,7 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.dawnduskterminal.world.ChronoFreezeFeature;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
@@ -896,14 +896,14 @@ public final class WorldgenTests {
         StructurePieceSerializationContext context = StructurePieceSerializationContext.fromLevel(level);
         ResourceLocation typeId = level.registryAccess()
                 .registryOrThrow(Registries.STRUCTURE_PIECE)
-                .getKey(ModStructures.HOLLOW_TREE_SHAFT.get());
+                .getKey(StructureRegistry.HOLLOW_TREE_SHAFT.get());
         helper.assertTrue(
                 typeId != null && MOD_ID.equals(typeId.getNamespace()),
                 "the shaft piece type must be registered under " + MOD_ID + ", got " + typeId);
 
         BoundingBox box = new BoundingBox(3, 40, 3, 11, 72, 11);
         HollowTreeShaftPiece piece = new HollowTreeShaftPiece(box, 2, Direction.NORTH, 28);
-        StructurePiece loaded = ModStructures.HOLLOW_TREE_SHAFT.get().load(context, piece.createTag(context));
+        StructurePiece loaded = StructureRegistry.HOLLOW_TREE_SHAFT.get().load(context, piece.createTag(context));
         helper.assertTrue(
                 loaded instanceof HollowTreeShaftPiece, "the shaft type must load a shaft piece, got " + loaded);
         HollowTreeShaftPiece shaft = (HollowTreeShaftPiece) loaded;

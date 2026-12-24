@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModTrunkPlacers;
+import com.dawnduskterminal.registry.TrunkPlacerRegistry;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -91,7 +91,7 @@ public class SkygateBranchTrunkPlacer extends TrunkPlacer {
 
     @Override
     protected TrunkPlacerType<?> type() {
-        return ModTrunkPlacers.SKYGATE_BRANCHING.get();
+        return TrunkPlacerRegistry.SKYGATE_BRANCHING.get();
     }
 
     @Override

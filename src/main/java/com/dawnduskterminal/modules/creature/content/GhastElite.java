@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.creature.content;
 
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.entity;
-import static com.dawnduskterminal.modules.creature.registry.ModCreatures.spawnEgg;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.entity;
+import static com.dawnduskterminal.modules.creature.registry.CreatureRegistry.spawnEgg;
 
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteFireball;
@@ -58,7 +58,7 @@ public final class GhastElite {
     /** 大恶魂的刷怪蛋：暗红（{@code 0x4A0F18}）与灰白（{@code 0xC9C2BD}） */
     public static final DeferredItem<DeferredSpawnEggItem> SPAWN_EGG = spawnEgg(GHAST_ELITE, 0x4A0F18, 0xC9C2BD);
 
-    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.ModCreatures} 按固定顺序调度 */
+    /** 属性表：位置由 {@link com.dawnduskterminal.modules.creature.registry.CreatureRegistry} 按固定顺序调度 */
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(GHAST_ELITE.get(), GhastEliteEntity.createAttributes().build());
     }

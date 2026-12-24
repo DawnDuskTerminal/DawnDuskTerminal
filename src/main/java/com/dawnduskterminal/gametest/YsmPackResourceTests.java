@@ -18,7 +18,7 @@ import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
 import com.dawnduskterminal.modules.ysm.StringYsm;
 import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -94,8 +94,8 @@ public final class YsmPackResourceTests {
         checkGeometry(helper, packFile("tower_ghast", "models/main.json"));
         checkAnimations(helper, packFile("tower_ghast", "animations/main.animation.json"), 50);
         checkAnimations(helper, packFile("tower_ghast", "animations/extra.animation.json"), 22);
-        helper.assertTrue(ModSounds.TowerGhastVoices.EVENTS.size() == 12, "高塔恶魂应包含十二条手动语音。");
-        for (var sound : ModSounds.TowerGhastVoices.EVENTS.values()) {
+        helper.assertTrue(SoundRegistry.TowerGhastVoices.EVENTS.size() == 12, "高塔恶魂应包含十二条手动语音。");
+        for (var sound : SoundRegistry.TowerGhastVoices.EVENTS.values()) {
             helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(sound), "手动语音尚未注册：" + sound);
         }
         helper.succeed();

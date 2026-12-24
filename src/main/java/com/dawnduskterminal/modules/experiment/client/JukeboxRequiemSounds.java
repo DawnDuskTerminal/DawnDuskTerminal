@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.client;
 
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -18,7 +18,7 @@ import java.util.Map;
  *
  * <p>原版那条路（{@code JukeboxSongPlayer} → 1010 → {@code LevelRenderer#playJukeboxSong}）只发一次，
  * 客户端据此起一支一次性定位音。这里把它换成自己的循环音：位置从 1010 那一颗包里的方块坐标来，
- * 曲子下标从歌曲条目 id 来（条目 id 与声音事件 id 相同，见 {@code ModJukeboxSongs}），
+ * 曲子下标从歌曲条目 id 来（条目 id 与声音事件 id 相同，见 {@code JukeboxSongRegistry}），
  * 停止照样认 1011
  *
  * <p>原版 {@code playJukeboxSong} 里还有两个附带效果，一并照抄：左下角那条「正在播放」，
@@ -38,7 +38,7 @@ public final class JukeboxRequiemSounds {
         if (level == null) {
             return;
         }
-        SoundEvent event = ModSounds.requiemTrack(track);
+        SoundEvent event = SoundRegistry.requiemTrack(track);
         if (event == null) {
             return;
         }
@@ -67,7 +67,7 @@ public final class JukeboxRequiemSounds {
             stop(pos);
             return;
         }
-        play(pos, ModSounds.nextRequiemTrack(current, level.getRandom()), null);
+        play(pos, SoundRegistry.nextRequiemTrack(current, level.getRandom()), null);
     }
 
     /** 收掉某台机器那一支 */

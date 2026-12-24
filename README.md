@@ -503,7 +503,7 @@ src/main/resources/
 | 性能实测 | 未开始 |
 | 光影兼容说明 | 未开始 |
 | 失效方块清理 | 已完成，29 种 `chrono_ore_*` 已从注册表与资源中删除。 |
-| 三个待补音频 | 占位已在 `ModSounds` 与 `sounds.json` 中注册。 |
+| 三个待补音频 | 占位已在 `SoundRegistry` 与 `sounds.json` 中注册。 |
 
 三个占位是 `portal_enter`、`portal_exit` 与 `chrono_ambient`。
 暂时借用 `portal_open` 与 `carminite_field` 的音频，待正式音源到位后替换。

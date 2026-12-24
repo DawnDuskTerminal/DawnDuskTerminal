@@ -10,7 +10,7 @@ import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import com.dawnduskterminal.world.BoatFloatingFluid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -102,7 +102,8 @@ public final class CanopyBoatTests {
                 BoatFloatingFluid.floatsBoat(PortalFluid.FLOWING.get().defaultFluidState()),
                 "flowing portal fluid must float the boat");
         helper.assertFalse(
-                BoatFloatingFluid.floatsBoat(ModScorchingTwilight.SOURCE.get().defaultFluidState()),
+                BoatFloatingFluid.floatsBoat(
+                        ScorchingTwilightRegistry.SOURCE.get().defaultFluidState()),
                 "enthu fluid burns whatever touches it, the boat must not float there");
         helper.succeed();
     }

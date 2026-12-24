@@ -1,12 +1,12 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.BLOCKS;
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.experiment.block.Experiment115CapBlock;
 import com.dawnduskterminal.modules.experiment.block.Experiment115PillarBlock;
 import com.dawnduskterminal.modules.experiment.entity.Experiment115Shot;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
@@ -42,7 +42,7 @@ public final class Experiment115Pillar {
                     .noOcclusion()
                     .randomTicks()
                     .sound(SoundType.WOOL));
-    public static final DeferredHolder<EntityType<?>, EntityType<Experiment115Shot>> SHOT = ModExperiments.register(
+    public static final DeferredHolder<EntityType<?>, EntityType<Experiment115Shot>> SHOT = ExperimentRegistry.register(
             ID + "_shot",
             EntityType.Builder.of(Experiment115Shot::new, MobCategory.MISC)
                     .sized(0.65F, 0.4F)

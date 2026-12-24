@@ -4,7 +4,7 @@ import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.portal.content.NetherGate;
 import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.modules.portal.content.TwilightPoolPortal;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,8 +33,8 @@ public enum PortalRoute {
     }
 
     public ResourceKey<Level> destination(ResourceKey<Level> source) {
-        if (source.equals(ModDimensions.CHRONO)) return endpoint;
-        return source.equals(endpoint) ? ModDimensions.CHRONO : null;
+        if (source.equals(DimensionRegistry.CHRONO)) return endpoint;
+        return source.equals(endpoint) ? DimensionRegistry.CHRONO : null;
     }
 
     public static PortalRoute from(BlockState state) {
@@ -45,7 +45,7 @@ public enum PortalRoute {
     }
 
     public static PortalRoute poolRoute(ResourceKey<Level> source, ItemStack stack) {
-        if (stack.is(Items.DIAMOND) && source.equals(ModDimensions.CHRONO)) return TWILIGHT;
+        if (stack.is(Items.DIAMOND) && source.equals(DimensionRegistry.CHRONO)) return TWILIGHT;
         if (!stack.is(Materials.ENCASED_DUST.get())) return null;
         if (source.equals(TFDimension.DIMENSION_KEY)) return TWILIGHT;
         return OVERWORLD.destination(source) == null ? null : OVERWORLD;

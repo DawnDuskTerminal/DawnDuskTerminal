@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.terrain.world;
 
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.WorldGenLevel;
@@ -20,7 +20,7 @@ public final class SteeleafOreFeature extends Feature<NoneFeatureConfiguration> 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         var level = context.level();
-        if (!level.getLevel().dimension().equals(ModDimensions.CHRONO)) return false;
+        if (!level.getLevel().dimension().equals(DimensionRegistry.CHRONO)) return false;
         var random = context.random();
         var origin = context.origin();
 

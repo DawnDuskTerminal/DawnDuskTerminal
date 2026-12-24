@@ -11,7 +11,7 @@ public final class PortalTrigger {
     private PortalTrigger() {}
 
     public static boolean isChrono(Entity entity) {
-        return entity.level().dimension().equals(com.dawnduskterminal.registry.ModDimensions.CHRONO);
+        return entity.level().dimension().equals(com.dawnduskterminal.registry.DimensionRegistry.CHRONO);
     }
 
     public static boolean isActivePortal(Entity entity, BlockPos pos) {

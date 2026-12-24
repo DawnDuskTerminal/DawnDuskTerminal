@@ -3,7 +3,7 @@ package com.dawnduskterminal.modules.creature.entity;
 import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -203,17 +203,17 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return ModSounds.GHAST_UNIVERSAL_AMBIENT.get();
+        return SoundRegistry.GHAST_UNIVERSAL_AMBIENT.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return ModSounds.GHAST_UNIVERSAL_HURT.get();
+        return SoundRegistry.GHAST_UNIVERSAL_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return ModSounds.GHAST_UNIVERSAL_DEATH.get();
+        return SoundRegistry.GHAST_UNIVERSAL_DEATH.get();
     }
 
     @Override
@@ -357,7 +357,7 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
             // 此处只安排延迟，落点在真正生成的那一刻按本体的当前位置计算
             this.pendingMinionDelays.add(this.getRandom().nextInt(MINION_SPAWN_DELAY));
         }
-        GhastVoice.playVoice(this, ModSounds.GHAST_UNIVERSAL_CHARGE.get());
+        GhastVoice.playVoice(this, SoundRegistry.GHAST_UNIVERSAL_CHARGE.get());
         return true;
     }
 

@@ -22,7 +22,7 @@
 
 ## 注册与入口
 
-- 注册表：`modules/creature/registry/ModCreatures`，持 `ENTITIES`、`BLOCKS` 与 `ITEMS` 三张表；
+- 注册表：`modules/creature/registry/CreatureRegistry`，持 `ENTITIES`、`BLOCKS` 与 `ITEMS` 三张表；
   实体类型统一走 `entity(name, builder)`，刷怪蛋走 `spawnEgg(...)`。
 - 内容类：每个生物各自声明 `ID`，实体类型、刷怪蛋、属性与刷怪位置都在自己的内容类里。
 

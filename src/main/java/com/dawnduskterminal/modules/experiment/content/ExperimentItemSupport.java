@@ -1,9 +1,9 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
+import com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry;
 import com.dawnduskterminal.modules.experiment.item.ExperimentArmorItem;
 import com.dawnduskterminal.modules.experiment.item.UnknownMeatItem;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -62,19 +62,19 @@ public final class ExperimentItemSupport {
         tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
     }
 
-    /** 试验物品 047~050 四件护甲，材质固定在 {@link ModArmorMaterials#EXPERIMENT_ARMOR} */
+    /** 试验物品 047~050 四件护甲，材质固定在 {@link ArmorMaterialRegistry#EXPERIMENT_ARMOR} */
     static DeferredItem<ExperimentArmorItem> armor(String name, ArmorItem.Type type) {
-        return ModExperiments.ITEMS.register(
+        return ExperimentRegistry.ITEMS.register(
                 name,
                 () -> new ExperimentArmorItem(
-                        ModArmorMaterials.EXPERIMENT_ARMOR,
+                        ArmorMaterialRegistry.EXPERIMENT_ARMOR,
                         type,
                         new Item.Properties().durability(type.getDurability(IRON_DURABILITY_FACTOR))));
     }
 
     /** 不明肉块：三块共用 {@link UnknownMeatItem#FOOD}，只有注册名不同 */
     static DeferredItem<UnknownMeatItem> unknownMeat(String name) {
-        return ModExperiments.ITEMS.register(
+        return ExperimentRegistry.ITEMS.register(
                 name, () -> new UnknownMeatItem(new Item.Properties().food(UnknownMeatItem.FOOD)));
     }
 

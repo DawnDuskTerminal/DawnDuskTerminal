@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.client;
 
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -39,7 +39,7 @@ public final class RequiemSounds {
         if (caster == null) {
             return;
         }
-        SoundEvent event = ModSounds.requiemTrack(track);
+        SoundEvent event = SoundRegistry.requiemTrack(track);
         if (event == null) {
             return;
         }

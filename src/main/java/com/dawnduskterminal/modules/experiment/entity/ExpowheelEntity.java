@@ -6,8 +6,8 @@ import com.dawnduskterminal.modules.experiment.network.ExpowheelBurstPayload;
 import com.dawnduskterminal.modules.ysm.ExpowheelYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModParticles;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.ParticleRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -238,7 +238,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
                     shooter.getX(),
                     shooter.getEyeY(),
                     shooter.getZ(),
-                    ModSounds.EXPOWHEEL_SHOOT.get(),
+                    SoundRegistry.EXPOWHEEL_SHOOT.get(),
                     SoundSource.PLAYERS,
                     SHOOT_VOLUME,
                     1.0F);
@@ -302,7 +302,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
             double offset = radius * Math.sqrt(this.random.nextDouble());
             this.level()
                     .addParticle(
-                            ModParticles.CARMINITE_EMBER.get(),
+                            ParticleRegistry.CARMINITE_EMBER.get(),
                             this.getX() + Math.cos(angle) * offset,
                             Mth.lerp(this.random.nextDouble(), box.minY, box.maxY),
                             this.getZ() + Math.sin(angle) * offset,

@@ -12,7 +12,7 @@
 玩家攻击力底数为 1、攻击速度底数为 4，因此修饰符分别为 +3 与 +1。
 008 提供 5 点饥饿值与 5 点饱和度，饱和度系数为 0.5。
 `FoodProperties` 的饱和度点数为「系数 × 饥饿值 × 2」。
-普通工具与物品的完整序号分配以 `ModExperiments` 与 `ModCreativeTabs` 为准。
+普通工具与物品的完整序号分配以 `ExperimentRegistry` 与 `CreativeTabRegistry` 为准。
 
 ## 011：盘子
 

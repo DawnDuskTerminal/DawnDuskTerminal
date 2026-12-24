@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.modules.experiment.item.Experiment095Item;
-import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
+import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -46,7 +46,7 @@ public final class JukeboxPlayableMixin {
         if (!(stored.getItem() instanceof Experiment095Item)) {
             return;
         }
-        stored.set(ModDataComponents.REQUIEM_OWNER, player.getUUID());
+        stored.set(DataComponentRegistry.REQUIEM_OWNER, player.getUUID());
         jukebox.setChanged();
     }
 }

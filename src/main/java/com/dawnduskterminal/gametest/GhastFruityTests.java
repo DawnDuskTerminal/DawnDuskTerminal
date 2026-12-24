@@ -12,7 +12,7 @@ import com.dawnduskterminal.modules.creature.entity.GhastVoice;
 import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
 import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -323,7 +323,7 @@ public final class GhastFruityTests {
                 "the elite must register AvoidHazardousFluidGoal, otherwise it never retreats from hazardous fluid");
         // 音效取自项目自有的 ghast_universal 一组：常驻、受伤、死亡各一声
         helper.assertTrue(
-                invokeSound(elite, "getAmbientSound", new Class<?>[0]) == ModSounds.GHAST_UNIVERSAL_AMBIENT.get(),
+                invokeSound(elite, "getAmbientSound", new Class<?>[0]) == SoundRegistry.GHAST_UNIVERSAL_AMBIENT.get(),
                 "the elite ambient sound must be ghast_universal_ambient");
         helper.assertTrue(
                 invokeSound(
@@ -331,10 +331,10 @@ public final class GhastFruityTests {
                                 "getHurtSound",
                                 new Class<?>[] {DamageSource.class},
                                 helper.getLevel().damageSources().generic())
-                        == ModSounds.GHAST_UNIVERSAL_HURT.get(),
+                        == SoundRegistry.GHAST_UNIVERSAL_HURT.get(),
                 "the elite hurt sound must be ghast_universal_hurt");
         helper.assertTrue(
-                invokeSound(elite, "getDeathSound", new Class<?>[0]) == ModSounds.GHAST_UNIVERSAL_DEATH.get(),
+                invokeSound(elite, "getDeathSound", new Class<?>[0]) == SoundRegistry.GHAST_UNIVERSAL_DEATH.get(),
                 "the elite death sound must be ghast_universal_death");
         helper.assertTrue(
                 GhastEliteEntity.NATURAL_CAP == 1,

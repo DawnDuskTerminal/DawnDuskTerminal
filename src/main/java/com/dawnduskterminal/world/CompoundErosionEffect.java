@@ -1,8 +1,8 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.common.ModColors;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,7 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 /**
  * 复方侵蚀（Compound Erosion）：喝下之后每 2 秒挨一下不稳定液体的接触伤害，3 点
  *
- * <p>伤害类型与泡在 {@code portal_fluid} 里那一下是同一个（{@link ModDamageTypes#STABILITY}），
+ * <p>伤害类型与泡在 {@code portal_fluid} 里那一下是同一个（{@link DamageTypeRegistry#STABILITY}），
  * 音效也是 {@code portal_hurt}，所以死亡信息、免疫与音色都与「站在液体里挨打」一致。
  * 节拍照 {@link PortalSicknessEffect}：按剩余时长取 40 的倍数，也就是从喝下那一刻起每 2 秒一次；
  * 扣血被挡下（免疫、创造模式、无敌帧）时不播声音 —— 与 {@code PortalBlock#entityInside} 一样，
@@ -32,14 +32,14 @@ public class CompoundErosionEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        if (entity.hurt(entity.damageSources().source(ModDamageTypes.STABILITY), DAMAGE)) {
+        if (entity.hurt(entity.damageSources().source(DamageTypeRegistry.STABILITY), DAMAGE)) {
             entity.level()
                     .playSound(
                             null,
                             entity.getX(),
                             entity.getY(),
                             entity.getZ(),
-                            ModSounds.PORTAL_HURT.get(),
+                            SoundRegistry.PORTAL_HURT.get(),
                             entity.getSoundSource(),
                             1.0F,
                             0.8F + entity.getRandom().nextFloat() * 0.4F);
