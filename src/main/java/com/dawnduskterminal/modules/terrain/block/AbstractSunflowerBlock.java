@@ -54,11 +54,15 @@ import java.util.function.BiConsumer;
  * 战利品表文件保留在资源里，但不是掉落来源。
  */
 public abstract class AbstractSunflowerBlock extends Block implements EntityBlock {
+    public static final String SEGMENT_NAME = "segment";
+
     /** 段号：0 是底段，最多 {@link #MAX_HEIGHT} 段 */
-    public static final IntegerProperty SEGMENT = IntegerProperty.create("segment", 0, 2);
+    public static final IntegerProperty SEGMENT = IntegerProperty.create(SEGMENT_NAME, 0, 2);
+
+    public static final String HEAD_NAME = "head";
 
     /** 这一格是不是顶段，也就带不带花盘 */
-    public static final BooleanProperty HEAD = BooleanProperty.create("head");
+    public static final BooleanProperty HEAD = BooleanProperty.create(HEAD_NAME);
 
     /** 一株最多几格 */
     public static final int MAX_HEIGHT = 3;

@@ -65,8 +65,10 @@ public class AntibuilderType2Block extends Block implements EntityBlock {
     /** 最大场：17×17×17，中心那一格往每个方向各推 8 格，与暮色森林反建器的 9×9×9 之外的「更高级那一档」一致 */
     public static final int MAX_RADIUS = 8;
 
+    public static final String RANGE_NAME = "range";
+
     /** 场的半边长，也就是这条状态；直径是 {@code 2 * range + 1} */
-    public static final IntegerProperty RANGE = IntegerProperty.create("range", MIN_RADIUS, MAX_RADIUS);
+    public static final IntegerProperty RANGE = IntegerProperty.create(RANGE_NAME, MIN_RADIUS, MAX_RADIUS);
 
     /**
      * 收到红石信号就关机：为真时这个场整个停摆（不反应、不画框线），方块自己也不再发光

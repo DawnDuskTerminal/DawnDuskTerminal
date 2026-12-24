@@ -43,8 +43,9 @@ import net.neoforged.neoforge.common.ItemAbilities;
  * 这里直接用 {@code ladder_waterlogged} 这一档表示进水，剪掉梯子时再写回竖向方块的 {@code waterlogged}。
  */
 public class ClimbableHollowLogBlock extends HorizontalDirectionalBlock {
+    public static final String VARIANT_NAME = "variant";
     public static final EnumProperty<HollowLogVariants.Climbable> VARIANT =
-            EnumProperty.create("variant", HollowLogVariants.Climbable.class);
+            EnumProperty.create(VARIANT_NAME, HollowLogVariants.Climbable.class);
 
     private static final VoxelShape LADDER_NORTH = Block.box(0.0, 0.0, 0.0, 16.0, 16.0, 3.0);
     private static final VoxelShape LADDER_SOUTH = Block.box(0.0, 0.0, 13.0, 16.0, 16.0, 16.0);

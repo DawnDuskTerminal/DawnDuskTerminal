@@ -37,8 +37,10 @@ import javax.annotation.Nullable;
  * （见 {@code AbstractContainerMenu#getRedstoneSignalFromBlockEntity}），漏斗按顶面原料、侧面燃料、底面产物走
  */
 public class Experiment051Block extends BaseEntityBlock {
+    public static final String ACTIVE_NAME = "active";
+
     /** 有燃料在烧。与熔炉的 {@code lit} 同义，只是换了名字去对上 {@code _active} 贴图 */
-    public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+    public static final BooleanProperty ACTIVE = BooleanProperty.create(ACTIVE_NAME);
 
     public Experiment051Block(Properties properties) {
         super(properties);

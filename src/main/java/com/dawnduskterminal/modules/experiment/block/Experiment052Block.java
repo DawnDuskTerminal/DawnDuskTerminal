@@ -31,8 +31,10 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  * {@link #onPlace} 还会在摆下的那一刻再问一次（摆在一片已经通着电的位置上应当立刻点火）
  */
 public class Experiment052Block extends Block {
+    public static final String ACTIVE_NAME = "active";
+
     /** 点着的那一版：换模型、发 15 级光 */
-    public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+    public static final BooleanProperty ACTIVE = BooleanProperty.create(ACTIVE_NAME);
 
     /** 红石信号进来之后等多久炸：3 秒 */
     public static final int FUSE_TICKS = 60;

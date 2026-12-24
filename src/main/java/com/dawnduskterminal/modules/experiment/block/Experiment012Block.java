@@ -42,8 +42,10 @@ public class Experiment012Block extends BushBlock {
     /** 一格最多放下的杯子数 */
     public static final int MAX_CUPS = 3;
 
+    public static final String CUPS_NAME = "cups";
+
     /** 杯子的个数，1~3。名字沿用模型的 {@code cups} 字段，方块状态里就是 {@code cups=1} 这种写法 */
-    public static final IntegerProperty CUPS = IntegerProperty.create("cups", 1, MAX_CUPS);
+    public static final IntegerProperty CUPS = IntegerProperty.create(CUPS_NAME, 1, MAX_CUPS);
 
     /** 杯子是 4x4 高 6 像素的一只，摆位只差 from 角 */
     private static final double CUP_SIZE = 4.0D;

@@ -13,7 +13,8 @@ import net.minecraft.world.level.material.FluidState;
 
 public final class BloodOrangeLeavesBlock extends LeavesBlock {
     public static final MapCodec<BloodOrangeLeavesBlock> CODEC = simpleCodec(BloodOrangeLeavesBlock::new);
-    public static final BooleanProperty FRUIT = BooleanProperty.create("fruit");
+    public static final String FRUIT_NAME = "fruit";
+    public static final BooleanProperty FRUIT = BooleanProperty.create(FRUIT_NAME);
 
     public BloodOrangeLeavesBlock(Properties properties) {
         super(properties);

@@ -53,8 +53,9 @@ import twilightforest.init.TFBlocks;
  */
 public class HorizontalHollowLogBlock extends Block {
     public static final EnumProperty<Direction.Axis> HORIZONTAL_AXIS = BlockStateProperties.HORIZONTAL_AXIS;
+    public static final String VARIANT_NAME = "variant";
     public static final EnumProperty<HollowLogVariants.Horizontal> VARIANT =
-            EnumProperty.create("variant", HollowLogVariants.Horizontal.class);
+            EnumProperty.create(VARIANT_NAME, HollowLogVariants.Horizontal.class);
 
     private static final VoxelShape HOLLOW_SHAPE_X =
             Shapes.join(Shapes.block(), Block.box(0.0, 2.0, 2.0, 16.0, 14.0, 14.0), BooleanOp.ONLY_FIRST);

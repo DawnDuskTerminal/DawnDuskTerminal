@@ -30,8 +30,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class PortalWaterfallBlock extends Block implements EntityBlock {
     public static final int MIN_LENGTH = 16;
     public static final int MAX_LENGTH = 48;
-    public static final IntegerProperty LENGTH = IntegerProperty.create("length", 1, MAX_LENGTH);
-    public static final EnumProperty<WaterfallFluid> FLUID = EnumProperty.create("fluid", WaterfallFluid.class);
+    public static final String LENGTH_NAME = "length";
+    public static final IntegerProperty LENGTH = IntegerProperty.create(LENGTH_NAME, 1, MAX_LENGTH);
+    public static final String FLUID_NAME = "fluid";
+    public static final EnumProperty<WaterfallFluid> FLUID = EnumProperty.create(FLUID_NAME, WaterfallFluid.class);
     public static final int FALLING_RUN = 4;
 
     public PortalWaterfallBlock(Properties properties) {

@@ -47,8 +47,10 @@ import twilightforest.init.TFSounds;
 public class TowerdevBuilderType2Block extends BaseEntityBlock {
     public static final MapCodec<TowerdevBuilderType2Block> CODEC = simpleCodec(TowerdevBuilderType2Block::new);
 
+    public static final String ACTIVE_NAME = "active";
+
     /** 通着红石、正在造：为真时方块发 4 级光，每 10 tick 多造一格 */
-    public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+    public static final BooleanProperty ACTIVE = BooleanProperty.create(ACTIVE_NAME);
 
     public TowerdevBuilderType2Block(Properties properties) {
         super(properties);

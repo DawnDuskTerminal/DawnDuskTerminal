@@ -54,11 +54,15 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * <p>没有战利品表，敲下来什么都不掉，和 115 一致
  */
 public class Experiment114Block extends Block {
+    public static final String BITES_TAKEN_NAME = "omnomnom";
+
     /** 咬了几口：0 是满的 8 片，7 是只剩 1 片 */
-    public static final IntegerProperty BITES_TAKEN = IntegerProperty.create("omnomnom", 0, 7);
+    public static final IntegerProperty BITES_TAKEN = IntegerProperty.create(BITES_TAKEN_NAME, 0, 7);
+
+    public static final String REGENERATE_NAME = "regenerate";
 
     /** 撒过红石粉的那版。115 用它标记「会自己补片」，我们用它标记「会叫」 */
-    public static final BooleanProperty REGENERATE = BooleanProperty.create("regenerate");
+    public static final BooleanProperty REGENERATE = BooleanProperty.create(REGENERATE_NAME);
 
     /** 每片的营养，与 115 相同 */
     public static final int SLICE_NUTRITION = 4;

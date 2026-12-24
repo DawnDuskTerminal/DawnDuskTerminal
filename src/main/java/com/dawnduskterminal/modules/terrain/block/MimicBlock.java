@@ -36,7 +36,8 @@ import java.util.function.Supplier;
 
 public final class MimicBlock extends MultifaceBlock implements SimpleWaterloggedBlock {
     public static final MapCodec<MimicBlock> CODEC = simpleCodec(MimicBlock::new);
-    public static final BooleanProperty DEEP = BooleanProperty.create("deep");
+    public static final String DEEP_NAME = "deep";
+    public static final BooleanProperty DEEP = BooleanProperty.create(DEEP_NAME);
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final TagKey<Block> SUPPORTS =
             TagKey.create(Registries.BLOCK, DawnDuskTerminal.id("mimic_supports"));
