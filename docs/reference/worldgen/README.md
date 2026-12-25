@@ -6,7 +6,7 @@
 群系源为 `dawnduskterminal:palette`，地形设置为 `dawnduskterminal:chrono`。
 
 该维度的实现思路是：将原版主世界的世界生成整份移植进本模组的命名空间，再将其中的方块替换为本模组的调色板方块。
-相关的数据文件均位于 `src/main/resources/data/dawnduskterminal/` 目录下。
+相关的数据文件均位于 `data/dawnduskterminal/` 目录下。
 
 ## 维度与生态
 
@@ -26,4 +26,4 @@
 | [矿井与暮色橡树](structures.md) | 结构注册、废弃矿井、橡树竖井与偏移 |
 | [挖矿小屋模板](mining-hut-templates.md) | 模板尺寸、结构件与编辑流程 |
 | [挖矿小屋装配](mining-hut-assembly.md) | 布局、层间连通、高度、塔木变体与战利品 |
-| [移植、补丁与排查](implementation.md) | 移植、标签、Mixin、缓存与已知问题 |
+| [移植、补丁与排查](implementation.md) | 移植、标签、补丁、缓存与已知问题 |

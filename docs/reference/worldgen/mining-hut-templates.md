@@ -6,16 +6,15 @@
 
 ## 挖矿小屋
 
-`dawnduskterminal:mining_hut` 由 Java 生成，而非通过 jigsaw 拼接。
+`dawnduskterminal:mining_hut` 由代码直接生成，而非通过拼图拼接。
 拼图要求件之间包围盒不相交，而这里的相邻房间共用同一列原木，天然重叠；
-另外「墙只在外圈」「凹角两面自己带墙」这类判断依赖整张图，拼图的池子只能按件预枚举。
-1.21.1 的 `JigsawPlacement` 确实会把所有已摆件的空间累积成 `VoxelShape` 再判重叠（兄弟分支也查），
+另外「墙只在外圈」「凹角两面自己带墙」这类判断依赖整张图，拼图只能按件预枚举。
+1.21.1 的拼图放置确实会把已摆件的空间累积成体素形状再判重叠，
 但上面这些全局条件它表达不了。
 
 结构类型为 `dawnduskterminal:mining_hut`。
-实现见 `structure/MiningHutStructure`，布局规划见 `structure/MiningHutFrame`。
 去皮原木是房间的框架，相邻两个房间共用同一条框架，所以格子步进是「边长减一」。
-`MiningHutFrame` 中的 S=5、L=7 均为框架间的净跨度；首末行列固定为 S，中间均为 L，
+短边 S=5、长边 L=7 均为框架间的净跨度；首末行列固定为 S，中间均为 L，
 相邻两侧的边长因此必然相等。
 
 一层的形状是**大矩形减四个角的切块**：每个角取两个 0–1 的随机数，分别乘该矩形在 x、y 方向的边长，
@@ -32,7 +31,7 @@
 
 件按**家族目录**放：一个家族就是一整套件（分类目录齐全），件 id 是
 `dawnduskterminal:<家族>/<分类>/<件名>`，例如 `dawnduskterminal:mining_hut/room/rect/furn_04`。
-家族名由结构 JSON 的必填字段 `templates` 指定，由 `MiningHutStructure#piece` 组合。
+家族名由结构 JSON 的必填字段 `templates` 指定，件 id 由此与分类、件名组合。
 
 ```
 data/dawnduskterminal/structure/
@@ -46,7 +45,7 @@ data/dawnduskterminal/structure/
 `room/` 再按体型分一层（`large` / `rect` / `small` / `inner_corner`），件名就是角色，
 **只有重名的角色才带序号**：`room/rect/furn_01..07`、`room/small/rope_01..02`，
 独一件的直接叫 `empty`、`stair`、`chest`、`corner`。
-井口不单独成件：绳梯房的**地板那一行**就是井口，往下那一截由 `wellDown` 在 `afterPlace` 里现铺
+井口不单独成件：绳梯房的**地板那一行**就是井口，往下那一截在结构放置后的收尾阶段现铺
 （见 [装配](mining-hut-assembly.md#装配) 末尾），所以房间件与它自己是同一套坐标，不存在「两处必须同名」。
 
 `mining_hut` 与 `mining_hut_upper` 是同一个家族的两段高度，共用这一套件；换材质的变体另开一个家族目录、
@@ -67,7 +66,7 @@ data/dawnduskterminal/structure/
 | `room/large/drop`、`room/small/drop_0N` | 掉落口：**自带带洞的楼板**（最低那一行），件从地板行起 | 5 | `+3` |
 | `room/inner_corner/corner` | 凹角整件：两面墙、檐口、凹口；楼板与天花板用按体型共用的那两件 | 4 | `+4` |
 | `room/rect/stair` | 楼梯下段，**自己带着带洞的天花板**（最后一行落在 `+8`，就是上一层的地板那一行），最后一遍才落 | 5 | `+4` |
-| `room/small/rope_0N` | 绳梯房间：地板上开洞，洞口那一列是绳或「梯子 + 活板门」，往下由 `wellDown` 接着铺 | 5 | `+3` |
+| `room/small/rope_0N` | 绳梯房间：地板上开洞，洞口那一列是绳或「梯子 + 活板门」，往下在结构收尾时接着铺 | 5 | `+3` |
 | `base/<体型>` | 地基，外墙脚也画在这件里 | 3 | `+0`，只在下面没有房间时摆 |
 | `ceiling/<体型>`、`ceiling/inner_corner` | 天花板平面（含横梁），只有一行 | 1 | `+8` |
 | `floor/<体型>`、`floor/inner_corner` | 楼板；凹角格那份在凹口那一列存结构空位 | 1 | `+3` |
@@ -76,8 +75,8 @@ data/dawnduskterminal/structure/
 | `wall/<large 或 small>_<door 或 plain>_<n>` | 两列：压在框架线上的墙身 / 外装饰 | 5 | `+4` |
 | `parapet/<5 或 7>` | 女儿墙，同长度的变体共用一份；两列（框列 + 外沿） | 2 | `+9` |
 | `edge/<5 或 7>` | 墙底下那一条地板外伸；只剩最外那一列 | 1 | `+3` |
-| `post/column` | 1×1×1 去皮原木柱的锚点，往下的部分由 `afterPlace` 接 | — | — |
-| `post/well` | 1×1×1 的一格绳：绳梯房井口下面那一小段，往下由 `afterPlace` 照横截面铺 | 1 | — |
+| `post/column` | 1×1×1 去皮原木柱的锚点，往下的部分在结构收尾时接 | — | — |
+| `post/well` | 1×1×1 的一格绳：绳梯房井口下面那一小段，往下在结构收尾时照横截面铺 | 1 | — |
 | `post/well_ladder` | 2×1×1：一格梯子（局部 `1,0,0`）+ 并排一格橡木活板门（局部 `0,0,0`） | 1 | — |
 
 ### 房间角色
@@ -94,9 +93,9 @@ data/dawnduskterminal/structure/
 | `stair` | 楼梯下段：本层 `+4..+8` 斜上去，`+8` 那行是带洞的天花板 | 有上一层，且能找到位置、体型、朝向都对得上的格 |
 
 **哪个体型能出哪个角色，只由「那个体型目录下有没有这个角色的件」决定**，代码里没有硬编码矩阵：
-每个角色都有 `roomsOf(体型, 角色).isEmpty()` 的守卫，放一件 `room/rect/rope_01`，`rect` 就立刻能出绳梯房。
+只要那个体型目录下有对应角色的件，该体型就能出这个角色，例如放一件 `room/rect/rope_01`，`rect` 就立刻能出绳梯房。
 
-角色的抽取概率按体型各一套（`MiningHutStructure.ROOM_WEIGHTS`），顺序是空地 / 家具 / 宝箱 / 掉落口 / 绳梯 / 楼梯：
+角色的抽取概率按体型各一套，顺序是空地 / 家具 / 宝箱 / 掉落口 / 绳梯 / 楼梯：
 
 | 体型 | 空地 | 家具 | 宝箱 | 掉落口 | 绳梯 | 楼梯 |
 |---|---|---|---|---|---|---|
@@ -105,10 +104,9 @@ data/dawnduskterminal/structure/
 | `small` | 20 | 65 | — | 3 | 9 | 3 |
 
 宝箱房比三种跨层件更稀；空房间在 `large` 最多、`rect` 最少。
-宝箱房**每座房子至少一间**，靠挑格子的次序保证：一层里先挑宝箱房（`pickChest`），
+宝箱房**每座房子至少一间**，靠挑格子的次序保证：一层里先挑宝箱房，
 再挑楼梯，最后挑门，剩下的格子按权重抽（见 [装配](mining-hut-assembly.md#装配)）。
-一座房子只占一次，其余宝箱房仍按权重抽；所有层都没挑到时 `ensureChestRoom` 兜底，
-拿一间 rect 房换掉（先空地后家具）。
+一座房子只占一次，其余宝箱房仍按权重抽；所有层都没挑到时兜底拿一间 rect 房换掉（先空地后家具）。
 每层仍有一部**强制**的上下楼（底层一部绳梯、有上一层时一部楼梯），否则多层房子会接不上；
 强制的那部不看权重，权重只管「额外还能不能再挂一部」
 
@@ -116,18 +114,18 @@ data/dawnduskterminal/structure/
 
 - `room/inner_corner` 存空气：这一段本来就不该有东西。
 - `floor/inner_corner` 存结构空位（`minecraft:structure_void`）：它铺在楼板平面上，
-  而那个位置正好是下层天花板。`BandProcessor` 对结构空位一律不落笔，
+  而那个位置正好是下层天花板。落笔时对结构空位一律跳过，
   于是这一格由下层的天花板留着，底层则是地形原样——第二层及以上的场合靠的就是这条。
   因此内角格在写入空气的阶段不得清除地板行，见 [装配](mining-hut-assembly.md#装配)。
 - `ceiling/inner_corner` 是 `ceiling/large` 把凹口那一角挖掉：否则天花板会在凹口补回一根原木。
 
 写得到这一列的有三类：这一格自己的天花板件与女儿墙件、紧邻两格画在共用框架线上的框架、
 以及上一层的地板。凹角件在凹口那一角摆的方块（塔木那族是警示塔木）就压在框架线上，
-所以凹角格排在一层的最后落笔（`MiningHutStructure#innerCornersLast`），它的件才盖得住邻居的框架。
+所以凹角格排在一层的最后落笔，它的件才盖得住邻居的框架。
 天花板还分两批：普通格先摆、墙随后、凹角格最后——墙件最上一行（`+8`）是錾制/封装塔木梁，
 与天花板在同一行，比普通格的天花板落笔晚。
 
-整座结构摆完之后还有一遍 `placeNotches`，用家族自己的 `air/notch` 把那一列从楼面往上再写一遍，
+整座结构摆完之后还有一遍凹口重写，用家族自己的 `air/notch` 把那一列从楼面往上再写一遍，
 由件决定这一列长什么样：橡木那族整列空气，塔木那族在楼板/天花板那一行是警示塔木——
 楼板与上一层天花板是同一行，那一行也就是两块警示塔木共用的位置。
 这一遍排在件列表最后，同一个区块里谁后摆都一样。
@@ -135,27 +133,26 @@ data/dawnduskterminal/structure/
 件的来源是建造存档里的整件，导出时按上表的 y 段一段段另存（切分脚本是一次性的，不留在仓库里）。
 改件之后照上表重新截一段、拷回 `structure/mining_hut/` 即可；凹角那三处按本节说明处理。
 
-件文件必须是 **gzip 压缩的 NBT**。`StructureTemplateManager.readStructure` 走的是
-`NbtIo.readCompressed`，裸 NBT 会抛 `ZipException: Not in GZIP format`；而 `get` 把异常吞成空的
-`Optional`，`place` 只记一行日志就跳过那一件，症状是这类件在整个维度里都不出现，存档本身不报错。
-结构方块的 SAVE 写出来的本来就是 gzip（`save` 用 `NbtIo.writeCompressed`），用脚本另存时也要压缩。
-`StructureTemplateTests` 验证全部结构件，详见 [模板与结构检查](../../development/testing.md#模板与结构检查)。
+件文件必须是 **gzip 压缩的 NBT**。结构模板读取只认 gzip 压缩，裸 NBT 会被当成读取失败；
+读取失败的那一件被跳过，只在日志里记一行，症状是这类件在整个维度里都不出现，存档本身不报错。
+结构方块的 SAVE 写出来的本来就是 gzip，用脚本另存时也要压缩。
+游戏测试验证全部结构件，详见 [模板与结构检查](../../development/testing.md#模板与结构检查)。
 
-### BandProcessor
+### 分段过滤
 
-`structure/BandProcessor` 管三件事：
+落笔前的过滤管三件事：
 
-1. 按世界 y 裁区间：`air/` 清空件只有 3 行，要清 4 行就按件高分段（`clearBand`），每段裁到自己那一段。
-2. 一件分两遍落笔：先只落空气（`Phase.AIR`）把地形挖开，再只落实体方块（`Phase.SOLID`）。
+1. 按世界 y 裁区间：`air/` 清空件只有 3 行，要清 4 行就按件高分段，每段裁到自己那一段。
+2. 一件分两遍落笔：先只落空气把地形挖开，再只落实体方块。
    顺序反过来的话，后摆那件的空气会把前一件摆在框架线上的家具（树皮、栏杆、门）擦掉。
 3. 结构空位（`minecraft:structure_void`）一律不落笔。原版只在拼图里认这个块，
-   本模组自己往 `StructurePiecesBuilder` 里塞件，所以在这里补上同一条语义。
+   本模组自己装配件，所以在这里补上同一条语义。
 
-**这三个参数必须进编解码器。** 件是跟着结构 start 一起写进区块的，玩家分次探索时 start 从磁盘读回来再落笔；
-只写 `processor_type`、把 `min_y` / `max_y` / `phase` 丢掉的写法，读回来就全变成「无窗口 + ALL」——
+**这三个参数必须随结构件一起保存。** 件是跟着结构起点一起写进区块的，玩家分次探索时结构起点从磁盘读回来再落笔；
+只保存处理器类型、丢掉 y 范围与落笔阶段的写法，读回来就全变成「无窗口 + 全部方块」——
 清空件会多写两行空气、把上一层的天花板擦掉，同一份种子在不同探索顺序下长出的房子就不一样
-（一次性生成与分次探索的结果对不上，找起来极其费劲）。`StructureTemplateTests`
-用原版 `StructureProcessorType.SINGLE_CODEC` 来回编解码钉住这条；旧存档缺这几个字段时按默认值读回，
+（一次性生成与分次探索的结果对不上，找起来极其费劲）。
+游戏测试用原版的结构处理器编解码往返钉住这条；旧存档缺这几个字段时按默认值读回，
 不会把整座结构丢掉。
 
 ## 改件流程
@@ -170,8 +167,7 @@ data/dawnduskterminal/structure/
 又能透过它看见件的底面与最底那一层；件里的洞只有一格深，跳得上来。
 
 件本身**一律不转**：所有件的正面固定朝世界东（件的本地 east）。
-结构方块的 SAVE 只按世界里的方块读（`StructureBlockEntity#saveStructure` 走 `fillFromWorld`，
-不看 rotation），件转过一次，SAVE 就会把旋转烘进件文件里。
+结构方块的 SAVE 只按世界里的方块读，不看旋转，件转过一次，SAVE 就会把旋转烘进件文件里。
 所以要正面朝你只能调站位，不能转件。
 
 **按段分块，一段一行**，顺序固定：
@@ -187,8 +183,8 @@ data/dawnduskterminal/structure/
 | 7 | `room/<体型>` | 每种体型一组，组内按 空地 → 宝箱 → 楼梯 → 掉落口 → 绳梯 → 家具 |
 | 8 | `wall/` | 短边一组、长边一组，组内按路径 |
 
-段与组内顺序都由 `sectionRank` / `kindRank` / `roleRank` 算（`MiningHutPlacer`），
-同一组只允许连续出现一段，用例 `catalogueOrdersPiecesBySection` 钉住这几条。
+段与组内顺序按固定的排序规则算，
+同一组只允许连续出现一段，游戏测试钉住这几条。
 
 三种用法：
 
@@ -201,8 +197,8 @@ data/dawnduskterminal/structure/
 `<结构>` 只接受 `dawnduskterminal:mining_hut` 类型的结构。
 可选 ID 为 `mining_hut`、`mining_hut_upper`、`towerwood_mining_hut` 和 `towerwood_mining_hut_upper`。
 结构件由代码按目录取名；jigsaw 结构需要从模板池递归推导结构件，不在此命令的支持范围内。
-`<目录>` 使用 `MiningHutStructure.PIECE_DIRS` 中的九个名称，并提供补全。
-目录摆位由 `MiningHutPlacer.layout` 计算，不访问世界，由两项测试直接检查。
+`<目录>` 使用结构件的九个目录名，并提供补全。
+目录摆位不访问世界，由两项测试直接检查。
 `/ddt mining_hut_dump` 将附近挖矿小屋的结构件包围盒导出至运行目录的 `mining_hut_dump.txt`。
 
 **每件两个结构方块，躺在件对角线两端、各出格一格（y 也一样）**：
@@ -213,15 +209,15 @@ data/dawnduskterminal/structure/
 | `max + (1,1,1)` | CORNER | 同一对角的另一端，点 DETECT 时复核盒子 |
 
 两个结构方块**上面各立一块告示牌**（中文名 / 件路径 / 尺寸），朝向跟摆命令的人一致：
-用原版「玩家自己放牌子」的换算（`RotationSegment`，四向即 0/4/8/12），所以你站在原点这边看，
+用原版「玩家自己放牌子」的换算（四向即 0/4/8/12），所以你站在原点这边看，
 每块牌子都正对着你。
 
 两个方块都在件的外面，不会被存进件里；结构方块里的原点与角点都是**相对自己**的坐标。
 点 SAVE 写到 `run/<端>/generated/dawnduskterminal/structures/<路径>.nbt`，
-拷回 `src/main/resources/data/dawnduskterminal/structure/<家族>/` 即可。件的原点由结构方块的范围保持；
+拷回 `data/dawnduskterminal/structure/<家族>/` 即可。件的原点由结构方块的范围保持；
 改动超出包围盒时先改大结构方块的范围。
 
-`MiningHutFrame` 的不变量由 `src/test/java/.../MiningHutFrameTest` 检查，执行 `./gradlew frameCheck`，
-已挂进 `check`，因此 `./gradlew build` 会一并跑。检查项：边长只取 5 或 7、格子不重叠、
+布局的不变量由 `./gradlew frameCheck` 检查，已挂进 `check`，因此 `./gradlew build` 会一并跑。
+检查项：边长只取 5 或 7、格子不重叠、
 相邻两侧边长相等、`large` 不贴轮廓、内角件落在 7×7 格上、同种子可复现。
 `./gradlew frameCheck -PframeShow` 会把前几个种子的平面图打出来。

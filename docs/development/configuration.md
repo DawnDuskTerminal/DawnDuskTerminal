@@ -2,7 +2,7 @@
 
 [返回开发与构建](README.md)
 
-配置项定义在 `config/DdtConfig` 中，类型为 NeoForge 的 COMMON。
+配置项类型为 NeoForge 的 COMMON。
 
 配置文件为游戏目录下的 `config/dawnduskterminal-common.toml`。
 修改配置后需要重启游戏方可生效。
@@ -13,8 +13,8 @@
 
 - `sun_angle_max`：太阳最大高度角，单位为度，默认值 20.0，取值范围为 0 至 90；
   其取值方法在配置缺失时回退为 20.0。
-  该配置项同时影响服务端的 `ChronoLine` 与客户端天空。
-  客户端天空按 `0.25 - param * sun_angle_max / 360` 换算为原版的 `timeOfDay`，参见 `mixin/ClientLevelTimeOfDayMixin`。
+  该配置项同时影响服务端的晨昏线判定与客户端天空。
+  客户端天空按 `0.25 - 位置参数 * sun_angle_max / 360` 换算为原版的 `timeOfDay`。
 - `sky_light_by_distance`：默认值为 true。
   取值为 true 时，天光依据坐标沿晨昏线两侧衰减；
   取值为 false 时，该维度内的天光恒为 15。
@@ -23,14 +23,14 @@
 - `sky_light_night`：夜侧最远处的天光，默认值 12，取值范围为 0 至 15。
 
 天光上限只决定画面亮度，不决定刷怪。
-刷怪判定读的是另一份量：`ChronoSkyLight.localSkyDarken` 按坐标给出压暗量，昼侧为 0、晨昏线上为 5、夜侧为 11，
-`mixin/MonsterSpawnLightMixin` 用它替换原版刷怪判定里的全维度压暗量。
+刷怪判定读的是另一份按坐标计算的压暗量：昼侧为 0、晨昏线上为 5、夜侧为 11，
+该压暗量替换原版刷怪判定里的全维度压暗量。
 因此调低 `sky_light_night` 不会让夜侧多刷怪，改这两组值也不会互相牵连。
-详见 [夜侧刷怪规则](../reference/worldgen/spawning.md#夜侧才刷怪)。
+详见 [夜侧刷怪规则](../reference/worldgen/spawning.md#常规敌对生物的天光判定)。
 
 ## chrono_line
 
-- `max_distance`：即 `ChronoLine.param` 的除数，同时决定坐标折算至最大太阳角所需的距离。
+- `max_distance`：即晨昏线位置参数的除数，同时决定坐标折算至最大太阳角所需的距离。
   默认值 5000.0，取值范围为 16 至 1000000。
 - `normal_override`：默认值为空字符串。
   填写 `x,z` 可固定晨昏线法向，非法输入将回退为随机取值。
@@ -46,7 +46,7 @@
 ## compat
 
 - `tolerate_feature_cycles`：默认值 true。
-  取值为 true 时，以可容忍特征环的排序实现替换原版的 `FeatureSorter`。
+  取值为 true 时，以可容忍特征环的排序实现替换原版的群系特征排序。
 
 在同一维度内混用原版群系与模组群系时必须开启该配置项，调色板维度正属于这种情况。
 

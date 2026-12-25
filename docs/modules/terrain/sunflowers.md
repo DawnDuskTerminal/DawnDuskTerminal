@@ -20,7 +20,7 @@
 花盘与茎都只向下依附：底段下面必须是 `#minecraft:dirt`，其余段下面必须是同一侧、段号小一的方块。
 任意一段被移除时，上面各段依次失去支撑并消失，下面各段留在原地。
 
-方块模型没有 element，几何全部由 `modules/terrain/client/SunflowerRenderer` 按株底坐标现算。
+方块模型没有 element，几何全部由渲染逻辑按株底坐标即时计算。
 贴图由方块类型决定：昼侧用 `block/sunflower`，夜侧用 `block/sunflower_night`，破坏粒子取同一套。
 
 ## 生成
@@ -31,61 +31,57 @@
 
 ## 掉落
 
-掉落由方块代码发出，`getDrops` 返回空，因此倒塌带走的段不会额外掉一件。
-玩家破坏任意一段时，`AbstractSunflowerBlock#onDestroyedByPlayer` 沿这一列找到顶段，
-再由 `#dropPlant` 掉一件；顶段已经不在了就不掉。创造模式不掉。
+掉落由破坏行为单独发放，因此倒塌带走的段不会额外掉落一件。
+玩家破坏任意一段时，沿这一列找到顶段并掉落一件；顶段已经不在了就不掉。创造模式不掉。
 爆炸只让顶段掉一件。
 
-鬼花的掉落与传染写在 `GhoflowerBlock#dropPlant`：攻击期有 15% 掉本侧鬼花物品，
-其余情况掉本侧的花；传染概率攻击期 40%，观察期 100%（范围内有候选花盘时）。
+鬼花的掉落与传染规则：攻击期有 15% 概率掉落本侧鬼花物品，其余情况掉落本侧的花；
+传染概率在攻击期为 40%，观察期为 100%（范围内有候选花盘时）。
 挖掉它的非创造玩家会让传染出的新株立刻锁定该玩家。
 
 ## 花盆
 
 向日葵与月葵都能种进原版花盆，各有一个方块：`potted_sunflower` 与 `potted_moonflower`。
 
-「能不能种进花盆」在原版只有一条路：`FlowerPotBlock` 构造时把自己连同被栽的方块一起登记进那张私有静态表，
-`useItemOn` 拿着手上的方块去查表。
-因此这两个方块是 `PottedFlowerBlock`（原版 `FlowerPotBlock` 的子类），栽的内容分别是 `sunflower` 与 `moonflower`。
-两类茎与鬼花没有花盆形态：茎没有物品，鬼花的物品是武器而不是方块物品，右键只会发射射弹。
+能否种进花盆由花盆与被栽方块的配对决定，两个花盆方块分别栽向日葵与月葵。
+茎没有物品，鬼花的物品是武器而非方块物品，右键只会发射射弹，因此都没有花盆形态。
 
-盆里那株画的是**一格高**的那一版：柱身 8 像素、花盘坐在 8 像素处，与地上恰好长成一格的植株逐顶点相同。
-几何由 `client/PottedFlowerRenderer` 调用 `SunflowerRenderer` 的同一套函数现算，花盆本身仍走方块模型
+盆里那株画的是一格高的那一版：柱身 8 像素、花盘坐在 8 像素处，与地上恰好长成一格的植株逐顶点相同。
+几何与地面植株使用同一套算法即时计算，花盆本身仍使用方块模型
 `models/block/potted_sunflower.json`（父模型 `minecraft:block/flower_pot`）。
 原点抬到土面下方 2 像素处，整株仍在 16 像素之内；不套用地面植株的随机水平偏移，因为花盆外径只有 6 像素。
 
-盆里那一株固定取叶片最多的那一档模板（`SunflowerPlant#fullestTemplate`），现在是四片；
+盆里那一株固定取叶片最多的那一档模板，现在是四片。
 模板表里片数相同的几组之间按株底坐标挑，所以盆与盆之间仍有差别，但片数不变。
 资源包若删掉四片那一组，退化为当时最多的片数，而不是让整株没有叶子。
 
-花盘**面朝放置者**：玩家把花栽进花盆那一下，取放置者视线方向的反向，连同视线里的仰角一起存成单位向量，
-写在方块实体上（`PottedFlowerBlockEntity#placementFacing`），由 `mixin/FlowerPotPlacementMixin` 补上——
-原版 `FlowerPotBlock#useItemOn` 只换方块，不给 `setPlacedBy`。
-玩家栽花时低头看花盆，反向之后花盘就朝人抬起；存整个视线向量而不只是一个偏航角，正是为了留住这个仰角。
-没有记录时（结构、指令或世界生成直接摆出来的花盆）退回按太阳或月亮摆，与地面上那几块一致。
+花盘**面朝放置者**：玩家把花栽进花盆时，取放置者视线方向的反向，连同视线中的仰角一起存成单位向量。
+玩家栽花时低头看花盆，反向之后花盘就朝人抬起；保存整个视线向量而不只是一个偏航角，正是为了留住这个仰角。
+放置流程会为花盆补上这一朝向记录。
+没有记录时（结构、指令或世界生成直接摆出的花盆）退回按太阳或月亮摆，与地面上的花盘一致。
 
-盆里那一株的花盘不参与背面剔除：单独走一条与 `cutout` 逐项相同、只把剔除换成 `NO_CULL` 的渲染层
-（`PottedFlowerRenderer#HEAD_LAYER`），正反两片都画，从任何一侧看都不会缺。
-柱身与叶片仍走普通 `cutout`，与地面上那几块一样。
+盆里那一株的花盘不参与背面剔除：使用与 `cutout` 相同但关闭剔除的渲染类型，正反两片都画，
+从任何一侧看都不会缺。柱身与叶片仍走普通 `cutout`，与地面的植株一致。
 
-两个花盆没有物品形态，与原版七个 `potted_*` 一致；
-敲掉掉「空花盆 + 那朵花」，见 `data/dawnduskterminal/loot_table/blocks/potted_sunflower.json` 与
-`potted_moonflower.json`。破坏粒子取所在侧的图集：向日葵用 `block/sunflower`，月葵用 `block/sunflower_night`。
+两个花盆没有物品形态，与原版七个 `potted_*` 一致。
+敲掉后掉落「空花盆 + 那朵花」，战利品表位于
+`data/dawnduskterminal/loot_table/blocks/potted_sunflower.json` 与 `potted_moonflower.json`。
+破坏粒子取所在侧的图集：向日葵用 `block/sunflower`，月葵用 `block/sunflower_night`。
 
 ## 鬼花的行为
 
-行为只由顶段的方块实体执行，观察期与攻击期两个阶段写在 `SunflowerBlockEntity`。
+行为只由顶段的方块实体执行，分为观察期与攻击期两个阶段。
 
 观察期每 4~20 秒尝试一次：
 
 1. 取 24 格内唯一一个非创造、非旁观的玩家；没有玩家或有两个以上，本次跳过并清零连续计数。
-2. 把花盘转向该玩家，再用 `GhoflowerSight#isSeen` 判定他看不看得见。
+2. 把花盘转向该玩家，再判定玩家是否看得见它。
    判据为距离 24 格内、视线夹角不超过 60 度，且眼睛到花盘的射线只被有碰撞箱的方块挡住。
 3. 看得见则计数加一，第一、二次各播一声洞穴音；连续第三次连同转向一起进入攻击期。
    看不见则立即进入攻击期。
 
 攻击期不再做视野判定，每 2~6 秒转向目标并发射一枚射弹，进入攻击期时也立刻发射一枚。
-目标死亡、离线、切创造或旁观，或者离开 32 格（`SunflowerBlockEntity.DISENGAGE_RANGE`），则脱战回到观察期。
+目标死亡、离线、切创造或旁观，或者离开 32 格，则脱战回到观察期。
 观察期的检测距离是 24 格，脱战距离比它多 8 格；玩家在 24 格边缘来回移动时不会反复进出攻击期。
 
 ## 射弹
@@ -98,7 +94,7 @@
 命中伤害从 `ghoflower_fertiliser`、`ghoflower_beauty`、`ghoflower_ghost` 三条中随机取一条，
 三条都进 `data/minecraft/tags/damage_type/no_knockback.json`。
 
-外观由 `modules/terrain/client/GhoflowerProjectileRenderer` 画成一个面向镜头的四边形，
+外观画成一个面向镜头的四边形。
 贴图为 `textures/entity/ghoflower_projectile.png` 与 `textures/entity/ghoflower_projectile_night.png`。
 
 ## 武器
@@ -106,12 +102,12 @@
 `ghoflower` 与 `lunarghoflower` 是武器物品，右键打一发，不放置方块。
 射弹从眼睛沿视线飞出 64 格，昼夜版本由物品本身决定；冷却 2 秒。
 弹药为 `minecraft:sunflower`、`sunflower` 或 `moonflower`，每发消耗一个，创造模式不消耗。
-没有弹药或处在冷却中时返回 `PASS`。
+没有弹药或处在冷却中时不处理本次使用。
 
 ## 音效与死亡信息
 
 观察期那一声是三个独立事件，分别指向原版 `minecraft:ambient/cave/cave1`、`cave2`、`cave10`，
-只发给被观察的那个玩家（`Player#playNotifySound`），不使用会按距离衰减的位置音效。
+只发给被观察的那个玩家，不使用会按距离衰减的位置音效。
 
 | 伤害类型 | 死亡信息 |
 |---|---|

@@ -12,8 +12,8 @@
 
 运行时必须安装暮色森林 1.21.1。
 构建期由 CurseMaven 解析 `curse.maven:the-twilight-forest-227639:7797302`，对应 4.8.3345。
-暮色森林的 modmaven 不提供该版本的有效文件，`exclusiveContent` 将 CurseMaven 限定于 `curse.maven` 组。
-Java 直接引用 `TFEntities`、`TFBlocks`、`TFSounds`、`TFConfig` 等类型和常量，签名变化须在编译期暴露。
+暮色森林的 modmaven 不提供该版本的有效文件，因此将 CurseMaven 限定于 `curse.maven` 组。
+Java 代码直接引用暮色森林的类型与常量，签名变化须在编译期暴露。
 只有数据包定义、没有编译期常量的 ID 使用字符串。
 
 ## Bedrock 动画运行时
@@ -36,7 +36,7 @@ Jade 为模仿者提供可选的名称提示集成，因此同时列为编译期
 | CurseMaven | 拼音搜索、OpenYSM 非官方 NeoForge 移植 |
 | Modrinth Maven | 其余开发模组 |
 
-挂载使用 `tasks.named('runClient') { classpathProvider.from(...) }`。
+挂载须经运行任务自身的 classpath provider 注入。
 不能改为工程级 `runtimeOnly`，否则会影响其他运行目标。
 `additionalRuntimeClasspathConfiguration` 仅写入 legacy classpath，不能保证 FML 识别模组。
 直接修改 run 的 `classpath` 会被执行时的 provider 覆盖。
@@ -93,8 +93,8 @@ NeoForm 依赖元数据及 LWJGL native 包按平台变化，须补齐 Linux、W
 这些检查已纳入 `build`，预期的故障注入会输出错误日志，但检查本身应正常退出。
 同一客户端的跨世界切换仍须单独验证，不能以这些检查代替。
 
-`./gradlew contentIdCheck` 检查每个 `modules/<模块>/content/` 下的内容类都声明了 `public static final String ID`。
-例外表在 `src/test/java/com/dawnduskterminal/common/ContentIdTest.java`，理由写在该处。
+`./gradlew contentIdCheck` 检查每个内容模块的内容定义都声明公开的内容标识。
+一文件注册多件互不相关内容的集合类可记入例外表，理由写在该处。
 
 ## 格式化
 
@@ -157,7 +157,7 @@ Windows 提交上限受物理内存与页面文件共同限制，Java 堆之外�
 其余限制为 `-XX:ReservedCodeCacheSize=256m` 与 `-XX:MaxDirectMemorySize=1G`。
 堆上限可用 `-Pddt_client_heap=4G` 调整，不能只扩大堆而耗尽系统提交余量。
 页面文件宜交给系统管理，或按工作负载提供充足空间，例如 8 至 16 GB。
-直接缓冲上限使相关耗尽表现为可诊断的 `OutOfMemoryError`，`NativeMeshBatch` 本身复用缓冲。
+直接缓冲上限使相关耗尽表现为可诊断的 `OutOfMemoryError`，native 网格批量提交本身复用缓冲。
 
 ## 指令
 
@@ -206,7 +206,7 @@ PR 的 concurrency 启用 `cancel-in-progress`，其他触发不采用该取消�
 固定种子专用服务器对照确认地形高度、群系与流体指纹一致。
 开发 classpath 的差异不能作为移除官方模块的依据。
 需要重跑生产对照时，在临时专用服务器设置 `DDT_CHRONO_PARITY=1` 或 `-Dddt.chronoParity=true`。
-`ChronoParityProbe` 写出 `ddt-chrono-fingerprint.txt` 后停服，不对既有世界执行破坏性清理。
+启用后探针写出 `ddt-chrono-fingerprint.txt` 并停服，不对既有世界执行破坏性清理。
 
 c2me 本体采用 MIT，嵌套 jar 保留许可证。
 `c2me-opts-accel-opencl` 及官方 1.21.1 OpenCL devbuild 为 ARR，不得内置或随产物分发。
@@ -224,7 +224,6 @@ c2me 本体采用 MIT，嵌套 jar 保留许可证。
 
 模块与注册入口见 [架构总览](../architecture.md#目录与模块职责)。
 世界生成数据放在 `src/main/resources/data/dawnduskterminal/worldgen/`。
-新特征注册于 `FeatureRegistry`。
-矿石注册于 `ChronoOreRegistry`，资源生成脚本见 [主世界矿石](../reference/worldgen/ores.md#主世界矿石)。
+新特征与矿石沿用现有的注册入口，矿石资源生成脚本见 [主世界矿石](../reference/worldgen/ores.md#主世界矿石)。
 新画的变体、实体、物品与贴图配对见 [恶魂画](../modules/trophy/paintings.md)，不得在 Java 中重复声明尺寸。
-配置位于 `DdtConfig`，指令位于 `DdtCommands`，进度数据位于 `data/dawnduskterminal/advancement/`。
+配置与指令分别见 [配置项](configuration.md) 与[指令](#指令)，进度数据位于 `data/dawnduskterminal/advancement/`。

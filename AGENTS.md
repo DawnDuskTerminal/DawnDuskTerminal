@@ -46,25 +46,26 @@ Java 版本为 Java 21。
 
 机制目录不搬进 `modules/`：`mixin/` 按被改的目标类归属，`gametest/` 按被测对象命名，`world/` 存放世界生成机制。
 
-九个内容模块按创造模式物品栏的分组划分，目录职责如下表所示。
+十个内容模块按创造模式物品栏的分组划分，职责如下表所示。
 `modules/ysm/` 是跨内容模块的适配目录，不新增创造模式物品栏分组。
-该目录只存放每个宿主的绑定类、`YsmModel` 与 `YsmPackUser`，实体和渲染器仍归原内容模块。
+该目录只存放每个宿主的绑定类，实体和渲染器仍归原内容模块。
 
-| 模块 | 目录内容 |
+| 模块 | 职责 |
 |---|---|
-| `experiment/` | `content/`、`block/`、`item/`、`entity/`、`inventory/`、`network/`、`particle/`、`world/`、`client/` |
-| `food/` | 食物，如：可疑蛋糕|
-| `machine/` | 塔木机器：`block/`、`block/entity/`、`content/`、`inventory/`、`world/`、`client/` |
-| `equipment/` | 装备：`item/`、`entity/`、`client/`、`network/` 与三层材料注册表 |
-| `terrain/` | 地形与植被：`content/`、`block/`、`block/entity/`、`item/`、`entity/`、`ore/`、`world/`、`client/` |
-| `material/` | 材料与苍穹船：`content/`、`item/`、`entity/`、`client/`、`world/` |
-| `trophy/` | 奖杯、画与游侠雕像：`content/`、`item/`、`entity/`、`client/`、`registry/` |
-| `creature/` | 生物与刷怪蛋：`content/`、`entity/`、`item/`、`client/`、`network/` |
-| `portal/` | 传送门：`block/`、`logic/`、`content/`、`client/` |
+| `experiment/` | 编号物品及其方块、界面与音效 |
+| `food/` | 食物，如可疑蛋糕 |
+| `machine/` | 塔木机器 |
+| `equipment/` | 装备 |
+| `terrain/` | 地形与植被 |
+| `material/` | 材料与苍穹船 |
+| `trophy/` | 奖杯、画与游侠雕像 |
+| `creature/` | 生物与刷怪蛋 |
+| `portal/` | 传送门 |
+| `fluid/` | 流体与容器 |
 
-仍留在机制目录的内容：六瓶药水与它们的物品表在 `registry/PotionRegistry`；方块标签在 `registry/BlockTagRegistry`；
+仍留在机制目录的内容：跨模块共用的药水与物品表、方块标签；
 跨模块的世界生成机制留在 `world/`，动画运行时、native 网格内核与维度级视觉效果留在 `client/`。
-跨模块复用的颜色字面量放在 `common/ModColors`。
+跨模块复用的颜色字面量放在 `common/`。
 
 归属按三条规则判定。
 
@@ -310,7 +311,7 @@ GameTest 空模板的 `size` 必须是整数列表，不得使用整数数组。
 
 `docs/architecture.md` 为架构总览。
 
-`docs/modules/README.md` 为模块索引，各模块的 `README.md` 链接其注册与实现说明。
+`docs/modules/README.md` 为模块索引，各模块的 `README.md` 链接其职责与入口说明。
 
 `docs/reference/README.md` 索引世界生成、传送门、雨天与合成等跨模块专题。
 
@@ -323,6 +324,7 @@ GameTest 空模板的 `size` 必须是整数列表，不得使用整数数组。
 超宽时改写为短句或列表，不要在逗号处硬断。
 `docs/` 下每份 Markdown 文档不得超过 300 行，标题、空行、表格和代码块均计入。
 超限时按主题拆入子目录，由目录内的 `README.md` 提供专题链接。
+文档只写职责、注册名与行为，不写类路径、字段名与方法名，实现细节以代码为准。
 详见 `docs/README.md` 的「书写规范」。
 
 项目内全部中文内容（文档、代码注释、提交说明、玩家说明）一律使用书面语。

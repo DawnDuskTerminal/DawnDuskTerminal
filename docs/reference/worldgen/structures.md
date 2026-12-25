@@ -4,34 +4,33 @@
 
 ## 结构
 
-`structure/StructureExclusions` 是白名单，只放行这些结构：
+维度只放行白名单里的这些结构：
 
 - 原版：废弃传送门、沉船、前哨站、沙漠神殿、雪屋；
 - 暮色森林：树洞、倒下空心木、蘑菇城堡、营地、树篱迷宫、空心矿山；
 - 晨昏线新增：废弃矿井、挖矿小屋、塔木装饰门和[月木巨树](plants.md#月木)。
 
-`StructureExclusionMixin` 负责排除不在白名单之内的结构。
+不在白名单之内的结构一律被排除。
 
-同一文件中的 `UNMAPPED` 与 `LANDMARKS` 记录未放行的暮色森林结构与地标，它们仅服务于日志，不影响行为。
+另有一份未放行的暮色森林结构与地标名单，它们仅服务于日志，不影响行为。
 挖矿小屋另见 [挖矿小屋模板](mining-hut-templates.md) 与 [挖矿小屋装配](mining-hut-assembly.md)。
 
 ### 废弃矿井
 
-废弃矿井是原版两份类的副本，不叠 mixin：`structure/ChronoMineshaftStructure` 与
-`structure/ChronoMineshaftPieces` 照原版逐行搬运，只改包名、注册名与下面几处刻意偏离。
+废弃矿井照原版逐行搬运，只改注册名与下面几处刻意偏离，不叠补丁。
 `data/dawnduskterminal/worldgen/structure/mineshaft.json` 的 `type` 指向 `dawnduskterminal:mineshaft`，
-四个件类型也各自注册在 `StructureRegistry` 下。
+四个件类型也各自注册。
 
 **群系名单就是整张调色板**：`data/dawnduskterminal/tags/worldgen/biome/has_structure/mineshaft.json` 只写一条
 `#dawnduskterminal:palette_biomes`，等于把维度里可能出现的每一个群系都放行。
 
-理由是群系判定取的是**结构起点那一格**的群系：`Structure#isValidBiome` 拿 `getNoiseBiome(起点)` 去查这张名单，
+理由是群系判定取的是**结构起点那一格**的群系（拿起点去查这张名单），
 而矿井的起点落在 y `-64 ~ -10`，那一层是洞穴群系（滴水石洞、繁茂洞穴、深暗）。
 名单只要挑过一部分群系，矿井就变成「由地下群系决定生不生」，与地表群系、与木材套组全都对不上。
 `data/minecraft/tags/worldgen/biome/mineshaft_blocking.json` 那份原版覆写也已删除：它把
 `dawnduskterminal:deep_dark` 塞进了「不生矿井」表，件落在深暗里会被整块跳过。
 
-**木材按地表群系选**（`structure/ChronoMineshaftWoods`）：取该区块地表群系，按下表映射到暮色森林的木种。
+**木材按地表群系选**：取该区块地表群系，按下表映射到暮色森林的木种。
 未列出的情况一律暮色橡木。
 
 | 群系 | 木种 |
@@ -58,8 +57,7 @@
 原版那 1/100 的概率才真正落在箱车上。
 
 刻意偏离原版的地方：y 带限制在 `-64 ~ -10`、战利品表换成 `dawnduskterminal:chests/chrono_mineshaft`、
-箱车挪到铺完地板之后、群系名单用整张调色板、`wood` 记在 NBT 上、
-`MineShaftPiece` 的构造函数可见性放开给测试用。
+箱车挪到铺完地板之后、群系名单用整张调色板、木种记在 NBT 上。
 
 ### 塔木装饰门
 
@@ -73,10 +71,10 @@
 门的方向由结构随机数从四个水平旋转中选取，落点按旋转后的包围盒水平居中。
 高度只取地表高度，不额外铺设地形。
 
-模板 `y=0..5` 的空气存为 `minecraft:structure_void`，放置时由 `BandProcessor` 跳过，
+模板 `y=0..5` 的空气存为 `minecraft:structure_void`，放置时跳过结构空位，
 因此门的下半段不会挖去原有地形与植被。
 `y=6..12` 的空气保持为 `minecraft:air`，仍会清空上方空间。
-结构与模板由 `StructureTemplateTests.towerwoodDecoGateSkipsLowerAir` 检查。
+结构与模板由游戏测试检查。
 
 ### 高大暮色橡树
 
@@ -87,8 +85,8 @@
 
 `data/twilightforest/tags/worldgen/biome/valid_hollow_tree_biomes.json` 以 `replace: false` 追加七份副本：
 forest、birch_forest、old_growth_birch_forest、flower_forest、dark_forest、mushroom_fields 与 savanna。
-结构在 `findValidGenerationPoint` 中查询的正是这个 holder set。
-一旦标签缺失，巨树就会静默消失，所以 `WorldgenTests.hollowTreesAcceptTheChronoBiomes` 对这一点作出断言。
+结构在选址时查询的正是这个群系标签。
+一旦标签缺失，巨树就会静默消失，所以游戏测试对这一点作出断言。
 
 结构集 `twilightforest:hollow_tree` 的 spacing 为 7，separation 为 5，
 其池子中一半的权重属于 `twilightforest:swamp_hollow_tree`，而该结构把群系固定为 `twilightforest:swamp`，
@@ -103,7 +101,7 @@ forest、birch_forest、old_growth_birch_forest、flower_forest、dark_forest、
 
 #### 树下的竖井
 
-二分之一的巨树在树干底下再接一口竖井（`world/structure/HollowTreeShafts`）。
+二分之一的巨树在树干底下再接一口竖井。
 井口就是树干内部那节空腔的地板，也就是树根所在的那一层的<b>下一格</b>。
 井底按 Y 坐标取：在 `[4, 井口 y - 16]` 上均匀分布。
 下界 4 是基岩层之上的第一格，竖井不替换基岩。
@@ -111,17 +109,15 @@ forest、birch_forest、old_growth_birch_forest、flower_forest、dark_forest、
 上界 `井口 y - 16` 保证井深不浅于 16 格。
 井口离基岩不足 16 格时这一段取不出值，这棵树就不挖井。
 
-井的横截面、井壁与藤全部照抄树干自己的几何。
-`HollowTreeTrunk#postProcess` 用 `max(ax, az) + min(ax, az) / 2` 算距离，空腔是 `dist <= radius / 2`，
-填原木的地方是 `radius / 2 < dist <= radius`，挂藤的条件是 `dist == radius / 2` **且**落在藤那一面上，
-所以井腔取 `dist <= hollow`、井壁取 `dist == hollow + 1`，接上去就是一条连续的通道。
-藤是横着三格的一条，不是一个点：距离式取整之后，同一面上正中的一格与左右两格斜邻都满足 `dist == hollow`
-（`max(1, 1) + 1 / 2` 取整仍为 1），树干挂的就是这三格，井里少一格就接不上。
-藤的朝向也照抄：暮色森林的装饰随机数由 `seed + minX * 321534781 ^ minZ * 756839` 起头，
-第一次取用就是 `nextInt(4)`，本模组按同一条公式算出同一边，藤才不会在两段之间错开一面墙。
+井的横截面、井壁与藤全部照抄树干自己的几何：空腔取树干半径的一半，井壁取紧邻空腔外面那一圈，
+挂藤的那一圈正好落在空腔边缘、且只在藤那一面上，接上去就是一条连续的通道。
+藤是横着三格的一条，不是一个点：同一面上正中的一格与左右两格斜邻都属于挂藤的那一圈，
+树干挂的就是这三格，井里少一格就接不上。
+藤的朝向也照抄：暮色森林按结构种子与区块最小坐标的同一套哈希取第一个随机数定藤的朝向，
+本模组按同一条公式算出同一边，藤才不会在两段之间错开一面墙。
 暮色森林改动这段几何时，以上几行要跟着改。
 
-件的包围盒除了井，还往上多盖 `HollowTreeShafts.mouthClearance(radius)` 层（`radius + 4`，最多 8 层），
+件的包围盒除了井，还往上多盖 `radius + 4` 层（最多 8 层），
 因为井口往上那几层树干内部也要清。
 树干的高度取自<b>中心那一列</b>的地表，坡地上的树干轮廓里可能还压着高于树根的地形；
 暮色森林自己不动它（树干只填外圈原木），于是树洞里贴着原地表会剩下一截霞草与霞土。
@@ -132,33 +128,29 @@ forest、birch_forest、old_growth_birch_forest、flower_forest、dark_forest、
 井口以下那几层才既清井腔又砌井壁。
 
 其余两条逐格规矩是「只替换非空气、非流体方块」与「只落在可写范围里」。
-前者让井道穿过洞穴时既不凭空补壁，也不把水抽干或填平；后者是原版 `StructureStart#placeInChunk` 的约定。
+前者让井道穿过洞穴时既不凭空补壁，也不把水抽干或填平；后者是原版结构分区块放置的约定。
 井因此是一件独立的结构件（`dawnduskterminal:hollow_tree_shaft`），
 被井穿过的每一个区块各自把自己的那一截写完，跨区块的井才落得下去。
 
-补件的时机在 `HollowTreeShaftMixin`。
-自然生成的那条路径上，暮色森林在 `HollowTreeStructure#findGenerationPoint` 里装件，
-该 mixin 包装返回的 `GenerationStub`，等原件列表规划完后统一交给 `TwilightOakTreehouses`。
-未接管的树保留全部原件，仅按原有概率追加竖井。
+补件在自然生成与树苗生长两条路径上。
+自然生成时，等原结构件列表规划完后统一交给树屋组装：未接管的树保留全部原件，仅按原有概率追加竖井；
 接管的树保留树根，替换树干、树冠与阳台，并独立判断是否追加竖井。
-玩家用 `hollow_oak_sapling` 在维度里种树走的是 `generateFromSapling`，件一次装好。
-该入口使用相同的组装逻辑，并换成包含完整包围盒的新 `StructureStart`。
-暮色森林的 `StructureTreeGrower` 随后按包围盒逐区块摆件。
+玩家用 `hollow_oak_sapling` 在维度里种树时，结构件一次装好，入口使用相同的组装逻辑，
+并按完整包围盒逐区块摆件。
 只认 `twilightforest:hollow_tree`：`swamp_hollow_tree` 虽然共用同一套件，但它换了木头，井壁不该跟着变。
-`WorldgenTests` 用六条用例钉住：横截面与井口清理、空气与流体不动、井底取值范围与二分之一、
+游戏测试用六条用例钉住：横截面与井口清理、空气与流体不动、井底取值范围与二分之一、
 补件入口、藤的朝向与那三格（用真的树干件摆一遍再对照）、NBT 往返。
 
 ### 偏移仅在一处施加
 
-早先温度偏移包装在 `NoiseChunk.cachedClimateSampler` 之中，只有区块落盘的群系带有偏移；
-树洞判定所读取的 `context.randomState().sampler()` 不含偏移，于是两处判出不同的群系，巨树因此生成于沙漠区域内。
-当时改用 `HollowTreeSurfaceBiomeMixin` 仅为树洞重新计算一次，其他白名单结构与 `/locate biome` 的结果仍然是错的。
+早先温度偏移只包装在区块落盘的群系查询上，而树洞判定读的是另一份不带偏移的采样结果，
+于是两处判出不同的群系，巨树因此生成于沙漠区域内。
+当时另外仅为树洞重新计算一次偏移，其他白名单结构与 `/locate biome` 的结果仍然是错的。
 
-也曾尝试把偏移整体迁移到 `RandomState`，同时包装 `router` 与 `sampler`。
-该方案能跑，但性能严重下降：包装器进入了 `NoiseChunk` 的噪声图，
+也曾尝试把偏移整体迁移到噪声状态，同时包装路由与采样。
+该方案能跑，但性能严重下降：包装进入了区块噪声图，
 `locate structure` 的耗时从 0.1 秒变成单刻超过 60 秒，直接触发看门狗。
 
-目前偏移只在 `PaletteBiomeSource#getNoiseBiome` 中执行一次。
-两个采样器在同一坐标给出的原版温度数值相同（仅仅是缓存包装不同），偏移又只存在于这一处，因此最终群系不可能再出现分叉。
-`NoiseChunkTemperatureMixin` 与 `HollowTreeSurfaceBiomeMixin` 已被删除。
-`ChronoTemperature` 也不再包装任何 `DensityFunction`。
+目前偏移只在群系源取群系时执行一次。
+两个采样路径在同一坐标给出的原版温度数值相同（仅仅是缓存包装不同），偏移又只存在于这一处，因此最终群系不可能再出现分叉。
+先前两处补丁都已删除，偏移也不再包装任何密度函数。

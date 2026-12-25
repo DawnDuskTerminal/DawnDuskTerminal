@@ -4,15 +4,11 @@
 
 ## 运行时来源
 
-| 目录 | 内容 | 来源 |
-|---|---|---|
-| `geckolib3/` | 几何解析、关键帧、控制器、渲染 | TouhouLittleMaid（MIT） |
-| `molang/` | Molang 的词法、语法与求值 | 同上 |
-| `modules/ysm/` | 双端共用的实体资源绑定、内置包索引与同步接口 | 本仓库 |
-| `client/animation/` | 模型包读取、`ysm.*` 与 `fn.*` 绑定、渲染器基类 | 本仓库 |
-
-本模组采用 TouhouLittleMaid 的 Molang 分支，支持并行旋转叠加、有状态滤波和时间轴语句。
-模型通过 `YsmBinding` 与 `FnBinding` 使用本地实现的函数，无须额外安装 GeckoLib。
+运行时采用 TouhouLittleMaid（MIT）的几何解析、关键帧、控制器、渲染与 Molang 分支，
+支持并行旋转叠加、有状态滤波和时间轴语句。
+本模组在此基础上提供双端共用的实体资源绑定、内置包索引与同步接口，
+以及客户端的模型包读取、`ysm.*` 与 `fn.*` 绑定和渲染器基类。
+模型使用本地实现的绑定表，无须额外安装 GeckoLib。
 新增模型的操作步骤见[接入指南](model-integration.md)。
 
 ### 与上游 TouhouLittleMaid 的差异
@@ -23,10 +19,10 @@
 | `ysm.perlin_noise` 接受 2 至 4 个参数 | 模型表达式可省略部分坐标。 |
 | 实现 `ysm.bone_pivot_abs` | 上游占位实现恒返回 0。 |
 | 实现 `fn.*` 的五个四元数函数 | 按模型使用的参数顺序和旋转约定进行计算。 |
-| `query.eye_target_y_rotation` 返回连续朝向 | 直接读取 `getViewYRot` 可能产生整周跳变。 |
+| `query.eye_target_y_rotation` 返回连续朝向 | 直接读取原始偏航角可能产生整周跳变。 |
 | 持续求值标记为 `hold_on_last_frame` 的末帧 | 蓄满后，弓的末帧仍须覆盖移动层的双臂通道 |
-| 主动画不依赖 `AnimationEvent.isMoving()` | 该分支使用小于或等于阈值的判断，可能颠倒行走与静止。 |
-| 名称栏直接调用 `LivingEntityRenderer.renderNameTag` | 无须沿用上游的 mixin。 |
+| 主动画不依赖原版移动状态判定 | 该分支使用小于或等于阈值的判断，可能颠倒行走与静止。 |
+| 名称栏沿用原版名称栏渲染 | 无须沿用上游的注入补丁。 |
 | 移除 Sodium 与 Embeddium 的兼容分支 | 本模组不提供对应的专用适配。 |
 
 例如，发丝动画可使用双参数的 `ysm.perlin_noise(1492, query.life_time)`。
@@ -36,7 +32,7 @@
 ## 当前的文件布局
 
 内置资源按实体放在 `assets/dawnduskterminal/ysm/<包名>/`，作者原件的内容保持不变。
-`modules/ysm/` 中每个宿主对应一个绑定类，`YsmModel` 记录资源位置、动画优先级、缩放、光照和隐藏骨骼。
+每个宿主对应一个双端共用的绑定类，记录资源位置、动画优先级、缩放、光照和隐藏骨骼。
 
 | 内容 | 常规路径 | 其他实例 |
 |---|---|---|
@@ -47,18 +43,18 @@
 
 恶果的普通与持块状态使用不同几何，森林游侠有三种外观和独立的手部动画。
 Ghayelliupiter 使用两段并行物理动画和四段独立的触须动作。
-`GhasbigailYsm` 直接引用恶果的 `ysm/ghastfruity/animations/main.animation.json`。
-`ExpowheelYsm` 复用高塔恶魂的 `ysm/tower_ghast/textures/ghast.png`。
+Ghasbigail 直接引用恶果的 `ysm/ghastfruity/animations/main.animation.json`。
+Expowheel 复用高塔恶魂的 `ysm/tower_ghast/textures/ghast.png`。
 
 弦按大小选择两套几何与动画，贴图分别取自传送门流体的静止与流动贴图。
-虚像也使用 `textures/block/portal_fluid_flow.png`，由 `AnimatedStripTexture` 提取当前帧。
+虚像也使用 `textures/block/portal_fluid_flow.png`，渲染时提取当前帧。
 其 `idle` 片段通过 `ysm.head_pitch` 和 `ysm.head_yaw` 控制头部。
 `query.ground_speed` 与 `query.life_time` 驱动迈步，宿主将出手进度写入 `v.attack`。
 盔甲使用 `armor_*` 子骨骼，分两次绘制，见[装备模块](../../modules/equipment/README.md)。
 
-`YsmPackUser.defaultYsmModel()` 返回当前默认绑定，`YsmPacks.select` 决定是否改用请求包。
+默认绑定随宿主状态变化，请求的模型包优先于默认绑定。
 弦与森林游侠切换默认绑定时重建实例，恶果持块时由默认渲染器单独切换几何。
-包内布局与动画合并规则见[模型包与校验](model-packs.md)。
+包内布局与动画合并规则见 [模型包与校验](model-packs.md)。
 
 ## 动画状态的生命周期
 
@@ -66,31 +62,31 @@ Ghayelliupiter 使用两段并行物理动画和四段独立的触须动作。
 渲染器不保存实体索引，实体与动画之间的循环引用可以一同回收。
 附件记录所属渲染器；渲染器重建或模型包切换时替换动画实例。
 该附件不写入存档，不同步至服务端，也不在死亡时复制。
-生物渲染结束后清除父类的临时动画引用，避免渲染器继续持有实体及其世界。
+生物渲染结束后清除基类的临时动画引用，避免渲染器继续持有实体及其世界。
 
 ## 时钟与控制器
 
-`AnimatableEntity.submitFrame` 以实体整刻加帧内插值为输入，累加正向时间差得到 `seekTime`。
+动画时钟以实体整刻加帧内插值为输入，累加正向时间差作为求值时刻。
 同一实例在同一时刻复用已提交姿态，几何或动画重新绑定时仍须求值一次。
 仅更换几何时保留已初始化的变量，更换动画时先清空变量，再应用宿主同步状态。
 默认暂停时不推进动画，暂停期间若位置或朝向发生漂移，恢复时重建运动基线。
 这不是固定频率的物理求解循环。
 
-`YsmAnimatable` 依次注册 `pre_parallel0..7`、主层、符合条件的手部层、`parallel0..7` 和手动层。
-未使用覆盖包时，`registerHostControllers` 还可在手动层之前注册宿主专用层。
+控制器依次注册 `pre_parallel0..7`、主层、符合条件的手部层、`parallel0..7` 和手动层。
+未使用覆盖包时，还可在手动层之前注册宿主专用层。
 前置层和并行层仅在片段存在时注册。
-`AnimationProcessor` 对名称以 `parallel_` 开头的控制器累加旋转，不将位置与缩放一并相加。
+名称以 `parallel_` 开头的控制器累加旋转，不将位置与缩放一并相加。
 普通层只覆盖写入的通道，切换动作时从上一帧已提交姿态过渡。
 过渡前可预先执行零时刻开头的安全赋值，正式交付时跳过已执行的赋值。
 
 自然结束的单次动作结算末帧，主动取消则不补发旧动作的尾部事件。
 循环越过多个周期时，姿态保留剩余相位，事件依次结算每圈末帧和下一圈零帧。
 两者使用同一边界时刻，不重复消耗位移。
-`FrameMotion.Timeline` 为每个循环时间轴保存轨迹，按事件时刻取位移、朝向和时间。
+每个循环时间轴独立保存运动轨迹，按事件时刻取位移、朝向和时间。
 周期不超过一刻的短循环可在一次求值中向滤波器提供多次输入，而不是重复使用整帧位移。
 
 短循环并行层查询枢轴时，前层和本层可能同时写入同一根骨骼的旋转。
-对可安全取样的重叠通道，`AnimationControllerContext` 分开记录前层合计与本层反馈。
+对可安全取样的重叠通道，前层合计与本层反馈分开记录。
 前层在匹配的帧区间内按事件时刻逐轴沿最短弧插值，本层沿用上一圈的结果。
 不从包含后续层的最终姿态反推本层，也不重新执行前层表达式。
 前层切换或过渡、运动轨迹中断或事件区间不匹配时，不跨区间插值。
@@ -133,6 +129,6 @@ Ghayelliupiter 使用两段并行物理动画和四段独立的触须动作。
 
 ## 许可
 
-TouhouLittleMaid 的 `geckolib3/` 与 `molang/` 为 MIT，见 `META-INF/LICENSE-TouhouLittleMaid.txt`。
+TouhouLittleMaid 的几何与 Molang 实现为 MIT，见 `META-INF/LICENSE-TouhouLittleMaid.txt`。
 高塔恶魂包的 `ysm.json` 声明 CC BY-NC-SA 4.0，分发时保留作者信息。
 其他模型按各自的授权条件处理。

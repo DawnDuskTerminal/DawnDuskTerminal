@@ -60,17 +60,17 @@ NeoForge 自带 191 个原版配方覆盖，其中 13 条与本模组需要修�
 本模组通过 `canopy_stone_stonecutter.json` 提供兼容配方，其三个石材位均可使用苍穹石或紫苏岩。
 
 需要记录以下结论：再次实现「某方块顶替原版材料」时，应先查明 NeoForge 覆盖了哪些原版配方，
-对应 `neoforge-<版本>-universal.jar` 中的 `data/minecraft/recipe/`；
+对应其数据包中的 `data/minecraft/recipe/`；
 若无法覆盖，则改为修改标签，或补充自己的配方。
 
 ## 四 测试
 
-`gametest/RecipeTagTests` 包含四条测试，通过 `./gradlew runGameTestServer` 运行：
+游戏测试包含四条，通过 `./gradlew runGameTestServer` 运行：
 
 1. 六条标签均含两种模组石材。
 2. 石头系原版配方均接受两种模组石材。
 3. 圆石系原版配方、熔炉、酿造台与石制工具均接受两种模组石材。
 4. 两种模组石材均可用于合成石切机。
 
-断言通过 `RecipeManager` 取得的是**最终生效**的那一版配方，而不检查本模组写了哪些文件。
+断言取得的是**最终生效**的那一版配方，而不检查本模组写了哪些文件。
 因此，若 NeoForge 以后增加或删除覆盖，或者本模组遗漏某一个改写文件，这些测试都会失败。

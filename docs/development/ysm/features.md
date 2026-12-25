@@ -16,7 +16,7 @@
 
 ## 自动主层
 
-默认包由宿主的 `mainClip` 和 `mainLoop` 选择动作与循环方式，也可以只使用并行层。
+默认包由宿主的主动作与循环方式选择，也可以只使用并行层。
 显式换包成功后，生物按死亡、受击、冲刺和移动状态依次尝试 `death`、`attacked`、`run`、`walk`。
 没有适用片段时依次尝试 `idle`、`main`，仍不匹配则不播放主层，循环方式取自片段声明。
 投掷物换包后只尝试 `idle` 和 `main`，不注册生物手部层，仍可使用并行层和手动动作。
@@ -26,7 +26,7 @@
 
 使用 `/ddt ysm action <目标> <键>` 请求播放片段，使用 `/ddt ysm stop <目标>` 停止手动层。
 `ysm.json` 的 `properties.extra_animation` 可声明按钮键，值以 `#` 开头的条目是配置表单。
-`YsmPack.extraClip` 先在合并结果中查找同名片段，找不到时再以声明值作为别名查找。
+请求动作时先在合并结果中查找同名片段，找不到时再以声明值作为别名查找。
 高塔恶魂声明 `statue` 的值为 `pose`，但实际存在 `statue` 片段，因此优先播放 `statue`。
 其他示例包括 `redstone`、`id1` 至 `id7` 和 `bad1` 至 `bad5`。
 动作不必位于 `extra` 文件中，未声明按钮也可直接指定合并后的实际片段名。
@@ -61,7 +61,7 @@
 
 默认值可由模型时间轴写入，例如高塔恶魂在 `pre_parallel2` 的零时刻将 `v.roaming.shoe` 设为 1。
 服务端同步外观键值和序号，客户端在序号改变时按当前包的声明解析短名或变量名。
-`YsmAnimatable.setRoaming` 将 `roaming.*` 写入结构体，将 `cloth` 和 `read` 写入顶层变量。
+外观同步将 `roaming.*` 写入结构体，将 `cloth` 和 `read` 写入顶层变量。
 `pre_parallel2` 完成零时刻初始化后重新应用显式同步项，后续仍由脚本推进。
 未声明的键不会写入变量，服务端也不按客户端表单的范围和步长校正数值。
 
@@ -72,7 +72,7 @@
 虚像也使用流动贴图。
 几何声明的 `texture_height` 仅包含一帧，因此渲染时必须提取当前帧。
 
-`client/animation/AnimatedStripTexture` 将当前帧上传至单帧大小的动态贴图。
+渲染时将当前帧上传至单帧大小的动态贴图。
 帧间隔读取自 `.mcmeta` 的 `animation.frametime`，最小值为一 tick。
 元数据缺失或不可读时，仍按每 tick 一帧播放，不回退为静态贴图。
 
@@ -86,13 +86,13 @@
 
 ## 手持物品
 
-生物的动画集中存在以 `hold_`、`use_` 或 `swing` 开头的片段时，基类才注册手部控制器。
+动画集中存在以 `hold_`、`use_` 或 `swing` 开头的片段时，才注册手部层。
 主层之后依次处理副手持物、主手持物、挥击和使用物品，再执行并行层。
 手部动作遵循资源的循环声明，单次挥击可在原版挥击结束后继续播放尾段。
-`YsmHeadTracking` 在动画求值后将视线偏移叠加到 `Head`，下次求值前恢复，避免同刻重复叠加。
+头部跟踪在动画求值后将视线偏移叠加到 `Head`，下次求值前恢复，避免同刻重复叠加。
 
-`YsmEntityRenderer.renderHeldItems` 将主手物品挂在 `RightHandLocator`，副手物品挂在 `LeftHandLocator`。
-`prepareHeldItemPose` 逐级应用挂点变换并校正物品位置和方向，再交给原版物品渲染器。
+主手物品挂在 `RightHandLocator`，副手物品挂在 `LeftHandLocator`。
+绘制时逐级应用挂点变换并校正物品位置和方向，再交给原版物品渲染器。
 挂点不存在、挂点三轴缩放均为零或层级变换判定不可见时，不绘制该物品。
 高塔恶魂包的 `BladeLocator`、`RifleLocator`、`PistolLocator` 和 `LeftWaistLocator` 不在通用绘制范围内。
 换包后仍须具备相应挂点，游侠持弓校正、虚像盔甲与恶果持块等专用处理不会应用到覆盖模型。

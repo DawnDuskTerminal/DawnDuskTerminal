@@ -2,31 +2,23 @@
 
 [返回模块文档](../README.md)
 
-本模块实现三条传送线路、传送门流体与装饰瀑布，并提供苍穹罐及罐装的不稳定液体。
+本模块实现三条传送线路：通往下界的黑曜石门、灌在池面上的暮色森林门，以及建门所需的形状判定与传送执行。
+传送门流体、装饰瀑布与苍穹罐由[流体模块](../fluid/README.md)提供，本模块依赖该模块。
 
 ## 内容
 
-| 注册名 | 类 | 说明 |
-|---|---|---|
-| `portal_fluid` | `modules/portal/content/PortalFluid`、`modules/portal/content/PortalFluidBlock` | 流体本体与方块形态，注册名相同 |
-| `nether_gate` | `modules/portal/content/NetherGate` | 通往下界的黑曜石门 |
-| `twilight_portal` | `modules/portal/content/TwilightPoolPortal` | 灌在池面上的暮色森林门 |
-| `portal_waterfall` | `modules/portal/content/PortalWaterfall` | 从池面往下拉的装饰瀑布，含流体种类与锚点 |
-| 容器物品 | `modules/portal/content/Canocan` | 苍穹罐与罐装的不稳定液体 |
-
-## 注册与入口
-
-- 注册表：`modules/portal/registry/PortalRegistry` 持 `BLOCKS`、`ITEMS`、`BLOCK_ENTITIES`、`FLUID_TYPES` 与 `FLUIDS`；
-  `PortalPoiRegistry` 持兴趣点类型。
-- 内容类：除容器外每件各自声明 `ID`；`modules/portal/content/Canocan` 是集合类，没有统一的 `ID`。
+| 注册名 | 说明 |
+|---|---|
+| `nether_gate` | 通往下界的黑曜石门 |
+| `twilight_portal` | 灌在池面上的暮色森林门 |
 
 ## 机制
 
-| 子目录 | 职责 |
+| 关注点 | 负责的部分 |
 |---|---|
-| `logic/` | 建门形状、状态机、传送执行、路线与出口判定、瀑布供给 |
-| `block/` | 传送门与瀑布方块，`block/entity/` 放置瀑布的方块实体 |
-| `client/` | 流体扩展、雨滴与尘粒、瀑布网格与渲染器 |
+| 线路 | 三条线路的目的地与出口选择 |
+| 建门 | 形状判定、稳定判定与门方块的触发 |
+| 传送 | 实体与投射物的传送执行 |
 
 ## 详细说明
 

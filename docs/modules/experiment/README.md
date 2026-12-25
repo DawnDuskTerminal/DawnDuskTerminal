@@ -4,34 +4,15 @@
 
 编号 001 至 115 的试验物品，以及它们的方块、方块实体、界面与音效协议。
 
-## 组织方式
-
-Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
-
-| 子目录 | 职责 |
-|---|---|
-| `content/` | 每号一个内容类 `Experiment0NN`，声明 `ID` 并注册全部形式 |
-| `registry/` | `ExperimentRegistry` 持五张注册表与编号索引；另含 `DataComponentRegistry`、`JukeboxSongRegistry` |
-| `block/`、`block/entity/` | 有方块形态的那几号与它们的方块实体；`InstrumentTier` 是乐器档位 |
-| `item/` | 有行为的物品类与几段持续过程 |
-| `entity/` | 砷铅铁弹、场、碎片、盘子与飞刃等射弹 |
-| `inventory/` | 004 与 051 的菜单 |
-| `network/` | 055、056 与镇魂曲的音效与射线同步负载 |
-| `particle/` | 喷火器的粒子类型与选项 |
-| `world/` | 005 与 069 的场、076 的反应表；`world/music/` 是 056 的曲式与乐句生成 |
-| `client/` | 界面、渲染器、音效实例与粒子 |
-
 ## 注册与资源约定
 
-`ExperimentRegistry.register(bus)` 按编号升序调用各内容类的 `touch()`。
-`./gradlew contentIdCheck` 检查各内容类是否声明 `public static final String ID`。
-`behaviorItems()` 收录有独立行为的物品。
-`simpleItems()` 合并 32 项有独立图标的 `textured()` 条目和 40 项使用 `experiment_temp.png` 的 `placeholders()` 条目。
-`ExperimentItemTests#placeholderTableMatchesTheIcons` 核对编号物品的模型和图标表。
+内容按编号升序注册与展示。
+每条内容声明自己的注册名标识，由 `./gradlew contentIdCheck` 检查。
+有独立行为的物品单独登记；简单物品分为 32 项有独立图标的物品与 40 项使用 `experiment_temp.png` 占位图标的物品。
+物品模型与图标表须与上述分类一致。
 
-`CreativeTabRegistry` 按 `numberedItems()` 的顺序显示 001 至 114，115 直接引用暮色森林的 `TFItems.EXPERIMENT_115`。
-`withTabsBefore(dawnduskterminal:main)` 确保试验物品栏位于主栏目之后。
-未声明相对位置的栏目由 NeoForge 按注册名字母序排列，注册顺序不能保证栏目相邻。
+试验物品栏按编号显示 001 至 114，115 直接引用暮色森林的试验物品 115。
+试验物品栏位于主栏目之后；未声明相对位置的栏目按注册名字母序排列，注册顺序不能保证栏目相邻。
 博览轮舞、可疑蛋糕与 115 再生机没有独立试验序号，位于主栏目。
 104 的半块不进入创造栏。
 
@@ -42,7 +23,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 | 物品模型 | `assets/dawnduskterminal/models/item/` |
 | 方块战利品表 | `data/dawnduskterminal/loot_table/blocks/` |
 
-测试类位于 `gametest/`，隔离要求见 [游戏内测试](../../development/testing.md#游戏内测试)。
+游戏内测试的隔离要求见 [游戏内测试](../../development/testing.md#游戏内测试)。
 模型原件及动画约束见 [Bedrock / YSM 动画运行时](../../development/ysm/runtime.md)。
 
 ## 详细说明

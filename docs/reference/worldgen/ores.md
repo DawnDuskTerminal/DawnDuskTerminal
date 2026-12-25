@@ -4,13 +4,13 @@
 
 ## 易矿
 
-易矿（`dawnduskterminal:transfore_ore`，方块在 `ChronoOreRegistry`）是本模组自己的矿，
+易矿（`dawnduskterminal:transfore_ore`）是本模组自己的矿，
 挖下来掉 `dawnduskterminal:transfore`，烧成暮色森林的转换粉。属性照苍穹石那一档的矿石抄：
 
 | 项 | 值 |
 |---|---|
 | 硬度 / 爆炸抗性 | 2.5 / 9 |
-| 音效 / 地图色 | `SoundType.STONE` / `MapColor.STONE` |
+| 音效 / 地图色 | 石头音效 / 石头地图色 |
 | 工具 | `#minecraft:needs_iron_tool` 与 `#minecraft:mineable/pickaxe` |
 | 经验 | 0（掉材料而不是方块本身，与粗矿那一类一致） |
 
@@ -23,7 +23,7 @@
 - `discard_chance_on_air_exposure` 为 0，露出洞壁的矿不会被刷掉。
 
 五十七份调色板群系的特征表里都挂了这条放置特征（紧跟 `ore_dirac` 之后），
-`gametest/TransforeTests` 因此既查特征 JSON 的次数与两端，也遍历加载后的 `Biome` 注册表，
+游戏测试因此既查特征 JSON 的次数与两端，也遍历加载后的全部群系，
 要求每一个 `dawnduskterminal:` 群系都引用了它——漏一份群系，或者写了一个不存在的特征 ID，都会红。
 
 
@@ -37,23 +37,23 @@
 | 上层（苍穹石） | `canopy_stone_<矿石>_ore` | 2.5 | 9 |
 | 深层（紫苏岩） | `charnockite_<矿石>_ore` | 5.0 | 9 |
 
-硬度与爆炸抗性照抄宿主石，取自 `ModTerrainBlocks` 里 `CANOPY_STONE` 与 `CHARNOCKITE` 的同一组属性。
+硬度与爆炸抗性照抄宿主石（苍穹石与紫苏岩的同一组属性）。
 两档的分界就是两张方块标签：`dawnduskterminal:stone_ore_replaceables`（苍穹石、赭石、绿片岩、榴辉岩）
 与 `dawnduskterminal:deepslate_ore_replaceables`（紫苏岩、暮光石）。
 每条特征对两张标签各挂一个目标，所以石头里长出来的是上层那一档，深层的石头里是紫苏岩那一档。
 
 其余属性逐项照原版矿石：需要正确工具、玄武岩音色，音效与地图色按宿主石取
 （苍穹石一档是石头音效，紫苏岩一档是深板岩音效），并挂进 `#minecraft:needs_iron_tool`
-与 `#minecraft:mineable/pickaxe`。红石矿用 `RedStoneOreBlock`，点亮时发光 9；
+与 `#minecraft:mineable/pickaxe`。红石矿点亮时发光 9；
 青金石矿与钻石矿分别是 2~5 与 3~7 点经验，其余三块经验为 0。
 
 战利品表写在 `data/dawnduskterminal/loot_table/blocks/` 下，逐条对着原版矿石的表抄：
 精准采集掉本体，否则掉原料（铜、铁、金三块掉粗矿），数量区间、时运公式与爆炸衰减都与原版一致。
 
-**它们不进创造模式物品栏**：创造栏的条目由 `CreativeTabRegistry` 逐个点名，这十二块只作为世界生成的产物存在，
-想要带在身上只能精准采集。`OverworldOreTests.overworldOresStayOutOfTheCreativeTabs` 钉住这一条。
+**它们不进创造模式物品栏**：创造栏的条目由注册时逐个点名，这十二块只作为世界生成的产物存在，
+想要带在身上只能精准采集。游戏测试钉住这一条。
 
-方块状态、方块模型、物品模型与战利品表都由 `tools/generate_overworld_ore_assets.py` 按同一张六种矿石的表生成。
+方块状态、方块模型、物品模型与战利品表都由资产生成脚本按同一张六种矿石的表生成。
 改矿石种类时改脚本再重跑，不要手改这四份 JSON。
 
 ### 生成
@@ -77,13 +77,12 @@
 每一段内部是 `uniform`，六段互不相同，深浅次序与原版一致：钻石的顶最低（96），
 往上依次是红石 112、金 128、青金石 144、铁 176、铜 200；只有铜不从基岩起算（-32）。
 `ore_diamond_large` 那条每 9 区块一次的大矿簇并进了钻石这一条。
-`OverworldOreTests.oreFeaturesKeepTheReducedCountsAndTheirOwnHeightBands` 逐条核对次数与两端，
-并断言六个上界互不相等——写成同一个范围会直接失败。调次数时 JSON 与那张表要一起改。
+游戏测试逐条核对次数与两端，并断言六个上界互不相等——写成同一个范围会直接失败。调次数时 JSON 与那张表要一起改。
 
 原版的形状（上带、中带与小簇叠出来的双峰）没有保留：三种并成一种之后要表达「偏深」，只能靠段的上界。
 段内因此是均匀的，深层的密度比主世界低，这是「次数减四成」（铁更少）与「高度带放宽」同时要求的必然结果。
 
-`tools/port_overworld_worldgen.py` 会把这些文件写回原版数值，重跑之后要按本表再改一遍。
+移植脚本会把这些文件写回原版数值，重跑之后要按本表再改一遍。
 
 ### 三废石与暮光石
 
@@ -108,13 +107,13 @@
 
 ### 蛇形大矿脉：只换方块，不动频率
 
-原版大矿脉由 `OreVeinifier` 生成，方块状态写死在枚举常量里，数据包够不到。
-`ChronoVeinPalette` 把其中的方块全部换掉：花岗岩换赭石、凝灰岩换暮光石，
+原版大矿脉的方块状态写死在代码里，数据包够不到。
+本模组把其中的方块全部换掉：花岗岩换赭石、凝灰岩换暮光石，
 矿石方块换成上面那两档副本（十二块原版矿石全部覆盖，石头一档进苍穹石，深板岩一档进紫苏岩）。
-粗矿块（`RAW_COPPER_BLOCK` 与 `RAW_IRON_BLOCK`）保持原样。
+粗铜块与粗铁块保持原样。
 
 **矿脉自身的生成概率与高度带一个数都没改**：铜脉 `0 ~ 50`、铁脉 `-60 ~ -8` 都还是原版那一套，
-这条路径也进 `OverworldOreTests.vanillaOresBecomeThePaletteOres`，只管方块对不对，不管频率。
+这条路径也由游戏测试核对，只管方块对不对，不管频率。
 
 晨昏线维度不生成绿宝石矿。
 虫蚀石仍由 `ore_infested` 引用原版配置特征生成。

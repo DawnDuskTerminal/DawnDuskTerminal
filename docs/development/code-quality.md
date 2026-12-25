@@ -8,8 +8,9 @@
 
 ```bash
 rm -rf /tmp/ddt-inspect && mkdir -p /tmp/ddt-inspect/{config,system,log}
-printf 'idea.config.path=/tmp/ddt-inspect/config\nidea.system.path=/tmp/ddt-inspect/system\nidea.log.path=/tmp/ddt-inspect/log\n' \
+printf 'idea.config.path=/tmp/ddt-inspect/config\nidea.system.path=/tmp/ddt-inspect/system\n' \
   > /tmp/ddt-inspect/idea.properties
+printf 'idea.log.path=/tmp/ddt-inspect/log\n' >> /tmp/ddt-inspect/idea.properties
 IDEA_PROPERTIES=/tmp/ddt-inspect/idea.properties \
 ~/.local/share/JetBrains/Toolbox/apps/intellij-idea/bin/inspect.sh \
   "$PWD" -e out/idea-inspect -format json -d src -v1
@@ -57,16 +58,16 @@ SonarLint 是独立引擎，其结果本就不进入 `Inspect Code`，需要单�
 |---|---|---|
 | `JavadocReference` | 修正失效的 `@link`、`@value` 目标 | `65ed0d0` |
 | `RedundantCast` | 删除多余类型转换 97 处 | `0ff1da7` |
-| `Deprecation` | 迁移 `hasChunkAt`、`getLightEmission`、`renderSingleBlock`、`RegistryFriendlyByteBuf` | `ff3ac57` |
-| `MathClampMigration` | 改用 `Math.clamp` | `a4fc302` |
-| `OptionalGetWithoutIsPresent` | 改用 `orElseThrow` | `a4fc302` |
+| `Deprecation` | 迁移已弃用的区块访问、光照发射、方块渲染与网络缓冲接口 | `ff3ac57` |
+| `MathClampMigration` | 改用标准夹取运算 | `a4fc302` |
+| `OptionalGetWithoutIsPresent` | 改为显式抛错 | `a4fc302` |
 | `RedundantTypeArguments` | 删除可推导的类型实参 | `946b590` |
 | `Convert2Diamond` | 改用菱形写法 | `946b590` |
 | `DuplicateExpressions` | 提取局部变量 | `946b590` |
 | `DanglingJavadoc` | 注释归位或合并 | `c0d5a0a` |
 
-`Math.clamp` 在 `min > max` 时抛出 `IllegalArgumentException`，手写的 `Math.max` 加 `Math.min` 不会。
-迁移前须确认边界有序，例如构造期校验、或调用前已用 `Math.max` 抬高下限。
+边界夹取运算在最小值大于最大值时会抛出异常，手写的最大值与最小值组合不会。
+迁移前须确认边界有序，例如构造期校验、或调用前已用最大值运算抬高下限。
 
 `DuplicateExpressions` 删除外层表达式后常暴露同级的新告警，需要二次扫描。
 
@@ -78,19 +79,19 @@ SonarLint 是独立引擎，其结果本就不进入 `Inspect Code`，需要单�
 |---|---|---|
 | `SpellCheckingInspection` | 约 12000 | 词典不含中文分词，注释与资源 ID 必然误报 |
 | `unused` | 约 1500 | 依赖反射、数据包与事件总线的注册项无法被静态识别 |
-| `AutoCloseableResource` | 214 | `Level` 实现 `AutoCloseable`，但由服务端关闭，调用方不应 `close` |
+| `AutoCloseableResource` | 214 | 世界对象实现了可关闭接口，但由服务端关闭，调用方不应主动关闭 |
 | `EmptyMethod` | 170 | 覆写平台方法是空实现是常态，含义是不持久化或不同步 |
 | `ConstantValue` | 127 | 多数是 GameTest 里用来钉住设计数值的断言，删除等于删除测试意图 |
-| `DataFlowIssue` | 38 | 平台注解与实际契约不符，例如 `BlockEntityType.Builder#build(null)` |
+| `DataFlowIssue` | 38 | 平台注解与实际契约不符，例如某些构建方法允许传入空值 |
 | `UnusedReturnValue` | 11 | 改动会缩小 public API |
 | `BooleanMethodIsAlwaysInverted` | 12 | 需重命名并反转语义；其中一个是覆写平台方法，无法改名 |
-| `JavadocDeclaration` | 8 | `{@value #FIELD}` 引用自身所在字段属正常用法，写死数字会与常量失配 |
+| `JavadocDeclaration` | 8 | 注释中用 `@value` 引用自身所在字段属正常用法，写死数字会与常量失配 |
 | `IntegerMultiplicationImplicitCastToLong` | 6 | 原版哈希公式的溢出是设计的一部分 |
-| `DefaultNotLastCaseInSwitch` | 3 | `default` 与 `case NORTH` 共用代码体，移位会切断贯穿 |
+| `DefaultNotLastCaseInSwitch` | 3 | 缺省分支与北向分支共用代码体，移位会切断贯穿 |
 | `JavadocBlankLines` | 8 | 正确修法是补 `<p>`，属内容改动，不与格式清理合并 |
 
-剩余的 `Deprecation` 集中于两类：平台未提供替代品，例如 `liquid()` 与 `forgeGetWorldMap`；
-替代品语义不同，例如 `BoundingBox#move` 改为返回新对象会破坏共享包围盒的别名关系。
+剩余的 `Deprecation` 集中于两类：平台未提供替代品；
+替代品语义不同，例如改为返回新对象会破坏共享包围盒的别名关系。
 
 `DuplicatedCode` 与 `SameParameterValue` 保留，前者需按块重构，后者改签名会波及调用方，
 两者都不适合批量处理。

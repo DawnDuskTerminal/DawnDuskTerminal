@@ -6,29 +6,23 @@
 
 ## 内容
 
-| 注册名 | 类 |
+| 注册名 | 说明 |
 |---|---|
-| 各类粉尘、宝石、锭、皮革、肉块与权杖弹药 | `modules/material/content/Materials` `ITEMS` |
-| `potent_transformation_powder`、`reversed_transformation_powder` | `modules/material/content/Materials` |
-| 两种恶魂皮方块 | `modules/material/content/LeatherBlocks` |
-| `canopy_boat` | `modules/material/content/CanopyBoat` |
+| 各类粉尘、宝石、锭、皮革、肉块与权杖弹药 | 原料与中间产物，用于合成与炼制 |
+| `potent_transformation_powder`、`reversed_transformation_powder` | 强效与逆转转换粉 |
+| 两种恶魂皮方块 | 恶魂皮方块，同名方块物品共用注册名和 `block.` 翻译键 |
+| `canopy_boat` | 苍穹船 |
 
-原料与中间产物主要用于合成与炼制，其他用途由物品类与数据包配方定义。
-恶魂皮方块与同名方块物品共用注册名和 `block.` 翻译键。
-
-## 注册与入口
-
-- 注册表：`modules/material/registry/MaterialRegistry`，持 `BLOCKS`、`ITEMS` 与 `ENTITIES` 三张表。
-- 内容类：`modules/material/content/CanopyBoat` 声明 `ID`；其余三件是集合类，没有统一的 `ID`。
+原料与中间产物的其他用途由数据包配方定义。
 
 ## 机制
 
-| 子目录 | 职责 |
+| 关注点 | 负责的部分 |
 |---|---|
-| `entity/` | 苍穹船实体与转换粉投射物 |
-| `item/` | 船物品、转换粉物品、恶魂肉物品 |
-| `world/` | 转换粉的爆炸与方块转换 |
-| `client/` | 苍穹船的渲染器 |
+| 转换粉 | 投掷、爆炸与方块转换 |
+| 苍穹船 | 放置、液体承载与乘员保护 |
+| 物品 | 苍穹船、转换粉与恶魂肉 |
+| 客户端 | 苍穹船的渲染 |
 
 ## 详细说明
 

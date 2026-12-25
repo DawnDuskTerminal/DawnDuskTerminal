@@ -39,8 +39,8 @@
 `variant` 的取值：横放那一块是 `empty`、`moss`、`moss_and_grass`、`snow`、`waterlogged` 五种；
 攀爬那一块是 `vine`、`ladder`、`ladder_waterlogged` 三种。
 
-- 放置：`item/HollowLogItem` 按点击面分派，点顶面或底面放竖向那块，点侧面放横向那块。
-- 挖下来的掉落：`BlockItem#registerBlocks` 把三块都映射回同一件物品，因此不会出现三种掉落物。
+- 放置：按点击面分派，点顶面或底面放竖向那块，点侧面放横向那块。
+- 挖下来的掉落：三块都映射回同一件物品，因此不会出现三种掉落物。
 - 横向那块往洞里塞苔藓毯、草、雪球分别切到 `moss`、`moss_and_grass`、`snow`，铁锹铲雪、剪刀收苔藓退回 `empty`。
 - 竖向那块往洞里塞藤或梯子会整块换成攀爬版，剪掉再换回来。
 - 苔藓与积雪直接取暮色森林的贴图：`twilightforest:block/mosspatch`、`moss_overhang`、`snow_overhang`。
@@ -49,7 +49,7 @@
 - 攀爬版必须进 `minecraft:climbable` 标签。
   梯子只是模型里的一层薄板，方块本身没有爬行逻辑，标签缺了这一项就只看得到梯子、爬不上去。
 
-`SkygateWoodTests` 断言放置分派与掉落映射，`SkygatePineTests` 断言树上的枝用的是木。
+游戏测试断言放置分派与掉落映射，并断言树上的枝用的是木。
 
 ## 七 试验物品的烧炼
 
@@ -70,8 +70,7 @@
 写死某一个模组的 ID，换个整合包就不成立；为每个可能的模组各写一条配方又会撞出重复配方——
 同一个输入出现多条匹配，熔炉取哪一条不确定。
 
-所以这两条用本模组自己的配方类型 `dawnduskterminal:tag_smelting`（`crafting/TagSmeltingRecipe`，
-序列化器注册在 `registry/RecipeSerializerRegistry`），配方的 `result_tag` 写通用标签：
+所以这两条用本模组自己的配方类型 `dawnduskterminal:tag_smelting`，配方的 `result_tag` 写通用标签：
 
 ```json
 {
@@ -85,13 +84,13 @@
 
 规则只有三条：
 
-- `getType()` 仍然是 `minecraft:smelting`：熔炉与别的模组都按这个类型取配方，取出来当 `SmeltingRecipe` 用，
-  所以这个类继承的是 `SmeltingRecipe`，只换掉 `getSerializer()`；
-- 标签不存在或者是空的（这一局里没有银、没有铂）时 `matches` 直接回 `false`，对熔炉来说等于这条配方不存在，
+- 配方对外报告的类型仍是 `minecraft:smelting`：熔炉与别的模组都按这个类型取配方并当作普通烧炼配方使用，
+  自定义的只是配方的存储形式与产物取值；
+- 标签不存在或者是空的（这一局里没有银、没有铂）时这条配方不匹配，对熔炉来说等于不存在，
   输入物不会被吞掉；
-- 标签里有东西时，产物是标签里的第一个物品，`assemble` 与 `getResultItem` 都按它现查。
+- 标签里有东西时，产物是标签里的第一个物品，每次取产物时都按当时的标签现查。
 
-`gametest/TagSmeltingTests` 钉住三件事：060 一定烧得出金锭；没有银与铂的环境里 015 与 059 匹配不上
+游戏测试钉住三件事：060 一定烧得出金锭；没有银与铂的环境里 015 与 059 匹配不上
 （配方本身在数据里，靠标签为空关掉）；把同一条配方的标签换成原版自带的 `c:ingots/gold` 时能烧出金锭，
 证明「标签里有东西就烧得出」那一半。
 
@@ -133,7 +132,7 @@
 对应 `glass_sword.json` 的 `" ab"` / `"ab "` / `"cd "`：`a` 是 `fragile_canopy`，
 `b` 是 `frozen_canopy`，`c` 是 `canopy_sword`，`d` 是 `twilightforest:wrought_iron_bar`（锻铁锭）。
 
-`gametest/CanopyBoatTests` 通过 `RecipeManager` 取这四条最终生效的配方，逐条核对产物与每一种原料；
+游戏测试取这四条最终生效的配方，逐条核对产物与每一种原料；
 产物是暮色森林的物品也照查，因此那边改 ID 时这里会先红。
 
 ## 九 血鲁珀特
@@ -159,7 +158,7 @@
 - 「炽热之泪」是暮色森林的 `twilightforest:fiery_tears`，配方里写死这个 ID
 
 两条分支都各有一条配方产出同一件物品（试验物品030、炽热之泪），靠原料里粗钼铅矿的个数区分。
-因此 `gametest/BloodRupertTests` 除了核对产物与数量，还核对命中的配方 ID：
+因此游戏测试除了核对产物与数量，还核对命中的配方 ID：
 两条若混淆，拿试验物品029 的那一叠会被当成单颗那条，白吃一份粗钼铅矿。
 
 试验序号与图标登记规则见 [注册与资源约定](../../modules/experiment/README.md#注册与资源约定)。
@@ -188,7 +187,7 @@
 | `cost` | 暮色森林拆解台收取的经验等级；051 不扣经验，可写 0 |
 
 三件物品均不提供合成配方，以免被优先级更高的反向合成配方覆盖。
-`gametest/Experiment051Tests` 检查产物、位置与不可合成约束。
+游戏测试检查产物、位置与不可合成约束。
 
 ## 十一 易矿与转换粉
 
@@ -201,10 +200,10 @@
 ## 十五 锻铁玻璃
 
 `wrought_iron_glass` 无序配方使用 8 个原版玻璃与 1 个 `twilightforest:wrought_iron_bar`，产出 8 个。
-方块使用原版 `TransparentBlock`，硬度为 0.3，带 `noOcclusion`，不窒息、不遮挡视线并允许天光穿透。
+方块采用原版玻璃那类透明方块的行为，硬度为 0.3，不窒息、不遮挡视线并允许天光穿透。
 加入通用 `#c:glass_blocks` 标签，供其他模组识别。
 同类方块之间剔除内部面，外露顶面保留，竖直连接纹理依赖该行为。
-`gametest/WroughtIronGlassTests` 检查方块语义、标签、面剔除与最终生效配方。
+游戏测试检查方块语义、标签、面剔除与最终生效配方。
 
 ## 十六 切制绿片岩
 
@@ -215,4 +214,4 @@
 方块硬度为 2.5，爆炸抗性为 9，采用石材音效。
 采集需要铁镐或更高级的镐，成功采集时掉落自身。
 
-`gametest/BlockStyleTests#cutGreenschistIsAPlainCubeCutFromGreenschist` 检查方块状态、模型、战利品表和石切机配方。
+游戏测试检查方块状态、模型、战利品表和石切机配方。
