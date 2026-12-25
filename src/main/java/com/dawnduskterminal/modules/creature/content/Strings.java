@@ -33,7 +33,7 @@ public final class Strings {
                     .clientTrackingRange(10)
                     .updateInterval(2));
 
-    /** 弦的刷怪蛋：只肯放在传送门流体边上，见 {@link StringSpawnEggItem} */
+    /** 弦的刷怪蛋：只肯放在不稳定液体边上，见 {@link StringSpawnEggItem} */
     public static final DeferredItem<StringSpawnEggItem> SPAWN_EGG =
             stringSpawnEgg(STRING, ModColors.PORTAL_PURPLE, 0xE6D5F5);
 

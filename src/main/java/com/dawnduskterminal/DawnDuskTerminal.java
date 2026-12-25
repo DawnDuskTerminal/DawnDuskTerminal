@@ -19,6 +19,7 @@ import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
 import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.experiment.world.Experiment065Field;
+import com.dawnduskterminal.modules.fluid.registry.FluidRegistry;
 import com.dawnduskterminal.modules.food.registry.FoodRegistry;
 import com.dawnduskterminal.modules.machine.registry.MachineRegistry;
 import com.dawnduskterminal.modules.material.registry.MaterialRegistry;
@@ -41,7 +42,6 @@ import com.dawnduskterminal.registry.ParticleRegistry;
 import com.dawnduskterminal.registry.PotionRegistry;
 import com.dawnduskterminal.registry.ProcessorRegistry;
 import com.dawnduskterminal.registry.RecipeSerializerRegistry;
-import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.registry.StructureRegistry;
 import com.dawnduskterminal.registry.TrunkPlacerRegistry;
@@ -75,8 +75,8 @@ public final class DawnDuskTerminal {
     public static final Logger LOGGER = LoggerFactory.getLogger("DawnDuskTerminal");
 
     public DawnDuskTerminal(IEventBus modBus, ModContainer container) {
+        FluidRegistry.register(modBus);
         PortalRegistry.register(modBus);
-        ScorchingTwilightRegistry.register(modBus);
         MachineRegistry.register(modBus);
         FoodRegistry.register(modBus);
         BlockEntityRegistry.register(modBus);

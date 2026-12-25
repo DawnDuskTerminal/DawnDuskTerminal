@@ -7,10 +7,10 @@ import com.dawnduskterminal.modules.creature.entity.GhaslimeFireball;
 import com.dawnduskterminal.modules.creature.entity.GhaslimeHatchling;
 import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.experiment.entity.Experiment115Shot;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.machine.content.CarminiteFire;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.terrain.content.CharnockitePebbles;
 import com.dawnduskterminal.modules.terrain.content.Cycad;
 import com.dawnduskterminal.modules.terrain.content.Jupitrooms;
@@ -125,7 +125,7 @@ public final class TerrainDecorationTests {
                     : Ghaslime.ENTITY.get().create(helper.getLevel());
             if (other instanceof GhaslimeEntity otherSlime) otherSlime.setSize(size, true);
             helper.setBlock(
-                    pos.east(3), PortalFluid.FLUID.get().defaultFluidState().createLegacyBlock());
+                    pos.east(3), UnstableLiquid.SOURCE.get().defaultFluidState().createLegacyBlock());
             other.setPos(start.getX() + 0.5, start.getY() + 2, start.getZ() + 0.5);
             if (size == 1) other.tick();
             else other.travel(Vec3.ZERO);

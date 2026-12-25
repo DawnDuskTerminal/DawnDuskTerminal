@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
 import com.dawnduskterminal.modules.creature.content.VirtualImage;
 import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -84,14 +84,14 @@ public final class SurfaceAnomalyTests {
         helper.assertTrue(
                 level.getFluidState(helper.absolutePos(pos)).isEmpty(), "displaced surface must have no fluid state");
         level.scheduleTick(helper.absolutePos(pos), block, 1);
-        helper.succeedWhen(() -> helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), pos));
+        helper.succeedWhen(() -> helper.assertBlockPresent(UnstableLiquid.BLOCK.get(), pos));
     }
 
     @GameTest(template = "ddt_empty")
     public static void movingDisplacementUpdatesOnlyEnteringAndLeavingCells(GameTestHelper helper) {
         var level = helper.getLevel();
         BlockPos origin = new BlockPos(7, 3, 7);
-        var liquid = PortalFluidBlock.BLOCK.get();
+        var liquid = UnstableLiquid.BLOCK.get();
         var displaced = AnomalySurface.BLOCK.get();
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4, -1, -4), origin.offset(4, 0, 4))) {
             helper.setBlock(pos, liquid);

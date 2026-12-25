@@ -2,7 +2,7 @@
   "parent": "dawnduskterminal:obtain_fuel",
   "display": {
     "icon": {
-      "id": "dawnduskterminal:portal_bucket"
+      "id": "dawnduskterminal:unstable_liquid_bucket"
     },
     "title": {
       "translate": "advancements.dawnduskterminal.build_gate.title"

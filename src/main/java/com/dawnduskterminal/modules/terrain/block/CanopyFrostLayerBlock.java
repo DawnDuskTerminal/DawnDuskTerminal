@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * }
  * </pre>
  *
- * <p>苍穹霜不能这样。晨昏线维度到处是光照 15 的方块——每个海洋 含水层 泉里的 {@code portal_fluid} 都是
+ * <p>苍穹霜不能这样。晨昏线维度到处是光照 15 的方块——每个海洋 含水层 泉里的 {@code unstable_liquid} 都是
  * 光照 15，{@code blazing_block} 也是——所以任何紧挨着它们的霜层都会处在高于 11 的方块光照下，一层层
  * 蒸发掉
  *

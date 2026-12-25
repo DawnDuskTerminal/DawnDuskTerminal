@@ -13,7 +13,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
  * 「弦」的客户端接线
  *
  * <p>小型与大型是两个不同的 geo 模型，贴图直接指向流体方块的两张图：
- * {@code textures/block/portal_fluid_still.png} 与 {@code textures/block/portal_fluid_flow.png}。
+ * {@code textures/block/unstable_liquid_still.png} 与 {@code textures/block/unstable_liquid_flow.png}。
  * geo 里的 texture_width/height 是单帧尺寸 16x16 与 32x32。
  *
  * <p>大小形态分别使用作者提供的动画文件，两条片段 {@code parallel0} / {@code parallel1}

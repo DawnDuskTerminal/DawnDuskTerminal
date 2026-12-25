@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.experiment.content;
 
 import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
-import com.dawnduskterminal.modules.portal.content.Canocan;
+import com.dawnduskterminal.modules.fluid.content.Canocan;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredItem;

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.material.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.Sands;
@@ -109,7 +109,7 @@ public final class TransformationConversion {
             pair(Blocks.ICE, CanopyFrost.FROZEN_CANOPY.get());
             pair(Blocks.SNOW, CanopyFrost.CANOPY_FROST.get());
             pair(Blocks.SNOW_BLOCK, CanopyFrost.CANOPY_FROST_BLOCK.get());
-            pair(Blocks.WATER, PortalFluidBlock.BLOCK.get());
+            pair(Blocks.WATER, UnstableLiquid.BLOCK.get());
             // 岩浆与热情的暮光不做对应：这两样不在转换的范围内
             pair(Blocks.COPPER_ORE, OverworldOres.CANOPY_STONE_COPPER_ORE.get());
             pair(Blocks.IRON_ORE, OverworldOres.CANOPY_STONE_IRON_ORE.get());
@@ -170,7 +170,7 @@ public final class TransformationConversion {
      * @return 不管哪一瓶，易碎的苍穹都会被换掉，所以这里不会返 {@code null}
      */
     public static BlockState fragileCanopyMelt(boolean reversed) {
-        return reversed ? PortalFluidBlock.BLOCK.get().defaultBlockState() : Blocks.WATER.defaultBlockState();
+        return reversed ? UnstableLiquid.BLOCK.get().defaultBlockState() : Blocks.WATER.defaultBlockState();
     }
 
     /** 这一格是不是易碎的苍穹：{@link #fragileCanopyMelt} 只对它生效 */

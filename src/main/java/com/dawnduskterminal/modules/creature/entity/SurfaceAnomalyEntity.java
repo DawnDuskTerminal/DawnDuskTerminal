@@ -3,7 +3,7 @@ package com.dawnduskterminal.modules.creature.entity;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.AnomalySurface;
 import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.LocalSpawnLimit;
@@ -206,7 +206,7 @@ public final class SurfaceAnomalyEntity extends Entity {
 
     private static boolean isSource(ServerLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        return state.is(PortalFluidBlock.BLOCK.get()) && state.getFluidState().isSource();
+        return state.is(UnstableLiquid.BLOCK.get()) && state.getFluidState().isSource();
     }
 
     public void updateSurface(ServerLevel level, BlockPos origin) {
@@ -250,7 +250,7 @@ public final class SurfaceAnomalyEntity extends Entity {
 
     private static void restore(ServerLevel level, BlockPos pos) {
         if (level.isLoaded(pos) && level.getBlockState(pos).is(AnomalySurface.BLOCK.get())) {
-            level.setBlock(pos, PortalFluidBlock.BLOCK.get().defaultBlockState(), SURFACE_UPDATE_FLAGS);
+            level.setBlock(pos, UnstableLiquid.BLOCK.get().defaultBlockState(), SURFACE_UPDATE_FLAGS);
         }
     }
 

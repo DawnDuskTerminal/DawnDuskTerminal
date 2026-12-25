@@ -46,7 +46,7 @@ public final class CanopyFrost {
                     .noOcclusion());
 
     // 不用 SnowLayerBlock 本身：原版雪层只要本格方块光照高于 11 就会自己融化掉，而本维度的海洋 含水层
-    // 泉都是光照 15 的 portal_fluid，水边的雪层会全部蒸发。CanopyFrostLayerBlock 只砍掉这个融化
+    // 泉都是光照 15 的 unstable_liquid，水边的雪层会全部蒸发。CanopyFrostLayerBlock 只砍掉这个融化
     public static final DeferredBlock<CanopyFrostLayerBlock> CANOPY_FROST =
             BLOCKS.registerBlock("canopy_frost", CanopyFrostLayerBlock::new, TerrainProperties.snowLayer());
 

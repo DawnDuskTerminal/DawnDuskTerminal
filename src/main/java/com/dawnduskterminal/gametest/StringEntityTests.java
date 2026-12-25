@@ -2,7 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.entity.StringEntity;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -101,7 +101,7 @@ public final class StringEntityTests {
      */
     @GameTest(template = "ddt_empty")
     public static void preyMustTouchTheFluid(GameTestHelper helper) {
-        helper.setBlock(new BlockPos(2, 1, 2), PortalFluidBlock.BLOCK.get());
+        helper.setBlock(new BlockPos(2, 1, 2), UnstableLiquid.BLOCK.get());
         StringEntity glider = variant(helper, false, 1.0F);
         glider.setKind(StringEntity.Kind.SURFACE);
 
@@ -122,7 +122,7 @@ public final class StringEntityTests {
      */
     @GameTest(template = "ddt_empty")
     public static void variantPreyRanges(GameTestHelper helper) {
-        helper.setBlock(new BlockPos(2, 1, 2), PortalFluidBlock.BLOCK.get());
+        helper.setBlock(new BlockPos(2, 1, 2), UnstableLiquid.BLOCK.get());
         StringEntity flyer = variant(helper, false, 1.0F);
         flyer.setKind(StringEntity.Kind.FLYER);
         StringEntity swimmer = variant(helper, false, 1.0F);
@@ -236,15 +236,15 @@ public final class StringEntityTests {
     }
 
     /**
-     * 刷怪蛋只认传送门流体
+     * 刷怪蛋只认不稳定液体
      *
      * <p>蛋的三条发放路径（点方块、点流体、发射器）最后都走 {@link StringEntity#canSpawnAt}，
      * 这里钉判定本身：落点是流体、或落点下方是流体才算数，干地上直接拒
      */
     @GameTest(template = "ddt_empty")
-    public static void spawnEggOnlyOnPortalFluid(GameTestHelper helper) {
+    public static void spawnEggOnlyOnUnstableLiquid(GameTestHelper helper) {
         BlockPos fluid = helper.absolutePos(new BlockPos(3, 1, 3));
-        helper.setBlock(new BlockPos(3, 1, 3), PortalFluidBlock.BLOCK.get());
+        helper.setBlock(new BlockPos(3, 1, 3), UnstableLiquid.BLOCK.get());
         BlockPos shore = helper.absolutePos(new BlockPos(9, 1, 9));
 
         helper.assertTrue(
@@ -328,9 +328,9 @@ public final class StringEntityTests {
     }
 
     @GameTest(template = "ddt_empty")
-    public static void surfaceIsTheOpenFaceOfPortalFluid(GameTestHelper helper) {
+    public static void surfaceIsTheOpenFaceOfUnstableLiquid(GameTestHelper helper) {
         BlockPos fluid = new BlockPos(2, 1, 2);
-        helper.setBlock(fluid, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(fluid, UnstableLiquid.BLOCK.get());
         // 结构坐标是相对的 静态工具方法吃的是世界坐标
         BlockPos absolute = helper.absolutePos(fluid);
         // 1.21 的源流体高度是 8/9 格，不是整块
@@ -403,7 +403,7 @@ public final class StringEntityTests {
     public static void keepsMovingAfterArrival(GameTestHelper helper) {
         BlockPos center = new BlockPos(8, 1, 8);
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, 0, -5), center.offset(5, 0, 5))) {
-            helper.setBlock(pos, PortalFluidBlock.BLOCK.get());
+            helper.setBlock(pos, UnstableLiquid.BLOCK.get());
         }
         StringEntity string = hoveringString(helper, center);
         string.getMoveControl().setWantedPosition(string.getX() + 0.2D, string.getY(), string.getZ(), 1.15D);
@@ -498,7 +498,7 @@ public final class StringEntityTests {
     public static void swimmerAndFlyerStartCruisingImmediately(GameTestHelper helper) {
         BlockPos center = new BlockPos(8, 4, 8);
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -2, -5), center.offset(5, 0, 5))) {
-            helper.setBlock(pos, PortalFluidBlock.BLOCK.get());
+            helper.setBlock(pos, UnstableLiquid.BLOCK.get());
         }
         for (StringEntity.Kind kind : List.of(StringEntity.Kind.SWIMMER, StringEntity.Kind.FLYER)) {
             BlockPos start = kind == StringEntity.Kind.SWIMMER ? center.below() : center.above(3);
@@ -579,7 +579,7 @@ public final class StringEntityTests {
     /**
      * 归位成功就转成普通飞行型
      *
-     * <p>脚下铺一格传送门流体，身体按高度图算出的液面高度精确摆在盘旋高度上：
+     * <p>脚下铺一格不稳定液体，身体按高度图算出的液面高度精确摆在盘旋高度上：
      * 第一个 tick 就应当摘掉雨天标记，之后再走多少 tick 都不消散。
      *
      * <p>必须声明 {@code skyAccess = true}：不声明时框架会在结构顶上盖一层屏障，
@@ -587,13 +587,13 @@ public final class StringEntityTests {
      */
     @GameTest(template = "ddt_empty", skyAccess = true)
     public static void rainFlyerTurnsOrdinaryOnceHome(GameTestHelper helper) {
-        helper.setBlock(new BlockPos(8, 1, 8), PortalFluidBlock.BLOCK.get());
+        helper.setBlock(new BlockPos(8, 1, 8), UnstableLiquid.BLOCK.get());
         ServerLevel level = helper.getLevel();
         BlockPos fluid = helper.absolutePos(new BlockPos(8, 1, 8));
         double surface = StringEntity.findSurfaceByHeightmap(level, fluid.getX(), fluid.getZ());
         helper.assertFalse(
                 Double.isNaN(surface),
-                "传送门流体的液面必须能被高度图找到：fluid=" + fluid
+                "不稳定液体的液面必须能被高度图找到：fluid=" + fluid
                         + " state=" + level.getBlockState(fluid)
                         + " fluidState=" + level.getFluidState(fluid)
                         + " WORLD_SURFACE="

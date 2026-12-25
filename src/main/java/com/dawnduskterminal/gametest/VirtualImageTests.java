@@ -198,7 +198,7 @@ public final class VirtualImageTests {
         helper.succeed();
     }
 
-    /** 免疫：击退、推动、药水与传送门流体的稳定伤害，与「弦」同一套 */
+    /** 免疫：击退、推动、药水与不稳定液体的稳定伤害，与「弦」同一套 */
     @GameTest(template = "ddt_empty")
     public static void immunities(GameTestHelper helper) {
         VirtualImageEntity image = new VirtualImageEntity(VirtualImage.VIRTUAL_IMAGE.get(), helper.getLevel());

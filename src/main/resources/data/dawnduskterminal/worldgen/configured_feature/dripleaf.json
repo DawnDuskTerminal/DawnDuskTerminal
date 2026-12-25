@@ -67,7 +67,7 @@
               "type": "minecraft:matching_blocks",
               "blocks": [
                 "minecraft:air",
-                "dawnduskterminal:portal_fluid"
+                "dawnduskterminal:unstable_liquid"
               ]
             },
             "direction": "up",
@@ -129,7 +129,7 @@
               "type": "minecraft:matching_blocks",
               "blocks": [
                 "minecraft:air",
-                "dawnduskterminal:portal_fluid"
+                "dawnduskterminal:unstable_liquid"
               ]
             },
             "direction": "up",
@@ -191,7 +191,7 @@
               "type": "minecraft:matching_blocks",
               "blocks": [
                 "minecraft:air",
-                "dawnduskterminal:portal_fluid"
+                "dawnduskterminal:unstable_liquid"
               ]
             },
             "direction": "up",
@@ -253,7 +253,7 @@
               "type": "minecraft:matching_blocks",
               "blocks": [
                 "minecraft:air",
-                "dawnduskterminal:portal_fluid"
+                "dawnduskterminal:unstable_liquid"
               ]
             },
             "direction": "up",

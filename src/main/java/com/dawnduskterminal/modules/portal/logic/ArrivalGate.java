@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.portal.logic;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,7 +36,7 @@ import java.util.function.Predicate;
  * {@code isOkayForFallbackPortal} 选点建门，落点取门旁草圈的一格。
  * 门体是 4 乘 4 的草地台面，中心 2 乘 2 为门池，门池正下方补土，台面上方 4 乘 4 乘 5 清空，
  * 草圈顶面补植随机自然装饰。
- * 方块换成本维度的调色板对应物：草方块换成霞草，土换成霞土，门池为传送门流体。
+ * 方块换成本维度的调色板对应物：草方块换成霞草，土换成霞土，门池为不稳定液体。
  */
 final class ArrivalGate {
     /** 选点扫描的水平半径，与 TFTeleporter.findPortalCoords 的 16 一致 */
@@ -103,7 +103,7 @@ final class ArrivalGate {
      *
      * <p>{@code inAir} 为真时按 TFTeleporter 的回退分支在空气里下行，候选是空气格；
      * 为假时候选是空气段正下方那一格。{@code skipSea} 用于新门选点，跳过顶格为流体的海面列；
-     * 已有门搜索必须关闭它，因为到达门本身就是传送门流体。
+     * 已有门搜索必须关闭它，因为到达门本身就是不稳定液体。
      */
     private static BlockPos findPortal(
             ServerLevel level, Vec3 loc, Predicate<BlockPos> predicate, boolean inAir, boolean skipSea) {
@@ -322,7 +322,7 @@ final class ArrivalGate {
                 }
             }
         }
-        BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+        BlockState portal = UnstableLiquid.BLOCK.get().defaultBlockState();
         for (int dz = 0; dz <= 1; dz++) {
             for (int dx = 0; dx <= 1; dx++) {
                 level.setBlock(pos.offset(dx, 0, dz), portal, Block.UPDATE_CLIENTS);
@@ -361,13 +361,13 @@ final class ArrivalGate {
     }
 
     /**
-     * 判断扫描到的传送门流体是否已构成一处可用的回程水池。晨昏线的天然海洋同样是传送门流体，
+     * 判断扫描到的不稳定液体是否已构成一处可用的回程水池。晨昏线的天然海洋同样是不稳定液体，
      * 只看方块种类会把海面当成已有的到达门，因此这里按水池判定确认水面有地基、被可种植方块
      * 围住，且水体大小不超过 {@link PortalShape#MAX_WATER}。判定失败的连通水体记入
      * {@code rejected}，避免整片海洋被逐格重复搜索。
      */
     private static boolean isUsablePool(ServerLevel level, BlockPos start, Set<BlockPos> rejected) {
-        if (rejected.contains(start) || !level.getBlockState(start).is(PortalFluidBlock.BLOCK.get())) {
+        if (rejected.contains(start) || !level.getBlockState(start).is(UnstableLiquid.BLOCK.get())) {
             return false;
         }
         Set<BlockPos> cells = new LinkedHashSet<>();
@@ -386,7 +386,7 @@ final class ArrivalGate {
                 if (cells.contains(side)) {
                     continue;
                 }
-                if (level.getBlockState(side).is(PortalFluidBlock.BLOCK.get())) {
+                if (level.getBlockState(side).is(UnstableLiquid.BLOCK.get())) {
                     if (cells.size() >= PortalShape.MAX_WATER) {
                         rejected.addAll(cells);
                         return false;
@@ -438,7 +438,7 @@ final class ArrivalGate {
                 continue;
             }
             BlockState state = level.getBlockState(offset);
-            if (state.is(PortalFluidBlock.BLOCK.get())) {
+            if (state.is(UnstableLiquid.BLOCK.get())) {
                 checkAdjacent(level, offset, checked, result);
             } else if (Block.isFaceFull(state.getCollisionShape(level, offset), Direction.UP)
                     && level.getBlockState(offset.above())

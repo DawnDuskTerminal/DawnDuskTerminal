@@ -27,19 +27,19 @@ import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import java.util.function.Supplier;
 
 /**
- * 「弦」的刷怪蛋：只肯放在传送门流体边上
+ * 「弦」的刷怪蛋：只肯放在不稳定液体边上
  *
  * <p>发放路径有三条，漏一条就等于没拦，所以三条都在这里盖住：
  * <ul>
  *   <li>{@link #useOn} —— 对着方块点。落点按原版规则算：点击格碰撞形状为空就是它自己，
  *       否则朝点击面偏移一格（实体其实落在那个空格里，判定看的就是这个空格）</li>
- *   <li>{@link #use} —— 对着流体源格点。原版只认 {@code LiquidBlock}，这里再要求它必须是传送门流体，
+ *   <li>{@link #use} —— 对着流体源格点。原版只认 {@code LiquidBlock}，这里再要求它必须是不稳定液体，
  *       于是拿蛋点水也放不出来</li>
  *   <li>{@link #createDispenseBehavior} —— 发射器。默认行为在 {@link DeferredSpawnEggItem} 里是私有的，
  *       照着它重写一份，只在落点合格时发射并消耗</li>
  * </ul>
  *
- * <p>判定统一走 {@link StringEntity#canSpawnAt}：落点那一格是传送门流体，或者它正下方是
+ * <p>判定统一走 {@link StringEntity#canSpawnAt}：落点那一格是不稳定液体，或者它正下方是
  */
 public final class StringSpawnEggItem extends DeferredSpawnEggItem {
     public StringSpawnEggItem(

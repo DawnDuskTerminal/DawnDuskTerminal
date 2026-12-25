@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""把原版雨丝与水花贴图复制一份，色相改成传送门流体的色相
+"""把原版雨丝与水花贴图复制一份，色相改成不稳定液体的色相
 
 雨丝是 `textures/environment/rain.png`（64x256），地面水花是 `textures/particle/splash_0..3.png`（8x8）。
-两者原版都是 224° 的冷蓝。这个维度的雨要与 `portal_fluid` 同一个色相，所以逐像素转一次色相：
+两者原版都是 224° 的冷蓝。这个维度的雨要与 `unstable_liquid` 同一个色相，所以逐像素转一次色相：
 
     h := PORTAL_HUE（由 0x7F159E 算出来的 286.4°）
     s, v 原样，alpha 原样
@@ -33,7 +33,7 @@ ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "dawndusktermi
 ENVIRONMENT_DIR = os.path.join(ASSETS, "textures", "environment")
 PARTICLE_DIR = os.path.join(ASSETS, "textures", "particle")
 
-# 传送门流体的浸没雾色，与 ChronoPlantTints#PURPLE 同一个值
+# 不稳定液体的浸没雾色，与 ChronoPlantTints#PURPLE 同一个值
 PORTAL_RGB = (0x7F, 0x15, 0x9E)
 PORTAL_HUE = colorsys.rgb_to_hsv(*[channel / 255.0 for channel in PORTAL_RGB])[0]
 
@@ -111,7 +111,7 @@ def verify(source, recolored):
 def main():
     jar_path = find_source_jar()
     print(f"源：{jar_path}")
-    print(f"传送门流体色相：{PORTAL_HUE * 360.0:.2f}°")
+    print(f"不稳定液体色相：{PORTAL_HUE * 360.0:.2f}°")
     os.makedirs(ENVIRONMENT_DIR, exist_ok=True)
     os.makedirs(PARTICLE_DIR, exist_ok=True)
     with zipfile.ZipFile(jar_path) as jar:

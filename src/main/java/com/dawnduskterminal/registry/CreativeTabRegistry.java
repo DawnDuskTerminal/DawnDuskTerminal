@@ -15,6 +15,7 @@ import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
 import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
+import com.dawnduskterminal.modules.fluid.content.Canocan;
 import com.dawnduskterminal.modules.food.content.SusCakes;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
@@ -22,13 +23,11 @@ import com.dawnduskterminal.modules.machine.content.AntibuiltBlock;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
 import com.dawnduskterminal.modules.machine.content.E115Regenerator;
 import com.dawnduskterminal.modules.machine.content.LockedTower;
-import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuilderType2;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
 import com.dawnduskterminal.modules.material.content.CanopyBoat;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.modules.portal.content.Canocan;
 import com.dawnduskterminal.modules.terrain.content.BlazingBlock;
 import com.dawnduskterminal.modules.terrain.content.BloodOrange;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
@@ -97,9 +96,6 @@ public final class CreativeTabRegistry {
                         accept(output, Trophies.PAINTING_GHAST_9.get());
                         accept(output, CampCarminiteFire.ITEM.get());
                         accept(output, Materials.ENCASED_DUST.get());
-                        accept(output, Canocan.ITEM.get());
-                        accept(output, Canocan.BUCKET.get());
-                        accept(output, ScorchingTwilight.ITEM.get());
                         accept(output, PotionRegistry.STABILITY_POTION.get());
                         accept(output, PotionRegistry.STABILITY_SPLASH_POTION.get());
                         accept(output, PotionRegistry.STABILITY_LINGERING_POTION.get());
@@ -276,6 +272,24 @@ public final class CreativeTabRegistry {
                     .displayItems((params, output) -> {
                         ExperimentRegistry.numberedItems().forEach((number, item) -> accept(output, item.get()));
                         output.accept(TFItems.EXPERIMENT_115.get());
+                    })
+                    .build());
+
+    /**
+     * 流体栏目：苍穹罐、罐装的不稳定液体与罐装的热情的暮光
+     *
+     * <p>栏目位置靠 {@code withTabsBefore} 钉在试验物品栏目后面，理由与 {@link #EXPERIMENT_ITEMS} 相同
+     */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> FLUID_ITEMS = TABS.register(
+            "fluid_items",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.dawnduskterminal.fluid_items"))
+                    .withTabsBefore(EXPERIMENT_ITEMS.getId())
+                    .icon(() -> new ItemStack(Canocan.ITEM.get()))
+                    .displayItems((params, output) -> {
+                        accept(output, Canocan.ITEM.get());
+                        accept(output, Canocan.PORTAL_BUCKET.get());
+                        accept(output, Canocan.SCORCHING_BUCKET.get());
                     })
                     .build());
 

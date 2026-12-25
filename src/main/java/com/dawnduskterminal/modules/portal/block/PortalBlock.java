@@ -41,13 +41,13 @@ public class PortalBlock extends LiquidBlock {
     private static final int REENTRY_GUARD_TICKS = 1;
 
     /**
-     * 能站在不稳定液体上的生物踩的液面，高度取 14 像素
+     * 能站在不稳定液体上的生物踩的液面
      *
      * <p>原版 {@link LiquidBlock#STABLE_SHAPE} 只有半格高，炽足兽站在岩浆上时脚陷进去半格；
      * 「虚像」是人形，半格会把小腿埋进液面。这里给它一个贴近流体渲染高度（8/9 格）的面，
      * 凡是通过 {@link CollisionContext#canStandOnFluid} 声明能站在这种液体上的实体都适用
      */
-    private static final VoxelShape WALKABLE_SURFACE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 14.0D, 16.0D);
+    private static final VoxelShape WALKABLE_SURFACE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D * 8.0D / 9.0D, 16.0D);
 
     public PortalBlock(FlowingFluid fluid, Properties properties) {
         super(fluid, properties);
@@ -114,7 +114,7 @@ public class PortalBlock extends LiquidBlock {
                     : living.hasEffect(EffectRegistry.STABILITY);
             if (teleports) {
                 // 完整门与游泳豁免原来只在 PortalTrigger 里，但没有调用方；不接上的话
-                // 单格传送门流体和游泳状态也会直接过门
+                // 单格不稳定液体和游泳状态也会直接过门
                 if (!PortalTrigger.shouldTeleport(living, pos)) {
                     return;
                 }

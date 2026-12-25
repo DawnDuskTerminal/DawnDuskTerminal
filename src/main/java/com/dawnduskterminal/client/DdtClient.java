@@ -61,9 +61,17 @@ import com.dawnduskterminal.modules.experiment.content.Experiment052;
 import com.dawnduskterminal.modules.experiment.content.Experiment056;
 import com.dawnduskterminal.modules.experiment.content.Experiment076;
 import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
+import com.dawnduskterminal.modules.fluid.client.PortalRainParticle;
+import com.dawnduskterminal.modules.fluid.client.UnstableLiquidExtensions;
+import com.dawnduskterminal.modules.fluid.client.WaterfallDustParticle;
+import com.dawnduskterminal.modules.fluid.client.WaterfallMesh;
+import com.dawnduskterminal.modules.fluid.client.WaterfallRenderer;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
+import com.dawnduskterminal.modules.fluid.content.Waterfall;
 import com.dawnduskterminal.modules.machine.client.CampCarminiteFireRenderer;
 import com.dawnduskterminal.modules.machine.client.E115RegeneratorScreen;
-import com.dawnduskterminal.modules.machine.client.ScorchingTwilightFluidExtensions;
+import com.dawnduskterminal.modules.machine.client.PassionateTwilightFluidExtensions;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
 import com.dawnduskterminal.modules.machine.content.DroneBuilt;
 import com.dawnduskterminal.modules.machine.content.E115Regenerator;
@@ -71,13 +79,6 @@ import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
 import com.dawnduskterminal.modules.material.client.CanopyBoatRenderer;
 import com.dawnduskterminal.modules.material.content.CanopyBoat;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.modules.portal.client.PortalFluidExtensions;
-import com.dawnduskterminal.modules.portal.client.PortalRainParticle;
-import com.dawnduskterminal.modules.portal.client.PortalWaterfallDustParticle;
-import com.dawnduskterminal.modules.portal.client.PortalWaterfallMesh;
-import com.dawnduskterminal.modules.portal.client.PortalWaterfallRenderer;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
-import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
 import com.dawnduskterminal.modules.terrain.client.CharnockiteLichenColors;
 import com.dawnduskterminal.modules.terrain.client.CountertopModel;
 import com.dawnduskterminal.modules.terrain.client.CycadLeavesModel;
@@ -111,7 +112,6 @@ import com.dawnduskterminal.modules.trophy.registry.TrophyRegistry;
 import com.dawnduskterminal.registry.BlockEntityRegistry;
 import com.dawnduskterminal.registry.ParticleRegistry;
 import com.dawnduskterminal.registry.PotionRegistry;
-import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoPlantTints;
 import net.minecraft.client.color.item.ItemColor;
@@ -189,7 +189,7 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onLeave);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onUnload);
-        NeoForge.EVENT_BUS.addListener(PortalWaterfallMesh::addSectionGeometry);
+        NeoForge.EVENT_BUS.addListener(WaterfallMesh::addSectionGeometry);
         NeoForge.EVENT_BUS.addListener(WildVoidFog::distance);
         WildVoidArtifacts wildVoidArtifacts = new WildVoidArtifacts();
         NeoForge.EVENT_BUS.addListener(wildVoidArtifacts::tick);
@@ -662,25 +662,25 @@ public final class DdtClient {
     }
 
     /**
-     * 传送门流体的流动参数已经照抄了原版水（见 {@link com.dawnduskterminal.modules.portal.content.PortalFluid}），
+     * 不稳定液体的流动参数已经照抄了原版水（见 {@link com.dawnduskterminal.modules.fluid.content.UnstableLiquid}），
      * 这里是同一套照抄的渲染侧
      *
      * <p>原版把 {@code Fluids.WATER} 与 {@code Fluids.FLOWING_WATER} 以 {@link RenderType#translucent()}
      * 放进 {@code ItemBlockRenderTypes.TYPE_BY_FLUID}（在 {@code ItemBlockRenderTypes} 的静态初始化里），
      * {@code SectionCompiler} 再查这张表决定流体表面属于哪个区块渲染层
      *
-     * <p>不注册就会落到实体层，而实体层的着色器忽略 alpha 通道：{@code portal_fluid_still.png} 与
-     * {@code portal_fluid_flow.png} 的 alpha 统一是 230/255，这正是它们看起来半透明的原因，落到实体层
+     * <p>不注册就会落到实体层，而实体层的着色器忽略 alpha 通道：{@code unstable_liquid_still.png} 与
+     * {@code unstable_liquid_flow.png} 的 alpha 统一是 230/255，这正是它们看起来半透明的原因，落到实体层
      * 就会完全不透明
      *
      * <p>{@code setRenderLayer(Fluid, RenderType)} 只在客户端模组加载期（{@code ClientModLoader.isLoading()}）
      * 允许调用，所以这里是客户端 setup 监听，而不是更晚的客户端事件
      */
     private static void onClientSetup(FMLClientSetupEvent event) {
-        ItemBlockRenderTypes.setRenderLayer(PortalFluid.FLUID.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(PortalFluid.FLOWING.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(ScorchingTwilightRegistry.SOURCE.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(ScorchingTwilightRegistry.FLOWING.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(UnstableLiquid.SOURCE.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(UnstableLiquid.FLOWING.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(PassionateTwilight.SOURCE.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(PassionateTwilight.FLOWING.get(), RenderType.translucent());
         // 红篝火：原版把 minecraft:campfire / soul_campfire 以 cutout 写进 ItemBlockRenderTypes 的
         // TYPE_BY_BLOCK 里，火舌那两张贴图正是靠这一条才有透明度。本方块的模型只是继承了原版模板，
         // 渲染层却不在那张表里，不补这一行火舌就会落到 solid 上、透明像素变成不透明的黑块
@@ -738,7 +738,7 @@ public final class DdtClient {
         // 试验物品 076 的外观整个在这一边：每个面每 tick 抽一张贴图，见 Experiment076Renderer
         event.registerBlockEntityRenderer(Experiment076.BLOCK_ENTITY.get(), Experiment076Renderer::new);
         event.registerBlockEntityRenderer(Experiment056.BLOCK_ENTITY.get(), Experiment056Renderer::new);
-        event.registerBlockEntityRenderer(PortalWaterfall.BLOCK_ENTITY.get(), PortalWaterfallRenderer::new);
+        event.registerBlockEntityRenderer(Waterfall.BLOCK_ENTITY.get(), WaterfallRenderer::new);
         // 红篝火火堆上那四格食材：自带的渲染器，照原版 CampfireRenderer 的摆法画
         event.registerBlockEntityRenderer(CampCarminiteFire.BLOCK_ENTITY.get(), CampCarminiteFireRenderer::new);
         // 向日葵：柱身与叶片按株底坐标现算并缓存，花盘每帧朝向太阳或月亮
@@ -771,11 +771,10 @@ public final class DdtClient {
         event.registerSpriteSet(ParticleRegistry.REQUIEM_NOTE.get(), RequiemNoteParticle::provider);
         // 棱镜射线上的光点：带颜色、恒满亮的 SpellParticle，见 PrismTraceParticle
         event.registerSpriteSet(ParticleRegistry.PRISM_TRACE.get(), PrismTraceParticle.Provider::new);
-        // 雨天的水花：贴图借原版 rain，颜色固定成传送门流体的色相，见 PortalRainParticle
+        // 雨天的水花：贴图借原版 rain，颜色固定成不稳定液体的色相，见 PortalRainParticle
         event.registerSpriteSet(ParticleRegistry.PORTAL_RAIN.get(), PortalRainParticle.Provider::new);
         event.registerSpriteSet(ParticleRegistry.WHITE_LAND_SPLASH.get(), PortalRainParticle.Provider::new);
-        event.registerSpriteSet(
-                ParticleRegistry.PORTAL_WATERFALL_DUST.get(), PortalWaterfallDustParticle.Provider::new);
+        event.registerSpriteSet(ParticleRegistry.PORTAL_WATERFALL_DUST.get(), WaterfallDustParticle.Provider::new);
     }
 
     /**
@@ -789,7 +788,7 @@ public final class DdtClient {
     }
 
     private static void registerFluidExtensions(RegisterClientExtensionsEvent event) {
-        event.registerFluidType(PortalFluidExtensions.INSTANCE, PortalFluid.TYPE.get());
-        event.registerFluidType(ScorchingTwilightFluidExtensions.INSTANCE, ScorchingTwilightRegistry.TYPE.get());
+        event.registerFluidType(UnstableLiquidExtensions.INSTANCE, UnstableLiquid.TYPE.get());
+        event.registerFluidType(PassionateTwilightFluidExtensions.INSTANCE, PassionateTwilight.FLUID_TYPE.get());
     }
 }

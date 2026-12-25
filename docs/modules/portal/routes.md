@@ -9,7 +9,7 @@
 
 | 线路 | 门方块 | 触发材料 |
 |---|---|---|
-| 晨昏线 ↔ 主世界 | `portal_fluid` | 在植物水池投入封装灰尘 |
+| 晨昏线 ↔ 主世界 | `unstable_liquid` | 在植物水池投入封装灰尘 |
 | 晨昏线 ↔ 暮色森林 | `twilight_portal` | 暮色森林侧用封装灰尘，晨昏线侧用钻石 |
 | 晨昏线 ↔ 下界 | `nether_gate` | 晨昏线侧用打火石点燃竖直门框 |
 
@@ -21,5 +21,5 @@
 4. 主世界线路未绑定时，按暮色森林的生成门结构建出到达门，并绑定来源门。
 5. 暮色森林与下界线路查找同线路出口，必要时生成新门，并绑定来源门。
 
-`noise_settings/chrono.json` 的 `default_fluid` 必须保留 `dawnduskterminal:portal_fluid`，供多个机制识别维度。
+`noise_settings/chrono.json` 的 `default_fluid` 必须保留 `dawnduskterminal:unstable_liquid`，供多个机制识别维度。
 建门尺寸、落点预算、稳定效果与兜底行为见 [传送门与流体](../../reference/portal.md)。

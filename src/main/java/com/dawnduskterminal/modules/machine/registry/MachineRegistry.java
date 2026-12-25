@@ -17,7 +17,6 @@ public final class MachineRegistry {
             DeferredRegister.create(Registries.MENU, DawnDuskTerminal.MOD_ID);
 
     public static void register(IEventBus bus) {
-        ScorchingTwilight.touch();
         E115Regenerator.touch();
         CarminiteFire.touch();
         CampCarminiteFire.touch();

@@ -15,7 +15,7 @@
 | `modules/` | 十个内容模块与非内容适配模块 `ysm/` |
 | `world/` | 跨模块的世界生成与环境规则：晨昏线、气候、群系源、天气、结构规划的数据部分 |
 | `client/` | 跨模块的客户端基础设施：动画运行时入口、渲染批次、维度级视觉效果 |
-| `mixin/` | 硬编码补丁，按被改的目标类归属 |
+| `mixin/` | 跨模块共用的硬编码补丁；模块专属补丁放在 `modules/<模块>/mixin/` |
 | `registry/` | 跨模块的注册入口：维度、药水、音效、结构、创造栏、方块标签等 |
 | `network/`、`server/`、`command/` | 跨模块的网络入口、服务端事件与管理命令 |
 | `crafting/`、`compat/`、`config/` | 自定义配方、兼容处理与配置 |
@@ -60,7 +60,7 @@
 维度定义在 `data/dawnduskterminal/dimension/chrono.json`，群系源为 `dawnduskterminal:palette`。
 群系源使用原版气候参数预设、晨昏线温度映射与追加气候点选择群系，再映射到本模组群系。
 极带按 32 格切分。
-`noise_settings/chrono.json` 的 `default_fluid` 必须是 `dawnduskterminal:portal_fluid`，多个补丁依靠它识别维度。
+`noise_settings/chrono.json` 的 `default_fluid` 必须是 `dawnduskterminal:unstable_liquid`，多个补丁依靠它识别维度。
 
 ## 世界生成补丁
 

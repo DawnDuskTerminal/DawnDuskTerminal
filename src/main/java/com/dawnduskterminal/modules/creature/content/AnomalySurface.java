@@ -20,7 +20,7 @@ public final class AnomalySurface {
      * 液面异常下方那一格液体被换成的临时方块：不可见、无碰撞、不发光以外的属性一概不要
      *
      * <p>硬度取 {@code -1} 与抗性 {@code 100} 表示玩家挖不动，且没有战利品表；
-     * 方块自身每 20 tick 检查一次宿主是否还在，不在就还原成 {@code portal_fluid}
+     * 方块自身每 20 tick 检查一次宿主是否还在，不在就还原成 {@code unstable_liquid}
      */
     public static final DeferredBlock<AnomalySurfaceBlock> BLOCK = BLOCKS.registerBlock(
             ID,

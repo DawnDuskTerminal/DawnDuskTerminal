@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>原版 {@code WalkNodeEvaluator#getPathTypeFromState} 只认得岩浆（{@link PathType#LAVA}），
  * 水（{@link PathType#WATER}）也不算危险——我们的两种流体既不是岩浆也不是水，于是所有生物都会
- * 大摇大摆地从 {@code portal_fluid} 里趟过去，每 2 秒掉 2 点血，直到淹死
+ * 大摇大摆地从 {@code unstable_liquid} 里趟过去，每 2 秒掉 2 点血，直到淹死
  *
  * <p>拦截的是每次都走的那道口子 {@code getPathTypeOfMob}：{@code getCachedPathType}、
  * {@code getStartNode}、{@code canStartAt} 全部经它，于是路径里不会出现危险流体的格子。
@@ -50,9 +50,9 @@ public abstract class HazardousFluidPathingMixin {
             return;
         }
         FluidState fluid = context.getBlockState(this.ddt$cursor.set(x, y, z)).getFluidState();
-        if (mob instanceof VirtualImageEntity && HazardousFluid.isPortalFluid(fluid)) {
+        if (mob instanceof VirtualImageEntity && HazardousFluid.isUnstableLiquid(fluid)) {
             boolean surface = fluid.isSource()
-                    && !HazardousFluid.isPortalFluid(context.getBlockState(this.ddt$cursor.set(x, y + 1, z))
+                    && !HazardousFluid.isUnstableLiquid(context.getBlockState(this.ddt$cursor.set(x, y + 1, z))
                             .getFluidState());
             cir.setReturnValue(surface ? PathType.WALKABLE : PathType.DAMAGE_OTHER);
             return;

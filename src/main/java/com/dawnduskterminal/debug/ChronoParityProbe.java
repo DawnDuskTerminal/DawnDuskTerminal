@@ -127,7 +127,7 @@ public final class ChronoParityProbe {
                                 biomes.update(biomeLine.getBytes(StandardCharsets.UTF_8));
 
                                 // SURFACE 已经算完含水层，抽三层流体，重点看 c2me 的含水层优化有没有把
-                                // default_fluid（portal_fluid）或岩浆调色板改掉
+                                // default_fluid（unstable_liquid）或岩浆调色板改掉
                                 for (int fluidY : FLUID_SAMPLE_YS) {
                                     int y = Math.clamp(
                                             fluidY, level.getMinBuildHeight(), level.getMaxBuildHeight() - 1);

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.modules.creature.content.Strings;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.ysm.StringYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
@@ -56,11 +56,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.EnumSet;
 
 /**
- * 「弦」：只在不稳定液体（portal_fluid）的液面上活动的环状生物
+ * 「弦」：只在不稳定液体（unstable_liquid）的液面上活动的环状生物
  *
  * <h2>为什么不用原版的自然生成</h2>
  * 原版 {@code NaturalSpawner} 的地面刷怪按高度图找固体地面，水生刷怪只认 {@code minecraft:water} 标签，
- * 而这只生物的生成条件是「液面之上是空气」的传送门流体，两者都不满足，所以由
+ * 而这只生物的生成条件是「液面之上是空气」的不稳定液体，两者都不满足，所以由
  * {@link com.dawnduskterminal.world.StringSpawner} 在服务端按列扫高度图生成。
  *
  * <h2>活动范围</h2>
@@ -103,7 +103,7 @@ import java.util.EnumSet;
  * 伴随末影人传送音与传送粒子。分裂出来的个体也是滑行型以外的变种，不会再分裂
  *
  * <h2>免疫</h2>
- * 免疫击退、燃烧、药水与传送门流体的伤害与传送。传送门流体对非玩家实体只有在带「稳定」效果时
+ * 免疫击退、燃烧、药水与不稳定液体的伤害与传送。不稳定液体对非玩家实体只有在带「稳定」效果时
  * 才会传送，而这只生物 {@link #canBeAffected} 恒为假，所以永远不会被传送；剩下的周期性伤害由
  * {@link #isInvulnerableTo} 挡掉。
  *
@@ -160,7 +160,7 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
     }
 
     /**
-     * 索敌的液面距离：目标脚部方块周围一格（3×3×3）之内必须有传送门流体
+     * 索敌的液面距离：目标脚部方块周围一格（3×3×3）之内必须有不稳定液体
      *
      * <p>「弦」离不开液面，够不到的敌人只会把它钓在岸上遛。站在离液面一格以内的目标，
      * 它横推一步就贴得上，这是一个确实能打到的距离；隔着两格的目标按这条判定直接放弃，
@@ -668,7 +668,7 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
      * 飞行型与游动型都不吃摔伤，照 {@code FlyingMob#checkFallDamage} 写成空实现
      *
      * <p>光把 {@code travel} 的重力去掉还不够：俯冲（追击地面上的目标时必然会俯冲）会让
-     * {@code fallDistance} 累计，落地照样结算摔伤；传送门流体不是 {@code #minecraft:water}，
+     * {@code fallDistance} 累计，落地照样结算摔伤；不稳定液体不是 {@code #minecraft:water}，
      * 进水也不会像原版水那样把 {@code fallDistance} 清零。空实现把累计与结算一起关掉
      */
     @Override
@@ -676,11 +676,11 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
         // 不吃落地伤害
     }
 
-    /** 一列里连续传送门流体的上下界：{@code bottom} 是最低那格的底，{@code top} 是最高那格的液面 */
+    /** 一列里连续不稳定液体的上下界：{@code bottom} 是最低那格的底，{@code top} 是最高那格的液面 */
     private record FluidSpan(double bottom, double top) {}
 
     /**
-     * 找一列里的传送门流体区间
+     * 找一列里的不稳定液体区间
      *
      * <p>先在 {@code nearY} 上下两格之内命中一格流体，再沿这一列往上往下各探到边界；
      * 两点都只走这一列，不会像三维搜索那样把岸边的地底含水层当成自己的水体
@@ -691,7 +691,7 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
         BlockPos found = null;
         for (int dy = 2; dy >= -2; dy--) {
             BlockPos pos = new BlockPos(x, nearY + dy, z);
-            if (isPortalFluid(level, pos)) {
+            if (isUnstableLiquid(level, pos)) {
                 found = pos;
                 break;
             }
@@ -700,11 +700,11 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
             return null;
         }
         int bottom = found.getY();
-        while (bottom > level.getMinBuildHeight() && isPortalFluid(level, new BlockPos(x, bottom - 1, z))) {
+        while (bottom > level.getMinBuildHeight() && isUnstableLiquid(level, new BlockPos(x, bottom - 1, z))) {
             bottom--;
         }
         int top = found.getY();
-        while (top < level.getMaxBuildHeight() && isPortalFluid(level, new BlockPos(x, top + 1, z))) {
+        while (top < level.getMaxBuildHeight() && isUnstableLiquid(level, new BlockPos(x, top + 1, z))) {
             top++;
         }
         BlockPos topPos = new BlockPos(x, top, z);
@@ -712,7 +712,7 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
     }
 
     /**
-     * 找一列里离 {@code nearY} 最近的传送门流体液面
+     * 找一列里离 {@code nearY} 最近的不稳定液体液面
      *
      * <p>只往上看一格、往下看两格：这只生物每 tick 都被钉回液面，正常情况只差不到一格；
      * 放得太宽会把岸边地下的含水层当成液面，把它拽进石头里。流体上方必须还是空气，
@@ -724,7 +724,7 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
         for (int y = nearY + 1; y >= nearY - 2; y--) {
             BlockPos pos = new BlockPos(x, y, z);
             FluidState fluid = level.getFluidState(pos);
-            if (!isPortalFluid(fluid)) {
+            if (!isUnstableLiquid(fluid)) {
                 continue;
             }
             if (!level.getBlockState(pos.above()).isAir()) {
@@ -735,12 +735,12 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
         return Double.NaN;
     }
 
-    public static boolean isPortalFluid(Level level, BlockPos pos) {
-        return isPortalFluid(level.getFluidState(pos));
+    public static boolean isUnstableLiquid(Level level, BlockPos pos) {
+        return isUnstableLiquid(level.getFluidState(pos));
     }
 
-    private boolean isEyeInPortalFluid() {
-        return isPortalFluid(this.level().getFluidState(BlockPos.containing(this.getEyePosition())));
+    private boolean isEyeInUnstableLiquid() {
+        return isUnstableLiquid(this.level().getFluidState(BlockPos.containing(this.getEyePosition())));
     }
 
     /**
@@ -760,14 +760,14 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
         }
         BlockPos fluidPos = new BlockPos(x, surfaceY - 1, z);
         FluidState fluid = level.getFluidState(fluidPos);
-        if (!isPortalFluid(fluid)) {
+        if (!isUnstableLiquid(fluid)) {
             return Double.NaN;
         }
         return surfaceY - 1 + fluid.getHeight(level, fluidPos) + SURFACE_OFFSET;
     }
 
-    public static boolean isPortalFluid(FluidState fluid) {
-        return fluid.getType() == PortalFluid.FLUID.get() || fluid.getType() == PortalFluid.FLOWING.get();
+    public static boolean isUnstableLiquid(FluidState fluid) {
+        return fluid.getType() == UnstableLiquid.SOURCE.get() || fluid.getType() == UnstableLiquid.FLOWING.get();
     }
 
     /**
@@ -777,12 +777,12 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
      * 也就是它横推一步能贴上来打到的位置。两格以外的岸边目标不索敌——这只生物离不开液面，
      * 追不过去的目标只会变成遛它
      */
-    private static boolean hasPortalFluidWithinReach(Level level, BlockPos feet) {
+    private static boolean hasUnstableLiquidWithinReach(Level level, BlockPos feet) {
         int r = PREY_REACH_RADIUS;
         BlockPos min = feet.offset(-r, -r, -r);
         BlockPos max = feet.offset(r, r, r);
         for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
-            if (isPortalFluid(level, pos)) {
+            if (isUnstableLiquid(level, pos)) {
                 return true;
             }
         }
@@ -802,9 +802,9 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
         Level level = target.level();
         BlockPos feet = target.blockPosition();
         return switch (this.kind) {
-            case SURFACE -> hasPortalFluidWithinReach(level, feet);
+            case SURFACE -> hasUnstableLiquidWithinReach(level, feet);
             case FLYER -> true;
-            case SWIMMER -> isPortalFluid(level, feet);
+            case SWIMMER -> isUnstableLiquid(level, feet);
         };
     }
 
@@ -817,13 +817,13 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
     }
 
     /**
-     * 刷怪蛋的落点必须挨着传送门流体
+     * 刷怪蛋的落点必须挨着不稳定液体
      *
      * <p>落点那一格自己是流体（在池子里点），或者它正下方是流体（点池边方块，实体落在液面上方那一格）
      * 才准放；点在干地上直接拒绝。喷溅出来的蛋与发射器走同一条判定
      */
     public static boolean canSpawnAt(Level level, BlockPos pos) {
-        return isPortalFluid(level, pos) || isPortalFluid(level, pos.below());
+        return isUnstableLiquid(level, pos) || isUnstableLiquid(level, pos.below());
     }
 
     // ---------------------------------------------------------------- 移动与攻击
@@ -971,7 +971,7 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
      * 游动型的巡航点：附近某一列水体里的随机深度
      *
      * <p>仿 {@code BehaviorUtils.getRandomSwimmablePos}：在附近找个可游的格子，深度随机取在
-     * 池底到液面之下之间。这里的「可游」是传送门流体，不是原版水
+     * 池底到液面之下之间。这里的「可游」是不稳定液体，不是原版水
      */
     @Nullable
     private Vec3 randomSwimPoint(double radius) {

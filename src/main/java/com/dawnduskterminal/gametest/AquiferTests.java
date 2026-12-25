@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.world.ChronoTerrain;
 import net.minecraft.core.BlockPos;
@@ -48,8 +48,8 @@ public final class AquiferTests {
                 settings.defaultBlock().is(TerrainStones.CANOPY_STONE.get()),
                 "the chrono terrain must be generated as canopy_stone, got " + settings.defaultBlock());
         helper.assertTrue(
-                settings.defaultFluid().is(PortalFluidBlock.BLOCK.get()),
-                "aquifers and oceans must be generated as portal_fluid, got " + settings.defaultFluid());
+                settings.defaultFluid().is(UnstableLiquid.BLOCK.get()),
+                "aquifers and oceans must be generated as unstable_liquid, got " + settings.defaultFluid());
         helper.succeed();
     }
 

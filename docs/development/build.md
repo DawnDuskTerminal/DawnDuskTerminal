@@ -216,7 +216,7 @@ c2me 本体采用 MIT，嵌套 jar 保留许可证。
 ## 常见问题与注意事项
 
 世界生成硬约束见 [修改地形的注意事项](../reference/worldgen/implementation.md#修改地形的注意事项)。
-`default_fluid=portal_fluid`、真实存在的特征引用、`ore_veins_enabled=true` 与密度函数字段 `argument` 均须保留。
+`default_fluid=unstable_liquid`、真实存在的特征引用、`ore_veins_enabled=true` 与密度函数字段 `argument` 均须保留。
 修改烘焙天光后旧区块需要重新计算。
 需要重新生成世界时，先取得备份与删除确认；不得自动删除 `run/<端>/world`。
 

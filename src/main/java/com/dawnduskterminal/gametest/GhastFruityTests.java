@@ -312,7 +312,7 @@ public final class GhastFruityTests {
                 "the elite hitbox must match thehead (8x8x8), was " + elite.getBbWidth() + "x" + elite.getBbHeight());
         // getMaxSpawnClusterSize 未覆写，取值来自原版 Ghast 的 1
         helper.assertTrue(elite.getMaxSpawnClusterSize() == 1, "the elite must spawn one at a time");
-        // 转向与回避危险流体分别由一个 goal 承担：缺失时本体既不转身，也不回避 portal_fluid
+        // 转向与回避危险流体分别由一个 goal 承担：缺失时本体既不转身，也不回避 unstable_liquid
         helper.assertTrue(
                 elite.goalSelector.getAvailableGoals().stream()
                         .anyMatch(wrapped -> wrapped.getGoal().getFlags().contains(Goal.Flag.LOOK)),

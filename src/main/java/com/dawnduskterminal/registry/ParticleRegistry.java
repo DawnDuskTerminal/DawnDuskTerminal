@@ -125,7 +125,7 @@ public final class ParticleRegistry {
      *
      * <p>只在这个维度的雨天出现，由 {@code client/ChronoDimensionEffects#tickRain} 逐 tick 生成；
      * 颜色全在贴图里，没有顶点着色（乘法改不了色相）；实现在
-     * {@link com.dawnduskterminal.modules.portal.client.PortalRainParticle}
+     * {@link com.dawnduskterminal.modules.fluid.client.PortalRainParticle}
      */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PORTAL_RAIN =
             register("particle_portal_rain");
@@ -134,7 +134,7 @@ public final class ParticleRegistry {
             register("white_land_splash");
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PORTAL_WATERFALL_DUST =
-            register("portal_waterfall_dust");
+            register("waterfall_dust");
 
     private ParticleRegistry() {}
 

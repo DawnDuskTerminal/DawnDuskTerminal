@@ -15,7 +15,7 @@ import java.util.EnumSet;
  * <p>给的是<b>不走寻路</b>的那几种生物（两只恶魂变体都是 {@code FlyingMob}，移动全靠
  * {@code MoveControl#setWantedPosition}），它们过不了 {@code HazardousFluidPathingMixin} 那道网：
  * 那道网管的是 {@code PathNavigation}，而这一路的「想去哪」是实体自己算的，
- * 贴地飞行的变体照样会一头扎进海一样的 {@code portal_fluid} 里
+ * 贴地飞行的变体照样会一头扎进海一样的 {@code unstable_liquid} 里
  *
  * <p>做法很直白：每 {@value #SCAN_INTERVAL} tick 扫一次身边 {@value #SCAN_RADIUS} 格（竖直
  * ±{@value #VERTICAL_REACH} 格）有没有危险流体，找到就把「退开点」算在离它

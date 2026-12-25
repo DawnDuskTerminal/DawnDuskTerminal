@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.material.FluidState;
 
@@ -11,9 +11,9 @@ import net.minecraft.world.level.material.FluidState;
  * {@code Boat#isUnderwater}）都走 NeoForge 的 {@code IBoatExtension#canBoatInFluid}，
  * 默认实现是 {@code FluidState#supportsBoating}，而原版只有水打开了这一位。
  * {@code CanopyBoatEntity} 覆写那个钩子改成 {@link #floatsBoat}，于是水、岩浆与
- * {@code portal_fluid} 都托得住它
+ * {@code unstable_liquid} 都托得住它
  *
- * <p>名单只有三种：水、岩浆、不稳定液体。热情的暮光（{@code enthu_fluid}）不在内——那是接触即 6 点伤害的
+ * <p>名单只有三种：水、岩浆、不稳定液体。热情的暮光（{@code passionate_twilight}）不在内——那是接触即 6 点伤害的
  * 流体，船浮在上面只会把船上的人一块烧掉
  */
 public final class BoatFloatingFluid {
@@ -22,7 +22,7 @@ public final class BoatFloatingFluid {
         if (fluid.is(FluidTags.WATER) || fluid.is(FluidTags.LAVA)) {
             return true;
         }
-        return fluid.getType() == PortalFluid.FLUID.get() || fluid.getType() == PortalFluid.FLOWING.get();
+        return fluid.getType() == UnstableLiquid.SOURCE.get() || fluid.getType() == UnstableLiquid.FLOWING.get();
     }
 
     private BoatFloatingFluid() {}

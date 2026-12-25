@@ -18,7 +18,7 @@
 
 地形设置的定义写在文件 `worldgen/noise_settings/chrono.json` 中。
 
-其中 `default_block` 是 `dawnduskterminal:canopy_stone`，`default_fluid` 是 `dawnduskterminal:portal_fluid`，等级为 0。
+其中 `default_block` 是 `dawnduskterminal:canopy_stone`，`default_fluid` 是 `dawnduskterminal:unstable_liquid`，等级为 0。
 `aquifers_enabled` 是 true，`sea_level` 是 63，`ore_veins_enabled` 是 true。
 `lava` 噪声指向 `dawnduskterminal:aquifer_lava`。
 `noise` 的 `height` 为 384，`min_y` 为 -64。
@@ -145,7 +145,7 @@ y=0 仍是隔层，所以流体实际出现在 y=1 到 y=9 的空腔里；野生
 | 闸门 | 该层不出的条件 |
 |---|---|
 | 列顶 | 低于 140 |
-| 维度 | 噪声设置的 `default_fluid` 不是 `portal_fluid` |
+| 维度 | 噪声设置的 `default_fluid` 不是 `unstable_liquid` |
 | 空腔 | 上一层的浮空体下方没有一段 4 格以上的连续空气 |
 | 地表 | 下方没有地面，或者落点泡在流体里 |
 | 归属 | 该层所属群系并不铺这条特征 |

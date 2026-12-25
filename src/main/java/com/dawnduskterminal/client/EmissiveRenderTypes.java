@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * → 云」，流体与云都在实体之后画、按深度测试混合；实体一旦不进深度缓冲，这两层就会整片盖在它身上，
  * 看起来就是被流体和天上的云挡在后面。
  *
- * <p>弦与虚像共用这一份定义：前者的贴图是流体方块的竖条，后者是同一张 {@code portal_fluid_flow}，
+ * <p>弦与虚像共用这一份定义：前者的贴图是流体方块的竖条，后者是同一张 {@code unstable_liquid_flow}，
  * 两者的 alpha 都低于 255，落进 {@code cutout} 会被当成不透明。
  */
 public final class EmissiveRenderTypes {

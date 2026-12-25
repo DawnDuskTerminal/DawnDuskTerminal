@@ -44,7 +44,8 @@ Java 版本为 Java 21。
 
 `modules/` 与 `mixin/`、`gametest/`、`world/`、`client/` 等机制目录同级。
 
-机制目录不搬进 `modules/`：`mixin/` 按被改的目标类归属，`gametest/` 按被测对象命名，`world/` 存放世界生成机制。
+机制目录不搬进 `modules/`：`mixin/` 只放跨模块共用的补丁，`gametest/` 按被测对象命名，`world/` 存放世界生成机制。
+模块专属的补丁放在 `modules/<模块>/mixin/`，使用单独的 `dawnduskterminal.<模块>.mixins.json`（包名 `com.dawnduskterminal.modules.<模块>.mixin`），并在 `neoforge.mods.toml` 登记该配置文件。
 
 十个内容模块按创造模式物品栏的分组划分，职责如下表所示。
 `modules/ysm/` 是跨内容模块的适配目录，不新增创造模式物品栏分组。
@@ -75,7 +76,7 @@ Java 版本为 Java 21。
 
 模块内类数不超过 12 时扁平放置；超过 12 时再按 `block/`、`item/`、`entity/`、`registry/`、`client/` 分层。
 
-搬迁包名时 `dawnduskterminal.mixins.json` 不必改动，因为它的 `package` 固定为 `com.dawnduskterminal.mixin`。
+`mixin/` 与 `modules/<模块>/mixin/` 各自有独立的 `package`，搬迁包名时对应的 mixins.json 不必改动。
 
 ## 构建与运行
 
@@ -227,7 +228,7 @@ TouhouLittleMaid（MIT），说明及与上游的差异见 `docs/development/ysm
 每个 `modules/<模块>/content/<X>` 内容类都要声明 `public static final String ID`，其值为内容的注册名。
 注册名一律由它拼出来：`ID`、`ID + "_plate"`、`ID + "_spawn_egg"`、`"potted_" + ID`，
 注册调用不得分散使用字面量。`ID` 必须公开，以供数据包、游戏测试或其他模块引用。
-两处共用一个注册名的（如 `ScorchingTwilightRegistry.ID`）由内容类直接引用，不复制字面量。
+两处共用一个注册名的（如 `Canocan` 的罐装物品由 `UnstableLiquid.ID` 与 `PassionateTwilight.ID` 拼出）由内容类直接引用，不复制字面量。
 
 一文件注册多件互不相关的内容时没有统一 ID，这类集合类列在 `src/test/java/com/dawnduskterminal/common/ContentIdTest.java`
 的例外表里，新增例外须在该处写明理由。检查由 `./gradlew contentIdCheck` 执行，已挂在 `check` 上。
@@ -258,7 +259,7 @@ TouhouLittleMaid（MIT），说明及与上游的差异见 `docs/development/ysm
 
 ## 硬约束与常见问题
 
-`noise_settings/chrono.json` 的 `default_fluid` 必须是 `dawnduskterminal:portal_fluid`。
+`noise_settings/chrono.json` 的 `default_fluid` 必须是 `dawnduskterminal:unstable_liquid`。
 有多个 mixin 依靠它识别维度。
 
 `AquiferTests` 与 `WorldgenTests` 断言地形、流体与矿脉均使用模组调色板。

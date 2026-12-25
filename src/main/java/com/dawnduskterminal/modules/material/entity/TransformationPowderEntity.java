@@ -1,9 +1,9 @@
 package com.dawnduskterminal.modules.material.entity;
 
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.material.world.TransformationBlast;
 import com.dawnduskterminal.modules.material.world.TransformationConversion;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -81,7 +81,7 @@ public class TransformationPowderEntity extends ThrowableItemProjectile {
         if (fluid.isEmpty()) {
             return false;
         }
-        FluidType own = this.reversed() ? PortalFluid.TYPE.get() : NeoForgeMod.WATER_TYPE.value();
+        FluidType own = this.reversed() ? UnstableLiquid.TYPE.get() : NeoForgeMod.WATER_TYPE.value();
         return fluid.getFluidType() != own;
     }
 

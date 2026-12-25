@@ -1,8 +1,8 @@
 package com.dawnduskterminal.modules.portal.logic;
 
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.portal.content.NetherGate;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.modules.portal.content.TwilightPoolPortal;
 import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.resources.ResourceKey;
@@ -16,7 +16,7 @@ import twilightforest.init.TFDimension;
 import java.util.function.Supplier;
 
 public enum PortalRoute {
-    OVERWORLD(Level.OVERWORLD, PortalFluidBlock.BLOCK),
+    OVERWORLD(Level.OVERWORLD, UnstableLiquid.BLOCK),
     TWILIGHT(TFDimension.DIMENSION_KEY, TwilightPoolPortal.BLOCK),
     NETHER(Level.NETHER, NetherGate.BLOCK);
 

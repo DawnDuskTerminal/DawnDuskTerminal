@@ -254,8 +254,8 @@
 | 沙子 | 路之沙 | `road_sand` |
 | 红沙 | 不醒沙 | `unconscious_sand` |
 | 砂岩 | 粉砂岩 | `siltstone` |
-| 水 | 不稳定液体 | `portal_fluid` |
-| 岩浆 | 热情的暮光 | `enthu_fluid` |
+| 水 | 不稳定液体 | `unstable_liquid` |
+| 岩浆 | 热情的暮光 | `passionate_twilight` |
 | 冰 | 凝固的苍穹 | `frozen_canopy` |
 | 雪 | 苍穹霜 | `canopy_frost` |
 

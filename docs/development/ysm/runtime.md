@@ -46,8 +46,8 @@ Ghayelliupiter 使用两段并行物理动画和四段独立的触须动作。
 Ghasbigail 直接引用恶果的 `ysm/ghastfruity/animations/main.animation.json`。
 Expowheel 复用高塔恶魂的 `ysm/tower_ghast/textures/ghast.png`。
 
-弦按大小选择两套几何与动画，贴图分别取自传送门流体的静止与流动贴图。
-虚像也使用 `textures/block/portal_fluid_flow.png`，渲染时提取当前帧。
+弦按大小选择两套几何与动画，贴图分别取自不稳定液体的静止与流动贴图。
+虚像也使用 `textures/block/unstable_liquid_flow.png`，渲染时提取当前帧。
 其 `idle` 片段通过 `ysm.head_pitch` 和 `ysm.head_yaw` 控制头部。
 `query.ground_speed` 与 `query.life_time` 驱动迈步，宿主将出手进度写入 `v.attack`。
 盔甲使用 `armor_*` 子骨骼，分两次绘制，见[装备模块](../../modules/equipment/README.md)。

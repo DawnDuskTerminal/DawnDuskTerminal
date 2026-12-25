@@ -21,13 +21,13 @@ import net.minecraft.world.level.material.FluidState;
  * <h2>为什么不用原版刷怪器</h2>
  *
  * <p>原版地面刷怪的落点来自固体地面高度图，水生刷怪只认 {@code minecraft:water} 标签；
- * 传送门流体既不是固体也不在原版水标签里，两种刷怪器都不会看它一眼。修改
+ * 不稳定液体既不是固体也不在原版水标签里，两种刷怪器都不会看它一眼。修改
  * {@code MobSpawnSettings} 也只能让实体出现在岸边，不会出现在水面，所以这里自己扫列。
  *
  * <h2>扫描方式</h2>
  *
  * <p>{@link Heightmap.Types#WORLD_SURFACE} 把流体也算作非空气，它的高度正好是液面之上的第一格空气。
- * 因此取一列的高度、检查下面那一格是传送门流体、这一格是空气，就是一个合法的生成点。
+ * 因此取一列的高度、检查下面那一格是不稳定液体、这一格是空气，就是一个合法的生成点。
  * 每 5 秒对每个玩家最多找十个列，命中的列有半概率生成，附近已有五只就不再刷。
  *
  * <p>自然生成只出滑行型；低空飞行型与游动型只能由滑行型分裂出来（见 {@code StringEntity}）
@@ -36,7 +36,7 @@ import net.minecraft.world.level.material.FluidState;
  *
  * <p>晨昏线维度下雨时，原版刷怪器在露天格子上被整个压掉（见 {@link ChronoRainSpawns}），
  * 于是这一轮再加一趟：在附近任意一列的地表之上六到十六格、必须连着 {@link ChronoRain#isExposed}
- * 判定（露天、所在群系会下雨、此刻正在下雨）的位置刷低空飞行型。它不要求脚边有传送门流体——
+ * 判定（露天、所在群系会下雨、此刻正在下雨）的位置刷低空飞行型。它不要求脚边有不稳定液体——
  * 雨天的飞行型本来就不受流体区域约束（见 {@code StringEntity#isRainFreeFlight}），
  * 所以从露天地面飘出来的那一只不必先找一片湖。
  *
@@ -103,7 +103,7 @@ public final class StringSpawner {
             BlockPos fluidPos = new BlockPos(x, surfaceY - 1, z);
             if (ChronoRain.isWhiteLand(level.getBiome(fluidPos.above()))) continue;
             FluidState fluid = level.getFluidState(fluidPos);
-            if (!StringEntity.isPortalFluid(fluid)) {
+            if (!StringEntity.isUnstableLiquid(fluid)) {
                 continue;
             }
             BlockPos spawnPos = new BlockPos(x, surfaceY, z);
@@ -142,7 +142,7 @@ public final class StringSpawner {
      * 只是占位，真正的尺寸按体型算，所以至少得留出两格竖直空间），并且
      * {@link ChronoRain#isExposed} 成立——那一句同时管住「露天」「这个群系会下雨」「此刻在下雨」
      *
-     * <p>不要求脚边有传送门流体：飞行型在雨天本来就不受流体区域约束
+     * <p>不要求脚边有不稳定液体：飞行型在雨天本来就不受流体区域约束
      */
     private static void trySpawnFlyerAround(ServerLevel level, ServerPlayer player) {
         RandomSource random = level.getRandom();

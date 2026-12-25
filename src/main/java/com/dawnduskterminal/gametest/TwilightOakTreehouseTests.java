@@ -4,9 +4,9 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity.Appearance;
-import com.dawnduskterminal.modules.portal.block.PortalWaterfallBlock;
-import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
-import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
+import com.dawnduskterminal.modules.fluid.block.WaterfallBlock;
+import com.dawnduskterminal.modules.fluid.content.Waterfall;
+import com.dawnduskterminal.modules.fluid.enums.WaterfallFluid;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
 import com.dawnduskterminal.world.structure.HollowTreeShafts;
@@ -747,13 +747,12 @@ public final class TwilightOakTreehouseTests {
             BlockPos outlet = transformed(piece, new BlockPos(27, 22, 25));
             BlockState waterfall = level.getBlockState(outlet);
             helper.assertTrue(
-                    waterfall.is(PortalWaterfall.BLOCK.get())
-                            && waterfall.getValue(PortalWaterfallBlock.FLUID) == WaterfallFluid.WATER
-                            && waterfall.getValue(PortalWaterfallBlock.LENGTH) == 16,
+                    waterfall.is(Waterfall.BLOCK.get())
+                            && waterfall.getValue(WaterfallBlock.FLUID) == WaterfallFluid.WATER
+                            && waterfall.getValue(WaterfallBlock.LENGTH) == 16,
                     "树冠水流末端的瀑布方块缺失或状态错误：" + rotation + " " + outlet);
             helper.assertTrue(
-                    level.getBlockEntity(outlet, PortalWaterfall.BLOCK_ENTITY.get())
-                            .isPresent(),
+                    level.getBlockEntity(outlet, Waterfall.BLOCK_ENTITY.get()).isPresent(),
                     "瀑布缺少渲染所需的方块实体：" + rotation + " " + outlet);
         }
         helper.succeed();

@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 public final class ContentIdTest {
 
     /**
-     * 例外表：一文件注册多件互不相关的内容时没有统一的 ID，辅助类与只实现流体行为的类同此。
+     * 例外表：一文件注册多件互不相关的内容时没有统一的 ID，辅助类同此。
      * 新增例外必须写在这里，理由写在本段注释或该类的 javadoc 里。
      */
     private static final Set<String> EXEMPT = Set.of(
@@ -40,18 +40,13 @@ public final class ContentIdTest {
             "LeatherBlocks",
             "RosyGround",
             "WroughtIronGlass",
-            "Canocan",
             "FairyDianthus",
             "Experiment052",
             "SusCakes",
             // 注册名由画变体的键推出来，没有单一一串
             "Paintings",
             // 辅助类
-            "ExperimentItemSupport",
-            // 只实现流体行为，注册在 PortalRegistry / ScorchingTwilightRegistry 里
-            "ScorchingTwilightFluid",
-            "FallingPortalFluid",
-            "WaterfallFluid");
+            "ExperimentItemSupport");
 
     private static final String REQUIRED = "public static final String ID = ";
 

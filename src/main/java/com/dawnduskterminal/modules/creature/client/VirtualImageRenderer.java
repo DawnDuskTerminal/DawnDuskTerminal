@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * <h2>几何与贴图</h2>
  * 几何是一具玩家比例的人形骨架（头 8³、身 8×12×4、四肢 4×12×4，共 32 单位高），
  * 渲染时缩到 0.9375，与玩家模型同一档，身高落在 1.8 格上下；个体随机体型再乘上去。
- * 贴图是 {@code textures/block/portal_fluid_flow.png}——一张 32×1024 的 32 帧竖条。
+ * 贴图是 {@code textures/block/unstable_liquid_flow.png}——一张 32×1024 的 32 帧竖条。
  * 几何的 {@code texture_width/height} 写的是<b>单帧</b>尺寸 32×32，所有 UV 都落在这一帧之内；
  * 渲染时由 {@link AnimatedStripTexture} 把当前帧提取到单帧动态贴图，整只模型才真正跟着流体动。
  *

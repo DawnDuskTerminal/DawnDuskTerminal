@@ -4,7 +4,7 @@
     "Name": "dawnduskterminal:canopy_stone"
   },
   "default_fluid": {
-    "Name": "dawnduskterminal:portal_fluid",
+    "Name": "dawnduskterminal:unstable_liquid",
     "Properties": {
       "level": "0"
     }
@@ -614,7 +614,7 @@
                           "then_run": {
                             "type": "minecraft:block",
                             "result_state": {
-                              "Name": "dawnduskterminal:portal_fluid",
+                              "Name": "dawnduskterminal:unstable_liquid",
                               "Properties": {
                                 "level": "0"
                               }
@@ -666,7 +666,7 @@
                           "then_run": {
                             "type": "minecraft:block",
                             "result_state": {
-                              "Name": "dawnduskterminal:portal_fluid",
+                              "Name": "dawnduskterminal:unstable_liquid",
                               "Properties": {
                                 "level": "0"
                               }
@@ -1026,7 +1026,7 @@
                             {
                               "type": "minecraft:block",
                               "result_state": {
-                                "Name": "dawnduskterminal:portal_fluid",
+                                "Name": "dawnduskterminal:unstable_liquid",
                                 "Properties": {
                                   "level": "0"
                                 }
@@ -2361,7 +2361,7 @@
                         "then_run": {
                           "type": "minecraft:block",
                           "result_state": {
-                            "Name": "dawnduskterminal:portal_fluid",
+                            "Name": "dawnduskterminal:unstable_liquid",
                             "Properties": {
                               "level": "0"
                             }

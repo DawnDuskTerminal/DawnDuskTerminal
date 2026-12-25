@@ -1,16 +1,15 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.material.content.CanopyBoat;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.material.entity.CanopyBoatEntity;
 import com.dawnduskterminal.modules.material.item.CanopyBoatItem;
 import com.dawnduskterminal.modules.portal.block.PortalBlock;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
-import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import com.dawnduskterminal.world.BoatFloatingFluid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -96,15 +95,14 @@ public final class CanopyBoatTests {
         helper.assertTrue(
                 BoatFloatingFluid.floatsBoat(Fluids.FLOWING_LAVA.getSource(false)), "flowing lava must float the boat");
         helper.assertTrue(
-                BoatFloatingFluid.floatsBoat(PortalFluid.FLUID.get().defaultFluidState()),
+                BoatFloatingFluid.floatsBoat(UnstableLiquid.SOURCE.get().defaultFluidState()),
                 "portal fluid must float the boat");
         helper.assertTrue(
-                BoatFloatingFluid.floatsBoat(PortalFluid.FLOWING.get().defaultFluidState()),
+                BoatFloatingFluid.floatsBoat(UnstableLiquid.FLOWING.get().defaultFluidState()),
                 "flowing portal fluid must float the boat");
         helper.assertFalse(
-                BoatFloatingFluid.floatsBoat(
-                        ScorchingTwilightRegistry.SOURCE.get().defaultFluidState()),
-                "enthu fluid burns whatever touches it, the boat must not float there");
+                BoatFloatingFluid.floatsBoat(PassionateTwilight.SOURCE.get().defaultFluidState()),
+                "passionate twilight burns whatever touches it, the boat must not float there");
         helper.succeed();
     }
 
@@ -121,8 +119,8 @@ public final class CanopyBoatTests {
     }
 
     @GameTest(template = "ddt_empty", batch = "canopy_boat")
-    public static void boatFloatsOnPortalFluid(GameTestHelper helper) {
-        assertFloats(helper, PortalFluidBlock.BLOCK.get());
+    public static void boatFloatsOnUnstableLiquid(GameTestHelper helper) {
+        assertFloats(helper, UnstableLiquid.BLOCK.get());
         helper.succeed();
     }
 
@@ -313,13 +311,13 @@ public final class CanopyBoatTests {
      * stability 伤害；实验组是「坐在苍穹船上的猪」，血量一动不动
      */
     @GameTest(template = "ddt_empty", batch = "canopy_boat")
-    public static void ridersAreNotAffectedByPortalFluid(GameTestHelper helper) {
+    public static void ridersAreNotAffectedByUnstableLiquid(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = new BlockPos(3, 2, 3);
         helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
-        helper.setBlock(pos, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(pos, UnstableLiquid.BLOCK.get());
         BlockPos absolute = helper.absolutePos(pos);
-        PortalBlock portal = PortalFluidBlock.BLOCK.get();
+        PortalBlock portal = UnstableLiquid.BLOCK.get();
         BlockState state = level.getBlockState(absolute);
         helper.assertTrue(
                 BoatFloatingFluid.floatsBoat(level.getFluidState(absolute)),

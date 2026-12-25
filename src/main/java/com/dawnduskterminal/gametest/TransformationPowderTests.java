@@ -1,12 +1,12 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.material.entity.TransformationPowderEntity;
 import com.dawnduskterminal.modules.material.item.TransformationPowderItem;
 import com.dawnduskterminal.modules.material.world.TransformationBlast;
 import com.dawnduskterminal.modules.material.world.TransformationConversion;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
@@ -87,11 +87,11 @@ public final class TransformationPowderTests {
         assertPair(helper, Blocks.ICE, CanopyFrost.FROZEN_CANOPY.get());
         assertPair(helper, Blocks.SNOW, CanopyFrost.CANOPY_FROST.get());
         assertPair(helper, Blocks.SNOW_BLOCK, CanopyFrost.CANOPY_FROST_BLOCK.get());
-        assertPair(helper, Blocks.WATER, PortalFluidBlock.BLOCK.get());
+        assertPair(helper, Blocks.WATER, UnstableLiquid.BLOCK.get());
         // 岩浆与热情的暮光不参与转换
         helper.assertTrue(
                 TransformationConversion.toOverworldBlock(
-                                        ScorchingTwilight.BLOCK.get().defaultBlockState())
+                                        PassionateTwilight.BLOCK.get().defaultBlockState())
                                 == null
                         && TransformationConversion.toChronoBlock(Blocks.LAVA.defaultBlockState()) == null,
                 "lava and the scorching twilight fluid are out of scope, they must not map either way");
@@ -367,9 +367,9 @@ public final class TransformationPowderTests {
 
         TransformationBlast.detonate(level, Vec3.atCenterOf(centre), true);
 
-        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE);
-        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE.east(1));
-        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE.east(SHELL - 1));
+        helper.assertBlockPresent(UnstableLiquid.BLOCK.get(), CENTRE);
+        helper.assertBlockPresent(UnstableLiquid.BLOCK.get(), CENTRE.east(1));
+        helper.assertBlockPresent(UnstableLiquid.BLOCK.get(), CENTRE.east(SHELL - 1));
         helper.assertBlockPresent(CanopyFrost.FRAGILE_CANOPY.get(), CENTRE.east(SHELL));
         helper.assertBlockPresent(Blocks.WATER, CENTRE.east(SHELL + 1));
         helper.succeed();
@@ -395,7 +395,7 @@ public final class TransformationPowderTests {
 
     /** 反转那瓶把易碎的苍穹拆成不稳定液体 */
     @GameTest(template = "ddt_empty")
-    public static void reversedPowderMeltsFragileCanopyIntoPortalFluid(GameTestHelper helper) {
+    public static void reversedPowderMeltsFragileCanopyIntoUnstableLiquid(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos centre = helper.absolutePos(CENTRE);
         helper.setBlock(CENTRE, CanopyFrost.FRAGILE_CANOPY.get());
@@ -403,8 +403,8 @@ public final class TransformationPowderTests {
 
         TransformationBlast.detonate(level, Vec3.atCenterOf(centre), true);
 
-        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE);
-        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE.east(2));
+        helper.assertBlockPresent(UnstableLiquid.BLOCK.get(), CENTRE);
+        helper.assertBlockPresent(UnstableLiquid.BLOCK.get(), CENTRE.east(2));
         helper.succeed();
     }
 
@@ -445,7 +445,7 @@ public final class TransformationPowderTests {
         powder.tick();
 
         helper.assertTrue(powder.isRemoved(), "the powder must burst as soon as it touches a liquid");
-        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), CENTRE);
+        helper.assertBlockPresent(UnstableLiquid.BLOCK.get(), CENTRE);
         helper.succeed();
     }
 
@@ -468,17 +468,17 @@ public final class TransformationPowderTests {
         helper.assertBlockPresent(Blocks.WATER, CENTRE);
 
         BlockPos chrono = CENTRE.east(3);
-        helper.setBlock(chrono, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(chrono, UnstableLiquid.BLOCK.get());
         TransformationPowderEntity reversed =
                 powder(level, Materials.REVERSED_POWDER_PROJECTILE.get(), helper.absolutePos(chrono));
         reversed.tick();
         helper.assertFalse(
                 reversed.isRemoved(),
                 "the reversed powder must fly through portal fluid, that is the side it produces");
-        helper.assertBlockPresent(PortalFluidBlock.BLOCK.get(), chrono);
+        helper.assertBlockPresent(UnstableLiquid.BLOCK.get(), chrono);
 
         BlockPos other = CENTRE.west(3);
-        helper.setBlock(other, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(other, UnstableLiquid.BLOCK.get());
         TransformationPowderEntity potentInChrono =
                 powder(level, Materials.POTENT_POWDER_PROJECTILE.get(), helper.absolutePos(other));
         potentInChrono.tick();

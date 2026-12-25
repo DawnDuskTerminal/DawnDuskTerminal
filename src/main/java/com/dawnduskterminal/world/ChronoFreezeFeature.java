@@ -1,7 +1,7 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,7 +25,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
  * 改成把特征表指到这里
  *
  * <p>一处有意为之的差异：原版问的是 {@code Biome#shouldFreeze}，它判断水的流体标签。本维度的水是
- * portal_fluid，不在那个标签里，所以这里也对着我们自己的流体判断，否则调色板的冰永远不会出现
+ * unstable_liquid，不在那个标签里，所以这里也对着我们自己的流体判断，否则调色板的冰永远不会出现
  *
  * <p>{@code #dawnduskterminal:no_surface_frost} 控制霜片生成，水面冻结独立判定。
  */
@@ -58,7 +58,7 @@ public class ChronoFreezeFeature extends Feature<NoneFeatureConfiguration> {
                 // 们自己的流体上，而不是绕过它，否则每个群系里每片流体表面，包括温暖群系，都会冻上
                 boolean freezes = biome.shouldFreeze(level, below, false)
                         || (biome.coldEnoughToSnow(below)
-                                && level.getBlockState(below).is(PortalFluidBlock.BLOCK.get()));
+                                && level.getBlockState(below).is(UnstableLiquid.BLOCK.get()));
                 if (freezes) {
                     level.setBlock(below, CanopyFrost.FROZEN_CANOPY.get().defaultBlockState(), 2);
                 }

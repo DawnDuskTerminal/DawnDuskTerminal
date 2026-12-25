@@ -58,7 +58,7 @@
 战利品表换成 `dawnduskterminal:chests/chrono_mineshaft`、箱车挪到铺完地板之后（概率仍按原版的 1/100）、
 木种记在 NBT 上。
 
-识别维度统一依靠噪声设置的 `default_fluid` 是否为 `portal_fluid`。
+识别维度统一依靠噪声设置的 `default_fluid` 是否为 `unstable_liquid`。
 
 ## 生成缓存
 

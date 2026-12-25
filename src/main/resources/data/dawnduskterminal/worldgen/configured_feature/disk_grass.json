@@ -31,7 +31,7 @@
                 },
                 {
                   "type": "minecraft:matching_fluids",
-                  "fluids": "dawnduskterminal:portal_fluid",
+                  "fluids": "dawnduskterminal:unstable_liquid",
                   "offset": [
                     0,
                     1,

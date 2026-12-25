@@ -1,6 +1,6 @@
 package com.dawnduskterminal.client;
 
-import com.dawnduskterminal.modules.portal.client.PortalRainParticle;
+import com.dawnduskterminal.modules.fluid.client.PortalRainParticle;
 import com.dawnduskterminal.registry.ParticleRegistry;
 import com.dawnduskterminal.world.ChronoRain;
 import net.minecraft.client.Camera;
@@ -25,12 +25,12 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * 晨昏线维度的天气观感：雨天落地的水花换成传送门流体的色相
+ * 晨昏线维度的天气观感：雨天落地的水花换成不稳定液体的色相
  *
  * <h2>为什么要有这一层</h2>
  *
  * <p>原版雨点的落地水花是 {@code ParticleTypes.RAIN}，颜色写死在贴图里。要让「雨相关的东西」统一到
- * {@code portal_fluid} 的色相上，只能换掉生成水花的那一段；而原版生成水花的地方是
+ * {@code unstable_liquid} 的色相上，只能换掉生成水花的那一段；而原版生成水花的地方是
  * {@code LevelRenderer#tickRain}，它第一句就问这个维度的 {@link DimensionSpecialEffects}：
  * 返回 {@code true} 表示「本维度自己处理」。于是这个类接管它，刷
  * {@link ParticleRegistry#PORTAL_RAIN}（见 {@link PortalRainParticle}，贴图是转好色相的水花）。

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.creature.block;
 
 import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -43,7 +43,7 @@ public final class AnomalySurfaceBlock extends Block implements LiquidBlockConta
         if (SurfaceAnomalyEntity.ownsSurface(level, pos)) {
             level.scheduleTick(pos, this, 20);
         } else {
-            level.setBlock(pos, PortalFluidBlock.BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(pos, UnstableLiquid.BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         }
     }
 }

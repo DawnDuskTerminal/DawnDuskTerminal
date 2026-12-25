@@ -14,7 +14,7 @@ import javax.annotation.Nullable;
  * <h2>为什么不改颜色，改贴图</h2>
  *
  * <p>原版雨丝的顶点色写死 {@code (1,1,1,α)}，颜色只可能来自贴图。原版那张是 224° 的冷蓝，
- * 要变成 {@code portal_fluid} 的 286° 紫，只能逐像素转色相——色相是 HSV 里的环形比例，乘法（正片叠底、
+ * 要变成 {@code unstable_liquid} 的 286° 紫，只能逐像素转色相——色相是 HSV 里的环形比例，乘法（正片叠底、
  * {@code ColorModulator}、顶点着色）改的是亮度与彩度，把蓝乘到再暗也还是蓝，转不到环的另一侧。
  * 贴图由 {@code tools/recolor_rain.py} 从原版复制一份再转色相，成品在
  * {@code assets/dawnduskterminal/textures/environment/chrono_rain.png}

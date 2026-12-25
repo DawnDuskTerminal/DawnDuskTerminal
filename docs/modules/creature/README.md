@@ -12,7 +12,7 @@
 | `forest_ranger` | 森林游侠，默认绑定包含三种外观与手部动画 |
 | `ghasbigail` | 无人机，复用恶果的动画 |
 | `ghayelliupiter` | 母体，使用独立的触须动作 |
-| `string` | 弦，水面与雨天的飞行型生物，含只能放在传送门流体边的刷怪蛋 |
+| `string` | 弦，水面与雨天的飞行型生物，含只能放在不稳定液体边的刷怪蛋 |
 | `ghastfruity` | 恶果，可被火球击退并接住反弹 |
 | `ghast_elite`、`ghast_elite_tear`、`ghast_elite_fireball` | 大恶魂与其泪、火球 |
 | `living_armor` | 活盔甲，本体不可见，随机整套护甲与武器 |

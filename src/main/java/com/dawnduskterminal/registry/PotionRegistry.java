@@ -2,7 +2,7 @@ package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.crafting.ChickweedStabilityBrewing;
-import com.dawnduskterminal.modules.portal.content.Canocan;
+import com.dawnduskterminal.modules.fluid.content.Canocan;
 import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -35,7 +35,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * 代价是每抵抗一次都受伤（判定在 {@code PortalBlock#entityInside}，效果本身是纯标记，见 {@code StabilityEffect}）
  *
  * <p>「复方侵蚀」是它的反面：稳定药水在酿造台上加一罐不稳定液体酿出来，效果每 2 秒造成 3 点
- * 传送门流体的接触伤害（见 {@code CompoundErosionEffect}）。两瓶效果的颜色都是 {@code 0x7F159E}，
+ * 不稳定液体的接触伤害（见 {@code CompoundErosionEffect}）。两瓶效果的颜色都是 {@code 0x7F159E}，
  * 所以药水颜色一模一样，只看瓶子分不出来
  *
  * <p>档次照原版的效果药水家族来：稳定 3 分钟 / 8 分钟，复方侵蚀 45 秒 / 1 分 30 秒，各自都有喷溅与滞留型。
@@ -43,13 +43,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * 红石延长、火药喷溅、龙息滞留走的是原版那三条规则
  *
  * <p>药水颜色不单独写：{@code PotionContents#getColor()} 按可见效果的 {@code MobEffect#getColor()} 加权平均，
- * 而两个效果都是 {@code 0x7F159E}（也是传送门流体的雾色），只有这一条效果时平均出来就是它，与传送门同色
+ * 而两个效果都是 {@code 0x7F159E}（也是不稳定液体的雾色），只有这一条效果时平均出来就是它，与传送门同色
  */
 public final class PotionRegistry {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DawnDuskTerminal.MOD_ID);
 
     /**
-     * 稳定药水：通用药水瓶外观，紫色由客户端的物品染色按 {@code potion_contents} 算出，与传送门流体同色
+     * 稳定药水：通用药水瓶外观，紫色由客户端的物品染色按 {@code potion_contents} 算出，与不稳定液体同色
      *
      * <p>默认药水内容（3 分钟稳定，本型）由 {@link #modifyDefaultComponents} 补，不在这里写：
      * 物品注册早于药水注册。四条炼药配方见 {@link #registerBrewingRecipes}
@@ -168,7 +168,7 @@ public final class PotionRegistry {
     public static void registerBrewingRecipes(RegisterBrewingRecipesEvent event) {
         PotionBrewing.Builder builder = event.getBuilder();
         Item veges = FairyDianthus.STELLARIA_VEGES_ITEM.get();
-        Item bucket = Canocan.BUCKET.get();
+        Item bucket = Canocan.PORTAL_BUCKET.get();
 
         // 每瓶药水的三种瓶型都要先登记成「容器」，否则酿造台下面三个槽连放都不让放（PotionBrewing#isInput）
         builder.addContainer(PotionRegistry.STABILITY_POTION.get());

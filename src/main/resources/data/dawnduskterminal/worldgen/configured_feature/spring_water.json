@@ -5,7 +5,7 @@
     "requires_block_below": true,
     "rock_count": 4,
     "state": {
-      "Name": "dawnduskterminal:portal_fluid",
+      "Name": "dawnduskterminal:unstable_liquid",
       "Properties": {
         "falling": "true"
       }

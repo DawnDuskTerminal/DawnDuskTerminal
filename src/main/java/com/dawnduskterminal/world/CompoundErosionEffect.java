@@ -10,7 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 /**
  * 复方侵蚀（Compound Erosion）：喝下之后每 2 秒挨一下不稳定液体的接触伤害，3 点
  *
- * <p>伤害类型与泡在 {@code portal_fluid} 里那一下是同一个（{@link DamageTypeRegistry#STABILITY}），
+ * <p>伤害类型与泡在 {@code unstable_liquid} 里那一下是同一个（{@link DamageTypeRegistry#STABILITY}），
  * 音效也是 {@code portal_hurt}，所以死亡信息、免疫与音色都与「站在液体里挨打」一致。
  * 节拍照 {@link PortalSicknessEffect}：按剩余时长取 40 的倍数，也就是从喝下那一刻起每 2 秒一次；
  * 扣血被挡下（免疫、创造模式、无敌帧）时不播声音 —— 与 {@code PortalBlock#entityInside} 一样，

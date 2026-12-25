@@ -43,3 +43,6 @@ config = "dawnduskterminal.mixins.json"
 
 [[mixins]]
 config = "dawnduskterminal.ragdoll.mixins.json"
+
+[[mixins]]
+config = "dawnduskterminal.fluid.mixins.json"

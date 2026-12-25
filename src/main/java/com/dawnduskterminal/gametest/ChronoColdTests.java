@@ -125,7 +125,7 @@ public final class ChronoColdTests {
     /**
      * 豁免面：敌对生物不算，水下呼吸与本来能水下呼吸的不算，稳定效果不豁免
      *
-     * <p>水下那套手段是干涉本机制的入口；稳定效果是传送门流体的抗性，与氧气无关。
+     * <p>水下那套手段是干涉本机制的入口；稳定效果是不稳定液体的抗性，与氧气无关。
      */
     @GameTest(template = "ddt_empty")
     public static void coldEligibilityRespectsWaterBreathingButNotStability(GameTestHelper helper) {

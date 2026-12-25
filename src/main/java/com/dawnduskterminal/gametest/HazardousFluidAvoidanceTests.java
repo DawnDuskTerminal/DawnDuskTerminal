@@ -5,9 +5,8 @@ import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.entity.AvoidHazardousFluidGoal;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
-import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.world.HazardousFluid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -32,7 +31,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 「会伤人的流体」得被躲开
  *
- * <p>两种流体沾上就掉血（{@code portal_fluid} 每 2 秒 2 点、{@code enthu_fluid} 接触即 6 点），
+ * <p>两种流体沾上就掉血（{@code unstable_liquid} 每 2 秒 2 点、{@code passionate_twilight} 接触即 6 点），
  * 所以生物得把它们当岩浆看。这里钉住三件事：
  *
  * <ul>
@@ -70,7 +69,7 @@ public final class HazardousFluidAvoidanceTests {
 
     @GameTest(template = "ddt_empty", batch = "hazardous_fluid")
     public static void vanillaWouldWalkStraightIn(GameTestHelper helper) {
-        buildArena(helper, PortalFluidBlock.BLOCK.get());
+        buildArena(helper, UnstableLiquid.BLOCK.get());
         BlockPos fluid = helper.absolutePos(new BlockPos(TRENCH_X, WALK_Y, LANE_Z));
         Mob witness = witness(helper, fluid);
         // 原版对这一格的说法：不是岩浆的液体照走不误——这正是生物会一头扎进去的原因
@@ -90,7 +89,7 @@ public final class HazardousFluidAvoidanceTests {
      */
     @GameTest(template = "ddt_empty", batch = "hazardous_fluid")
     public static void theNodeEvaluatorRefusesThatCell(GameTestHelper helper) {
-        buildArena(helper, PortalFluidBlock.BLOCK.get());
+        buildArena(helper, UnstableLiquid.BLOCK.get());
         BlockPos fluid = helper.absolutePos(new BlockPos(TRENCH_X, WALK_Y, LANE_Z));
         Mob witness = witness(helper, fluid);
         WalkNodeEvaluator evaluator = new WalkNodeEvaluator();
@@ -112,7 +111,7 @@ public final class HazardousFluidAvoidanceTests {
     /** 一整条路径也不许踩进危险流体：沟横在场地中间，绕得过去，但绕不过去的那条不该被选中 */
     @GameTest(template = "ddt_empty", batch = "hazardous_fluid")
     public static void noPathStepsIntoTheFluid(GameTestHelper helper) {
-        buildArena(helper, PortalFluidBlock.BLOCK.get());
+        buildArena(helper, UnstableLiquid.BLOCK.get());
         ServerLevel level = helper.getLevel();
         Zombie zombie = standingZombie(helper);
         Path path =
@@ -151,17 +150,17 @@ public final class HazardousFluidAvoidanceTests {
     @GameTest(template = "ddt_empty", batch = "hazardous_fluid")
     public static void bothFluidsCountAsHazards(GameTestHelper helper) {
         helper.assertTrue(
-                HazardousFluid.isHazard(PortalFluid.FLUID.get().defaultFluidState()),
+                HazardousFluid.isHazard(UnstableLiquid.SOURCE.get().defaultFluidState()),
                 "portal fluid source must be a hazard");
         helper.assertTrue(
-                HazardousFluid.isHazard(PortalFluid.FLOWING.get().defaultFluidState()),
+                HazardousFluid.isHazard(UnstableLiquid.FLOWING.get().defaultFluidState()),
                 "flowing portal fluid must be a hazard");
         helper.assertTrue(
-                HazardousFluid.isHazard(ScorchingTwilightRegistry.SOURCE.get().defaultFluidState()),
-                "enthu fluid source must be a hazard");
+                HazardousFluid.isHazard(PassionateTwilight.SOURCE.get().defaultFluidState()),
+                "passionate twilight source must be a hazard");
         helper.assertTrue(
-                HazardousFluid.isHazard(ScorchingTwilightRegistry.FLOWING.get().defaultFluidState()),
-                "flowing enthu fluid must be a hazard");
+                HazardousFluid.isHazard(PassionateTwilight.FLOWING.get().defaultFluidState()),
+                "flowing passionate twilight must be a hazard");
         helper.assertFalse(
                 HazardousFluid.isHazard(Fluids.WATER.getSource(false)),
                 "plain water only drowns, it must stay pathable");
@@ -187,7 +186,7 @@ public final class HazardousFluidAvoidanceTests {
         helper.setBlock(threat.east(), Blocks.STONE);
         helper.setBlock(threat.north(), Blocks.STONE);
         helper.setBlock(threat.south(), Blocks.STONE);
-        helper.setBlock(threat, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(threat, UnstableLiquid.BLOCK.get());
         ServerLevel level = helper.getLevel();
         Vec3 threatCentre = Vec3.atCenterOf(helper.absolutePos(threat));
 

@@ -133,8 +133,8 @@ PALETTE = {
     "minecraft:packed_ice": "dawnduskterminal:frozen_canopy",
     "minecraft:snow": "dawnduskterminal:canopy_frost",
     "minecraft:snow_block": "dawnduskterminal:canopy_frost_block",
-    "minecraft:water": "dawnduskterminal:portal_fluid",
-    "minecraft:lava": "dawnduskterminal:enthu_fluid",
+    "minecraft:water": "dawnduskterminal:unstable_liquid",
+    "minecraft:lava": "dawnduskterminal:passionate_twilight",
 }
 
 

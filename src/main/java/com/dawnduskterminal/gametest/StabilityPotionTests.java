@@ -41,7 +41,7 @@ import java.util.List;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class StabilityPotionTests {
-    /** 传送门流体的雾色，也是稳定效果的颜色 {@code StabilityEffect} */
+    /** 不稳定液体的雾色，也是稳定效果的颜色 {@code StabilityEffect} */
     private static final int PORTAL_PURPLE = 0x7F159E;
 
     @GameTest(template = "ddt_empty")

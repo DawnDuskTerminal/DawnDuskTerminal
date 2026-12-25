@@ -64,7 +64,7 @@ import java.util.List;
  *
  * <h2>外形</h2>
  * 几何是一具玩家比例的人形骨架，动作照玩家那一套算：走路甩臂迈腿、低头抬头、出手时抬手。
- * 贴图是 {@code block/portal_fluid_flow}——一张 32×1024 的 32 帧动画竖条；
+ * 贴图是 {@code block/unstable_liquid_flow}——一张 32×1024 的 32 帧动画竖条；
  * 几何只声明单帧 32×32，所有 UV 都落在这一帧之内，渲染时逐帧换成当前帧。
  * 外面再套一层同源的盔甲壳，alpha 0.2，与本体一起发光。
  * 全身每个部位逐帧小幅随机抖动，身上不断落下哭泣的黑曜石泪滴。
@@ -80,7 +80,7 @@ import java.util.List;
  *
  * <h2>AI</h2>
  * 地面近战：寻路靠近、贴脸挥击，与僵尸那一类同构。它不上天、不下水，也不离开脚下的地面；
- * 例外是 {@code portal_fluid}：它能在液面上行走，见 {@link #canStandOnFluid}。
+ * 例外是 {@code unstable_liquid}：它能在液面上行走，见 {@link #canStandOnFluid}。
  *
  * <h2>生成</h2>
  * 只出现在河海类群系（河与海的全部温度档）的霞草方块上，
@@ -92,7 +92,7 @@ import java.util.List;
  * 16 只按原版刷怪区统计（{@code LocalSpawnLimit}），满额之后原版那一趟自然刷不出来。
  *
  * <h2>免疫</h2>
- * 与「弦」同一套：不吃击退，也不被活塞与水流推动；药水无效；传送门流体那条稳定伤害对它无效。
+ * 与「弦」同一套：不吃击退，也不被活塞与水流推动；药水无效；不稳定液体那条稳定伤害对它无效。
  */
 public class VirtualImageEntity extends Monster implements YsmPackUser {
     private static final EntityDataAccessor<CompoundTag> DATA_YSM =
@@ -656,7 +656,7 @@ public class VirtualImageEntity extends Monster implements YsmPackUser {
      */
     @Override
     public boolean canStandOnFluid(FluidState fluid) {
-        return HazardousFluid.isPortalFluid(fluid);
+        return HazardousFluid.isUnstableLiquid(fluid);
     }
 
     // ---------------------------------------------------------------- 免疫

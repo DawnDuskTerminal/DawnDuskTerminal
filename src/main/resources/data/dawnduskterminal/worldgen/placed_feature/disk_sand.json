@@ -16,7 +16,7 @@
       "type": "minecraft:block_predicate_filter",
       "predicate": {
         "type": "minecraft:matching_fluids",
-        "fluids": "dawnduskterminal:portal_fluid"
+        "fluids": "dawnduskterminal:unstable_liquid"
       }
     },
     {

@@ -13,16 +13,16 @@ import com.dawnduskterminal.modules.experiment.item.RequiemProcess;
 import com.dawnduskterminal.modules.experiment.world.Experiment065Field;
 import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
 import com.dawnduskterminal.modules.experiment.world.Experiment076Reaction;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.machine.world.AntibuilderType2Field;
 import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
 import com.dawnduskterminal.modules.portal.block.PortalBlock;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.portal.logic.PortalRoute;
 import com.dawnduskterminal.modules.portal.logic.PortalTrigger;
 import com.dawnduskterminal.network.ChronoLinePayload;
 import com.dawnduskterminal.progression.BossProgressTracker;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
-import com.dawnduskterminal.registry.ScorchingTwilightRegistry;
 import com.dawnduskterminal.structure.StructureExclusions;
 import com.dawnduskterminal.world.ChronoCold;
 import com.dawnduskterminal.world.ChronoLineState;
@@ -381,10 +381,10 @@ public final class DdtServerEvents {
     }
 
     /**
-     * 原版 {@code minecraft:bucket} 不能舀 portal_fluid 与 enthu_fluid
+     * 原版 {@code minecraft:bucket} 不能舀 unstable_liquid 与 passionate_twilight
      *
      * 尝试去舀不会拾起流体：交互被取消，播工具损坏音效，销毁一个桶。这两种流体交给苍穹罐处理
-     * （见 {@link com.dawnduskterminal.modules.portal.item.CanocanItem}）
+     * （见 {@link com.dawnduskterminal.modules.fluid.item.CanocanItem}）
      */
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         ItemStack stack = event.getItemStack();
@@ -399,8 +399,8 @@ public final class DdtServerEvents {
         BlockPos pos = hit.getBlockPos();
         FluidState fluidState = level.getFluidState(pos);
         if (!fluidState.isSource()
-                || (fluidState.getType() != PortalFluid.FLUID.get()
-                        && fluidState.getType() != ScorchingTwilightRegistry.SOURCE.get())) {
+                || (fluidState.getType() != UnstableLiquid.SOURCE.get()
+                        && fluidState.getType() != PassionateTwilight.SOURCE.get())) {
             return;
         }
         event.setCanceled(true);

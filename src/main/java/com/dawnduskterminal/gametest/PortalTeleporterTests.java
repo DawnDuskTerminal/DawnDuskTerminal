@@ -1,10 +1,10 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.portal.block.NetherGateBlock;
 import com.dawnduskterminal.modules.portal.block.PortalBlock;
 import com.dawnduskterminal.modules.portal.content.NetherGate;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.modules.portal.content.TwilightPoolPortal;
 import com.dawnduskterminal.modules.portal.logic.PortalShape;
 import com.dawnduskterminal.modules.portal.logic.PortalState;
@@ -204,7 +204,7 @@ public final class PortalTeleporterTests {
         withWorlds(helper, (overworld, chrono) -> {
             prepareArrivalGroundAt(chrono, CURRENT.below(1));
             overworld.setBlockAndUpdate(CURRENT.below(), Blocks.STONE.defaultBlockState());
-            overworld.setBlockAndUpdate(CURRENT, PortalFluidBlock.BLOCK.get().defaultBlockState());
+            overworld.setBlockAndUpdate(CURRENT, UnstableLiquid.BLOCK.get().defaultBlockState());
             TestPlayer player = new TestPlayer(overworld);
             player.setPos(CURRENT.getX() + 0.5D, CURRENT.getY() + 0.25D, CURRENT.getZ() + 0.5D);
             BlockPos.MutableBlockPos touched =
@@ -265,7 +265,7 @@ public final class PortalTeleporterTests {
                     new ItemStack(Materials.ENCASED_DUST.get()));
             PortalBlock.tryIgnite(overworld, pool, item);
             helper.assertTrue(
-                    overworld.getBlockState(pool).is(PortalFluidBlock.BLOCK.get()),
+                    overworld.getBlockState(pool).is(UnstableLiquid.BLOCK.get()),
                     "The overworld water pool must open a portal");
             prepareArrivalGroundAt(chrono, chronoBase);
 
@@ -329,7 +329,7 @@ public final class PortalTeleporterTests {
     public static void arrivalGateAvoidsOceanSurface(GameTestHelper helper) {
         withWorlds(helper, (overworld, chrono) -> {
             BlockPos base = CURRENT.below(2);
-            BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+            BlockState portal = UnstableLiquid.BLOCK.get().defaultBlockState();
             for (int dx = -6; dx <= 6; dx++) {
                 for (int dz = -6; dz <= 6; dz++) {
                     BlockPos pos = base.offset(dx, 0, dz);
@@ -365,7 +365,7 @@ public final class PortalTeleporterTests {
                     player.teleports == 1 && player.destination == chrono,
                     "The arrival must still find the land beside the ocean");
             helper.assertTrue(
-                    chrono.getBlockState(base).is(PortalFluidBlock.BLOCK.get()),
+                    chrono.getBlockState(base).is(UnstableLiquid.BLOCK.get()),
                     "The arrival gate must not be built on the ocean column at the origin");
             helper.assertTrue(
                     player.landing != null
@@ -399,7 +399,7 @@ public final class PortalTeleporterTests {
     public static void arrivalGateFallsBackToSolidPlatformOverOcean(GameTestHelper helper) {
         withWorlds(helper, (overworld, chrono) -> {
             BlockPos base = CURRENT.below(2);
-            BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+            BlockState portal = UnstableLiquid.BLOCK.get().defaultBlockState();
             for (int dx = -64; dx <= 64; dx++) {
                 for (int dz = -64; dz <= 64; dz++) {
                     chrono.setBlockAndUpdate(base.offset(dx, 0, dz), portal);
@@ -448,15 +448,15 @@ public final class PortalTeleporterTests {
     }
 
     @GameTest(template = "ddt_empty", batch = "portal_teleporter")
-    public static void arrivalPortalIsBuiltBesideTerrainPortalFluid(GameTestHelper helper) {
+    public static void arrivalPortalIsBuiltBesideTerrainUnstableLiquid(GameTestHelper helper) {
         withWorlds(helper, (overworld, chrono) -> {
             TestPlayer player = new TestPlayer(overworld);
             player.setPos(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
             BlockPos base = CURRENT.below(2);
             prepareArrivalGroundAt(chrono, base);
-            // 晨昏线的天然液体就是传送门流体：在门位旁放一片超过水池上限、有地基和可种植池边的液体，
+            // 晨昏线的天然液体就是不稳定液体：在门位旁放一片超过水池上限、有地基和可种植池边的液体，
             // 它不能把到达门误认成已有门池
-            fillTerrainPortalFluid(chrono, base, base.offset(-8, 0, 0));
+            fillTerrainUnstableLiquid(chrono, base, base.offset(-8, 0, 0));
             PortalTeleporter.teleportEntity(player);
             assertArrivalGate(helper, chrono, base);
             assertOnGrassRing(helper, chrono, player, base);
@@ -567,7 +567,7 @@ public final class PortalTeleporterTests {
                         for (int z = 0; z < 2; z++)
                             chrono.setBlockAndUpdate(
                                     natural.offset(x, 0, z),
-                                    PortalFluidBlock.BLOCK.get().defaultBlockState());
+                                    UnstableLiquid.BLOCK.get().defaultBlockState());
                     touchGate(helper, chrono, natural, overworld);
 
                     var remotePool = pool.offset(64, 100, 0);
@@ -812,14 +812,14 @@ public final class PortalTeleporterTests {
     }
 
     /**
-     * 在门位旁铺一片 9 乘 9 的传送门流体，池底为霞土、池边为霞草。
+     * 在门位旁铺一片 9 乘 9 的不稳定液体，池底为霞土、池边为霞草。
      * 池内 81 格超过 {@code MAX_WATER} 的 64 格，且地基与池边都合格，因此唯一让
      * {@code isUsablePool} 拒绝它的理由就是水池上限
      */
-    private static void fillTerrainPortalFluid(TrackingLevel level, BlockPos base, BlockPos centre) {
+    private static void fillTerrainUnstableLiquid(TrackingLevel level, BlockPos base, BlockPos centre) {
         BlockState grass = RosyGround.ROSY_GRASS.get().defaultBlockState();
         BlockState dirt = RosyGround.ROSY_DIRT.get().defaultBlockState();
-        BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+        BlockState portal = UnstableLiquid.BLOCK.get().defaultBlockState();
         for (int dx = -5; dx <= 5; dx++) {
             for (int dz = -5; dz <= 5; dz++) {
                 boolean pool = dx >= -4 && dx <= 4 && dz >= -4 && dz <= 4;
@@ -838,7 +838,7 @@ public final class PortalTeleporterTests {
                 BlockPos floor = base.offset(dx, 0, dz);
                 if (pool) {
                     helper.assertTrue(
-                            level.getBlockState(floor).is(PortalFluidBlock.BLOCK.get())
+                            level.getBlockState(floor).is(UnstableLiquid.BLOCK.get())
                                     && PortalShape.isCompletePortalPart(level, floor),
                             "The arrival gate must be a complete 2 by 2 portal at " + floor);
                     helper.assertTrue(

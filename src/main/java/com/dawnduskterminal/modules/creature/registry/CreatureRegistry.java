@@ -84,7 +84,7 @@ public final class CreatureRegistry {
                 name(type), () -> new DeferredSpawnEggItem(type, background, foreground, new Item.Properties()));
     }
 
-    /** 「弦」的刷怪蛋：多一条只能放在传送门流体边上的限制，见 {@link StringSpawnEggItem} */
+    /** 「弦」的刷怪蛋：多一条只能放在不稳定液体边上的限制，见 {@link StringSpawnEggItem} */
     public static DeferredItem<StringSpawnEggItem> stringSpawnEgg(
             DeferredHolder<EntityType<?>, ? extends EntityType<? extends Mob>> type, int background, int foreground) {
         return ITEMS.register(

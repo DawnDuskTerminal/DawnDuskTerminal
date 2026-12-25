@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Aquifer;
@@ -25,7 +25,7 @@ public final class ChronoAquifer implements Aquifer {
     private final Aquifer delegate;
     private final ChronoTerrain terrain;
     private final BlockState defaultBlock;
-    private final BlockState enthu;
+    private final BlockState passionateTwilight;
     private final WildVoidDensity voidShape;
     private final List<WildVoidDensity.Region> voidRegions;
     private final boolean cacheWetnessByColumn;
@@ -36,7 +36,7 @@ public final class ChronoAquifer implements Aquifer {
         this.delegate = delegate;
         this.terrain = terrain;
         this.defaultBlock = defaultBlock;
-        this.enthu = ScorchingTwilight.BLOCK.get().defaultBlockState();
+        this.passionateTwilight = PassionateTwilight.BLOCK.get().defaultBlockState();
         this.voidShape = terrain.wildVoidShape();
         this.voidRegions = this.voidShape == null ? List.of() : this.voidShape.regionsInChunk(minX, minZ);
         this.cacheWetnessByColumn = terrain.hasColumnWetness();
@@ -56,7 +56,7 @@ public final class ChronoAquifer implements Aquifer {
             return null;
         }
         if (y >= 0 && y <= LAVA_TOP_Y) {
-            return this.enthu;
+            return this.passionateTwilight;
         }
         if (y < 0 && !allowsUndergroundFluid(context, y)) {
             return Blocks.AIR.defaultBlockState();

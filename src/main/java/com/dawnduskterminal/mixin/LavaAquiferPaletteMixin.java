@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
 import com.dawnduskterminal.world.ChronoDimensionProbe;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,14 +18,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * <p>原版 {@code Aquifer.NoiseBasedAquifer.computeFluidType} 会把流体表面高度在 {@code -10} 及以下、
  * 且 {@code aquifer_lava} 噪声超过 0.3 的含水层格子升级成 {@code Blocks.LAVA}，
- * 所以这里换成 enthu_fluid
+ * 所以这里换成 passionate_twilight
  *
  * <p>维度靠流到本方法的流体类型来识别（见 {@link ChronoDimensionProbe#isChronoFluid}）：晨昏线维度的
- * 含水带只会是 portal_fluid 或 enthu_fluid。{@code createFluidPicker} 里原版写死的 {@code y < -54}
+ * 含水带只会是 unstable_liquid 或 passionate_twilight。{@code createFluidPicker} 里原版写死的 {@code y < -54}
  * 岩浆带没有替换：{@link com.dawnduskterminal.world.ChronoAquifer} 对 y<0 的非含水带位置直接给空气，
  * 那一段永远落不成方块，因此不需要额外的调色板补丁。其它流体一律原样走原版逻辑。
- * 原版判断 {@code status.fluidType != Blocks.LAVA} 在这里变成「不是 enthu_fluid」，
- * 所以本来就是 enthu_fluid 的深部带不会被二次升级
+ * 原版判断 {@code status.fluidType != Blocks.LAVA} 在这里变成「不是 passionate_twilight」，
+ * 所以本来就是 passionate_twilight 的深部带不会被二次升级
  */
 @Mixin(Aquifer.NoiseBasedAquifer.class)
 public abstract class LavaAquiferPaletteMixin {
@@ -42,11 +42,11 @@ public abstract class LavaAquiferPaletteMixin {
         BlockState blockstate = globalType;
         if (fluidLevel <= -10
                 && fluidLevel != DimensionType.WAY_BELOW_MIN_Y
-                && !globalType.is(ScorchingTwilight.BLOCK.get())) {
+                && !globalType.is(PassionateTwilight.BLOCK.get())) {
             double d0 = this.lavaNoise.compute(new DensityFunction.SinglePointContext(
                     Mth.floorDiv(x, 64), Mth.floorDiv(y, 40), Mth.floorDiv(z, 64)));
             if (Math.abs(d0) > 0.3) {
-                blockstate = ScorchingTwilight.BLOCK.get().defaultBlockState();
+                blockstate = PassionateTwilight.BLOCK.get().defaultBlockState();
             }
         }
         cir.setReturnValue(blockstate);

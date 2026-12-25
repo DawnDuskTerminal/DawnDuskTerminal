@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.portal.content.Canocan;
+import com.dawnduskterminal.modules.fluid.content.Canocan;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.registry.EffectRegistry;
 import com.dawnduskterminal.registry.PotionRegistry;
@@ -36,7 +36,7 @@ import java.util.List;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class CompoundErosionTests {
-    /** 传送门流体的雾色，也是稳定与复方侵蚀两个效果的颜色 */
+    /** 不稳定液体的雾色，也是稳定与复方侵蚀两个效果的颜色 */
     private static final int PORTAL_PURPLE = 0x7F159E;
 
     @GameTest(template = "ddt_empty")
@@ -140,7 +140,7 @@ public final class CompoundErosionTests {
     @GameTest(template = "ddt_empty")
     public static void portalBucketBrewsTheErosionPotion(GameTestHelper helper) {
         PotionBrewing brewing = helper.getLevel().potionBrewing();
-        ItemStack bucket = new ItemStack(Canocan.BUCKET.get());
+        ItemStack bucket = new ItemStack(Canocan.PORTAL_BUCKET.get());
         helper.assertTrue(brewing.isIngredient(bucket), "the portal bucket must count as a brewing ingredient");
         helper.assertTrue(
                 bucket.getCraftingRemainingItem().is(Canocan.ITEM.get()),
@@ -171,7 +171,7 @@ public final class CompoundErosionTests {
     }
 
     /**
-     * 效果本身：每 2 秒 3 点，伤害类型是传送门流体的接触伤害，音效已注册
+     * 效果本身：每 2 秒 3 点，伤害类型是不稳定液体的接触伤害，音效已注册
      *
      * <p>节拍按剩余时长取 40 的倍数（与 {@code PortalSicknessEffect} 同一条写法），
      * 而 45 秒的 900 tick 不是 40 的倍数，所以第一下落在 880 tick，也就是喝下 1 秒之后
