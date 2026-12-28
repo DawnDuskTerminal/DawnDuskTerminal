@@ -1176,9 +1176,7 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
         return ModSounds.STRING_HIT.get();
     }
 
-    /**
-     * 死亡不播倒地动画（渲染器的 {@code getDeathMaxRotation} 已覆写为 0），只放一圈末影人传送粒子
-     */
+    /** 死亡时释放传送门粒子，默认模型保持直立，沿用正常的死亡计时。 */
     @Override
     public void die(DamageSource source) {
         if (this.level() instanceof ServerLevel serverLevel) {

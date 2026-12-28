@@ -10,6 +10,7 @@ import com.dawnduskterminal.registry.ModParticles;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -275,7 +276,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
         super.tick();
         // 粒子在各自的客户端就地生成，两边都按同一个节拍
         if (this.level().isClientSide) {
-            this.spawnTrail();
+            spawnTrail(this, ModParticles.CARMINITE_EMBER.get(), TRAIL_PARTICLES_PER_TICK, 1.0);
             return;
         }
         this.age++;
@@ -286,29 +287,29 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
         this.steer();
     }
 
-    /**
-     * 沿途的砷铅铁余烬：撒在弹体判定箱**内部的一个圆盘**上——水平方向按半径 = 箱子宽度的一半取均匀点，
-     * 竖直方向在箱高内随机，于是 2 格宽、半格厚的扁轮子摊出来就是一整片火星，
-     * 与碰撞箱（2.0 x 0.5）和模型的外轮廓三处对得上，而不是一个点
-     *
-     * <p>竖直速度按 {@code carminite_fire} 那一档给（0.2~0.25），横向只留一点抖动；
-     * 之后的上升加速度与横向阻尼在 {@code client/CarminiteEmberParticle} 里
-     */
-    private void spawnTrail() {
-        AABB box = this.getBoundingBox();
+    /** 博览之环与博览轮舞共用此效果。砷铅铁余烬均匀分布在各自碰撞箱的内接圆盘上。 */
+    static void spawnTrail(Entity wheel, SimpleParticleType ember, int count, double riseScale) {
+        AABB box = wheel.getBoundingBox();
+        var random = wheel.getRandom();
         double radius = 0.5D * Math.min(box.getXsize(), box.getZsize());
-        for (int index = 0; index < TRAIL_PARTICLES_PER_TICK; index++) {
-            double angle = this.random.nextDouble() * Math.PI * 2.0D;
-            double offset = radius * Math.sqrt(this.random.nextDouble());
-            this.level()
+        for (int index = 0; index < count; index++) {
+            double angle = random.nextDouble() * Math.PI * 2.0D;
+            double offset = radius * Math.sqrt(random.nextDouble());
+            var offset3d = new Vec3(
+                    Math.cos(angle) * offset,
+                    Mth.lerp(random.nextDouble(), box.minY, box.maxY) - box.getCenter().y,
+                    Math.sin(angle) * offset);
+            if (wheel instanceof ExpowheelRingEntity ring) offset3d = ring.toWorld(offset3d);
+            var point = box.getCenter().add(offset3d);
+            wheel.level()
                     .addParticle(
-                            ModParticles.CARMINITE_EMBER.get(),
-                            this.getX() + Math.cos(angle) * offset,
-                            Mth.lerp(this.random.nextDouble(), box.minY, box.maxY),
-                            this.getZ() + Math.sin(angle) * offset,
-                            (this.random.nextDouble() - 0.5D) * TRAIL_DRIFT,
-                            Mth.nextDouble(this.random, TRAIL_MIN_RISE, TRAIL_MAX_RISE),
-                            (this.random.nextDouble() - 0.5D) * TRAIL_DRIFT);
+                            ember,
+                            point.x,
+                            point.y,
+                            point.z,
+                            (random.nextDouble() - 0.5D) * TRAIL_DRIFT,
+                            Mth.nextDouble(random, TRAIL_MIN_RISE, TRAIL_MAX_RISE) * riseScale,
+                            (random.nextDouble() - 0.5D) * TRAIL_DRIFT);
         }
     }
 

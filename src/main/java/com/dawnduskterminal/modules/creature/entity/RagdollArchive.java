@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
@@ -34,7 +35,6 @@ final class RagdollArchive extends SavedData {
     private static final double HINGE_TOLERANCE = 0.03;
     private static final double UNIVERSAL_LOCKED_TOLERANCE = 0.018;
     private static final double UNIVERSAL_LIMIT_TOLERANCE = 0.007;
-    private static final double RING_TOLERANCE = 1e-5;
     private final CompoundTag records;
     private final Set<String> invalid = new HashSet<>();
 
@@ -110,7 +110,13 @@ final class RagdollArchive extends SavedData {
             var tag = records.getCompound(key);
             if (invalid.contains(key) || !dimension.equals(tag.getString("dimension"))) continue;
             if (tag.hasUUID("corpse") && level.getEntity(tag.getUUID("corpse")) != null) continue;
-            var skeleton = skeleton(tag.getString("skeleton"));
+            String id = tag.getString("skeleton");
+            // 旧存档中的弦遗体只保留原始记录，不再创建物理实体。
+            if (id.equals(Strings.ID) || id.equals(Strings.ID + "_large")) {
+                invalid.add(key);
+                continue;
+            }
+            var skeleton = skeleton(id);
             int version = tag.getInt("version");
             // 旧存档可能记录 version 1 或已移除引擎的名称；现只有唯一引擎，忽略 engine 字段并保留两种版本兼容。
             if (!tag.contains("version", Tag.TAG_INT)
@@ -174,8 +180,7 @@ final class RagdollArchive extends SavedData {
     }
 
     static Frame decode(String key, CompoundTag pose, RagdollSkeleton skeleton) {
-        if (pose.getBoolean("large") != (skeleton == RagdollSkeleton.STRING_LARGE)
-                || !pose.contains("x", Tag.TAG_DOUBLE)
+        if (!pose.contains("x", Tag.TAG_DOUBLE)
                 || !pose.contains("y", Tag.TAG_DOUBLE)
                 || !pose.contains("z", Tag.TAG_DOUBLE)
                 || !pose.contains("appearance", Tag.TAG_INT)) return null;
@@ -227,7 +232,7 @@ final class RagdollArchive extends SavedData {
                     != appearance) return false;
         } else if (skeleton.id().equals(RagdollSkeleton.GHASLIME.id())) {
             if (appearance != skeleton.directAppearance()) return false;
-        } else if (!skeleton.ring() && !skeleton.id().equals(RagdollSkeleton.VIRTUAL_IMAGE.id()) && appearance != 0) {
+        } else if (!skeleton.id().equals(RagdollSkeleton.VIRTUAL_IMAGE.id()) && appearance != 0) {
             return false;
         }
         var root = frame.parts().get(skeleton.root());
@@ -250,12 +255,6 @@ final class RagdollArchive extends SavedData {
         var axes = joint.axes();
         var first = new Vector3f(axes.firstX, axes.firstY, axes.firstZ);
         var second = new Vector3f(axes.secondX, axes.secondY, axes.secondZ);
-        if (joint.kind() == JointKind.RING) {
-            var parent = frame.skeleton().bone(joint.parent());
-            var child = frame.skeleton().bone(joint.child());
-            first.set(child.x() - parent.x(), child.y() - parent.y(), 0).normalize();
-            second.set(0, 0, 1);
-        }
         var twistAxis = joint.kind() == JointKind.UNIVERSAL ? second : first;
         var swingAxis = joint.kind() == JointKind.UNIVERSAL ? first : second;
         double x = vector.dot(twistAxis);
@@ -281,10 +280,6 @@ final class RagdollArchive extends SavedData {
             case BALL ->
                 Math.abs(twist) <= joint.limit1() + UNIVERSAL_LIMIT_TOLERANCE
                         && Math.max(swingY, swingZ) <= joint.limit2() + UNIVERSAL_LIMIT_TOLERANCE;
-            // 弦环使用金字塔限位，两个摆动角分别受限。
-            case RING ->
-                Math.abs(twist) <= joint.limit1() + RING_TOLERANCE
-                        && Math.max(swingY, swingZ) <= joint.limit2() + RING_TOLERANCE;
         };
     }
 

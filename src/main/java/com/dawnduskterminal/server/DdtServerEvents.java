@@ -20,12 +20,15 @@ import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.portal.logic.PortalRoute;
 import com.dawnduskterminal.modules.portal.logic.PortalTrigger;
 import com.dawnduskterminal.network.ChronoLinePayload;
+import com.dawnduskterminal.network.FirstSunPayload;
 import com.dawnduskterminal.progression.BossProgressTracker;
+import com.dawnduskterminal.registry.ModAttachments;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import com.dawnduskterminal.structure.StructureExclusions;
 import com.dawnduskterminal.world.ChronoCold;
 import com.dawnduskterminal.world.ChronoLineState;
+import com.dawnduskterminal.world.ChronoMusicRegion;
 import com.dawnduskterminal.world.ChronoRain;
 import com.dawnduskterminal.world.HuiArmor;
 import com.dawnduskterminal.world.LocalSpawnLimit;
@@ -316,6 +319,13 @@ public final class DdtServerEvents {
             scanFuelItems(player);
         }
         if (PortalTrigger.isChrono(player)) {
+            // 首次到访以脚下所在群系为准，独立于按投影距离判定的极昼进度。
+            if (!Boolean.TRUE.equals(player.getExistingDataOrNull(ModAttachments.VISITED_POLAR_DAWN))
+                    && ChronoMusicRegion.biomeAt(player.level(), player.blockPosition())
+                            == ChronoMusicRegion.POLAR_DAWN) {
+                player.setData(ModAttachments.VISITED_POLAR_DAWN, true);
+                PacketDistributor.sendToPlayer(player, FirstSunPayload.INSTANCE);
+            }
             if (ChronoLineState.hasServerLine() && player.tickCount % 20 == 0) {
                 double param = ChronoLineState.serverLine().param(player.getX(), player.getZ());
                 com.dawnduskterminal.advancement.ModCriteria.lineParam().trigger(player, param);

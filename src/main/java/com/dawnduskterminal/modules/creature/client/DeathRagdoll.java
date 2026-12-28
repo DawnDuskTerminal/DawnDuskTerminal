@@ -13,9 +13,9 @@ import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.creature.network.RagdollClients;
 import com.dawnduskterminal.modules.creature.network.RagdollClients.Result;
 import com.dawnduskterminal.modules.creature.network.ZombieGear;
+import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
-import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -89,7 +89,6 @@ public final class DeathRagdoll {
     private AnimatedGeoModel skeleton;
     private final Quaternionf[] previous;
     private Vec3 last;
-    private final Vec3[] nodes;
 
     DeathRagdoll(LocalRagdollScene world, RagdollRig rig, double height, float yaw, Vec3 origin, Vec3 velocity) {
         this.world = world;
@@ -101,7 +100,6 @@ public final class DeathRagdoll {
         pose = world.add(rig);
         previous = new Quaternionf[rig.parts.size()];
         for (int i = 0; i < previous.length; i++) previous[i] = new Quaternionf();
-        nodes = rig.ring ? new Vec3[previous.length] : null;
         snapshot();
     }
 
@@ -334,12 +332,13 @@ public final class DeathRagdoll {
                             String id = kind.serverSkeleton().id();
                             if (!id.equals(pose.skeleton().id())) return false;
                             return switch (kind) {
-                                case FOREST_RANGER, TOWER_GHAST -> RangerCorpseRenderer.hasGeometry(pose);
+                                case FOREST_RANGER, TOWER_GHAST, TEST_GHAST_592 ->
+                                    RangerCorpseRenderer.hasGeometry(pose);
                                 case GHAST_ELITE, GHAYELLIUPITER, GHASBIGAIL ->
                                     GhastEliteCorpseRenderer.hasGeometry(pose);
                                 case GHASLIME, GHASLIME_HATCHLING -> true;
                                 case GHAST_FRUITY -> GhastFruityCorpseRenderer.hasGeometry(pose);
-                                case STRING_SMALL, STRING_LARGE, VIRTUAL_IMAGE -> FluidCorpseRenderer.hasGeometry(pose);
+                                case VIRTUAL_IMAGE -> FluidCorpseRenderer.hasGeometry();
                                 case LIVING_ARMOR, ZOMBIE, LOYAL_ZOMBIE -> {
                                     var appearance = HumanoidAppearance.decode(pose.appearance());
                                     yield appearance != null && appearance.kind == kind;
@@ -362,7 +361,6 @@ public final class DeathRagdoll {
 
     void snapshot() {
         last = center();
-        if (nodes != null) for (int i = 0; i < nodes.length; i++) nodes[i] = position(i);
         for (int i = 0; i < previous.length; i++) previous[i].set(pose.rotation(i));
     }
 
@@ -477,11 +475,6 @@ public final class DeathRagdoll {
     }
 
     Vec3 center() {
-        if (nodes != null) {
-            Vec3 sum = Vec3.ZERO;
-            for (int i = 0; i < nodes.length; i++) sum = sum.add(position(i));
-            return sum.scale(1.0 / nodes.length);
-        }
         return position(0);
     }
 
@@ -489,8 +482,8 @@ public final class DeathRagdoll {
         return bodies.get(mob);
     }
 
-    public static AnimatedGeoModel modelFor(Mob mob, AnimatedGeoModel live) {
-        return bodyFor(mob).skeleton(live, mob instanceof YsmPackUser user ? user.defaultYsmModel() : null);
+    public static AnimatedGeoModel modelFor(Mob mob, AnimatedGeoModel live, @Nullable YsmModel binding) {
+        return bodyFor(mob).skeleton(live, binding);
     }
 
     AnimatedGeoModel skeleton(AnimatedGeoModel source, @Nullable YsmModel binding) {
@@ -505,6 +498,7 @@ public final class DeathRagdoll {
                 if (binding != null && binding.hiddenBones().contains(bone.getName())) bone.setHidden(true);
             }
             if (binding == TowerGhastYsm.MAIN) TowerGhastRenderer.bindCorpse(skeleton);
+            if (binding == TestGhast592Ysm.MAIN) TestGhast592Pose.bindCorpse(skeleton);
             // 只有有效的手部交接才以绑定缩放为终点。无快照时仍保留原有的显隐与缩放。
             if (transition != null) transition.applyHands(skeleton, 1);
         }
@@ -551,7 +545,6 @@ public final class DeathRagdoll {
         if (transition != null) root = transition.root().lerp(root, blend);
         Vec3 offset = root.subtract(origin);
         stack.translate(offset.x, offset.y, offset.z);
-        if (nodes != null) return;
         stack.mulPose(rotation(0));
         stack.translate(0, -rootY, 0);
     }
@@ -588,33 +581,7 @@ public final class DeathRagdoll {
         model.hat.copyFrom(model.head);
     }
 
-    // 弦的每条边从相邻的两个节点重建，几何文件中各段共用原点。
-    private void ringPose(AnimatedGeoModel model) {
-        Vec3 center = last.lerp(center(), partial);
-        double pixels = 16 / rig.scale;
-        for (int i = 0; i < nodes.length; i++) {
-            int j = (i + 1) % nodes.length;
-            Vec3 p = nodes[i].lerp(position(i), partial);
-            Vec3 edge = nodes[j].lerp(position(j), partial).subtract(p);
-            Vec3 offset = p.subtract(center).scale(pixels);
-            var segment = model.bones().get("segiment_" + (i + 1));
-            var mesh = model.bones().get("segiment_Y_" + (i + 1));
-            if (segment == null || mesh == null || edge.lengthSqr() < 1e-9) continue;
-            segment.setPosition((float) -offset.x, (float) offset.y, (float) offset.z);
-            Vector3f axis = edge.normalize().toVector3f();
-            Vector3f angles = new Quaternionf()
-                    .rotationTo(0, 1, 0, axis.x, axis.y, axis.z)
-                    .getEulerAnglesZYX(new Vector3f());
-            segment.setRotation(angles.x, angles.y, angles.z);
-            mesh.setScaleY((float) (edge.length() * pixels / (nodes.length == 8 ? 12.2459 : 20.7055)));
-        }
-    }
-
     public Runnable apply(AnimatedGeoModel model) {
-        if (nodes != null) {
-            ringPose(model);
-            return null;
-        }
         Map<AnimatedGeoBone, Vector3d> saved = new IdentityHashMap<>();
         Map<AnimatedGeoBone, Vector3d> positions = transition == null ? Map.of() : new IdentityHashMap<>();
         for (var bone : model.bones().values()) {

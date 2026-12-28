@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "TET",
+    "LSL",
+    " I "
+  ],
+  "key": {
+    "T": {
+      "item": "twilightforest:fiery_tears"
+    },
+    "E": {
+      "item": "dawnduskterminal:experiment_072"
+    },
+    "L": {
+      "item": "dawnduskterminal:carminited_leather"
+    },
+    "S": {
+      "item": "twilightforest:lifedrain_scepter"
+    },
+    "I": {
+      "item": "dawnduskterminal:scarlet_molybdenum_ingot"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:tears_of_blood",
+    "count": 1
+  }
+}

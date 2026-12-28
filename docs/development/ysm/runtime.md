@@ -23,6 +23,7 @@
 | `ysm.perlin_noise` 接受 2 至 4 个参数 | 模型表达式可省略部分坐标。 |
 | 实现 `ysm.bone_pivot_abs` | 上游占位实现恒返回 0。 |
 | 实现 `fn.*` 的五个四元数函数 | 按模型使用的参数顺序和旋转约定进行计算。 |
+| 实现 `fn.ribb_coll_cube` | 按 YYHQ 的半轴端点约定将盒内采样点推至最近的面。 |
 | `query.eye_target_y_rotation` 返回连续朝向 | 直接读取 `getViewYRot` 可能产生整周跳变。 |
 | 持续求值标记为 `hold_on_last_frame` 的末帧 | 蓄满后，弓的末帧仍须覆盖移动层的双臂通道 |
 | 主动画不依赖 `AnimationEvent.isMoving()` | 该分支使用小于或等于阈值的判断，可能颠倒行走与静止。 |

@@ -1,5 +1,7 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
+import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import net.minecraft.world.entity.monster.Slime;
 
@@ -61,9 +63,7 @@ public final class RagdollSkeleton {
         /** 万向节，第一轴限位取 ±{@code limit1}，第二轴限位取 ±{@code limit2}。 */
         UNIVERSAL,
         /** 下垂分段绕纵轴扭转，两个横向摆动轴共用限位。 */
-        BALL,
-        /** 弦环沿相邻段中心连线扭转，另有两个相同限位的摆动轴。 */
-        RING
+        BALL
     }
 
     /** 万向节的两个轴，取站立姿势下的世界坐标，实现时按尸体朝向旋转。两轴必须互相垂直。 */
@@ -739,55 +739,6 @@ public final class RagdollSkeleton {
         return new Joint(Segment.TORSO, part, x, y, 0, JointKind.UNIVERSAL, JointAxes.X_THEN_Y, 0.85, 0.45);
     }
 
-    public static final RagdollSkeleton STRING_SMALL = ring(false, 1);
-    public static final RagdollSkeleton STRING_LARGE = ring(true, 1);
-
-    /** 每段中心位于多边形的边中点，胶囊两端的球心就是相邻关节。末段与首段共用顶点。 */
-    private static RagdollSkeleton ring(boolean large, float scale) {
-        int count = large ? 12 : 8;
-        double radius = (large ? 2.5 : 1) * scale;
-        double half = (large ? 0.25 : 0.125) * scale;
-        double step = Math.PI * 2 / count;
-        double chord = 2 * radius * Math.sin(step / 2);
-        double apothem = radius * Math.cos(step / 2);
-        List<Bone> bones = new ArrayList<>();
-        List<Joint> joints = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            double angle = (i + 0.5) * step;
-            String name = "segiment_Y_" + (i + 1);
-            var capsule = new Capsule(1, half, chord, -Math.PI / 2 - angle);
-            bones.add(new Bone(
-                    new Segment(name),
-                    name,
-                    (float) (apothem * Math.sin(angle)),
-                    (float) (radius + half + apothem * Math.cos(angle)),
-                    0,
-                    capsule,
-                    false));
-        }
-        for (int i = 0; i < count; i++) {
-            int next = (i + 1) % count;
-            joints.add(new Joint(
-                    bones.get(i).segment(),
-                    bones.get(next).segment(),
-                    (float) (radius * Math.sin(next * step)),
-                    (float) (radius + half + radius * Math.cos(next * step)),
-                    0,
-                    JointKind.RING,
-                    JointAxes.X_THEN_Y,
-                    0.4,
-                    0.62));
-        }
-        int reach = large ? 8 : 4;
-        var window = new TerrainWindow(reach, reach, reach);
-        return new RagdollSkeleton(
-                large ? "string_large" : "string", window, window, NO_DAMPING, true, false, bones, joints);
-    }
-
-    public boolean ring() {
-        return !joints.isEmpty() && joints.getFirst().kind == JointKind.RING;
-    }
-
     /** 大尺寸仍可无损解码，但不能截断其地形窗口或以较小体型替代。 */
     public boolean withinTerrainBudget(int appearance) {
         return !id.equals(GHASLIME.id) || (appearance >= 1 && appearance <= MAX_SIMULATED_GHASLIME_SIZE);
@@ -799,7 +750,7 @@ public final class RagdollSkeleton {
         return (int) (head.width() / GHASLIME_UNIT_WIDTH);
     }
 
-    /** 史莱姆保存原版整数尺寸，弦与虚像保存浮点缩放的位表示。无效外观不得回退到默认体型。 */
+    /** 史莱姆保存原版整数尺寸，虚像保存浮点缩放的位表示。无效外观不得回退到默认体型。 */
     public RagdollSkeleton forAppearance(int appearance) {
         if (id.equals(GHASLIME.id)) {
             if (appearance < 1 || appearance > Slime.MAX_SIZE) return null;
@@ -808,11 +759,11 @@ public final class RagdollSkeleton {
         if (this == GHAYELLIUPITER || this == GHASBIGAIL || this == GHASLIME_HATCHLING) {
             return appearance == 0 ? this : null;
         }
-        if (appearance == 0 || (this != VIRTUAL_IMAGE && !ring())) return this;
+        if (appearance == 0 || this != VIRTUAL_IMAGE) return this;
         float scale = Float.intBitsToFloat(appearance);
         if (!(scale >= 0.85f && scale <= 1.15f)) return null;
         if (scale == 1) return this;
-        return ring() ? ring(this == STRING_LARGE, scale) : virtualImage(scale);
+        return virtualImage(scale);
     }
 
     private final String id;
@@ -913,25 +864,34 @@ public final class RagdollSkeleton {
         return id;
     }
 
-    // 测试恶魂与游侠共用 0.7 倍的十段 YSM 人形绑定，但存档须区分二者。
-    public static final RagdollSkeleton TOWER_GHAST = new RagdollSkeleton(
-            "tower_ghast",
-            FOREST_RANGER.terrain,
-            FOREST_RANGER.spawn,
-            FOREST_RANGER.limbDamping,
-            FOREST_RANGER.selfCollision,
-            FOREST_RANGER.groupSleep,
-            List.of(FOREST_RANGER.bones),
-            FOREST_RANGER.joints);
+    // 两种测试恶魂与游侠共用十段人形绑定。独立的骨架标识用于存档和渲染时选择模型。
+    public static final RagdollSkeleton TOWER_GHAST = floatingHumanoid(TowerGhast.ID);
+    public static final RagdollSkeleton TEST_GHAST_592 = floatingHumanoid(TestGhast592.ID);
+
+    private static RagdollSkeleton floatingHumanoid(String id) {
+        return new RagdollSkeleton(
+                id,
+                FOREST_RANGER.terrain,
+                FOREST_RANGER.spawn,
+                FOREST_RANGER.limbDamping,
+                FOREST_RANGER.selfCollision,
+                FOREST_RANGER.groupSleep,
+                List.of(FOREST_RANGER.bones),
+                FOREST_RANGER.joints);
+    }
+
+    public boolean floatingHumanoid() {
+        return this == TOWER_GHAST || this == TEST_GHAST_592;
+    }
 
     public boolean rangerRig() {
-        return this == FOREST_RANGER || this == TOWER_GHAST;
+        return this == FOREST_RANGER || floatingHumanoid();
     }
 
     public boolean floating() {
         return this == GHAST_ELITE
                 || this == GHAST_FRUITY
-                || this == TOWER_GHAST
+                || floatingHumanoid()
                 || this == GHAYELLIUPITER
                 || this == GHASBIGAIL
                 || this == GHASLIME_HATCHLING;

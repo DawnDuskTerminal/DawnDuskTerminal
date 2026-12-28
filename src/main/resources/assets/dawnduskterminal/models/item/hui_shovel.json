@@ -1,6 +1,22 @@
 {
-  "parent": "item/handheld",
+  "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "dawnduskterminal:item/hui_shovel"
+  },
+  "display": {
+    "ground": { "translation": [0, 2, 0], "scale": [0.52, 0.52, 0.52] },
+    "fixed": { "rotation": [0, 180, 0], "translation": [0, 0, -0.4] },
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 54], "translation": [0, 4.54, 0.5], "scale": [0.95, 0.95, 0.95]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, -54], "translation": [0, 4.54, 0.5], "scale": [0.95, 0.95, 0.95]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -79, 26], "translation": [1.18, 3.3, 1.05], "scale": [0.72, 0.72, 0.72]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 79, -26], "translation": [1.18, 3.3, 1.05], "scale": [0.72, 0.72, 0.72]
+    }
   }
 }

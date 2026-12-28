@@ -9,6 +9,7 @@
 | 注册名 | 类 | 说明 |
 |---|---|---|
 | `tower_ghast` | `modules/creature/content/TowerGhast` | 高塔恶魂，默认包声明手动动作与外观开关 |
+| `test_ghast_592` | `modules/creature/content/TestGhast592` | 测试恶魂592，复用漂浮、移动、眨眼和视线 |
 | `forest_ranger` | `modules/creature/content/ForestRanger` | 森林游侠，默认绑定包含三种外观与手部动画 |
 | `ghasbigail` | `modules/creature/content/Ghasbigail` | 无人机，复用恶果的动画 |
 | `ghayelliupiter` | `modules/creature/content/Ghayelliupiter` | 母体，使用独立的触须动作 |
@@ -16,6 +17,7 @@
 | `ghastfruity` | `modules/creature/content/GhastFruity` | 恶果，可被火球击退并接住反弹 |
 | `ghast_elite`、`ghast_elite_tear`、`ghast_elite_fireball` | `modules/creature/content/GhastElite` | 大恶魂与其泪、火球 |
 | `living_armor` | `modules/creature/content/LivingArmor` | 活盔甲，本体不可见，随机整套护甲与武器 |
+| `sandman` | `modules/creature/content/Sandman` | 沙人，蓝色沙漠的地面近战生物 |
 | `virtual_image` | `modules/creature/content/VirtualImage` | 虚像，河海类群系的地面近战生物，可录制与重放玩家动作 |
 | `surface_anomaly` | `modules/creature/content/SurfaceAnomaly` | 液面异常，贴在液面裂缝上的不可见标记实体 |
 | `anomaly_surface` | `modules/creature/content/AnomalySurface` | 液面异常排开表层液体用的临时方块 |
@@ -35,11 +37,12 @@
 | `item/` | 弦的刷怪蛋物品类（多一条流体边限制） |
 | `network/` | 大恶魂泪雨的同步负载 |
 
-八种生物的 YSM 绑定集中在 `modules/ysm/`，渲染器仍位于本模块的 `client/`。
+九种生物的 YSM 绑定集中在 `modules/ysm/`，渲染器仍位于本模块的 `client/`。
 宿主列表与统一命令见[模型包切换](../../development/ysm/model-packs.md#模型包切换)。
 
 ## 详细说明
 
+- [测试恶魂592的动画与飘带](test-ghast-592.md)
 - [生物行为与刷怪](behavior.md)：体态、特殊攻击、动作重放与名额判定。
 - [Bedrock / YSM 动画运行时](../../development/ysm/README.md)：模型原件、渲染接入与动画校验。
 - [世界观与内容设定](../../设定/README.md)：生物背景与设计依据。

@@ -35,7 +35,7 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
 
 ### 骨架与实体
 
-本模组 11 个生物注册 ID 对应 12 种 `Kind`，加上两种僵尸共 14 种，Frostfleee 双端均已接入，详见[矩阵][matrix]。
+本模组有 11 种生物使用布娃娃，加上两种成年僵尸共 13 种，详见[矩阵][matrix]。
 服务端的标准尺寸成年 `minecraft:zombie` 与 `twilightforest:loyal_zombie` 复用活体盔甲的十段骨架。
 两种僵尸均接入双端的真实死亡路径，不扩展指令投放或其他实体变体。
 两端按同一外观编号区分活体盔甲、两种僵尸与僵尸的惯用手，长期保存也沿用此编号。
@@ -44,12 +44,13 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
 森林游侠按手部定位骨渲染双手物品，精英恶魂没有手部挂点，不显示手持物。
 服务端遗体的绘制将活体盔甲和两种僵尸的模型与护甲沿肘、膝切分，手持物跟随前臂。
 本地 `RagdollRig` 的人形结构改编自上游 `TestRagdolls.humanoid`。
-本地游侠与测试恶魂各用十个刚体，虚像、活体盔甲和两种僵尸各用六个刚体，不再细分肘膝。
+本地游侠与两种测试恶魂各用十个刚体，虚像、活体盔甲和两种僵尸各用六个刚体，不再细分肘膝。
 精英恶魂和恶果使用主体与多段触须，母体使用 35 段长肢骨架，无人机使用独立的 19 段模型。
 母体逐段采集长肢附近的地形，未绑定的可见骨骼跟随最近的已绑定祖先或根段。
 恶魂史莱姆和幼体各用一个头部刚体，前者以整数外观保存尺寸，指令投放默认为 2。
 尺寸 1 至 127 均可解码；超过 24 时地形扫描超出预算，保留原版死亡与原始存档，不缩小模型。
-弦的八个或十二个碰撞节点构成闭环，渲染时按相邻节点重新计算每段的长度与方向。
+两种体型的弦均保留传送门粒子与正常死亡计时，客户端与服务端均不创建遗体。
+旧存档中的弦遗体记录保留原始数据，加载时跳过。
 
 ### 活体与遗体的姿态交接
 
@@ -72,7 +73,7 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
 `/ddt ragdoll` 随正式版注册，要求权限等级不低于 2；原 `/ddt corpse` 已并入该指令，不保留别名。
 `/ddt ragdoll mode client|server|off` 选择求解端或关闭模拟，默认求解端为 `server`。
 `/ddt ragdoll status` 显示当前模式与 Frostfleee 可用性，`/ddt ragdoll help` 列出全部中文用法。
-`/ddt ragdoll spawn <entity> <count>` 在服务端模式投放 1 至 64 具遗体，不支持两种僵尸和大型弦。
+`/ddt ragdoll spawn <entity> <count>` 在服务端模式投放 1 至 64 具遗体，不支持两种僵尸和弦。
 投放基点为执行者水平朝向前方 3 格的表面，向下最多搜索 8 格，找不到时退回玩家位置上方。
 `/ddt ragdoll lifetime <seconds>` 设置本次会话内已有与后续遗体的寿命，参数为 `-1` 或正整数。
 `/ddt ragdoll persist <target> <true|false>` 设置长期保存，`count` 显示总数、待投放数、寿命、保存记录数与各维度明细。
@@ -186,7 +187,7 @@ Frostfleee 后端复用 [Frostfleee Library Modules][lib] 的物理包，项目�
    在内容类声明遗体类型并由 `ModCreatures` 调用 `touch()`，或复用兼容类型。
    将遗体类型绑定到 `Kind`，核对 `RagdollPhysicsWorld` 的死亡接管、姿态同步与唯一恢复。
    参照 `RangerCorpseRenderer` 注册绘制器，在 `DeathRagdoll.hasServerCorpse` 检查同源姿态与几何。
-3. 本地求解端在 `RagdollRig.forMob` 按实际模型建立骨架，计入渲染缩放，不以实体宽高推断触须或闭环。
+3. 本地求解端在 `RagdollRig.forMob` 按实际模型建立骨架，计入渲染缩放，不以实体宽高推断触须。
    将模型绘制接入 `DeathRagdoll` 的姿态与变换，参照 `RangerDeathPose` 处理交接，避免重复翻倒。
    首帧缺失时保留绑定姿势与外观，用父骨逆矩阵还原局部姿势，Java 与 native 路径共用结果。
 4. `RagdollBackend` 的双端能力表默认列入全部 `Kind`，新增时须逐一核对，显式排除未实现的路径。

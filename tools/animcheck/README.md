@@ -38,7 +38,7 @@ YSM 包中的兼容动画也纳入检查，不仅限于运行时合并的 `main`
 严格表达式检查覆盖 `bones.*.{rotation,position,scale}` 与 `timeline`。
 `lerp_mode` 的值是插值模式名称，不作为表达式检查。
 `animationCheck` 不验证几何、贴图和实际渲染效果。
-`animationCheckTest` 通过 `YsmModelTest` 检查十个默认绑定、变体、动画合并和共享资源。
+`animationCheckTest` 通过 `YsmModelTest` 检查十一个默认绑定、变体、动画合并和共享资源。
 该测试会构建几何并检查贴图文件非空，不能替代[客户端验收](../../docs/development/ysm/model-integration.md#7-验收与排错)。
 
 ## 退出码与诊断

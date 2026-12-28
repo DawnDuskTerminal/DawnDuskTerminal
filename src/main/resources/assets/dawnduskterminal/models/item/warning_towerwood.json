@@ -1,6 +1,9 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "all": "dawnduskterminal:block/warning_towerwood"
+    "top": "dawnduskterminal:block/warning_towerwood",
+    "side": "dawnduskterminal:block/warning_towerwood_side",
+    "bottom": "dawnduskterminal:block/encased_towerbeam",
+    "particle": "dawnduskterminal:block/encased_towerbeam"
   }
 }

@@ -14,7 +14,7 @@ SERVER_SOLVERS = {
 ZOMBIES = {'ZOMBIE', 'LOYAL_ZOMBIE'}
 
 
-# 注册名、变体、外观编码、几何文件、客户端段数。两种弦和虚像的缩放均为 1.0f。
+# 注册名、变体、外观编码、几何文件、客户端段数。虚像的缩放为 1.0f。
 CASES = [
     ('forest_ranger', 'FOREST_RANGER', 0, 'forest_ranger', 10),
     ('forest_ranger', 'FOREST_RANGER', 1, 'ysm/forest_ranger/models/variant_2.json', 10),
@@ -24,8 +24,6 @@ CASES = [
     ('ghastfruity', 'GHAST_FRUITY', 0, 'ghastfruity', 19),
     ('ghastfruity', 'GHAST_FRUITY', 2, 'ysm/ghastfruity/models/held_block.json', 19),
     ('virtual_image', 'VIRTUAL_IMAGE', 1065353216, 'virtual_image', 6),
-    ('string', 'STRING_SMALL', 1065353216, 'string', 8),
-    ('string', 'STRING_LARGE', 1065353216, 'ysm/string/models/large.json', 12),
     ('tower_ghast', 'TOWER_GHAST', 0, 'ysm/tower_ghast/models/main.json', 10),
     ('ghayelliupiter', 'GHAYELLIUPITER', 0, 'ghayelliupiter', 35),
     ('ghasbigail', 'GHASBIGAIL', 0, 'ghasbigail', 19),
@@ -34,8 +32,9 @@ CASES = [
     ('ghaslime_hatchling', 'GHASLIME_HATCHLING', 0, 'textures/entity/ghaslime_small.png', 1),
     ('minecraft:zombie', 'ZOMBIE', 1, 'textures/entity/zombie/zombie.png', 6),
     ('twilightforest:loyal_zombie', 'LOYAL_ZOMBIE', 3, 'textures/entity/zombie/zombie.png', 6),
+    ('test_ghast_592', 'TEST_GHAST_592', 0, 'ysm/test_ghast_592/models/main.json', 10),
 ]
-FLOATING = {'GHAST_ELITE', 'GHAST_FRUITY', 'TOWER_GHAST', 'GHAYELLIUPITER', 'GHASBIGAIL', 'GHASLIME_HATCHLING'}
+FLOATING = {'GHAST_ELITE', 'GHAST_FRUITY', 'TOWER_GHAST', 'TEST_GHAST_592', 'GHAYELLIUPITER', 'GHASBIGAIL', 'GHASLIME_HATCHLING'}
 
 
 # 不以渲染器入口或姿态存在作为绘制证据。只在实际提交带纹理的四边形后记录新增遗体。
@@ -236,8 +235,8 @@ def instrument(root, run, engine, side=None):
     probe(client + 'GhastFruityRenderer.java', ('            poseStack.popPose();', '''
         if (DeathRagdoll.active(entity)) Live.record(entity.getUUID(), "block", entity.getHeldBlock().name());'''))
     probe(client + 'RangerCorpseRenderer.java', ('                model.rightHand,\n                entity.mainHandItem(),\n                ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,\n                false,\n                stack,\n                buffers,\n                light);', '''
-        if (!model.pieces.isEmpty()) Live.draw(entity, pose.skeleton() == RagdollSkeleton.TOWER_GHAST
-                ? YsmPacks.get(TowerGhastYsm.MAIN.id()).model().getPath() : ForestRangerYsm.appearance(appearance).geometry().getPath());'''))
+        if (!model.pieces.isEmpty()) Live.draw(entity, pose.skeleton().floatingHumanoid()
+                ? ghastPack(pose.skeleton()).model().getPath() : ForestRangerYsm.appearance(appearance).geometry().getPath());'''))
     probe(client + 'GhastEliteCorpseRenderer.java',
           ('VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(model.texture()));',
            'if (!model.texture().equals(DawnDuskTerminal.id("ysm/" + skeleton.id() + "/textures/main.png"))) throw new IllegalStateException("遗体纹理错误。");\n'
@@ -251,7 +250,7 @@ def instrument(root, run, engine, side=None):
            'Live.record(pose.source(), "block", held.name());'))
     probe(client + 'FluidCorpseRenderer.java', ('            stack.popPose();\n        }\n        stack.popPose();', '''
         if (model.bones().containsKey(skeleton.bone(0).bone()))
-            Live.draw(entity, binding(skeleton).geometry().getPath());'''))
+            Live.draw(entity, VirtualImageYsm.MAIN.geometry().getPath());'''))
     humanoid = client + 'LivingArmorCorpseRenderer.java'
     replace(humanoid,
             ('var buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(ZOMBIE));', f'''
@@ -437,7 +436,7 @@ def check(run, engine, side=None):
     check_route(run, engine, mode)
     remote = mode == 'server'
     # 本地后端另测高空幼体，验证运动中达到 600 刻上限，不占用地面用例。
-    cases = CASES if remote else CASES + [CASES[15]]
+    cases = CASES if remote else CASES + [CASES[13]]
     require((server / 'switch.txt').read_text() == f'mode:{mode}:{engine}', server)
     trace = rows(server)
     ids = [str(UUID(r[0])) for r in trace if r[1] == 'death']
@@ -448,7 +447,7 @@ def check(run, engine, side=None):
     require(len(all_ids) == len(ids) + len(closed) and {r[0] for r in trace} == all_ids, trace)
     splits = rows(server, 'splits')
     parents = {group[n]: child for group in (ids, closed) if group
-               for n, child in ((13, 'ghaslime_hatchling'), (14, 'ghaslime'))}
+               for n, child in ((11, 'ghaslime_hatchling'), (12, 'ghaslime'))}
     require({r[0] for r in splits} == set(parents) and len({str(UUID(r[1])) for r in splits}) == len(splits)
             and all(2 <= sum(r[0] == parent for r in splits) <= 4 for parent in parents)
             and all(r[2:] == ['dawnduskterminal:' + parents[r[0]]] and r[1] not in all_ids for r in splits), splits)
@@ -493,7 +492,7 @@ def check(run, engine, side=None):
                     and rows(side, 'tickets') == receipts, (side, receipts))
         for index, (uid, (mob, kind, appearance, geo, parts)) in enumerate(zip(ids, cases)):
             detail = f'{engine} {mode} {side.name} {index} {uid}'
-            skeleton = 'string' if kind == 'STRING_SMALL' else kind.lower()
+            skeleton = kind.lower()
             if kind in ZOMBIES:
                 skeleton = 'living_armor'
             file = geo if geo == 'armor' or geo.endswith(('.json', '.png')) else f'ysm/{geo}/models/main.json'
@@ -600,7 +599,7 @@ def check(run, engine, side=None):
                 rejection = [r for r in events if r[0] == denied]
                 require([r[1] for r in rejection if r[1] != 'original'] == ['terrain', 'payload', 'poof'], rejection)
                 terrain, payload, poof = [r for r in rejection if r[1] != 'original']
-                floor = {4: 113, 5: 104, 6: 104, 11: 125, 12: 105}.get(index, 103)
+                floor = {4: 113, 5: 104, 6: 104, 9: 125, 10: 105}.get(index, 103)
                 require(terrain[3:5] == [engine, scene] and float(terrain[5]) == 6 and float(terrain[7]) == -10
                         and floor <= float(terrain[6]) <= floor + 6 and payload[3:] == [mode, engine], rejection)
                 original = [r for r in rejection if r[1] == 'original']

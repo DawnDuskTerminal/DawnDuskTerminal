@@ -1,6 +1,22 @@
 {
-  "parent": "item/handheld",
+  "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "dawnduskterminal:item/scarlet_molybd_sword"
+  },
+  "display": {
+    "ground": { "translation": [0, 2, 0], "scale": [0.52, 0.52, 0.52] },
+    "fixed": { "rotation": [0, 180, 0], "translation": [0, 0, -0.4] },
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 49], "translation": [0, 5.06, 0.93], "scale": [0.94, 0.94, 0.94]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, -49], "translation": [0, 5.06, 0.93], "scale": [0.94, 0.94, 0.94]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -86, 22], "translation": [1.13, 3.3, 1], "scale": [0.72, 0.72, 0.72]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 86, -22], "translation": [1.13, 3.3, 1], "scale": [0.72, 0.72, 0.72]
+    }
   }
 }

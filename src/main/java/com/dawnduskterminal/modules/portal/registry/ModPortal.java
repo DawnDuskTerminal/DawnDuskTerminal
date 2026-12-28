@@ -33,7 +33,12 @@ public final class ModPortal {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DawnDuskTerminal.MOD_ID);
 
+    public static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, DawnDuskTerminal.MOD_ID);
+
     public static void register(IEventBus bus) {
+        COMPONENTS.register(bus);
+        bus.addListener(Canocan::registerCapabilities);
         PortalFluid.touch();
         PortalFluidBlock.touch();
         NetherGate.touch();

@@ -71,7 +71,15 @@ public final class CarminiteEmberParticle extends TextureSheetParticle {
     }
 
     public static ParticleProvider<SimpleParticleType> provider(SpriteSet sprites) {
-        return (type, level, x, y, z, vx, vy, vz) -> new CarminiteEmberParticle(level, x, y, z, vx, vy, vz, sprites);
+        return provider(sprites, 1.0F);
+    }
+
+    public static ParticleProvider<SimpleParticleType> provider(SpriteSet sprites, float size) {
+        return (type, level, x, y, z, vx, vy, vz) -> {
+            var ember = new CarminiteEmberParticle(level, x, y, z, vx, vy, vz, sprites);
+            ember.quadSize *= size;
+            return ember;
+        };
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.modules.experiment.world.CageWander;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
@@ -23,6 +24,8 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 高塔恶魂：模型、贴图与动画都来自为 Yes Steve Model 制作的那套 Bedrock 文件
@@ -83,24 +86,34 @@ public class TowerGhastEntity extends PathfinderMob implements YsmPackUser, Ghas
         this.goalSelector.addGoal(1, new SeekRainShelterGoal(this));
         // AvoidEntityGoal 的泛型上限是 PathfinderMob，而伤害只可能来自玩家，所以只值得躲玩家
         this.goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 6.0F, 1.0D, 1.2D));
-        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.8D));
+        this.goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, 0.8D) {
+            @Override
+            @Nullable
+            protected Vec3 getPosition() {
+                Vec3 target = super.getPosition();
+                if (target == null || mob.isInWaterOrBubble()) return target;
+                Vec3 flat = new Vec3(target.x, mob.getY(), target.z);
+                Vec3 scattered = CageWander.bias(mob, flat, true);
+                return scattered == flat ? target : new Vec3(scattered.x, target.y, scattered.z);
+            }
+        });
         this.goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(5, new RandomLookAroundGoal(this));
     }
 
     /**
-     * 主动画的选择，抽成静态方法是为了能直接测：<strong>顺序就是优先级</strong>
+     * 高塔恶魂的主动画按以下优先级选择。
      *
      * <p>死亡与受击都要压过移动，与 YSM 的状态机一致（它把死亡放在 {@code Priority.HIGHEST}、
      * 受击放在 2，都高于基础移动）
      *
      * @return 片段名，交给 {@code client/TowerGhastRenderer} 注册的主动画控制器
      */
-    public static String mainAnimation(TowerGhastEntity entity, boolean moving) {
-        if (entity.isDeadOrDying()) {
+    public String mainAnimation(boolean moving) {
+        if (isDeadOrDying()) {
             return "death";
         }
-        if (entity.hurtTime > 0) {
+        if (hurtTime > 0) {
             return "attacked";
         }
         if (!moving) {
@@ -108,7 +121,7 @@ public class TowerGhastEntity extends PathfinderMob implements YsmPackUser, Ghas
         }
         // YSM 普通移动用 walk，冲刺用 run，这里能拿到的信号只有实体自身水平速度，
         // 就用它来代替那个判断
-        return entity.getDeltaMovement().horizontalDistance() > 0.12D ? "run" : "walk";
+        return getDeltaMovement().horizontalDistance() > 0.12D ? "run" : "walk";
     }
 
     /**

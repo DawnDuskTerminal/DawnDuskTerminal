@@ -46,7 +46,7 @@ public final class LeatherBlocks {
      * UV 由 {@code MountedTowerWoodModel} 按邻居逐面重映射（与 {@code mounted_towerwood} 同一套）
      */
     public static final DeferredBlock<Block> CARMINITED_LEATHER = BLOCKS.registerSimpleBlock(
-            "carminited_leather",
+            CarminitedLeather.ID,
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_RED)
                     .strength(0.8F)

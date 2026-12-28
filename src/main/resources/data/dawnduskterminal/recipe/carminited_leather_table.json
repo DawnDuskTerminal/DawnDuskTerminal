@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    " P ",
+    " P "
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:carminited_leather"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:carminited_leather_table",
+    "count": 1
+  }
+}

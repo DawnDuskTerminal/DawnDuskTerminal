@@ -6,6 +6,7 @@ import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.content.VirtualImage;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
@@ -54,6 +55,17 @@ public final class TowerGhastAnimationTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void testGhast592KeepsFloatingClips(GameTestHelper helper) {
+        var ghast = TestGhast592.ENTITY.get().create(helper.getLevel());
+        ghast.setDeltaMovement(.2, 0, 0);
+        ghast.hurtTime = 5;
+        helper.assertTrue(clipOf(ghast, true).equals("walk"), "测试恶魂592在快速移动或受击时应保持漂浮移动。");
+        ghast.setHealth(0);
+        helper.assertTrue(clipOf(ghast, false).equals("idle"), "测试恶魂592不得调用高塔恶魂的死亡动画。");
+        helper.succeed();
+    }
+
     /**
      * 外观开关的同步格式：{@code hat=1.0;cloth=2.0}，同名键覆盖、每次修改递增序号
      *
@@ -72,6 +84,7 @@ public final class TowerGhastAnimationTests {
     public static void ysmCommandsSynchronizeAllHosts(GameTestHelper helper) throws CommandSyntaxException {
         List<Entity> hosts = List.of(
                 helper.spawn(TowerGhast.TOWER_GHAST.get(), 3, 3, 3),
+                helper.spawn(TestGhast592.ENTITY.get(), 3, 3, 6),
                 helper.spawn(GhastElite.GHAST_ELITE.get(), 10, 3, 10),
                 helper.spawn(GhastFruity.GHASTFRUITY.get(), 5, 3, 5),
                 helper.spawn(Ghasbigail.DRONE.get(), 6, 3, 6),
@@ -98,10 +111,11 @@ public final class TowerGhastAnimationTests {
         String action = "ddt ysm action" + targets + " ";
         String roaming = "ddt ysm roaming" + targets + " ";
         helper.assertTrue(dispatcher.execute("ddt ysm stop " + other.getUUID(), source) == 0, "普通实体不得接受请求。");
-        helper.assertTrue(dispatcher.execute(pack + "\"client:alternate/model\"", source) == 10, "应接受外部包名并跳过普通实体。");
-        helper.assertTrue(dispatcher.execute(roaming + "hat 1", source) == 10, "所有宿主均应接受外观请求。");
+        helper.assertTrue(
+                dispatcher.execute(pack + "\"client:alternate/model\"", source) == hosts.size(), "应接受外部包名并跳过普通实体。");
+        helper.assertTrue(dispatcher.execute(roaming + "hat 1", source) == hosts.size(), "所有宿主均应接受外观请求。");
         for (int i = 1; i <= 2; i++) {
-            helper.assertTrue(dispatcher.execute(action + "\"swing:sword\"", source) == 10, "应支持带冒号的动作和重播。");
+            helper.assertTrue(dispatcher.execute(action + "\"swing:sword\"", source) == hosts.size(), "应支持带冒号的动作和重播。");
             for (Entity host : hosts) {
                 var user = (YsmPackUser) host;
                 helper.assertTrue(user.actionSeq() == 1 + i && user.actionKey().equals("swing:sword"), "动作序号不符。");
@@ -130,7 +144,7 @@ public final class TowerGhastAnimationTests {
                             && late.roamingBlob().equals("hat=1.0"),
                     "晚加入追踪的数据不完整：" + id);
         }
-        helper.assertTrue(dispatcher.execute("ddt ysm stop" + targets, source) == 10, "应停止所有手动层。");
+        helper.assertTrue(dispatcher.execute("ddt ysm stop" + targets, source) == hosts.size(), "应停止所有手动层。");
         for (Entity host : hosts) {
             var user = (YsmPackUser) host;
             helper.assertTrue(
@@ -141,8 +155,8 @@ public final class TowerGhastAnimationTests {
                     "停止不应改变外观和模型。");
         }
         helper.assertTrue(
-                dispatcher.execute(action + "idle", source) == 10
-                        && dispatcher.execute(pack + "client:alternate/model", source) == 10,
+                dispatcher.execute(action + "idle", source) == hosts.size()
+                        && dispatcher.execute(pack + "client:alternate/model", source) == hosts.size(),
                 "重复选择同一包也必须更新状态。");
         for (Entity host : hosts) {
             var user = (YsmPackUser) host;
@@ -153,16 +167,16 @@ public final class TowerGhastAnimationTests {
                     "旧动作或外观残留。");
         }
         helper.assertTrue(
-                dispatcher.execute(pack + "forest_ranger", source) == 10
-                        && dispatcher.execute(pack + "\"\"", source) == 10,
+                dispatcher.execute(pack + "forest_ranger", source) == hosts.size()
+                        && dispatcher.execute(pack + "\"\"", source) == hosts.size(),
                 "应接受省略命名空间的包名并允许空串还原。");
         for (Entity host : hosts)
             helper.assertTrue(((YsmPackUser) host).ysmPackId().isEmpty(), "空串应恢复默认包。");
         helper.assertTrue(
-                dispatcher.execute(pack + "dawnduskterminal:tower_ghast", source) == 10
-                        && dispatcher.execute(action + "statue", source) == 10
-                        && dispatcher.execute(roaming + "hat 1", source) == 10
-                        && dispatcher.execute("ddt ysm reset" + targets, source) == 10,
+                dispatcher.execute(pack + "dawnduskterminal:tower_ghast", source) == hosts.size()
+                        && dispatcher.execute(action + "statue", source) == hosts.size()
+                        && dispatcher.execute(roaming + "hat 1", source) == hosts.size()
+                        && dispatcher.execute("ddt ysm reset" + targets, source) == hosts.size(),
                 "应接受换包后的动作、外观和还原请求。");
         for (Entity host : hosts) {
             var user = (YsmPackUser) host;
@@ -226,6 +240,6 @@ public final class TowerGhastAnimationTests {
     }
 
     private static String clipOf(TowerGhastEntity ghast, boolean moving) {
-        return TowerGhastEntity.mainAnimation(ghast, moving);
+        return ghast.mainAnimation(moving);
     }
 }

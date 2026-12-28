@@ -1,0 +1,7 @@
+{
+  "type": "dawnduskterminal:towerwood_warehouse",
+  "biomes": "#dawnduskterminal:has_structure/towerwood_warehouse",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_box"
+}

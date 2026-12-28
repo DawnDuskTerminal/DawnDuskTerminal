@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.3,
+  "ingredient": {
+    "item": "dawnduskterminal:tower_rune_vanishing_block"
+  },
+  "result": {
+    "id": "dawnduskterminal:tower_rune_unbreakable_vanishing_block"
+  }
+}

@@ -47,12 +47,12 @@ public final class RagdollBackendTests {
                 check(entity != null && entity.getType() == entry.getValue(), "实体工厂未创建对应的实体：" + id);
                 if (!(entity instanceof Mob mob)) continue;
                 ids++;
-                if (id.getPath().equals("string")) {
-                    var string = (StringEntity) mob;
-                    string.setVariant(false, 0.87f);
-                    cells += sample(world, string, Kind.STRING_SMALL);
-                    string.setVariant(true, 1.11f);
-                    cells += sample(world, string, Kind.STRING_LARGE);
+                if (mob instanceof StringEntity string) {
+                    check(RagdollPhysicsWorld.skeletonOfType(string.getType()) == null, "弦不得投放遗体。");
+                    for (boolean large : new boolean[] {false, true}) {
+                        string.setVariant(large, large ? 1.11f : 0.87f);
+                        check(Kind.of(string) == null && !RagdollPhysicsWorld.supported(string), "弦不得由布娃娃接管。");
+                    }
                 } else {
                     Kind kind = switch (id.getPath()) {
                         case "forest_ranger" -> Kind.FOREST_RANGER;
@@ -65,6 +65,7 @@ public final class RagdollBackendTests {
                         case "ghaslime_hatchling" -> Kind.GHASLIME_HATCHLING;
                         case "virtual_image" -> Kind.VIRTUAL_IMAGE;
                         case "tower_ghast" -> Kind.TOWER_GHAST;
+                        case "test_ghast_592" -> Kind.TEST_GHAST_592;
                         default -> throw new IllegalStateException("尚未核对新增生物：" + id);
                     };
                     cells += sample(world, mob, kind);
@@ -80,12 +81,12 @@ public final class RagdollBackendTests {
                     }
                 }
             }
-            check(ids == 11 && cells == 24, "生物注册数或核对项数不符：" + ids + "/" + cells);
+            check(ids == 12 && cells == 22, "生物注册数或核对项数不符：" + ids + "/" + cells);
             var zombie = EntityType.ZOMBIE.create(level);
             var loyal = TFEntities.LOYAL_ZOMBIE.get().create(level);
             cells += sample(world, zombie, Kind.ZOMBIE);
             cells += sample(world, loyal, Kind.LOYAL_ZOMBIE);
-            check(cells == 28, "双端实际建体数不符：" + cells);
+            check(cells == 26, "双端实际建体数不符：" + cells);
             loyal.setBaby(true);
             check(Kind.of(loyal) == null, "不得接管幼年忠诚僵尸。");
             loyal.setBaby(false);
@@ -179,9 +180,8 @@ public final class RagdollBackendTests {
             case GHASLIME -> RagdollSkeleton.GHASLIME;
             case GHASLIME_HATCHLING -> RagdollSkeleton.GHASLIME_HATCHLING;
             case VIRTUAL_IMAGE -> RagdollSkeleton.VIRTUAL_IMAGE;
-            case STRING_SMALL -> RagdollSkeleton.STRING_SMALL;
-            case STRING_LARGE -> RagdollSkeleton.STRING_LARGE;
             case TOWER_GHAST -> RagdollSkeleton.TOWER_GHAST;
+            case TEST_GHAST_592 -> RagdollSkeleton.TEST_GHAST_592;
         };
         check(skeleton == expected, "服务端骨架与基线不符：" + kind);
         check(skeleton != null && RagdollPhysicsWorld.corpseType(skeleton) != null, "缺少遗体注册项：" + kind);
@@ -214,14 +214,12 @@ public final class RagdollBackendTests {
     private static Sample local(RagdollBackend backend, Mob mob, Kind kind, int size) {
         var rig = RagdollRig.forMob(mob);
         int count = switch (kind) {
-            case FOREST_RANGER, TOWER_GHAST -> 10;
+            case FOREST_RANGER, TOWER_GHAST, TEST_GHAST_592 -> 10;
             case LIVING_ARMOR, VIRTUAL_IMAGE, ZOMBIE, LOYAL_ZOMBIE -> 6;
             case GHAST_ELITE -> 22;
             case GHAST_FRUITY, GHASBIGAIL -> 19;
             case GHAYELLIUPITER -> 35;
             case GHASLIME, GHASLIME_HATCHLING -> 1;
-            case STRING_SMALL -> 8;
-            case STRING_LARGE -> 12;
             default -> throw new IllegalArgumentException(kind.name());
         };
         check(rig.parts.size() == count, "本地骨架分段数与基线不符：" + kind);
@@ -266,7 +264,13 @@ public final class RagdollBackendTests {
                 meanDrop,
                 centerDrop);
         boolean flying = switch (kind) {
-            case GHAST_ELITE, GHAST_FRUITY, TOWER_GHAST, GHAYELLIUPITER, GHASBIGAIL, GHASLIME_HATCHLING -> true;
+            case GHAST_ELITE,
+                    GHAST_FRUITY,
+                    TOWER_GHAST,
+                    TEST_GHAST_592,
+                    GHAYELLIUPITER,
+                    GHASBIGAIL,
+                    GHASLIME_HATCHLING -> true;
             default -> false;
         };
         // 八刻内阻力不能忽略。用线性阻尼运动方程的解析位移还原重力倍率，保留子步积分误差范围。

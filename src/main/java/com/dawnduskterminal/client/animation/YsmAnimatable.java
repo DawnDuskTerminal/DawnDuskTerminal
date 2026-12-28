@@ -2,6 +2,7 @@ package com.dawnduskterminal.client.animation;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.client.EmissiveRenderTypes;
+import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.geckolib3.core.AnimatableEntity;
 import com.dawnduskterminal.geckolib3.core.AnimationState;
 import com.dawnduskterminal.geckolib3.core.PlayState;
@@ -17,6 +18,9 @@ import com.dawnduskterminal.geckolib3.geo.IGeoEntity;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.animated.ILocationModel;
 import com.dawnduskterminal.modules.creature.client.DeathRagdoll;
+import com.dawnduskterminal.modules.creature.client.TestGhast592Pose;
+import com.dawnduskterminal.modules.creature.client.TestGhast592Ribbons;
+import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
@@ -142,6 +146,10 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     }
 
     private final YsmHeadTracking headTracking = new YsmHeadTracking();
+
+    @Nullable
+    private TestGhast592Ribbons ribbons;
+
     private final YsmSounds<YsmAnimatable<M>> sounds =
             new YsmSounds<>(() -> entity == null ? 0 : entity.level().getGameTime(), YsmEntitySound::prepare);
 
@@ -218,7 +226,7 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     public AnimatedGeoModel getCurrentModel() {
         var live = super.getCurrentModel();
         if (live != null && entity instanceof Mob mob && DeathRagdoll.active(mob)) {
-            return DeathRagdoll.modelFor(mob, live);
+            return DeathRagdoll.modelFor(mob, live, binding);
         }
         return live;
     }
@@ -236,6 +244,11 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
         if (this.entity instanceof LivingEntity && model != null && model.head() != null) {
             this.headTracking.apply(model.head(), context.data());
         }
+        if (updated && model != null && TestGhast592Ysm.MAIN.id().equals(packId())) {
+            TestGhast592Pose.fit(model);
+            if (ribbons == null || !ribbons.boundTo(model)) ribbons = new TestGhast592Ribbons(model);
+            ribbons.update(frameMotion(), event.getAnimationTick(), (float) DdtConfig.ribbonSpeed());
+        }
         return updated;
     }
 
@@ -246,6 +259,9 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
         }
         if (getAnimationData().isFirstTick && TowerGhastYsm.MAIN.id().equals(packId())) {
             setRoaming("roaming.size", TowerGhastYsm.initialSize(syncedRoaming));
+        }
+        if (TestGhast592Ysm.MAIN.id().equals(packId())) {
+            setRoaming("forward", TestGhast592Pose.forward(frameMotion()));
         }
     }
 

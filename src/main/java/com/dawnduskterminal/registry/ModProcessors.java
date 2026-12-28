@@ -2,6 +2,8 @@ package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.structure.BandProcessor;
+import com.dawnduskterminal.structure.HospitalProcessor;
+import com.dawnduskterminal.structure.WarehouseCargoProcessor;
 import com.dawnduskterminal.structure.WatchtowerProcessor;
 import com.dawnduskterminal.world.structure.TwilightOakTreehouseProcessor;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +26,12 @@ public final class ModProcessors {
 
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<WatchtowerProcessor>>
             WATCHTOWER = TYPES.register("watchtower", () -> () -> WatchtowerProcessor.CODEC);
+
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<WarehouseCargoProcessor>>
+            WAREHOUSE_CARGO = TYPES.register("warehouse_cargo", () -> () -> WarehouseCargoProcessor.CODEC);
+
+    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<HospitalProcessor>> HOSPITAL =
+            TYPES.register("hospital", () -> () -> HospitalProcessor.CODEC);
 
     private ModProcessors() {}
 

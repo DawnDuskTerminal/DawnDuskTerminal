@@ -5,6 +5,7 @@ import com.dawnduskterminal.modules.creature.content.Ghaslime;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
 import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
@@ -45,6 +46,7 @@ public final class GhastKinTests {
                 Ghaslime.ENTITY.get().create(level),
                 Ghaslime.HATCHLING.get().create(level),
                 TowerGhast.TOWER_GHAST.get().create(level),
+                TestGhast592.ENTITY.get().create(level),
                 TFEntities.CARMINITE_GHASTLING.get().create(level),
                 EntityType.GHAST.create(level));
         for (Mob victim : members) {

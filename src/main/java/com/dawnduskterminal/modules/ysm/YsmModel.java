@@ -67,6 +67,7 @@ public record YsmModel(
                         GhasbigailYsm.MAIN,
                         GhayelliupiterYsm.MAIN,
                         TowerGhastYsm.MAIN,
+                        TestGhast592Ysm.MAIN,
                         StringYsm.MAIN,
                         VirtualImageYsm.MAIN,
                         Experiment057BladeYsm.MAIN,

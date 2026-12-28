@@ -15,8 +15,8 @@ import com.dawnduskterminal.modules.creature.content.GhayelliupiterCorpse;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import com.dawnduskterminal.modules.creature.content.LivingArmorCorpse;
 import com.dawnduskterminal.modules.creature.content.RangerCorpse;
-import com.dawnduskterminal.modules.creature.content.StringCorpse;
-import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
+import com.dawnduskterminal.modules.creature.content.TestGhast592Corpse;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.content.TowerGhastCorpse;
 import com.dawnduskterminal.modules.creature.content.VirtualImage;
@@ -50,7 +50,7 @@ public enum RagdollBackend {
         return new Capabilities(EnumSet.allOf(Kind.class), true, true, false, false);
     }
 
-    // 注册表冻结前不得解析实体类型。两种弦共用注册项，按类型投放时默认使用小型骨架。
+    // 注册表冻结前不得解析实体类型。
     public enum Kind {
         FOREST_RANGER(
                 () -> ForestRanger.FOREST_RANGER.get(), RagdollSkeleton.FOREST_RANGER, () -> RangerCorpse.TYPE.get()),
@@ -63,8 +63,6 @@ public enum RagdollBackend {
                 () -> VirtualImage.VIRTUAL_IMAGE.get(),
                 RagdollSkeleton.VIRTUAL_IMAGE,
                 () -> VirtualImageCorpse.TYPE.get()),
-        STRING_SMALL(() -> Strings.STRING.get(), RagdollSkeleton.STRING_SMALL, () -> StringCorpse.TYPE.get()),
-        STRING_LARGE(() -> Strings.STRING.get(), RagdollSkeleton.STRING_LARGE, () -> StringCorpse.TYPE.get()),
         TOWER_GHAST(() -> TowerGhast.TOWER_GHAST.get(), RagdollSkeleton.TOWER_GHAST, () -> TowerGhastCorpse.TYPE.get()),
         ZOMBIE(() -> EntityType.ZOMBIE, RagdollSkeleton.LIVING_ARMOR, () -> LivingArmorCorpse.TYPE.get()),
         LOYAL_ZOMBIE(
@@ -78,7 +76,9 @@ public enum RagdollBackend {
         GHASLIME_HATCHLING(
                 () -> Ghaslime.HATCHLING.get(),
                 RagdollSkeleton.GHASLIME_HATCHLING,
-                () -> GhaslimeHatchlingCorpse.TYPE.get());
+                () -> GhaslimeHatchlingCorpse.TYPE.get()),
+        TEST_GHAST_592(
+                () -> TestGhast592.ENTITY.get(), RagdollSkeleton.TEST_GHAST_592, () -> TestGhast592Corpse.TYPE.get());
 
         private static final Kind[] ALL = values();
         private final Supplier<EntityType<?>> source;
@@ -115,7 +115,6 @@ public enum RagdollBackend {
 
         public static Kind of(Mob mob) {
             Kind kind = forType(mob.getType());
-            if (kind == STRING_SMALL && ((StringEntity) mob).isLargeVariant()) return STRING_LARGE;
             if (kind != null && kind.standardZombie() && (mob.isBaby() || mob.getScale() != 1.0f)) return null;
             return kind;
         }
@@ -133,10 +132,9 @@ public enum RagdollBackend {
                     var fruity = (GhastFruityEntity) source;
                     yield GhastFruityEntity.encodeAppearance(fruity.getHeldBlock(), fruity.isIgnited());
                 }
-                case STRING_SMALL, STRING_LARGE -> Float.floatToIntBits(((StringEntity) source).getRenderScale());
                 case VIRTUAL_IMAGE -> Float.floatToIntBits(((VirtualImageEntity) source).getRenderScale());
                 case GHASLIME -> ((GhaslimeEntity) source).getSize();
-                case TOWER_GHAST, GHAST_ELITE, GHAYELLIUPITER, GHASBIGAIL, GHASLIME_HATCHLING -> 0;
+                case TOWER_GHAST, TEST_GHAST_592, GHAST_ELITE, GHAYELLIUPITER, GHASBIGAIL, GHASLIME_HATCHLING -> 0;
             };
         }
 

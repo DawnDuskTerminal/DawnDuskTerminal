@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dawnduskterminal:block/tower_rune_experiment_065"
+  }
+}

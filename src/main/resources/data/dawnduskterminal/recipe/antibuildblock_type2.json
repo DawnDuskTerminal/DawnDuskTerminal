@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "dawnduskterminal:antibuilt_block"
+    },
+    {
+      "item": "dawnduskterminal:blood_rupert"
+    }
+  ],
+  "result": {
+    "id": "dawnduskterminal:antibuildblock_type2"
+  }
+}

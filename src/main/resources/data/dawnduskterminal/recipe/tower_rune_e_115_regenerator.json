@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.3,
+  "ingredient": {
+    "item": "dawnduskterminal:e_115_regenerator"
+  },
+  "result": {
+    "id": "dawnduskterminal:tower_rune_e_115_regenerator"
+  }
+}

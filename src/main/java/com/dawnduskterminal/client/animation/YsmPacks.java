@@ -15,7 +15,9 @@ import com.dawnduskterminal.geckolib3.geo.render.GeoBuilder;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
 import com.dawnduskterminal.geckolib3.resource.GeckoLibCache;
 import com.dawnduskterminal.geckolib3.util.json.JsonAnimationUtils;
+import com.dawnduskterminal.modules.creature.client.TestGhast592Pose;
 import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
+import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.google.gson.JsonElement;
@@ -170,7 +172,13 @@ public final class YsmPacks {
             animations(main);
         } else {
             AnimationFile merged = new AnimationFile();
-            for (ResourceLocation file : files) merge(merged, animations(file));
+            for (ResourceLocation file : files) {
+                if (binding == TestGhast592Ysm.MAIN && !file.equals(main)) {
+                    TestGhast592Pose.inherit(merged, animations(file));
+                } else {
+                    merge(merged, animations(file));
+                }
+            }
             GeckoLibCache.getInstance().getAnimations().put(main, merged);
         }
         String texture = binding.texture().getPath();

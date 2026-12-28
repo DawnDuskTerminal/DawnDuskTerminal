@@ -324,7 +324,6 @@ public final class ModExperiments {
     public static SortedMap<Integer, DeferredItem<Item>> placeholders() {
         SortedMap<Integer, DeferredItem<Item>> map = new TreeMap<>();
         map.put(2, Experiment002.ITEM);
-        map.put(10, Experiment010.ITEM);
         map.put(14, Experiment014.ITEM);
         map.put(25, Experiment025.ITEM);
         map.put(26, Experiment026.ITEM);
@@ -372,6 +371,7 @@ public final class ModExperiments {
         map.put(4, Experiment004.ITEM);
         map.put(7, Experiment007.ITEM);
         map.put(8, Experiment008.ITEM);
+        map.put(10, Experiment010.ITEM);
         map.put(11, Experiment011.ITEM);
         map.put(12, Experiment012.ITEM);
         map.put(17, Experiment017.ITEM);

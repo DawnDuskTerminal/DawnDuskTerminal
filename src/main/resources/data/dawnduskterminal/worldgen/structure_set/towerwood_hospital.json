@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1926138989,
+    "spacing": 16,
+    "separation": 4
+  },
+  "structures": [
+    {
+      "structure": "dawnduskterminal:towerwood_hospital",
+      "weight": 1
+    }
+  ]
+}

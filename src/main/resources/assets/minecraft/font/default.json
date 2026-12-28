@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dawnduskterminal:font/hui.png",
+      "ascent": 7,
+      "height": 8,
+      "chars": ["\ue42d"]
+    }
+  ]
+}

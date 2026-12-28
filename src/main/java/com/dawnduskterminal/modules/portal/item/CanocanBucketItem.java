@@ -1,8 +1,11 @@
 package com.dawnduskterminal.modules.portal.item;
 
 import com.dawnduskterminal.modules.portal.content.Canocan;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.material.Fluid;
 
 /**
@@ -25,6 +28,13 @@ import net.minecraft.world.level.material.Fluid;
 public class CanocanBucketItem extends BucketItem {
     public CanocanBucketItem(Fluid fluid, Properties properties) {
         super(fluid, properties);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        return context.isSecondaryUseActive()
+                ? Canocan.ITEM.get().place(new BlockPlaceContext(context))
+                : InteractionResult.PASS;
     }
 
     @Override

@@ -1,69 +1,74 @@
 package com.dawnduskterminal.modules.experiment.client;
 
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelEntity;
+import com.dawnduskterminal.modules.experiment.entity.ExpowheelRingEntity;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
-/**
- * 博览轮舞那片飞轮的持续音：位置跟着弹体走，音量由这里按距离算
- *
- * <p>两件事：
- *
- * <ul>
- *   <li><b>距离衰减</b>：素材已经是单声道（`tools/audio/downmix_to_mono.py`），所以 OpenAL 会做空间化；
- *       但引擎那条线性衰减的距离是 `attenuation_distance × max(音量, 1)`，默认只有 16 格，
- *       对一 tick 飞两格的弹体太短。所以这里仍把 {@code attenuation} 设成
- *       {@link SoundInstance.Attenuation#NONE}，音量完全由 {@link #getVolume()} 说了算：
- *       监听者到弹体的距离按 {@value #RANGE} 格线性收到 0。引擎每 tick 读一次 {@code getVolume()}
- *       （{@code SoundEngine#tickNonPaused}），所以这是逐帧算的
- *   <li><b>收尾</b>：素材 9.98 秒、弹体只活 {@value ExpowheelEntity#LIFETIME_TICKS} tick（6 秒），
- *       本来就用不到一半，也没有任何循环。素材自己首尾都做了渐变，所以这里**不做淡出**：
- *       只到点（{@value ExpowheelEntity#LIFETIME_TICKS} tick）或弹体消失时立刻自停，
- *       万一实体被别的逻辑留在场上，声音也不会跟着挂下去
- *   <li><b>走远再走近</b>：出了 {@value #RANGE} 格只是音量归零，实例不停；再走近声音就回来，
- *       素材没有明显的播放进度，中途接着听一段不违和
- * </ul>
- */
+/** 飞轮持续音跟随弹体移动，在 48 格内线性衰减。 */
 public final class ExpowheelSoundInstance extends EntityBoundSoundInstance {
-    /** 满音量 */
     public static final float VOLUME = 1.0F;
-
-    /**
-     * 听距：监听者离弹体超过这个距离音量就是 0
-     *
-     * <p>弹体一 tick 飞两格，16 格只够响半秒多，所以放到 {@value #RANGE} 格（客户端跟踪半径是 4 区块）。
-     * 走出去只是音量归零，**不停止**：再走近声音就回来了——素材没有明显的播放进度，
-     * 中途听一段也不违和，但要是把实例停掉，回来就再也不响了
-     */
     private static final double RANGE = 48.0D;
 
-    private final ExpowheelEntity wheel;
+    // expowheel_ambient.ogg 时长为 9.984 秒。与 055 相同，在上一遍结束前一秒开始下一遍。
+    private static final int AMBIENT_TICKS = 200;
+    private static final int OVERLAP_TICKS = 20;
+    private final Entity wheel;
+    private final boolean single;
+    private int remainingTicks;
 
-    private int age;
-
-    ExpowheelSoundInstance(ExpowheelEntity wheel) {
-        super(ModSounds.EXPOWHEEL_AMBIENT.get(), SoundSource.PLAYERS, VOLUME, 1.0F, wheel, wheel.getId());
+    ExpowheelSoundInstance(Entity wheel) {
+        super(
+                wheel instanceof ExpowheelRingEntity ring && !ring.continuous()
+                        ? ModSounds.EXPOWHEEL_RING.get()
+                        : ModSounds.EXPOWHEEL_AMBIENT.get(),
+                SoundSource.PLAYERS,
+                VOLUME,
+                1.0F,
+                wheel,
+                wheel.getId());
         this.wheel = wheel;
-        // 距离衰减由 getVolume 自己算，引擎那套位置模型不再插一脚
+        single = wheel instanceof ExpowheelRingEntity ring && !ring.continuous();
+        remainingTicks =
+                wheel instanceof ExpowheelRingEntity ? (single ? 40 : AMBIENT_TICKS) : ExpowheelEntity.LIFETIME_TICKS;
         this.attenuation = SoundInstance.Attenuation.NONE;
     }
 
-    /** 只在弹体消失、或它自己 6 秒的寿命到点时收声；走远走不回来都不算结束 */
+    @Override
+    public boolean canPlaySound() {
+        return super.canPlaySound() && !isStopped() && (single || !wheel.isRemoved());
+    }
+
     @Override
     public void tick() {
-        super.tick();
-        if (this.isStopped()) {
+        if (--remainingTicks <= 0
+                || Minecraft.getInstance().player == null
+                || wheel.level() != Minecraft.getInstance().level) {
+            stop();
             return;
         }
-        this.age++;
-        Player listener = Minecraft.getInstance().player;
-        if (listener == null || this.wheel.isRemoved() || this.age > ExpowheelEntity.LIFETIME_TICKS) {
-            this.stop();
+        // 单击音效随飞轮移动，回收后在投掷者处保留原有的淡出段。
+        if (single && wheel.isRemoved() && wheel instanceof ExpowheelRingEntity ring) {
+            var owner = ring.getOwner();
+            if (owner != null && !owner.isRemoved()) {
+                x = owner.getX();
+                y = owner.getY(0.5);
+                z = owner.getZ();
+            }
+        } else {
+            super.tick();
+        }
+        if (!isStopped()
+                && remainingTicks == OVERLAP_TICKS
+                && wheel instanceof ExpowheelRingEntity ring
+                && ring.continuous()) {
+            ExpowheelSounds.queueNext(ring);
         }
     }
 
@@ -73,7 +78,7 @@ public final class ExpowheelSoundInstance extends EntityBoundSoundInstance {
         if (listener == null) {
             return 0.0F;
         }
-        double distance = Math.sqrt(listener.distanceToSqr(this.wheel));
+        double distance = Math.sqrt(listener.distanceToSqr(x, y, z));
         return VOLUME * (float) Mth.clamp(1.0D - distance / RANGE, 0.0D, 1.0D);
     }
 }

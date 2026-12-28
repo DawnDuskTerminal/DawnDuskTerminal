@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WBW",
+    "HAH",
+    "WOW"
+  ],
+  "key": {
+    "W": {
+      "item": "twilightforest:encased_towerwood"
+    },
+    "B": {
+      "item": "twilightforest:carminite_builder"
+    },
+    "H": {
+      "item": "dawnduskterminal:hui_ingot"
+    },
+    "A": {
+      "item": "dawnduskterminal:antibuildblock_type2"
+    },
+    "O": {
+      "item": "minecraft:observer"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:antibuilder_type2"
+  }
+}

@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.equipment.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.material.content.CarminitedLeather;
+import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import net.minecraft.core.Holder;
@@ -30,6 +32,20 @@ import java.util.function.Supplier;
 public final class ModArmorMaterials {
     public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS =
             DeferredRegister.create(Registries.ARMOR_MATERIAL, DawnDuskTerminal.MOD_ID);
+
+    /** 活性恶魂皮全套提供 7 点护甲与 12 点韧性。 */
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> CARMINITED_LEATHER = register(
+            CarminitedLeather.ID,
+            Map.of(
+                    ArmorItem.Type.HELMET, 1,
+                    ArmorItem.Type.CHESTPLATE, 3,
+                    ArmorItem.Type.LEGGINGS, 2,
+                    ArmorItem.Type.BOOTS, 1),
+            15,
+            SoundEvents.ARMOR_EQUIP_LEATHER,
+            () -> Ingredient.of(LeatherBlocks.CARMINITED_LEATHER_ITEM.get()),
+            3.0F,
+            0.0F);
 
     /**
      * T2 绯色钼。四件合计 25 点护甲、14 韧性（每件 3.5），附魔值 15，耐久倍率 37

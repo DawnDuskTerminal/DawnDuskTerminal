@@ -1,0 +1,9 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:fluid_container",
+  "fluid": "minecraft:empty",
+  "textures": {
+    "base": "dawnduskterminal:item/canocan",
+    "fluid": "dawnduskterminal:item/canocan_mask"
+  }
+}

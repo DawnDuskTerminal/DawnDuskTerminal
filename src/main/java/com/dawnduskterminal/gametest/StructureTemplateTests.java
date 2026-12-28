@@ -182,6 +182,7 @@ public final class StructureTemplateTests {
                 sets.get(DawnDuskTerminal.id(TowerwoodWatchtowerStructure.ID)).placement();
         var gate = (RandomSpreadStructurePlacement)
                 sets.get(DawnDuskTerminal.id(TowerwoodDecoGateStructure.ID)).placement();
+        helper.assertTrue(tower.spacing() == 16 && tower.separation() == 4, "瞭望塔选点间距或最小间隔错误");
         var forest = access.registryOrThrow(Registries.BIOME)
                 .getHolderOrThrow(ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("old_growth_birch_forest")));
         int nearby = 0;
@@ -192,7 +193,8 @@ public final class StructureTemplateTests {
             for (int x = -16; x < 16; x++) {
                 for (int z = -16; z < 16; z++) {
                     var pos = tower.getPotentialStructureChunk(seed, x * tower.spacing(), z * tower.spacing());
-                    var other = gate.getPotentialStructureChunk(seed, x * gate.spacing(), z * gate.spacing());
+                    // 两种结构的间距不同，须在瞭望塔候选区块所在的装饰门选区内比较。
+                    var other = gate.getPotentialStructureChunk(seed, pos.x, pos.z);
                     helper.assertTrue(tower.isStructureChunk(state, pos.x, pos.z), "瞭望塔候选区块被排除 " + pos);
                     helper.assertTrue(gate.isStructureChunk(state, other.x, other.z), "装饰门候选区块被排除 " + other);
                     if (pos.getChessboardDistance(other) <= 1) nearby++;
@@ -200,7 +202,7 @@ public final class StructureTemplateTests {
                 }
             }
         }
-        // 两次独立抽取时，每轴距离至多为一的概率为 (24 + 2 × 23) / 24²，两轴合计约为 1.48%。
+        // 装饰门在选区内有 24×24 个候选位置，至多九个位置与塔相距一个区块以内。
         helper.assertTrue(nearby > 0 && nearby < samples * 0.03, "瞭望塔与装饰门选点过近或重合的次数异常：" + nearby);
         helper.succeed();
     }

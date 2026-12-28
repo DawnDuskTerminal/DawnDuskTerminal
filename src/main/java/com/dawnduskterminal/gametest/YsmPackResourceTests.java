@@ -16,6 +16,7 @@ import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
 import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
 import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
 import com.dawnduskterminal.modules.ysm.StringYsm;
+import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.registry.ModSounds;
@@ -58,6 +59,7 @@ public final class YsmPackResourceTests {
         checkGeometry(helper, GhastFruityYsm.HELD_BLOCK.getPath());
         checkBinding(helper, GhasbigailYsm.MAIN, 1);
         checkBinding(helper, GhayelliupiterYsm.MAIN, 6);
+        checkBinding(helper, TestGhast592Ysm.MAIN, 1, 50);
         checkBinding(helper, StringYsm.MAIN, 2);
         checkBinding(helper, StringYsm.LARGE, 2);
         checkBinding(helper, VirtualImageYsm.MAIN, 1);

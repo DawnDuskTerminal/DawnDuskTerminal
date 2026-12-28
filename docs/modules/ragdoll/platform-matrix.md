@@ -4,22 +4,24 @@
 
 按实际求解进程所在平台计数，服务端路径取专服平台，客户端路径取各求解客户端的平台。
 求解引擎固定为 Frostfleee。
-每个平台须验证 1 个引擎 × 2 个求解端 × 14 种 `Kind` = 28 项，五个平台共 140 项。
-下表按求解端列出待验项数，最终快照在 Linux x86_64（glibc）已通过 28/28 项，其余四平台仍待验 112 项。
+每个平台须验证 1 个引擎 × 2 个求解端 × 13 种 `Kind` = 26 项，五个平台共 130 项。
+下表按求解端列出待验项数。
+原有快照在 Linux x86_64（glibc）已通过 28 项，其中 4 项为已移除的弦遗体验证。
+新增的测试恶魂592在各平台均待完整双客户端验收。
 
 | 平台 | 服务端 | 客户端 |
 |---|---:|---:|
-| Windows x64 | 14 | 14 |
-| Linux x64 glibc | 0 | 0 |
-| Linux ARM64 glibc | 14 | 14 |
-| macOS x64 | 14 | 14 |
-| macOS ARM64 | 14 | 14 |
+| Windows x64 | 13 | 13 |
+| Linux x64 glibc | 1 | 1 |
+| Linux ARM64 glibc | 13 | 13 |
+| macOS x64 | 13 | 13 |
+| macOS ARM64 | 13 | 13 |
 
-每列的 14 项均按 `RagdollBackend.Kind` 枚举，大小弦分别计数，外观变体不另计。
+每端的 13 项均按 `RagdollBackend.Kind` 枚举，外观变体不另计。
 
 - `FOREST_RANGER`、`LIVING_ARMOR`、`GHAST_ELITE`、`GHAST_FRUITY`、`VIRTUAL_IMAGE`。
-- `STRING_SMALL`、`STRING_LARGE`、`TOWER_GHAST`、`GHAYELLIUPITER`、`GHASBIGAIL`。
-- `GHASLIME`、`GHASLIME_HATCHLING`、`ZOMBIE`、`LOYAL_ZOMBIE`。
+- `TOWER_GHAST`、`GHAYELLIUPITER`、`GHASBIGAIL`。
+- `GHASLIME`、`GHASLIME_HATCHLING`、`ZOMBIE`、`LOYAL_ZOMBIE`、`TEST_GHAST_592`。
 
 第三阶段除 Frostfleee 服务端外通过本机专项 5 × 14 = 70 项，第四阶段（`0830973f`）补齐该端全部 14 项。
 

@@ -38,6 +38,122 @@
       "dawnduskterminal:portal_hurt"
     ]
   },
+  "music.general": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:music/06_demo",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/encounter",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/field",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/onefish",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/theforest",
+        "stream": true
+      }
+    ]
+  },
+  "music.polar_dawn": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:music.general",
+        "type": "event"
+      },
+      {
+        "name": "dawnduskterminal:music/sun",
+        "stream": true
+      }
+    ]
+  },
+  "music.polar_dusk": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:music.general",
+        "type": "event"
+      },
+      {
+        "name": "dawnduskterminal:music/ash",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/smoke",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/pluto",
+        "stream": true
+      }
+    ]
+  },
+  "music.sky": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:music.general",
+        "type": "event"
+      },
+      {
+        "name": "dawnduskterminal:music/skygate",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/voyage",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/journey",
+        "stream": true
+      }
+    ]
+  },
+  "music.underground": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:music.general",
+        "type": "event"
+      },
+      {
+        "name": "dawnduskterminal:music/under1",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/under2",
+        "stream": true
+      }
+    ]
+  },
+  "music.deep": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:music.general",
+        "type": "event"
+      },
+      {
+        "name": "dawnduskterminal:music/lift",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/parafox",
+        "stream": true
+      }
+    ]
+  },
+  "music.first_sun": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:music/sun",
+        "stream": true
+      }
+    ]
+  },
   "carminite_staff_shoot": {
     "subtitle": "subtitles.dawnduskterminal.carminite_staff_shoot",
     "sounds": [
@@ -105,6 +221,12 @@
     "subtitle": "subtitles.dawnduskterminal.expowheel_ambient",
     "sounds": [
       "dawnduskterminal:expowheel_ambient"
+    ]
+  },
+  "expowheel_ring": {
+    "subtitle": "subtitles.dawnduskterminal.expowheel_ring",
+    "sounds": [
+      "dawnduskterminal:expowheel_ring"
     ]
   },
   "tower_ghast_ambient": {
@@ -288,6 +410,105 @@
     "sounds": [
       {
         "name": "dawnduskterminal:requiem/nanana",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/mice": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/mice",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/minecart": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/minecart",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/sweden": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/sweden",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/venus": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/venus",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/wethands": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/wethands",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/find": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/find",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/home": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/home",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/mark": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/mark",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/radio": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/radio",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/step": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/step",
+        "stream": true,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "requiem/thread": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:requiem/thread",
         "stream": true,
         "attenuation_distance": 32
       }

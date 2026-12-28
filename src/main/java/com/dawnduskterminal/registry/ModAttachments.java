@@ -5,6 +5,7 @@ import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.portal.logic.PortalState;
 import com.dawnduskterminal.progression.BossProgress;
 import com.dawnduskterminal.world.HuiVitals;
+import com.mojang.serialization.Codec;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -21,6 +22,13 @@ public final class ModAttachments {
             "boss_progress",
             () -> AttachmentType.builder(BossProgress::empty)
                     .serialize(BossProgress.CODEC)
+                    .copyOnDeath()
+                    .build());
+
+    public static final Supplier<AttachmentType<Boolean>> VISITED_POLAR_DAWN = ATTACHMENTS.register(
+            "visited_polar_dawn",
+            () -> AttachmentType.builder(() -> false)
+                    .serialize(Codec.BOOL)
                     .copyOnDeath()
                     .build());
 

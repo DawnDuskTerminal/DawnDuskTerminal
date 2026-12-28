@@ -46,6 +46,11 @@ public final class StringRenderer {
         }
 
         @Override
+        protected boolean suppressDefaultDeathRotation() {
+            return true;
+        }
+
+        @Override
         protected float scaleOf(StringEntity entity) {
             return entity.getRenderScale();
         }

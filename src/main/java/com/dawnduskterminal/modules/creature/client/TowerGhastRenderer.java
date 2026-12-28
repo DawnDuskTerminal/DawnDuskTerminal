@@ -6,6 +6,7 @@ import com.dawnduskterminal.geckolib3.core.builder.Animation;
 import com.dawnduskterminal.geckolib3.core.builder.ILoopType.EDefaultLoopTypes;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.entity.TowerGhastEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -57,18 +58,22 @@ public final class TowerGhastRenderer {
     }
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(TowerGhast.TOWER_GHAST.get(), Renderer::new);
+        event.registerEntityRenderer(TowerGhast.TOWER_GHAST.get(), context -> new Renderer(context, true));
+        event.registerEntityRenderer(TestGhast592.ENTITY.get(), context -> new Renderer(context, false));
     }
 
     private static final class Renderer extends YsmEntityRenderer<TowerGhastEntity, Animatable> {
-        private Renderer(EntityRendererProvider.Context context) {
+        private final boolean hasDeathClip;
+
+        private Renderer(EntityRendererProvider.Context context, boolean hasDeathClip) {
             super(context, Animatable::new);
+            this.hasDeathClip = hasDeathClip;
         }
 
-        /** 默认模型播放自身的死亡片段并停留在末帧。 */
+        /** 只有 591 的默认模型具有死亡片段。 */
         @Override
         protected boolean suppressDefaultDeathRotation() {
-            return true;
+            return hasDeathClip;
         }
     }
 
@@ -95,7 +100,7 @@ public final class TowerGhastRenderer {
          */
         @Override
         protected String mainClip(AnimationEvent<YsmAnimatable<TowerGhastEntity>> event) {
-            return TowerGhastEntity.mainAnimation(this.entity, isMoving(event.getPartialTick()));
+            return this.entity.mainAnimation(isMoving(event.getPartialTick()));
         }
 
         @Override

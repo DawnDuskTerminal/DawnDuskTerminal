@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "dawnduskterminal:carminited_leather"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:carminited_leather_wall",
+    "count": 6
+  }
+}

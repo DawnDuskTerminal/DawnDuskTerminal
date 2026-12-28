@@ -1,5 +1,7 @@
 package com.dawnduskterminal.registry;
 
+import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.material.content.CarminitedLeather;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
@@ -19,6 +21,23 @@ import net.minecraft.world.level.block.state.properties.BlockSetType;
  * </ul>
  */
 public final class ModBlockSetTypes {
+    /** 活性恶魂皮门与活板门保留皮革的柔软质地，开合时使用木质铰链的声音。 */
+    public static final BlockSetType CARMINITED_LEATHER = BlockSetType.register(new BlockSetType(
+            DawnDuskTerminal.id(CarminitedLeather.ID).toString(),
+            true,
+            true,
+            false,
+            BlockSetType.PressurePlateSensitivity.EVERYTHING,
+            SoundType.WOOL,
+            SoundEvents.WOODEN_DOOR_CLOSE,
+            SoundEvents.WOODEN_DOOR_OPEN,
+            SoundEvents.WOODEN_TRAPDOOR_CLOSE,
+            SoundEvents.WOODEN_TRAPDOOR_OPEN,
+            SoundEvents.WOODEN_PRESSURE_PLATE_CLICK_OFF,
+            SoundEvents.WOODEN_PRESSURE_PLATE_CLICK_ON,
+            SoundEvents.WOODEN_BUTTON_CLICK_OFF,
+            SoundEvents.WOODEN_BUTTON_CLICK_ON));
+
     /** 锻铁玻璃那一档：能空手开、玻璃音效、铁活板门的开合声 */
     public static final BlockSetType WROUGHT_IRON_GLASS = BlockSetType.register(new BlockSetType(
             "wrought_iron_glass",

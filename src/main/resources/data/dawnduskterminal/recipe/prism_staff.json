@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SQS",
+    " W ",
+    " B "
+  ],
+  "key": {
+    "S": {
+      "item": "dawnduskterminal:sky_slices"
+    },
+    "Q": {
+      "item": "dawnduskterminal:snow_queen_trophy"
+    },
+    "W": {
+      "item": "twilightforest:twilight_scepter"
+    },
+    "B": {
+      "item": "minecraft:blaze_rod"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:prism_staff",
+    "count": 1
+  }
+}

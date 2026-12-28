@@ -1,7 +1,6 @@
 package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
-import com.dawnduskterminal.modules.creature.entity.StringEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
@@ -93,7 +92,7 @@ final class RagdollRig {
     final Map<String, Integer> names = new HashMap<>();
     private final java.util.Set<Long> embedded = new java.util.HashSet<>();
     final double scale;
-    boolean ring, floating, carrier;
+    boolean floating, carrier;
 
     RagdollRig floating() {
         floating = true;
@@ -138,13 +137,12 @@ final class RagdollRig {
         if (kind == null) throw new IllegalArgumentException("Unsupported local mob: " + mob.getType());
         double height = mob.getBbHeight();
         return switch (kind) {
-            case STRING_SMALL, STRING_LARGE -> string(kind == Kind.STRING_LARGE, ((StringEntity) mob).getRenderScale());
             case GHAST_ELITE, GHAST_FRUITY -> ghast(kind == Kind.GHAST_ELITE, height);
             case GHAYELLIUPITER -> carrier(height);
             case GHASBIGAIL -> drone(height);
             case GHASLIME, GHASLIME_HATCHLING -> slime(mob.getBbWidth(), kind == Kind.GHASLIME_HATCHLING);
             case FOREST_RANGER -> humanoid(height, true, true);
-            case TOWER_GHAST -> humanoid(height, true, true).floating();
+            case TOWER_GHAST, TEST_GHAST_592 -> humanoid(height, true, true).floating();
             case LIVING_ARMOR, VIRTUAL_IMAGE, ZOMBIE, LOYAL_ZOMBIE -> humanoid(height, false, false);
         };
     }
@@ -200,35 +198,6 @@ final class RagdollRig {
                     part.local.set(0, 0, Math.sin(angle * .5), Math.cos(angle * .5));
                 }
             }
-        }
-        return rig;
-    }
-
-    static RagdollRig string(boolean large, double size) {
-        RagdollRig rig = new RagdollRig(size);
-        rig.ring = true;
-        int count = large ? 12 : 8;
-        double radius = large ? 2.5 : 1;
-        double half = large ? .25 : .125;
-        for (int i = 0; i < count; i++) {
-            double a = i * Math.PI * 2 / count;
-            rig.part(
-                    "segiment" + (i + 1),
-                    radius * Math.sin(a),
-                    radius + half + radius * Math.cos(a),
-                    0,
-                    half,
-                    half,
-                    half,
-                    1);
-        }
-        for (int i = 0; i < count; i++) {
-            Body a = rig.parts.get(i), b = rig.parts.get((i + 1) % count);
-            double x = (b.x - a.x), y = (b.y - a.y), length = Math.hypot(x, y);
-            rig.joints.add(Joint.ball(a, b, (a.x + b.x) / 2, (a.y + b.y) / 2, 0, x / length, y / length, 0, 0, 0, 1)
-                    .swing(-.62, .62, -.62, .62)
-                    .twist(-.4, .4)
-                    .damping(2));
         }
         return rig;
     }

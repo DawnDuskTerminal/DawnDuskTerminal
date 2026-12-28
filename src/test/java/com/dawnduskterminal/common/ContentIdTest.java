@@ -40,7 +40,6 @@ public final class ContentIdTest {
             "LeatherBlocks",
             "RosyGround",
             "WroughtIronGlass",
-            "Canocan",
             "FairyDianthus",
             "Experiment052",
             "SusCakes",

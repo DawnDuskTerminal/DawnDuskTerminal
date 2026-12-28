@@ -651,7 +651,7 @@ public final class AnimationControllerTest {
         scenario(failures, "synchronized appearance at initialization", AnimationControllerTest::appearance);
         scenario(failures, "entity action across reloads", AnimationControllerTest::actionReload);
         scenario(failures, "manual stop keeps automatic layers", AnimationControllerTest::actionStop);
-        scenario(failures, "ten built-in YSM bindings", YsmModelTest::checkBindings);
+        scenario(failures, "built-in YSM bindings", YsmModelTest::checkBindings);
         scenario(failures, "YSM pack file keys", YsmModelTest::checkFileNames);
         scenario(failures, "YSM metadata fallback", YsmModelTest::checkMetadataFallback);
         scenario(failures, "sound exactly at loop end", () -> soundCatchUp(1, 0));

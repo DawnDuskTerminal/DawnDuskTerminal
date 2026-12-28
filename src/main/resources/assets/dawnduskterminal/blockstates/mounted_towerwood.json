@@ -1,7 +1,22 @@
 {
-  "variants": {
-    "": {
-      "model": "dawnduskterminal:block/mounted_towerwood"
-    }
-  }
+  "multipart": [
+    {"apply": {"model": "dawnduskterminal:block/mounted_towerwood"}},
+    {"when": {"rune": "vanishing_block"}, "apply": {"model": "dawnduskterminal:block/tower_rune_vanishing_block"}},
+    {"when": {"rune": "unbreakable_vanishing_block"}, "apply": {"model": "dawnduskterminal:block/tower_rune_unbreakable_vanishing_block"}},
+    {"when": {"rune": "reappearing_block"}, "apply": {"model": "dawnduskterminal:block/tower_rune_reappearing_block"}},
+    {"when": {"rune": "locked_vanishing_block"}, "apply": {"model": "dawnduskterminal:block/tower_rune_locked_vanishing_block"}},
+    {"when": {"rune": "carminite_builder"}, "apply": {"model": "dawnduskterminal:block/tower_rune_carminite_builder"}},
+    {"when": {"rune": "antibuilder"}, "apply": {"model": "dawnduskterminal:block/tower_rune_antibuilder"}},
+    {"when": {"rune": "carminite_reactor"}, "apply": {"model": "dawnduskterminal:block/tower_rune_carminite_reactor"}},
+    {"when": {"rune": "ghast_trap"}, "apply": {"model": "dawnduskterminal:block/tower_rune_ghast_trap"}},
+    {"when": {"rune": "encased_fire_jet"}, "apply": {"model": "dawnduskterminal:block/tower_rune_encased_fire_jet"}},
+    {"when": {"rune": "encased_smoker"}, "apply": {"model": "dawnduskterminal:block/tower_rune_encased_smoker"}},
+    {"when": {"rune": "locked_tower"}, "apply": {"model": "dawnduskterminal:block/tower_rune_locked_tower"}},
+    {"when": {"rune": "towerdev_builder_type2"}, "apply": {"model": "dawnduskterminal:block/tower_rune_towerdev_builder_type2"}},
+    {"when": {"rune": "antibuilder_type2"}, "apply": {"model": "dawnduskterminal:block/tower_rune_antibuilder_type2"}},
+    {"when": {"rune": "e_115_regenerator"}, "apply": {"model": "dawnduskterminal:block/tower_rune_e_115_regenerator"}},
+    {"when": {"rune": "experiment_052"}, "apply": {"model": "dawnduskterminal:block/tower_rune_experiment_052"}},
+    {"when": {"rune": "experiment_065"}, "apply": {"model": "dawnduskterminal:block/tower_rune_experiment_065"}},
+    {"when": {"rune": "experiment_069"}, "apply": {"model": "dawnduskterminal:block/tower_rune_experiment_069"}}
+  ]
 }

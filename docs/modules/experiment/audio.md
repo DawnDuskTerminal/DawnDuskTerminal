@@ -64,15 +64,17 @@
 摩擦为 0.9，寿命为 40±4 tick，尺寸为两倍并从 0 增至完整大小。
 初始上升后每 tick 额外上升 0.006 至 0.016；不能用会将横向速度清零的原版 `NOTE` 替代。
 
-素材在 `assets/dawnduskterminal/sounds/requiem/`，当前六支，长度为 17 至 25 秒。
-新增曲目时同步 `.ogg`、`sounds.json`、`ModSounds#REQUIEM_TRACKS` 与 `jukebox_song` 条目，服务端每次随机选择曲目下标。
+镇魂曲的曲库包含原有的 6 首曲目、5 首 C418 旋律录音和 6 首暮色森林旋律录音，共 17 首。
+单声道 Ogg Vorbis 录音存放在 `assets/dawnduskterminal/sounds/requiem/`。
+手持施放和投入唱片机时，服务端均从 `ModJukeboxSongs#TRACK_NAMES` 对应的曲目中等概率抽取一首。
+新增曲目时须在表尾追加文件名，并同步更新时长表、`sounds.json` 与 `jukebox_song` 条目。
 协议为 `RequiemStartPayload`（实体 ID 与曲目下标）和 `RequiemStopPayload`（实体 ID）。
 `modules/experiment/client/RequiemSounds` 管理跟随施放者的 `RequiemSoundInstance`，音源为 `RECORDS`，开启 `looping`。
 每条曲目均须设置 `stream: true` 与 `attenuation_distance: 32`。
 测试入口为 `gametest/Experiment095Tests`，曲目资源检查按注册表逐项核对，不固定支数。
 
 **唱片机。** 物品带 `minecraft:jukebox_playable` 组件，可以放进唱片机，放进之后由 `item/JukeboxRequiem` 接管。
-六条 `jukebox_song` 位于 `data/dawnduskterminal/jukebox_song/requiem/`，id 与声音事件 id 完全相同。
+每首曲目在 `data/dawnduskterminal/jukebox_song/requiem/` 下均有独立条目，标识与声音事件一致。
 字段为 `sound_event`、`description`、`length_in_seconds: 300.0` 与 `comparator_output: 15`。
 歌曲条目必须落在数据包注册表里：客户端按注册表 id 取曲目，内联持有者取不到。
 默认组件指第一支曲子，真正的摇曲发生在投入那一刻，结果写进物品组件。
@@ -89,7 +91,9 @@
 客户端接管原版那条唱片播放路径：`mixin/LevelRendererJukeboxMixin` 取消 `playJukeboxSong`，改起 `modules/experiment/client/JukeboxRequiemSound`。
 该实例位置固定在唱片机上，音量 1.0，音源 `RECORDS`，开启 `looping`，可听半径仍由 `attenuation_distance: 32` 决定。
 原版那支音量 4.0，会把可听半径放大到 128 格且不循环，不能沿用。
-唱片机这边每支曲子放满两遍换下一支，时长常量在 `ModSounds#REQUIEM_TRACK_TICKS`，由 `tools/audio/requiem_track_ticks.py` 从 Ogg granule 测得。
+唱片机每播放两遍更换一次曲目，耐久耗尽时立即停止播放。
+例如，`step` 单次播放约需 197 秒，满耐久的镇魂曲在第二遍播放期间即会耗尽耐久。
+单次播放时长由 `tools/audio/requiem_track_ticks.py` 测得，按曲目顺序写入 `ModSounds#REQUIEM_TRACK_TICKS`。
 换曲发生在声音 tick 回调里，新实例必须走 `queueTickingSound`。
 按住右键那一版不换曲：一支曲子循环到松手，与本次改动前一致。
 唱片机在放时比较器输出与红石信号均为 15，3 格内的鹦鹉会随之起舞。

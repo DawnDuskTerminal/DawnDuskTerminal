@@ -2,6 +2,8 @@ package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.crafting.TagSmeltingRecipe;
+import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.crafting.ExpowheelRingRecipe;
 import com.dawnduskterminal.modules.machine.crafting.TowerKeyShapedRecipe;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.Registries;
@@ -47,6 +49,9 @@ public final class ModRecipeSerializers {
                     return TowerKeyShapedRecipe.STREAM_CODEC;
                 }
             });
+
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ExpowheelRingRecipe>> EXPOWHEEL_RING =
+            SERIALIZERS.register(ExpowheelFleshbook.ID + "_ring", ExpowheelRingRecipe.Serializer::new);
 
     private ModRecipeSerializers() {}
 

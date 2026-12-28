@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "type": "neoforge:compound",
+      "children": [
+        {
+          "type": "neoforge:components",
+          "items": "dawnduskterminal:experiment_042",
+          "components": {
+            "dawnduskterminal:book_origin": "chest"
+          }
+        },
+        {
+          "type": "neoforge:components",
+          "items": "dawnduskterminal:experiment_042",
+          "components": {
+            "dawnduskterminal:book_origin": "copy"
+          }
+        }
+      ]
+    },
+    {
+      "item": "dawnduskterminal:experiment_058"
+    },
+    {
+      "item": "dawnduskterminal:tower_rune_reappearing_block"
+    },
+    {
+      "type": "dawnduskterminal:strong_sword"
+    }
+  ],
+  "result": {
+    "id": "dawnduskterminal:experiment_057"
+  }
+}

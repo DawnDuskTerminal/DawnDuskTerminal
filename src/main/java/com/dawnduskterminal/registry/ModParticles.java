@@ -75,6 +75,10 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CARMINITE_EMBER =
             register("particle_carminite_ember");
 
+    /** 博览之环经过玩家身边时使用较小的砷铅铁余烬。 */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> EXPOWHEEL_RING_EMBER =
+            register("particle_expowheel_ring_ember");
+
     /**
      * 试验物品 043 的大火焰：初速随粒子选项一起发，不走原版那种给客户端现摇随机速度的路子
      *

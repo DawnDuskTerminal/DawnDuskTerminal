@@ -125,7 +125,6 @@ public final class RagdollCorpseEntity extends Entity {
             CompoundTag tag = new CompoundTag();
             tag.putUUID("source", source);
             tag.putInt("appearance", appearance);
-            if (skeleton.ring()) tag.putBoolean("large", skeleton.size() == 12);
             tag.putBoolean("still", still);
             tag.putDouble("x", root.x);
             tag.putDouble("y", root.y);
@@ -147,9 +146,7 @@ public final class RagdollCorpseEntity extends Entity {
 
         /** 解出同步帧；段数与本骨架不符或任一数值越界时返回 {@code null}。 */
         static Frame decode(CompoundTag tag, RagdollSkeleton skeleton) {
-            if (!tag.contains("appearance", Tag.TAG_INT) || (tag.getBoolean("large") && !skeleton.ring())) return null;
-            if (skeleton == RagdollSkeleton.STRING_SMALL && tag.getBoolean("large"))
-                skeleton = RagdollSkeleton.STRING_LARGE;
+            if (!tag.contains("appearance", Tag.TAG_INT) || tag.getBoolean("large")) return null;
             skeleton = skeleton.forAppearance(tag.getInt("appearance"));
             if (skeleton == null) return null;
             int[] values = tag.getIntArray("parts");

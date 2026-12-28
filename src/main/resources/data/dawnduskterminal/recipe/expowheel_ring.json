@@ -1,0 +1,20 @@
+{
+  "type": "dawnduskterminal:expowheel_ring",
+  "category": "equipment",
+  "pattern": [
+    "RRR",
+    "RIR",
+    "RRR"
+  ],
+  "key": {
+    "R": {
+      "tag": "dawnduskterminal:tower_runes"
+    },
+    "I": {
+      "item": "dawnduskterminal:hui_ingot"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:expowheel_ring"
+  }
+}

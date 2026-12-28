@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
+    "dawnduskterminal:rosy_grass",
+    "dawnduskterminal:rosy_dirt",
+    "dawnduskterminal:rosy_farmland",
     "dawnduskterminal:steeleaf_ore",
     "dawnduskterminal:canopy_frost_block",
     "dawnduskterminal:white_land_grass"

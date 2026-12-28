@@ -10,9 +10,13 @@ import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
 import com.dawnduskterminal.modules.equipment.registry.ModTiers;
 import com.dawnduskterminal.modules.experiment.content.Experiment046;
 import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.experiment.content.Experiment072;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteFieldEntity;
+import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.terrain.content.SkygatePine;
+import com.dawnduskterminal.modules.trophy.content.Trophies;
 import com.mojang.serialization.DynamicOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -46,6 +50,7 @@ import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.armortrim.TrimPattern;
 import net.minecraft.world.item.armortrim.TrimPatterns;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipe;
@@ -57,11 +62,14 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import twilightforest.init.TFItems;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * 迁移过来的装备只能在这里验证到「数值与注册」，发射 命中 掉血 靠实机，只有反应场的形状有断言
@@ -92,6 +100,130 @@ public final class EquipmentTests {
     private static final ArmorItem.Type[] SLOTS = {
         ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS,
     };
+
+    @GameTest(template = "ddt_empty")
+    public static void rangedWeaponsRequireTheirCraftingLayouts(GameTestHelper helper) {
+        checkWeaponRecipe(
+                helper,
+                Weapons.FIREWORK_MACHINEBOW.get(),
+                SkygatePine.SKYGATE_PINE_LOG_ITEM.get(),
+                Materials.OCHRE.get(),
+                Materials.STRING.get(),
+                TFItems.TRIPLE_BOW.get(),
+                Items.AIR,
+                TFItems.TANNED_LEATHER.get());
+        checkWeaponRecipe(
+                helper,
+                Weapons.PRISM_STAFF.get(),
+                Materials.SKY_SLICES.get(),
+                Trophies.SNOW_QUEEN_TROPHY.get(),
+                Items.AIR,
+                TFItems.TWILIGHT_SCEPTER.get(),
+                Items.AIR,
+                Items.BLAZE_ROD);
+        checkWeaponRecipe(
+                helper,
+                Weapons.TEARS_OF_BLOOD.get(),
+                TFItems.FIERY_TEARS.get(),
+                Experiment072.ITEM.get(),
+                LeatherBlocks.CARMINITED_LEATHER_ITEM.get(),
+                TFItems.LIFEDRAIN_SCEPTER.get(),
+                Items.AIR,
+                Materials.SCARLET_MOLYBDENUM_INGOT.get());
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void mothFanAndHornRequireTheirCraftingLayouts(GameTestHelper helper) {
+        checkWeaponRecipe(
+                helper,
+                Weapons.NIGHT_MOTH.get(),
+                Materials.CARID.get(),
+                Materials.ILLUSTRIOUS_POWDER.get(),
+                TFItems.GELATINOUS_SLIME_DROP.get(),
+                TFItems.MOONWORM_QUEEN.get(),
+                TFItems.RAVEN_FEATHER.get(),
+                TFItems.STINGBERRY.get());
+        checkWeaponRecipe(
+                helper,
+                Weapons.DEAD_MANS_FEATHER_FAN.get(),
+                TFItems.MAGIC_MAP_FOCUS.get(),
+                TFItems.MAGIC_MAP_FOCUS.get(),
+                Materials.CARID.get(),
+                TFItems.PEACOCK_FEATHER_FAN.get(),
+                Materials.TRANSFORE.get(),
+                TFItems.EXANIMATE_ESSENCE.get());
+        checkWeaponRecipe(
+                helper,
+                Weapons.GREAT_HORN.get(),
+                Materials.OCHRE.get(),
+                Items.HOPPER,
+                TFItems.KNIGHTMETAL_INGOT.get(),
+                TFItems.CRUMBLE_HORN.get(),
+                Items.AIR,
+                TFItems.LIVEROOT.get());
+        helper.succeed();
+    }
+
+    private static void checkWeaponRecipe(
+            GameTestHelper helper,
+            Item weapon,
+            Item topCorner,
+            Item top,
+            Item side,
+            Item center,
+            Item bottomCorner,
+            Item bottom) {
+        var level = helper.getLevel();
+        var grid = List.of(topCorner, top, topCorner, side, center, side, bottomCorner, bottom, bottomCorner);
+        var stacks = grid.stream().map(Item::getDefaultInstance).collect(Collectors.toList());
+        var input = CraftingInput.of(3, 3, stacks);
+        var recipes = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, input, level);
+        helper.assertTrue(recipes.size() == 1, weapon + " 的材料布局应当仅匹配一条配方。");
+        var recipe = recipes.getFirst().value();
+        var result = recipe.assemble(input, level.registryAccess());
+        helper.assertTrue(ItemStack.matches(result, new ItemStack(weapon)), "配方应当产出一件 " + weapon + "。");
+
+        Collections.swap(stacks, 4, 7);
+        helper.assertFalse(recipe.matches(CraftingInput.of(3, 3, stacks), level), weapon + " 的中央与下方材料不可互换。");
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void activeLeatherArmorTotalsAndRepair(GameTestHelper helper) {
+        int defense = 0;
+        float toughness = 0;
+        ItemStack skin = new ItemStack(LeatherBlocks.CARMINITED_LEATHER_ITEM.get());
+        var level = helper.getLevel();
+        for (int i = 0; i < SLOTS.length; i++) {
+            ArmorItem item = ModEquipment.CARMINITED_LEATHER_ARMOR.get(i).get();
+            helper.assertTrue(item.getType() == SLOTS[i], "leather armor slot " + i);
+            String pattern = switch (item.getType()) {
+                case HELMET -> "###" + "# #";
+                case CHESTPLATE -> "# #" + "###" + "###";
+                case LEGGINGS -> "###" + "# #" + "# #";
+                case BOOTS -> "# #" + "# #";
+                default -> throw new AssertionError(item.getType());
+            };
+            var cells = pattern.chars()
+                    .mapToObj(c -> c == '#' ? skin.copy() : ItemStack.EMPTY)
+                    .toList();
+            var input = CraftingInput.of(3, cells.size() / 3, cells);
+            var recipes = level.getRecipeManager().getRecipesFor(RecipeType.CRAFTING, input, level);
+            helper.assertTrue(
+                    recipes.size() == 1
+                            && recipes.getFirst()
+                                    .value()
+                                    .assemble(input, level.registryAccess())
+                                    .is(item),
+                    "expected a unique leather armor recipe for " + SLOTS[i]);
+            helper.assertTrue(
+                    item.isValidRepairItem(new ItemStack(item), skin), "active leather must repair its armor");
+            defense += item.getDefense();
+            toughness += item.getToughness();
+        }
+        helper.assertTrue(defense == 7 && toughness == 12, "expected 7 armor and 12 toughness");
+        helper.succeed();
+    }
 
     @GameTest(template = "ddt_empty")
     public static void scarletMolybdArmorMatchesT2(GameTestHelper helper) {

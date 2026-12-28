@@ -8,7 +8,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * 按照 YYHQ 的五份 Molang 模板实现 {@code fn.*} 四元数函数。
+ * 按照 YYHQ 的 Molang 模板实现 {@code fn.*} 四元数函数与飘带碰撞。
  *
  * <p>{@code ol} 表示以度为单位的欧拉角，按 X、Y、Z 轴顺序传入，旋转按 {@code Rz·Ry·Rx} 合成。
  * 四元数的字段为 {@code (w, x, y, z)}。{@code QuaternionAndVector} 的参数依次为向量和四元数。
@@ -18,6 +18,14 @@ public class FnBinding extends ContextBinding {
     public static final FnBinding INSTANCE = new FnBinding();
 
     private FnBinding() {
+        function("ribb_coll_cube", (context, arguments) -> {
+            Vector3f point = structToVector(arguments.getValue(context, 0));
+            Vector3f center = structToVector(arguments.getValue(context, 1));
+            Vector3f x = structToVector(arguments.getValue(context, 2)).sub(center);
+            Vector3f y = structToVector(arguments.getValue(context, 3)).sub(center);
+            Vector3f z = structToVector(arguments.getValue(context, 4)).sub(center);
+            return toStruct(pushOut(point, center, x, y, z));
+        });
         function("oltoquaternion", (context, arguments) -> {
             double halfX = Math.toRadians(arguments.getAsFloat(context, 0) / 2f);
             double halfY = Math.toRadians(arguments.getAsFloat(context, 1) / 2f);
@@ -75,6 +83,21 @@ public class FnBinding extends ContextBinding {
                     degrees(Math.asin(Math.clamp(sinY, -1f, 1f))),
                     degrees(Math.atan2(sinZ, cosZ))));
         });
+    }
+
+    /** YYHQ 以中心与三个半轴端点描述旋转盒。仅当点严格位于盒内时才推出。 */
+    private static Vector3f pushOut(Vector3f point, Vector3f center, Vector3f x, Vector3f y, Vector3f z) {
+        float lx = length(x), ly = length(y), lz = length(z);
+        if (lx == 0 || ly == 0 || lz == 0) return point;
+        Vector3f delta = point.sub(center, center);
+        float px = delta.dot(x) / lx, py = delta.dot(y) / ly, pz = delta.dot(z) / lz;
+        float dx = lx - Math.abs(px), dy = ly - Math.abs(py), dz = lz - Math.abs(pz);
+        float depth = Math.min(dx, Math.min(dy, dz));
+        if (depth <= 0) return point;
+        // 模板依次覆写结果，等距时优先 Z、Y、X，投影为零时取负向。
+        if (depth == dz) return point.fma((pz > 0 ? depth : -depth) / lz, z);
+        if (depth == dy) return point.fma((py > 0 ? depth : -depth) / ly, y);
+        return point.fma((px > 0 ? depth : -depth) / lx, x);
     }
 
     private static float degrees(double radians) {

@@ -1,4 +1,4 @@
-package com.dawnduskterminal.modules.terrain.client;
+package com.dawnduskterminal.client.model;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import net.minecraft.client.renderer.RenderType;
@@ -9,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -19,31 +18,26 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 塔木窗户的竖直连接纹理，对应 Create 原版金合欢木窗户的竖向 2x2 连接图集。
- *
- * <p>只重映射使用 {@code towerwood_window_connected} 的侧面；顶面与底面使用
- * {@code towerwood_window_top}，与物品栏图标的顶底面一致。
- * 邻居只认同一种窗户方块，上方连通取第 1 格，下方连通取第 2 格，上下都连通取第 3 格。
- */
-public class TowerWoodWindowModel extends BakedModelWrapper<BakedModel> {
+/** 按面选择 2×2 纵向连接图集中的一格，保留其他贴图的原始 UV。 */
+public final class VerticalConnectedModel extends BakedModelWrapper<BakedModel> {
     private static final int SHEET_SIZE = 2;
     private static final int VERTEX_STRIDE = 8;
     private static final int U_OFFSET = 4;
     private static final int V_OFFSET = 5;
-    private static final ResourceLocation SHEET = DawnDuskTerminal.id("block/towerwood_window_connected");
-    private static final ModelProperty<Integer> TILE_INDEX = new ModelProperty<>();
+    private static final ModelProperty<VerticalConnection> CONNECTION = new ModelProperty<>();
 
-    public TowerWoodWindowModel(BakedModel original) {
+    private final ResourceLocation sheet;
+    private final boolean connectEnds;
+
+    public VerticalConnectedModel(BakedModel original, ResourceLocation id, boolean connectEnds) {
         super(original);
+        this.sheet = DawnDuskTerminal.id("block/" + id.getPath() + "_connected");
+        this.connectEnds = connectEnds;
     }
 
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData modelData) {
-        Block block = state.getBlock();
-        boolean above = level.getBlockState(pos.above()).is(block);
-        boolean below = level.getBlockState(pos.below()).is(block);
-        return ModelData.of(TILE_INDEX, (above ? 1 : 0) + (below ? 2 : 0));
+        return ModelData.of(CONNECTION, VerticalConnection.at(level, pos, state.getBlock(), connectEnds));
     }
 
     @Override
@@ -57,13 +51,16 @@ public class TowerWoodWindowModel extends BakedModelWrapper<BakedModel> {
         if (quads.isEmpty()) {
             return quads;
         }
-        Integer stored = data.get(TILE_INDEX);
-        int sideIndex = stored == null ? 0 : stored;
+        VerticalConnection connection = data.get(CONNECTION);
         List<BakedQuad> out = new ArrayList<>(quads.size());
         for (BakedQuad quad : quads) {
-            if (quad.getSprite().contents().name().equals(SHEET)) {
-                // 只有侧面用连接图集，按上下邻居取竖向连接格；顶面与底面走独立贴图，原样输出
-                out.add(remap(quad, sideIndex));
+            if (quad.getSprite().contents().name().equals(sheet)) {
+                Direction face = quad.getDirection();
+                // 双面笼板的正反面共享同一段纹理。顶板和底板按实际高度判断，避免背面选反上下段。
+                if (connectEnds && side == null && face.getAxis().isVertical()) {
+                    face = Float.intBitsToFloat(quad.getVertices()[1]) > 0.5F ? Direction.UP : Direction.DOWN;
+                }
+                out.add(remap(quad, connection == null ? 0 : connection.tile(face)));
             } else {
                 out.add(quad);
             }

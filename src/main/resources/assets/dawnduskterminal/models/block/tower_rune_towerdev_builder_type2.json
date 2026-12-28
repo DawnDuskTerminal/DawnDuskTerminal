@@ -1,0 +1,7 @@
+{
+  "parent": "dawnduskterminal:block/template_tower_rune",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "all": "dawnduskterminal:block/tower_rune_towerdev_builder_type2"
+  }
+}

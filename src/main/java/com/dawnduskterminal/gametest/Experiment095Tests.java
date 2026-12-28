@@ -218,10 +218,12 @@ public final class Experiment095Tests {
                     path + ".ogg must ship with the mod and carry real audio, got " + ogg.length + " bytes");
             JsonObject entry = sounds.getAsJsonObject(path);
             helper.assertTrue(entry != null, "sounds.json must carry an entry for " + path);
+            helper.assertTrue(entry.getAsJsonArray("sounds").size() == 1, path + " must select exactly one recording");
             JsonObject sound = entry.getAsJsonArray("sounds").get(0).getAsJsonObject();
             helper.assertTrue(
-                    sound.get("stream").getAsBoolean(),
-                    path + " must stream: a 15~25 second track is not worth holding in memory whole");
+                    sound.get("name").getAsString().equals(event.getLocation().toString()),
+                    path + " must play its own recording, got " + sound.get("name"));
+            helper.assertTrue(sound.get("stream").getAsBoolean(), path + " must stream");
             helper.assertTrue(
                     sound.get("attenuation_distance").getAsInt() == 32,
                     path + " must be audible inside 32 blocks, got attenuation_distance "

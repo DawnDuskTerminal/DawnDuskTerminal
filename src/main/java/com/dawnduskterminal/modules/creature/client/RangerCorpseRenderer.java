@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.client.animation.YsmPack;
 import com.dawnduskterminal.client.animation.YsmPacks;
 import com.dawnduskterminal.geckolib3.geo.IGeoRenderer;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoBone;
@@ -8,6 +9,7 @@ import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
 import com.dawnduskterminal.geckolib3.util.RenderUtils;
 import com.dawnduskterminal.modules.creature.content.RangerCorpse;
+import com.dawnduskterminal.modules.creature.content.TestGhast592Corpse;
 import com.dawnduskterminal.modules.creature.content.TowerGhastCorpse;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
@@ -15,6 +17,7 @@ import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
 import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
+import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -59,6 +62,7 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(RangerCorpse.TYPE.get(), RangerCorpseRenderer::new);
         event.registerEntityRenderer(TowerGhastCorpse.TYPE.get(), RangerCorpseRenderer::new);
+        event.registerEntityRenderer(TestGhast592Corpse.TYPE.get(), RangerCorpseRenderer::new);
     }
 
     @SubscribeEvent
@@ -166,6 +170,7 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
     static BindModel bind(GeoModel geometry, RagdollSkeleton skeleton) {
         AnimatedGeoModel animated = new AnimatedGeoModel(geometry);
         if (skeleton == RagdollSkeleton.TOWER_GHAST) TowerGhastRenderer.bindCorpse(animated);
+        if (skeleton == RagdollSkeleton.TEST_GHAST_592) TestGhast592Pose.bindCorpse(animated);
         List<BindPiece> pieces = new ArrayList<>();
         PoseStack bind = new PoseStack();
         for (AnimatedGeoBone bone : animated.topLevelBones()) {
@@ -224,17 +229,20 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
                 : 0;
     }
 
+    private static YsmPack ghastPack(RagdollSkeleton skeleton) {
+        return YsmPacks.get(
+                (skeleton == RagdollSkeleton.TEST_GHAST_592 ? TestGhast592Ysm.MAIN : TowerGhastYsm.MAIN).id());
+    }
+
     private static float scale(Frame pose) {
-        return pose.skeleton() == RagdollSkeleton.TOWER_GHAST
-                ? YsmPacks.get(TowerGhastYsm.MAIN.id()).heightScale()
-                : SCALE;
+        return pose.skeleton().floatingHumanoid() ? ghastPack(pose.skeleton()).heightScale() : SCALE;
     }
 
     private static GeoModel geometry(Frame pose) {
-        if (pose.skeleton() != RagdollSkeleton.TOWER_GHAST)
+        if (!pose.skeleton().floatingHumanoid())
             return YsmPacks.geometry(
                     ForestRangerYsm.appearance(appearance(pose)).geometry());
-        var pack = YsmPacks.get(TowerGhastYsm.MAIN.id());
+        var pack = ghastPack(pose.skeleton());
         if (pack.model() == null || pack.texture() == null) return null;
         return YsmPacks.geometry(pack.model());
     }
@@ -245,8 +253,8 @@ public final class RangerCorpseRenderer extends EntityRenderer<RagdollCorpseEnti
 
     @Override
     public ResourceLocation getTextureLocation(RagdollCorpseEntity entity) {
-        if (entity.skeleton() == RagdollSkeleton.TOWER_GHAST)
-            return YsmPacks.get(TowerGhastYsm.MAIN.id()).texture();
+        if (entity.skeleton().floatingHumanoid())
+            return ghastPack(entity.skeleton()).texture();
         return ForestRangerYsm.appearance(appearance(entity.currentPose())).texture();
     }
 

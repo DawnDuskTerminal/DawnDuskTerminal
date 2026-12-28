@@ -7,18 +7,12 @@ import com.dawnduskterminal.client.animation.YsmPacks;
 import com.dawnduskterminal.geckolib3.geo.IGeoRenderer;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.render.built.GeoModel;
-import com.dawnduskterminal.modules.creature.content.StringCorpse;
 import com.dawnduskterminal.modules.creature.content.VirtualImageCorpse;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
-import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
-import com.dawnduskterminal.modules.creature.entity.StringEntity;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageEntity;
-import com.dawnduskterminal.modules.ysm.StringYsm;
 import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
-import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -34,7 +28,7 @@ import org.joml.Quaternionf;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-/** 虚像与弦共用流体贴图。弦的几何原件将每节绘制在原点，须按各节弦长和方向重建绑定姿态。 */
+/** 虚像遗体沿用本体的流体贴图与自发光渲染层。 */
 @EventBusSubscriber(modid = DawnDuskTerminal.MOD_ID, value = Dist.CLIENT)
 public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntity>
         implements IGeoRenderer<RagdollCorpseEntity> {
@@ -47,26 +41,17 @@ public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntit
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(VirtualImageCorpse.TYPE.get(), FluidCorpseRenderer::new);
-        event.registerEntityRenderer(StringCorpse.TYPE.get(), FluidCorpseRenderer::new);
     }
 
     @SubscribeEvent
     public static void replaceOriginal(RenderLivingEvent.Pre<?, ?> event) {
-        var mob = event.getEntity();
-        if ((mob instanceof VirtualImageEntity || mob instanceof StringEntity)
-                && mob.isDeadOrDying()
-                && mob instanceof net.minecraft.world.entity.Mob source
+        if (event.getEntity() instanceof VirtualImageEntity source
+                && source.isDeadOrDying()
                 && DeathRagdoll.hasServerCorpse(source)) event.setCanceled(true);
     }
 
-    private static YsmModel binding(RagdollSkeleton skeleton) {
-        return skeleton.ring()
-                ? StringYsm.form(skeleton.size() == RagdollSkeleton.STRING_LARGE.size())
-                : VirtualImageYsm.MAIN;
-    }
-
-    static boolean hasGeometry(RagdollCorpseEntity.Frame pose) {
-        return YsmPacks.geometry(binding(pose.skeleton()).geometry()) != null;
+    static boolean hasGeometry() {
+        return YsmPacks.geometry(VirtualImageYsm.MAIN.geometry()) != null;
     }
 
     @Override
@@ -80,7 +65,7 @@ public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntit
         var pose = entity.interpolatedPose(partialTick);
         if (pose == null) return;
         var skeleton = pose.skeleton();
-        var geometry = YsmPacks.geometry(binding(skeleton).geometry());
+        var geometry = YsmPacks.geometry(VirtualImageYsm.MAIN.geometry());
         if (geometry == null) return;
         var model = models.computeIfAbsent(geometry, AnimatedGeoModel::new);
         var texture = AnimatedStripTexture.frameOf(getTextureLocation(entity));
@@ -95,17 +80,11 @@ public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntit
             stack.pushPose();
             stack.translate(part.x(), part.y(), part.z());
             stack.mulPose(new Quaternionf(part.rotation()));
-            if (skeleton.ring()) {
-                var segment = (RagdollSkeleton.Capsule) bone.shape();
-                stack.mulPose(Axis.ZP.rotation((float) segment.roll()));
-                stack.translate(0, -segment.length() / 2, 0);
-            } else {
-                stack.translate(-bone.x(), -bone.y(), -bone.z());
-            }
-            float factor = scale * binding(skeleton).scale();
+            stack.translate(-bone.x(), -bone.y(), -bone.z());
+            float factor = scale * VirtualImageYsm.MAIN.scale();
             stack.scale(factor, factor, factor);
             draw(model, bone.bone(), stack, buffer, light, 1);
-            if (!skeleton.ring()) draw(model, "armor_" + bone.bone(), stack, buffer, light, 0.2f);
+            draw(model, "armor_" + bone.bone(), stack, buffer, light, 0.2f);
             stack.popPose();
         }
         stack.popPose();
@@ -119,7 +98,7 @@ public final class FluidCorpseRenderer extends EntityRenderer<RagdollCorpseEntit
 
     @Override
     public ResourceLocation getTextureLocation(RagdollCorpseEntity entity) {
-        return binding(entity.skeleton()).texture();
+        return VirtualImageYsm.MAIN.texture();
     }
 
     @Override

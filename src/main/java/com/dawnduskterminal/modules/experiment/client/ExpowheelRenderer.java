@@ -13,5 +13,6 @@ public final class ExpowheelRenderer extends YsmProjectileRenderer<ExpowheelEnti
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ExpowheelFleshbook.EXPOWHEEL.get(), ExpowheelRenderer::new);
+        event.registerEntityRenderer(ExpowheelFleshbook.ORBIT.get(), ExpowheelRingRenderer::new);
     }
 }

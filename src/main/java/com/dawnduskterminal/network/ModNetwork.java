@@ -5,11 +5,13 @@ import com.dawnduskterminal.modules.creature.network.GhastEliteTearPayload;
 import com.dawnduskterminal.modules.creature.network.RagdollClients;
 import com.dawnduskterminal.modules.creature.network.RagdollDragPayload;
 import com.dawnduskterminal.modules.creature.network.RagdollPushPayload;
+import com.dawnduskterminal.modules.equipment.network.GreatHornSmashPayload;
 import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment055RayPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment056NotePayload;
 import com.dawnduskterminal.modules.experiment.network.ExpowheelBurstPayload;
+import com.dawnduskterminal.modules.experiment.network.ExpowheelInputPayload;
 import com.dawnduskterminal.modules.experiment.network.RequiemStartPayload;
 import com.dawnduskterminal.modules.experiment.network.RequiemStopPayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -22,6 +24,7 @@ public final class ModNetwork {
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
+        registrar.playToServer(ExpowheelInputPayload.TYPE, ExpowheelInputPayload.CODEC, ExpowheelInputPayload::handle);
         registrar
                 .versioned("6")
                 .playToClient(DeathMotionPayload.TYPE, DeathMotionPayload.CODEC, DeathMotionPayload::handle)
@@ -39,6 +42,7 @@ public final class ModNetwork {
                         RagdollDragPayload.Release.CODEC,
                         RagdollDragPayload.Release::handle);
         registrar.playToClient(ChronoLinePayload.TYPE, ChronoLinePayload.STREAM_CODEC, ChronoLinePayload::handle);
+        registrar.playToClient(FirstSunPayload.TYPE, FirstSunPayload.CODEC, FirstSunPayload::handle);
         registrar.playToClient(
                 GhastEliteTearPayload.TYPE, GhastEliteTearPayload.STREAM_CODEC, GhastEliteTearPayload::handle);
         // 试验物品 095 那支循环曲的起停：服务端只发包，循环音由客户端自己的 SoundInstance 维持
@@ -63,5 +67,7 @@ public final class ModNetwork {
                 ExpowheelBurstPayload.TYPE, ExpowheelBurstPayload.STREAM_CODEC, ExpowheelBurstPayload::handle);
         // 棱镜权杖那一发：只发起点、主射线终点与各分射线终点，线段上的光点由客户端自己铺
         registrar.playToClient(PrismBeamPayload.TYPE, PrismBeamPayload.STREAM_CODEC, PrismBeamPayload::handle);
+        registrar.playToClient(
+                GreatHornSmashPayload.TYPE, GreatHornSmashPayload.STREAM_CODEC, GreatHornSmashPayload::handle);
     }
 }

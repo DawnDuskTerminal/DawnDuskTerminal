@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "dawnduskterminal:block/carminited_leather_wall",
+    "side": "dawnduskterminal:block/carminited_leather_wall",
+    "cap": "dawnduskterminal:block/carminited_leather_surface",
+    "base": "dawnduskterminal:block/carminited_leather_lining"
+  },
+  "elements": [
+    {
+      "from": [5,0,0],
+      "to": [11,16,8],
+      "faces": {
+        "north": { "uv": [5,0,11,16], "texture": "#side", "cullface": "north" },
+        "east": { "uv": [8,0,16,16], "texture": "#side" },
+        "west": { "uv": [0,0,8,16], "texture": "#side" },
+        "up": { "uv": [5,0,11,8], "texture": "#cap", "cullface": "up" },
+        "down": { "uv": [5,0,11,8], "texture": "#base", "cullface": "down" }
+      }
+    }
+  ]
+}

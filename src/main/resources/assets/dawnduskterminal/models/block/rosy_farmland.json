@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_farmland",
+  "textures": {
+    "dirt": "dawnduskterminal:block/rosy_dirt",
+    "top": "dawnduskterminal:block/rosy_farmland"
+  }
+}

@@ -4,7 +4,9 @@ import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.content.Sandman;
 import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -28,6 +30,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class SpawnEggTests {
     @GameTest(template = "ddt_empty")
     public static void eggsPointAtTheirEntities(GameTestHelper helper) {
+        helper.assertTrue(spawns(TestGhast592.SPAWN_EGG.get(), TestGhast592.ENTITY.get()), "测试恶魂592的刷怪蛋应与实体双向绑定。");
+        helper.assertTrue(spawns(Sandman.SPAWN_EGG.get(), Sandman.ENTITY.get()), "沙人的刷怪蛋应与实体双向绑定。");
         helper.assertTrue(
                 spawns(TowerGhast.SPAWN_EGG.get(), TowerGhast.TOWER_GHAST.get()),
                 "tower_ghast_spawn_egg must spawn dawnduskterminal:tower_ghast and be reachable through SpawnEggItem#byId");

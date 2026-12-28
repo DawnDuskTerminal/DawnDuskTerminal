@@ -86,7 +86,6 @@ public final class FrostfleeeSolver implements RagdollSolver {
                             j.limit1(),
                             j.limit2());
                 case BALL -> Joint.pyramid(a, b, j.x(), j.y(), j.z(), 0, 1, 0, 0, 0, 1, j.limit1(), j.limit2());
-                case RING -> Joint.ring(a, b, j.x(), j.y(), j.z(), 0, 0, 1, j.limit1(), j.limit2());
             };
             joints[i].damping(4);
             double torque = jointFriction(skeleton, j, b);
@@ -133,7 +132,7 @@ public final class FrostfleeeSolver implements RagdollSolver {
             // 前后两条中央飘带比四角低。先让它们弯曲，避免整具遗体仅由同一直线上的两点支撑。
             return joint.x() == 0 ? .1 : 5;
         }
-        return skeleton == RagdollSkeleton.TOWER_GHAST ? .1 : 0;
+        return skeleton.floatingHumanoid() ? .1 : 0;
     }
 
     @Override

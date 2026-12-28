@@ -26,13 +26,15 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 `ModExperiments.register(bus)` 按编号升序调用各内容类的 `touch()`。
 `./gradlew contentIdCheck` 检查各内容类是否声明 `public static final String ID`。
 `behaviorItems()` 收录有独立行为的物品。
-`simpleItems()` 合并 32 项有独立图标的 `textured()` 条目和 40 项使用 `experiment_temp.png` 的 `placeholders()` 条目。
+`simpleItems()` 合并 32 项有独立图标的 `textured()` 条目和 38 项使用 `experiment_temp.png` 的 `placeholders()` 条目。
 `ExperimentItemTests#placeholderTableMatchesTheIcons` 核对编号物品的模型和图标表。
 
 `ModCreativeTabs` 按 `numberedItems()` 的顺序显示 001 至 114，115 直接引用暮色森林的 `TFItems.EXPERIMENT_115`。
 `withTabsBefore(dawnduskterminal:main)` 确保试验物品栏位于主栏目之后。
 未声明相对位置的栏目由 NeoForge 按注册名字母序排列，注册顺序不能保证栏目相邻。
-博览轮舞、可疑蛋糕与 115 再生机没有独立试验序号，位于主栏目。
+博览之环、博览轮舞、可疑蛋糕与 115 再生机没有独立试验序号，位于主栏目。
+试验物品栏中每个编号仅占一格，042 与 079 均只显示可供抄写和合成的原本。
+制作方法见[书籍与符文配方](../../reference/crafting/recipes.md#书籍与符文)。
 104 的半块不进入创造栏。
 
 | 内容 | 目录 |
@@ -49,7 +51,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 
 | 专题 | 内容 |
 |---|---|
-| [基础物品与食物](items.md) | 盘子、杯子、植物、可食用方块与 076 反应方块 |
+| [基础物品与食物](items.md) | 铁笼、盘子、杯子、植物、可食用方块与 076 反应方块 |
 | [拆解与食物加工](processing.md) | 051 拆解台与 004 食物加速熔炉的容器、配方与界面 |
 | [武器与手持工具](equipment.md) | 长矛、盾、护甲、飞刃、博览轮舞及其他手持工具 |
 | [持续施放与演奏](audio.md) | 055、095 与 056 的施放、网络音效与乐句 |

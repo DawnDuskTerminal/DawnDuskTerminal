@@ -48,6 +48,7 @@ public final class ModTerrain {
         ChaosStone.touch();
         BlazingBlock.touch();
         TowerWood.touch();
+        TowerRunes.touch();
         GhastFoot.touch();
         QuarterStrips.touch();
         Countertops.touch();

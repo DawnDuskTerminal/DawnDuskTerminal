@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
+import com.dawnduskterminal.modules.creature.content.TestGhast592Corpse;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.content.TowerGhastCorpse;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
@@ -34,7 +36,7 @@ public final class RagdollArchiveTests {
             helper.assertTrue(base != null, "缺少服务端骨架：" + kind);
             int appearance = switch (kind) {
                 case FOREST_RANGER -> 2;
-                case VIRTUAL_IMAGE, STRING_SMALL, STRING_LARGE -> Float.floatToIntBits(1.1f);
+                case VIRTUAL_IMAGE -> Float.floatToIntBits(1.1f);
                 case GHAST_FRUITY -> 0x101;
                 case GHASLIME -> 4;
                 case ZOMBIE, LOYAL_ZOMBIE -> HumanoidAppearance.encode(kind, true);
@@ -160,14 +162,6 @@ public final class RagdollArchiveTests {
         checkRotation(
                 fruity, Segment.RIBBON_4, new Quaternionf().rotationX(-1.4f).rotateZ(1.4f), true);
         checkRotation(fruity, Segment.RIBBON_4, new Quaternionf().rotationY(0.1f), false);
-        // 绕首段两端锚点的连线旋转，不改变弦环的闭合关系。
-        var ring = RagdollSkeleton.STRING_SMALL;
-        var segment = ring.bone(0).segment();
-        var axis = new Vector3f(1, 0, 0).rotateZ((float) -Math.PI / 8);
-        // 首段与相邻关节扭转轴的夹角为 π/8，据此反求产生指定扭转角的段旋转角。
-        float limit = (float) (2 * Math.atan(Math.tan(0.4 / 2) / Math.cos(Math.PI / 8)));
-        checkRotation(ring, segment, new Quaternionf().rotationAxis(limit, axis), true);
-        checkRotation(ring, segment, new Quaternionf().rotationAxis(limit + 0.00002f, axis), false);
         helper.succeed();
     }
 
@@ -175,6 +169,32 @@ public final class RagdollArchiveTests {
         var pose = rotated(skeleton, child, rotation, Vec3.ZERO);
         var decoded = RagdollArchive.decode(pose.source().toString(), pose.encode(), skeleton);
         if ((decoded != null) != allowed) throw new AssertionError(child.name() + ": " + rotation);
+    }
+
+    @GameTest(template = "ddt_empty", batch = "tower_ghast_restore", timeoutTicks = 80)
+    public static void testGhast592CorpseOutlivesDeathTicks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = new Vec3(7.5, 10, 7.5);
+        var source = helper.spawn(TestGhast592.ENTITY.get(), origin);
+        source.setNoAi(true);
+        source.hurt(level.damageSources().genericKill(), 1000);
+        helper.runAfterDelay(40, () -> {
+            var area = AABB.ofSize(helper.absoluteVec(origin), 14, 20, 14);
+            var matches = level.getEntitiesOfClass(RagdollCorpseEntity.class, area);
+            helper.assertTrue(matches.size() == 1, "原实体移除后应保留一具测试恶魂592遗体。");
+            var corpse = matches.getFirst();
+            var pose = corpse.currentPose();
+            helper.assertTrue(
+                    corpse.getType() == TestGhast592Corpse.TYPE.get()
+                            && pose != null
+                            && pose.source().equals(source.getUUID())
+                            && pose.skeleton() == RagdollSkeleton.TEST_GHAST_592
+                            && pose.skeleton().floating()
+                            && pose.parts().size() == 10,
+                    "测试恶魂592遗体应使用独立标识与悬浮人形骨架。");
+            corpse.discard();
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "ddt_empty", batch = "tower_ghast_restore", timeoutTicks = 80)
@@ -188,7 +208,7 @@ public final class RagdollArchiveTests {
         var damage = level.damageSources().genericKill();
         source.hurt(damage, 1000);
         source.die(damage);
-        helper.assertTrue(TowerGhastEntity.mainAnimation(source, true).equals("death"), "交接前应保留死亡动画。");
+        helper.assertTrue(source.mainAnimation(true).equals("death"), "交接前应保留死亡动画。");
         helper.runAfterDelay(1, () -> {
             var matches = level.getEntitiesOfClass(RagdollCorpseEntity.class, area);
             helper.assertTrue(matches.size() == 1, "重复死亡应仅生成一具测试恶魂遗体。");
@@ -416,8 +436,7 @@ public final class RagdollArchiveTests {
             var bone = skeleton.bone(i);
             var q = bone.segment().equals(child) ? rotation : new Quaternionf();
             var offset = new Vector3f(bone.x() - root.x(), bone.y() - root.y(), bone.z() - root.z());
-            // 弦环夹具绕首段自身的中心线旋转，根段偏移必须严格为零。
-            if (!skeleton.ring() && bone.segment().equals(child)) {
+            if (bone.segment().equals(child)) {
                 var arm = new Vector3f(bone.x() - joint.x(), bone.y() - joint.y(), bone.z() - joint.z());
                 offset.add(new Vector3f(arm).rotate(q).sub(arm));
             }

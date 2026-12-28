@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "dawnduskterminal:block/carminited_leather_cover",
+    "top": "dawnduskterminal:block/carminited_leather_cover",
+    "trim": "dawnduskterminal:block/carminited_leather_trim",
+    "fiber": "dawnduskterminal:block/carminited_leather_fiber",
+    "inside": "dawnduskterminal:block/carminited_leather_lining"
+  },
+  "elements": [
+    {
+      "from": [0,3,0],
+      "to": [16,9,16],
+      "faces": {
+        "east": { "uv": [0,8,16,14], "texture": "#trim" },
+        "south": { "uv": [0,8,16,14], "texture": "#trim" },
+        "west": { "uv": [0,8,16,14], "texture": "#trim" },
+        "up": { "uv": [0,0,16,16], "texture": "#top" },
+        "down": { "uv": [0,0,16,16], "texture": "#inside" }
+      }
+    },
+    {
+      "from": [0,0,13],
+      "to": [3,3,16],
+      "faces": {
+        "north": { "uv": [0,13,3,16], "texture": "#fiber" },
+        "east": { "uv": [0,13,3,16], "texture": "#fiber" },
+        "south": { "uv": [0,13,3,16], "texture": "#fiber" },
+        "west": { "uv": [0,13,3,16], "texture": "#fiber" },
+        "down": { "uv": [0,13,3,16], "texture": "#inside", "cullface": "down" }
+      }
+    },
+    {
+      "from": [13,0,13],
+      "to": [16,3,16],
+      "faces": {
+        "north": { "uv": [13,13,16,16], "texture": "#fiber" },
+        "east": { "uv": [13,13,16,16], "texture": "#fiber" },
+        "south": { "uv": [13,13,16,16], "texture": "#fiber" },
+        "west": { "uv": [13,13,16,16], "texture": "#fiber" },
+        "down": { "uv": [13,13,16,16], "texture": "#inside", "cullface": "down" }
+      }
+    },
+    {
+      "from": [0.125,1,0],
+      "to": [0.125,3,13],
+      "faces": {
+        "west": { "uv": [0,14,13,16], "texture": "#trim" },
+        "east": { "uv": [13,14,0,16], "texture": "#trim" }
+      }
+    },
+    {
+      "from": [15.875,1,0],
+      "to": [15.875,3,13],
+      "faces": {
+        "east": { "uv": [3,14,16,16], "texture": "#trim" },
+        "west": { "uv": [16,14,3,16], "texture": "#trim" }
+      }
+    },
+    {
+      "from": [3,1,15.875],
+      "to": [13,3,15.875],
+      "faces": {
+        "south": { "uv": [3,14,13,16], "texture": "#trim" },
+        "north": { "uv": [13,14,3,16], "texture": "#trim" }
+      }
+    }
+  ]
+}

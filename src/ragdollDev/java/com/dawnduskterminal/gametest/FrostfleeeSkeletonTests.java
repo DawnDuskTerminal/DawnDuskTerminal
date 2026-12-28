@@ -51,16 +51,10 @@ public final class FrostfleeeSkeletonTests {
 
     @GameTest(template = "ddt_large", batch = "ragdoll_turn", timeoutTicks = 60)
     public static void dyingBodiesKeepWrappedTurnWithoutTranslation(GameTestHelper helper) {
-        var small = helper.spawn(Strings.STRING.get(), new Vec3(5, 9, 25));
-        var large = helper.spawn(Strings.STRING.get(), new Vec3(24, 9, 25));
-        small.setVariant(false, 1);
-        large.setVariant(true, 1);
         List<Mob> sources = List.of(
                 helper.spawn(LivingArmor.LIVING_ARMOR.get(), new Vec3(5, 8, 5)),
                 helper.spawn(GhastFruity.GHASTFRUITY.get(), new Vec3(24, 8, 5)),
-                helper.spawn(GhastElite.GHAST_ELITE.get(), new Vec3(16, 21, 16)),
-                small,
-                large);
+                helper.spawn(GhastElite.GHAST_ELITE.get(), new Vec3(16, 21, 16)));
         for (var source : sources) {
             source.setNoAi(true);
             source.setNoGravity(true);
@@ -177,18 +171,43 @@ public final class FrostfleeeSkeletonTests {
                 .x;
     }
 
-    @GameTest(template = "ddt_empty", batch = "small_ring", timeoutTicks = 480)
-    public static void smallRingFallsAndWakes(GameTestHelper helper) {
-        var source = helper.spawn(Strings.STRING.get(), new Vec3(7.5, 9, 7.5));
-        source.setVariant(false, 0.87f);
-        fall(helper, source, RagdollSkeleton.STRING_SMALL, 0.87f);
+    @GameTest(template = "ddt_empty", batch = "string_death")
+    public static void smallStringKeepsNormalDeath(GameTestHelper helper) {
+        checkStringDeath(helper, false);
     }
 
-    @GameTest(template = "ddt_empty", batch = "large_ring", timeoutTicks = 480)
-    public static void largeRingFallsAndWakes(GameTestHelper helper) {
+    @GameTest(template = "ddt_empty", batch = "string_death")
+    public static void largeStringKeepsNormalDeath(GameTestHelper helper) {
+        checkStringDeath(helper, true);
+    }
+
+    private static void checkStringDeath(GameTestHelper helper, boolean large) {
         var source = helper.spawn(Strings.STRING.get(), new Vec3(7.5, 9, 7.5));
-        source.setVariant(true, 1.11f);
-        fall(helper, source, RagdollSkeleton.STRING_LARGE, 1.11f);
+        source.setVariant(large, large ? 1.11f : 0.87f);
+        source.setNoAi(true);
+        source.setNoGravity(true);
+        var level = helper.getLevel();
+        var area = source.getBoundingBox().inflate(16);
+        source.hurt(level.damageSources().genericKill(), 1000);
+        helper.assertTrue(source.isDeadOrDying(), "弦未进入死亡流程。");
+        Runnable checkNoCorpse = () -> helper.assertTrue(
+                level.getEntitiesOfClass(
+                                RagdollCorpseEntity.class,
+                                area,
+                                body -> body.currentPose() != null
+                                        && source.getUUID()
+                                                .equals(body.currentPose().source()))
+                        .isEmpty(),
+                "弦死亡后生成了遗体。");
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(!source.isRemoved() && source.deathTime > 0, "弦未保留死亡计时。");
+            checkNoCorpse.run();
+        });
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(source.isRemoved(), "弦在死亡计时结束后仍然存在。");
+            checkNoCorpse.run();
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "ddt_empty", batch = "frostfleee_push", timeoutTicks = 455)

@@ -13,13 +13,12 @@ import net.minecraft.world.item.JukeboxSong;
 import java.util.List;
 
 /**
- * 试验物品 095（镇魂曲）放进唱片机时用的那六条 {@code jukebox_song}
+ * 试验物品 095（镇魂曲）在唱片机中使用的歌曲条目。
  *
- * <p>1.21.1 的唱片机是数据驱动的：一条 {@code jukebox_song} 是一个数据包注册项，物品靠
- * {@code minecraft:jukebox_playable} 组件指过去。所以六支曲子要六条条目，条目 id 与对应的声音事件
- * 完全相同（{@code dawnduskterminal:requiem/<名字>}），这样「下标 → 歌曲 → 声音」三者一一对得上，
- * 不需要另立一张平行表。名字的唯一来源就是 {@link #TRACK_NAMES}，
- * {@link ModSounds#REQUIEM_TRACKS} 也按这张表注册
+ * <p>每首曲目在数据包中均有独立的 {@code jukebox_song} 条目，物品通过
+ * {@code minecraft:jukebox_playable} 组件引用该条目。条目与声音事件使用相同的资源标识
+ * {@code dawnduskterminal:requiem/<曲名>}。{@link ModSounds#REQUIEM_TRACKS} 按
+ * {@link #TRACK_NAMES} 的顺序注册声音事件。
  *
  * <p>本模组不放原版那支唱片音：唱片机的 {@code JukeboxSongPlayer} 会按
  * {@code SimpleSoundInstance.forJukeboxSong} 起一支音量 4.0、不循环的定位音，
@@ -28,9 +27,25 @@ import java.util.List;
  * 所以这里的 {@code sound_event} 只是「哪一支曲子」的记号，实际出声由客户端那一路负责
  */
 public final class ModJukeboxSongs {
-    /** 六支曲子的名字，也是它们的声音事件与歌曲条目的路径后缀 */
-    public static final List<String> TRACK_NAMES =
-            List.of("bgmm3", "flower", "extendash", "requiem", "sirius", "nanana");
+    /** 曲目下标用于网络同步，新增曲目应追加至表尾，并同步更新 {@link ModSounds#REQUIEM_TRACK_TICKS}。 */
+    public static final List<String> TRACK_NAMES = List.of(
+            "bgmm3",
+            "flower",
+            "extendash",
+            "requiem",
+            "sirius",
+            "nanana",
+            "mice",
+            "minecart",
+            "sweden",
+            "venus",
+            "wethands",
+            "find",
+            "home",
+            "mark",
+            "radio",
+            "step",
+            "thread");
 
     /** 歌曲条目所在的路径前缀，与 {@link ModSounds} 里注册声音事件时的前缀同一个 */
     public static final String PATH_PREFIX = "requiem/";

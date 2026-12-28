@@ -47,7 +47,7 @@ public class MountedTowerWoodModel extends BakedModelWrapper<BakedModel> {
         this(original, null);
     }
 
-    /** 传入 null 时按「邻居是自身方块」连接；传入谓词时可把台阶等形状当作整方块参与连接 */
+    /** 默认只连接同种方块。实心塔木使用独立的判定规则，允许相邻机关参与边和角的计算。 */
     public MountedTowerWoodModel(BakedModel original, @Nullable Predicate<BlockState> connects) {
         super(original);
         this.connects = connects;
@@ -81,7 +81,8 @@ public class MountedTowerWoodModel extends BakedModelWrapper<BakedModel> {
         List<BakedQuad> out = new ArrayList<>(quads.size());
         for (BakedQuad quad : quads) {
             int index = indices[quad.getDirection().ordinal()];
-            if (index < 0) {
+            // 只有底板使用连接图集，符文始终取完整的侧面图案。
+            if (index < 0 || quad.getSprite().contents().name().getPath().startsWith(TowerRuneSprites.PREFIX)) {
                 out.add(quad);
             } else {
                 out.add(remap(quad, index));
@@ -113,13 +114,5 @@ public class MountedTowerWoodModel extends BakedModelWrapper<BakedModel> {
             vertices[offset + V_OFFSET] = Float.floatToRawIntBits(v0 + tileV / 16f * (v1 - v0));
         }
         return new BakedQuad(vertices, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade());
-    }
-
-    /** Create 的 {@code OMNIDIRECTIONAL.getTextureIndex}，「47 格」索引公式本身在 {@link ConnectedTexture47}
-     *
-     * <p>判据是「邻居是同一种方块」：两种塔木是两块不同的方块，各自的图集各画各的
-     */
-    private static int ctmIndex(BlockAndTintGetter level, BlockPos pos, Block block, Direction face) {
-        return ConnectedTexture47.index(level, pos, face, state -> state.is(block));
     }
 }

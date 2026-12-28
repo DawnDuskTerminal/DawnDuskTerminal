@@ -39,8 +39,7 @@ abstract class YsmProjectileRenderer<T extends Projectile & YsmPackUser> extends
         var model = animation.getCurrentModel();
         if (model == null) return;
         stack.pushPose();
-        stack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0F));
-        stack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
+        orient(entity, stack, partialTick);
         render(
                 model,
                 entity,
@@ -56,6 +55,11 @@ abstract class YsmProjectileRenderer<T extends Projectile & YsmPackUser> extends
                 1,
                 1);
         stack.popPose();
+    }
+
+    protected void orient(T entity, PoseStack stack, float partialTick) {
+        stack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0F));
+        stack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
     }
 
     @Override

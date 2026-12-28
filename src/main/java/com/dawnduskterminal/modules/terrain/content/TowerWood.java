@@ -4,6 +4,7 @@ import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.BLOCKS;
 import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.ITEMS;
 
 import com.dawnduskterminal.modules.terrain.block.EncasedTowerBeamBanisterBlock;
+import com.dawnduskterminal.modules.terrain.block.TowerWoodBlock;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -20,20 +21,20 @@ import net.neoforged.neoforge.registries.DeferredItem;
 /**
  * 地形模块的暮色森林塔木系列：镶边、封装塔木梁、錾制塔木梁、警示塔木，以及塔木形状方块
  *
- * <p>前四块都是实心整方块；连接纹理的边框与图集由客户端模型绘制，方块本身只是普通 {@link Block}。
+ * <p>前四块都是实心整方块；连接纹理的边框与图集由客户端模型绘制，方块状态仅记录装饰符文。
  * 后面的台阶、楼梯、墙、横栏杆与窗户使用项目里的封装塔木梁与塔木木板。
  * 硬度 3、爆炸抗性 9、徒手可挖，挂进 {@code mineable/axe} 以便用斧更快。
  */
 public final class TowerWood {
 
     public static final DeferredBlock<Block> MOUNTED_TOWERWOOD =
-            BLOCKS.registerSimpleBlock("mounted_towerwood", towerWood());
+            BLOCKS.registerBlock("mounted_towerwood", TowerWoodBlock::new, towerWood());
     public static final DeferredBlock<Block> ENCASED_TOWERBEAM =
-            BLOCKS.registerSimpleBlock("encased_towerbeam", towerWood());
+            BLOCKS.registerBlock("encased_towerbeam", TowerWoodBlock::new, towerWood());
     public static final DeferredBlock<Block> CHISELED_TOWERBEAM =
-            BLOCKS.registerSimpleBlock("chiseled_towerbeam", towerWood());
+            BLOCKS.registerBlock("chiseled_towerbeam", TowerWoodBlock::new, towerWood());
     public static final DeferredBlock<Block> WARNING_TOWERWOOD =
-            BLOCKS.registerSimpleBlock("warning_towerwood", towerWood());
+            BLOCKS.registerBlock("warning_towerwood", TowerWoodBlock::new, towerWood());
 
     public static final DeferredBlock<SlabBlock> TOWERWOOD_SLAB =
             BLOCKS.registerBlock("towerwood_slab", SlabBlock::new, towerWood());

@@ -14,6 +14,7 @@ import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
 import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
 import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
 import com.dawnduskterminal.modules.ysm.StringYsm;
+import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
@@ -196,6 +197,7 @@ final class YsmModelTest {
                 "ghasbigail",
                 "ghayelliupiter",
                 "tower_ghast",
+                "test_ghast_592",
                 "string",
                 "virtual_image",
                 "experiment_057_blade",
@@ -219,7 +221,7 @@ final class YsmModelTest {
         check(ForestRangerYsm.MAIN);
         YsmPacks.invalidate();
         System.out.println(
-                "PASS 10 default packs, ranger variants and arms, shared animation, fluid and borrowed textures");
+                "PASS 11 default packs, ranger variants and arms, shared animation, fluid and borrowed textures");
     }
 
     private static void check(YsmModel model) throws Exception {
@@ -258,6 +260,10 @@ final class YsmModelTest {
                             && "swing:sword".equals(pack.extraClip("swing:sword"))
                             && "use_mainhand:bow".equals(pack.extraClip("use_mainhand:bow")),
                     "ranger fallback");
+        }
+        if (model == TestGhast592Ysm.MAIN) {
+            cache.getGeoModels().put(model.geometry(), geometry);
+            TestGhast592Test.check(pack, geometry);
         }
         if (model == TowerGhastYsm.MAIN) {
             require(

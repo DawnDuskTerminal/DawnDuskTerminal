@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "dawnduskterminal:carminited_leather_bed",
+          "properties": {
+            "part": "head"
+          }
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "dawnduskterminal:carminited_leather_bed"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "dawnduskterminal:blocks/carminited_leather_bed"
+}

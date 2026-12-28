@@ -4,6 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.item.ScarletMolybdArmorItem;
+import com.dawnduskterminal.modules.material.content.CarminitedLeather;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.Entity;
@@ -60,6 +61,22 @@ public final class ModEquipment {
     private static final int T3_DURABILITY_FACTOR = 40;
 
     private static final Map<String, Set> SETS = registerSets();
+
+    /** 活性恶魂皮只制成护甲，耐久倍率与铁甲一致。 */
+    public static final List<DeferredItem<ArmorItem>> CARMINITED_LEATHER_ARMOR = List.of(
+            leatherArmor(ArmorItem.Type.HELMET),
+            leatherArmor(ArmorItem.Type.CHESTPLATE),
+            leatherArmor(ArmorItem.Type.LEGGINGS),
+            leatherArmor(ArmorItem.Type.BOOTS));
+
+    private static DeferredItem<ArmorItem> leatherArmor(ArmorItem.Type type) {
+        return armorItem(
+                CarminitedLeather.ID,
+                type.getName(),
+                type,
+                ModArmorMaterials.CARMINITED_LEATHER,
+                IRON_DURABILITY_FACTOR);
+    }
 
     private ModEquipment() {}
 
@@ -225,5 +242,6 @@ public final class ModEquipment {
         ScarletMolybdArmor.touch();
         ITEMS.register(bus);
         ENTITIES.register(bus);
+        bus.addListener(Weapons::attributes);
     }
 }

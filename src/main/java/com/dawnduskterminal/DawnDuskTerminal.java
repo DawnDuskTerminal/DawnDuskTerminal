@@ -14,10 +14,12 @@ import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
 import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.creature.registry.ModCreatures;
+import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
 import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
 import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
 import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.world.Experiment010Cages;
 import com.dawnduskterminal.modules.experiment.world.Experiment065Field;
 import com.dawnduskterminal.modules.food.registry.ModSusCakes;
 import com.dawnduskterminal.modules.machine.registry.ModMachines;
@@ -115,6 +117,7 @@ public final class DawnDuskTerminal {
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             FluidReactions.register();
             ModPotions.registerDispenserBehaviors();
+            Weapons.registerDispenserBehaviors();
         }));
 
         NeoForge.EVENT_BUS.addListener(DeathMotionPayload::beforeTick);
@@ -162,6 +165,10 @@ public final class DawnDuskTerminal {
         // 试验物品 052 的连锁：主爆炸进行中把范围内的同类方块从破坏名单里摘出来、排到下一 tick 引爆
         NeoForge.EVENT_BUS.addListener(CarminiteBlast::protectArmedBlocks);
         NeoForge.EVENT_BUS.addListener(DdtCommands::register);
+        NeoForge.EVENT_BUS.addListener(Experiment010Cages::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(Experiment010Cages::onChunkUnload);
+        NeoForge.EVENT_BUS.addListener(Experiment010Cages::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(Experiment010Cages::onDespawn);
         NeoForge.EVENT_BUS.addListener(GhastKin::onJoin);
         NeoForge.EVENT_BUS.addListener(GhastKin::onInvulnerability);
         NeoForge.EVENT_BUS.addListener(GhastDeflect::onProjectileImpact);

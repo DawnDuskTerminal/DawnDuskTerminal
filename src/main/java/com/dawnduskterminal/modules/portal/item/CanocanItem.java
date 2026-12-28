@@ -9,7 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.context.UseOnContext;
@@ -34,9 +34,33 @@ import twilightforest.init.TFBlocks;
  * <p>它还多一门用处：拿它点暮色森林那两块「正变绿」的方块，可以把方块整个取走，换来一枚
  * {@code experiment_028}。见 {@link #onItemUseFirst}
  */
-public class CanocanItem extends Item {
-    public CanocanItem(Properties properties) {
-        super(properties);
+public class CanocanItem extends BlockItem {
+    public CanocanItem(Block block, Properties properties) {
+        super(block, properties);
+    }
+
+    @Override
+    public String getDescriptionId() {
+        return getOrCreateDescriptionId();
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        // 方块交互先于物品使用，朝向液源时应保留后续的取液操作。
+        Player player = context.getPlayer();
+        if (player != null && !player.isSecondaryUseActive()) {
+            Level level = context.getLevel();
+            BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
+            if (hit.getType() == HitResult.Type.BLOCK && canCollect(level, hit.getBlockPos())) {
+                return InteractionResult.PASS;
+            }
+        }
+        return super.useOn(context);
+    }
+
+    private static boolean canCollect(Level level, BlockPos pos) {
+        var fluid = level.getFluidState(pos);
+        return fluid.isSource() && (fluid.is(PortalFluid.FLUID.get()) || fluid.is(ModScorchingTwilight.SOURCE.get()));
     }
 
     /**
@@ -110,10 +134,7 @@ public class CanocanItem extends Item {
         if (!(blockState.getBlock() instanceof BucketPickup bucketPickup)) {
             return InteractionResultHolder.pass(stack);
         }
-        var fluidState = level.getFluidState(pos);
-        if (!fluidState.isSource()
-                || (fluidState.getType() != PortalFluid.FLUID.get()
-                        && fluidState.getType() != ModScorchingTwilight.SOURCE.get())) {
+        if (!canCollect(level, pos)) {
             return InteractionResultHolder.pass(stack);
         }
         ItemStack filled = bucketPickup.pickupBlock(player, level, pos, blockState);

@@ -8,21 +8,20 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** 两种弦共用同一尸体类型。首帧携带体型和缩放。 */
-public final class StringCorpse {
-    public static final String ID = "string_corpse";
+public final class TestGhast592Corpse {
+    public static final String ID = TestGhast592.ID + "_corpse";
     public static final DeferredHolder<EntityType<?>, EntityType<RagdollCorpseEntity>> TYPE = entity(
             ID,
             EntityType.Builder.<RagdollCorpseEntity>of(
-                            (type, level) -> RagdollCorpseEntity.create(type, level, RagdollSkeleton.STRING_SMALL),
+                            (type, level) -> RagdollCorpseEntity.create(type, level, RagdollSkeleton.TEST_GHAST_592),
                             MobCategory.MISC)
-                    .sized(2.25f, 2.25f)
+                    .sized(0.6F, 0.6F)
                     .noSave()
                     .noSummon()
-                    .clientTrackingRange(10)
+                    .clientTrackingRange(8)
                     .updateInterval(2));
 
     public static void touch() {}
 
-    private StringCorpse() {}
+    private TestGhast592Corpse() {}
 }

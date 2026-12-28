@@ -1,20 +1,56 @@
 package com.dawnduskterminal.modules.experiment.content;
 
+import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.BLOCKS;
 import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
 
+import com.dawnduskterminal.modules.experiment.block.Experiment010Block;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 
-/** 试验物品 010：没有行为，只有图标与名字 */
-public final class Experiment010 {
+import java.util.List;
 
-    /** 本内容类的注册名，全部条目都由它拼出来 */
+/** 试验物品 010 是具有完整碰撞箱的铁笼方块。相邻铁笼剔除内部面。 */
+public final class Experiment010 {
     public static final String ID = "experiment_010";
 
-    /** 占位：图标还借 experiment_temp.png */
-    public static final DeferredItem<Item> ITEM = ITEMS.registerSimpleItem(ID, new Item.Properties());
+    public static final DeferredBlock<Experiment010Block> BLOCK = BLOCKS.registerBlock(
+            ID,
+            Experiment010Block::new,
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(5.0F, 1200.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .noOcclusion()
+                    .dynamicShape()
+                    .isValidSpawn(Blocks::never)
+                    .isRedstoneConductor((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false));
 
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
+    public static final DeferredItem<BlockItem> ITEM =
+            ITEMS.register(ID, () -> new BlockItem(BLOCK.get(), new Item.Properties()) {
+                @Override
+                public void appendHoverText(
+                        ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                    super.appendHoverText(stack, context, tooltip, flag);
+                    tooltip.add(Component.translatable("item.dawnduskterminal.experiment_010.shell")
+                            .withStyle(ChatFormatting.GRAY));
+                    tooltip.add(Component.translatable("item.dawnduskterminal.experiment_010.size")
+                            .withStyle(ChatFormatting.GRAY));
+                }
+            });
+
     public static void touch() {}
 
     private Experiment010() {}

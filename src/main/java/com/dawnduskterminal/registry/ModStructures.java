@@ -6,6 +6,8 @@ import com.dawnduskterminal.structure.ChronoMineshaftStructure;
 import com.dawnduskterminal.structure.LunarTreeStructure;
 import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.structure.TowerwoodDecoGateStructure;
+import com.dawnduskterminal.structure.TowerwoodHospitalStructure;
+import com.dawnduskterminal.structure.TowerwoodWarehouseStructure;
 import com.dawnduskterminal.structure.TowerwoodWatchtowerStructure;
 import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
 import com.dawnduskterminal.world.structure.TwilightOakTreehousePiece;
@@ -35,6 +37,14 @@ public final class ModStructures {
     public static final DeferredHolder<StructureType<?>, StructureType<?>> TOWERWOOD_DECO_GATE =
             STRUCTURE_TYPES.register(TowerwoodDecoGateStructure.ID, () ->
                     (StructureType<TowerwoodDecoGateStructure>) () -> TowerwoodDecoGateStructure.CODEC);
+
+    public static final DeferredHolder<StructureType<?>, StructureType<?>> TOWERWOOD_HOSPITAL =
+            STRUCTURE_TYPES.register(TowerwoodHospitalStructure.ID, () ->
+                    (StructureType<TowerwoodHospitalStructure>) () -> TowerwoodHospitalStructure.CODEC);
+
+    public static final DeferredHolder<StructureType<?>, StructureType<?>> TOWERWOOD_WAREHOUSE =
+            STRUCTURE_TYPES.register(TowerwoodWarehouseStructure.ID, () ->
+                    (StructureType<TowerwoodWarehouseStructure>) () -> TowerwoodWarehouseStructure.CODEC);
 
     public static final DeferredHolder<StructureType<?>, StructureType<?>> TOWERWOOD_WATCHTOWER =
             STRUCTURE_TYPES.register(TowerwoodWatchtowerStructure.ID, () ->

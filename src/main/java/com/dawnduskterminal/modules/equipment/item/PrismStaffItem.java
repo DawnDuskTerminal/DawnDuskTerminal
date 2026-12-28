@@ -2,7 +2,6 @@ package com.dawnduskterminal.modules.equipment.item;
 
 import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
-import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -24,7 +23,6 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -294,20 +292,9 @@ public class PrismStaffItem extends EnchantableWeaponItem {
         return best;
     }
 
-    /**
-     * 终点那一声紫水晶，外加终点尘团要用的方块状态
-     *
-     * <p>尘团照重锤砸地的 {@code DUST_PILLAR}：带方块状态的尘。没有方块可取（打中生物、停在半空）、
-     * 或者那块方块根本不渲染贴图（屏障、光源这类 {@code RenderShape.INVISIBLE}）时换成
-     * {@link com.dawnduskterminal.modules.terrain.content.CanopyFrost#FROZEN_CANOPY}，否则 DUST_PILLAR 会去抓空气贴图。只发状态 id，
-     * 粒子由客户端照 id 还原后自己撒，见 {@link com.dawnduskterminal.modules.equipment.client.PrismBeamParticles}
-     */
+    /** 仅同步方块状态编号，由客户端生成射线终点的重锤粒子。 */
     private static int particleStateId(@Nullable BlockState hitState) {
-        BlockState state = hitState;
-        if (state == null || state.isAir() || state.getRenderShape() == RenderShape.INVISIBLE) {
-            state = CanopyFrost.FROZEN_CANOPY.get().defaultBlockState();
-        }
-        return Block.getId(state);
+        return Block.getId(SmashParticles.state(hitState));
     }
 
     /**

@@ -2,6 +2,7 @@ package com.dawnduskterminal.modules.material.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.material.content.CanopyBoat;
+import com.dawnduskterminal.modules.material.content.CarminitedLeather;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
 import net.minecraft.core.registries.Registries;
@@ -33,6 +34,8 @@ public final class ModMaterials {
     public static void register(IEventBus bus) {
         Materials.touch();
         LeatherBlocks.touch();
+        CarminitedLeather.touch();
+        bus.addListener(CarminitedLeather::registerBeds);
         CanopyBoat.touch();
         BLOCKS.register(bus);
         ITEMS.register(bus);

@@ -37,6 +37,7 @@ public final class CheckTest {
     public static void main(String[] args) throws Exception {
         checkScaleKeyframes();
         checkFnBinding();
+        checkRibbonCollision();
         AnimationControllerTest.run();
         Path dir = Files.createDirectories(Path.of(args[0]));
         // 参数文件避免 Windows 命令行长度限制，也覆盖包含空格的路径。
@@ -85,6 +86,18 @@ public final class CheckTest {
             throw new AssertionError("Incorrect XYZ scale at tick 15: " + midpoint);
         }
         System.out.println("PASS scale keyframe duration and XYZ interpolation");
+    }
+
+    private static void checkRibbonCollision() {
+        String push = "ribb_coll_cube";
+        Struct c = struct(2, 3, 4), x = struct(2, 5, 4), y = struct(1, 3, 4), z = struct(2, 3, 5);
+        expect("rotated positive", fn(push, struct(2, 4.75, 4), c, x, y, z), 2, 5, 4);
+        expect("rotated negative", fn(push, struct(2.75, 3, 4), c, x, y, z), 3, 3, 4);
+        expect("equal depths", fn(push, c, c, x, y, z), 2, 3, 3);
+        expect("on face", fn(push, z, c, x, y, z), 2, 3, 5);
+        expect("outside", fn(push, struct(2, 3, 6), c, x, y, z), 2, 3, 6);
+        expect("degenerate", fn(push, c, c, x, y, c), 2, 3, 4);
+        System.out.println("PASS YYHQ ribbon collision with rotated boxes");
     }
 
     private static void checkFnBinding() {

@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "type": "neoforge:compound",
+      "children": [
+        {
+          "type": "neoforge:components",
+          "items": "dawnduskterminal:experiment_079",
+          "components": {
+            "dawnduskterminal:book_origin": "chest"
+          }
+        },
+        {
+          "type": "neoforge:components",
+          "items": "dawnduskterminal:experiment_079",
+          "components": {
+            "dawnduskterminal:book_origin": "copy"
+          }
+        }
+      ]
+    },
+    {
+      "item": "dawnduskterminal:experiment_055"
+    },
+    {
+      "item": "dawnduskterminal:experiment_072"
+    },
+    {
+      "tag": "dawnduskterminal:twilight_music_discs"
+    },
+    {
+      "item": "twilightforest:charm_of_life_1"
+    }
+  ],
+  "result": {
+    "id": "dawnduskterminal:experiment_095"
+  }
+}

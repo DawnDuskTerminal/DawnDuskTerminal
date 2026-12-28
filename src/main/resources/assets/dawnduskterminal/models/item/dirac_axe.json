@@ -1,6 +1,22 @@
 {
-  "parent": "item/handheld",
+  "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "dawnduskterminal:item/dirac_axe"
+  },
+  "display": {
+    "ground": { "translation": [0, 2, 0], "scale": [0.52, 0.52, 0.52] },
+    "fixed": { "rotation": [0, 180, 0], "translation": [0, 0, -0.4] },
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 58], "translation": [0, 4.14, 0.21], "scale": [0.89, 0.89, 0.89]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, -58], "translation": [0, 4.14, 0.21], "scale": [0.89, 0.89, 0.89]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -82, 29], "translation": [1.02, 3, 1.25], "scale": [0.71, 0.71, 0.71]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 82, -29], "translation": [1.02, 3, 1.25], "scale": [0.71, 0.71, 0.71]
+    }
   }
 }

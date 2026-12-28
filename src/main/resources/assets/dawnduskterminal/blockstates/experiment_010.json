@@ -1,0 +1,72 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "dawnduskterminal:block/experiment_010"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "dawnduskterminal:block/experiment_010_panel"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "dawnduskterminal:block/experiment_010_panel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "dawnduskterminal:block/experiment_010_panel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "dawnduskterminal:block/experiment_010_panel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "dawnduskterminal:block/experiment_010_panel",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "dawnduskterminal:block/experiment_010_panel",
+        "x": 90,
+        "y": 180
+      }
+    }
+  ]
+}

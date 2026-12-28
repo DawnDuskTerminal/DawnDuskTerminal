@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "dawnduskterminal:carminited_leather_wall"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "dawnduskterminal:blocks/carminited_leather_wall"
+}

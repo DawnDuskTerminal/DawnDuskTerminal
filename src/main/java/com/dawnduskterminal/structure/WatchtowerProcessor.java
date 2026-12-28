@@ -8,7 +8,6 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
@@ -53,12 +52,8 @@ public final class WatchtowerProcessor extends StructureProcessor {
         if (state.isAir()) {
             return current;
         }
-        // 暮色森林的横向空心原木未实现水平旋转，仅在转过四分之一圈时交换 X 与 Z。
-        Rotation rotation = settings.getRotation();
-        if (state.getBlock() instanceof HorizontalHollowLogBlock
-                && (rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90)) {
-            return new StructureTemplate.StructureBlockInfo(
-                    current.pos(), state.cycle(HorizontalHollowLogBlock.HORIZONTAL_AXIS), current.nbt());
+        if (state.getBlock() instanceof HorizontalHollowLogBlock) {
+            return TowerwoodStructure.rotateHollowLog(current, settings.getRotation());
         }
         int roll = Math.floorMod(BandProcessor.positionHash(current.pos(), seed), 5);
         if (roll > 1) {

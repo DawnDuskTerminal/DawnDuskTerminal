@@ -17,9 +17,11 @@ import com.dawnduskterminal.modules.creature.content.GhayelliupiterCorpse;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import com.dawnduskterminal.modules.creature.content.LivingArmorCorpse;
 import com.dawnduskterminal.modules.creature.content.RangerCorpse;
-import com.dawnduskterminal.modules.creature.content.StringCorpse;
+import com.dawnduskterminal.modules.creature.content.Sandman;
 import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
+import com.dawnduskterminal.modules.creature.content.TestGhast592Corpse;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.content.TowerGhastCorpse;
 import com.dawnduskterminal.modules.creature.content.VirtualImage;
@@ -98,6 +100,7 @@ public final class ModCreatures {
     public static void register(IEventBus bus) {
         ForestRanger.touch();
         TowerGhast.touch();
+        TestGhast592.touch();
         Strings.touch();
         GhastFruity.touch();
         Ghaslime.touch();
@@ -105,6 +108,7 @@ public final class ModCreatures {
         Ghayelliupiter.touch();
         Ghasbigail.touch();
         LivingArmor.touch();
+        Sandman.touch();
         VirtualImage.touch();
         SurfaceAnomaly.touch();
         AnomalySurface.touch();
@@ -117,8 +121,8 @@ public final class ModCreatures {
         GhaslimeCorpse.touch();
         GhaslimeHatchlingCorpse.touch();
         VirtualImageCorpse.touch();
-        StringCorpse.touch();
         TowerGhastCorpse.touch();
+        TestGhast592Corpse.touch();
         ENTITIES.register(bus);
         MENUS.register(bus);
         BLOCKS.register(bus);
@@ -132,6 +136,7 @@ public final class ModCreatures {
     private static void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
         ForestRanger.attributes(event);
         TowerGhast.attributes(event);
+        TestGhast592.attributes(event);
         Strings.attributes(event);
         GhastFruity.attributes(event);
         Ghaslime.attributes(event);
@@ -139,6 +144,7 @@ public final class ModCreatures {
         Ghayelliupiter.attributes(event);
         Ghasbigail.attributes(event);
         LivingArmor.attributes(event);
+        Sandman.attributes(event);
         VirtualImage.attributes(event);
     }
 
@@ -150,6 +156,7 @@ public final class ModCreatures {
         GhastElite.spawnPlacements(event);
         Ghayelliupiter.spawnPlacements(event);
         LivingArmor.spawnPlacements(event);
+        Sandman.spawnPlacements(event);
         VirtualImage.spawnPlacements(event);
     }
 

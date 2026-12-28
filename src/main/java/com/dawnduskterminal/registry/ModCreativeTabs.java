@@ -7,13 +7,17 @@ import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.content.Sandman;
 import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.content.VirtualImage;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
 import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.item.ExperimentBookItem;
+import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
 import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
 import com.dawnduskterminal.modules.food.registry.ModSusCakes;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
@@ -26,9 +30,11 @@ import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuilderType2;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
 import com.dawnduskterminal.modules.material.content.CanopyBoat;
+import com.dawnduskterminal.modules.material.content.CarminitedLeather;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.portal.content.Canocan;
+import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import com.dawnduskterminal.modules.terrain.content.BlazingBlock;
 import com.dawnduskterminal.modules.terrain.content.BloodOrange;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
@@ -52,6 +58,7 @@ import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.modules.terrain.content.TerrainStoneVariants;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
+import com.dawnduskterminal.modules.terrain.content.TowerRunes;
 import com.dawnduskterminal.modules.terrain.content.TowerWood;
 import com.dawnduskterminal.modules.terrain.content.WhiteLand;
 import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
@@ -68,8 +75,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import twilightforest.init.TFItems;
-
-import java.util.TreeMap;
 
 public final class ModCreativeTabs {
     public static final DeferredRegister<CreativeModeTab> TABS =
@@ -119,6 +124,7 @@ public final class ModCreativeTabs {
                         accept(output, Jupitrooms.LEAVES_ITEM.get());
                         accept(output, BloodOrange.LEAVES_ITEM.get());
                         accept(output, RosyGround.ROSY_DIRT_ITEM.get());
+                        accept(output, RosyGround.ROSY_FARMLAND_ITEM.get());
                         acceptStoneFamily(output, TerrainStones.CANOPY_STONE_ITEM.get(), "canopy_stone");
                         acceptStoneFamily(output, TerrainStones.OCHRE_ITEM.get(), "ochre_block");
                         acceptStoneFamily(output, TerrainStones.GREENSCHIST_ITEM.get(), "greenschist");
@@ -149,6 +155,9 @@ public final class ModCreativeTabs {
                         accept(output, TowerWood.ENCASED_TOWERBEAM_ITEM.get());
                         accept(output, TowerWood.CHISELED_TOWERBEAM_ITEM.get());
                         accept(output, TowerWood.WARNING_TOWERWOOD_ITEM.get());
+                        for (var rune : TowerRune.VALUES) {
+                            accept(output, TowerRunes.block(rune).asItem());
+                        }
                         accept(output, TowerWood.TOWERWOOD_SLAB_ITEM.get());
                         accept(output, TowerWood.TOWERWOOD_WALL_ITEM.get());
                         accept(output, TowerWood.ENCASED_TOWERBEAM_SLAB_ITEM.get());
@@ -209,6 +218,11 @@ public final class ModCreativeTabs {
                         accept(output, LeatherBlocks.CARMINITE_GHAST_LEATHER_ITEM.get());
                         accept(output, LeatherBlocks.CARMINITED_LEATHER_ITEM.get());
                         accept(output, LeatherBlocks.CARMINITE_GHAST_LEATHER_STAIRS_ITEM.get());
+                        accept(output, CarminitedLeather.BED_ITEM.get());
+                        accept(output, CarminitedLeather.TABLE_ITEM.get());
+                        accept(output, CarminitedLeather.DOOR_ITEM.get());
+                        accept(output, CarminitedLeather.TRAPDOOR_ITEM.get());
+                        accept(output, CarminitedLeather.WALL_ITEM.get());
                         accept(output, Materials.CARMINITE_GHAST_MEAT.get());
                         accept(output, Materials.COOKED_CARMIN_GHAST_MEAT.get());
                         // 115 的七种衍生物：一片 6 饥饿 4 饱和（血橙与红丝绒是 8 与 8），摆下来那块不用撒红石粉也会自己补片
@@ -217,10 +231,13 @@ public final class ModCreativeTabs {
                         accept(output, Weapons.PRISM_STAFF.get());
                         accept(output, Weapons.FIREWORK_MACHINEBOW.get());
                         accept(output, Weapons.TEARS_OF_BLOOD.get());
+                        accept(output, Weapons.NIGHT_MOTH.get());
+                        accept(output, Weapons.DEAD_MANS_FEATHER_FAN.get());
+                        accept(output, Weapons.GREAT_HORN.get());
                         accept(output, Weapons.MELONGUN.get());
                         accept(output, Weapons.PUMPKINGUN.get());
                         accept(output, Materials.STRING.get());
-                        // 血肉之书没有序号，不是试验物品，挂在主栏目
+                        accept(output, ExpowheelFleshbook.RING.get());
                         accept(output, ExpowheelFleshbook.ITEM.get());
                         // 115 再生机不是有号的试验物品，排在主栏目这一档机器里
                         // 反建器二型：暮色森林反建器的第二型，范围右键可调，没有编号，排在主栏目这一档机器里；
@@ -235,13 +252,16 @@ public final class ModCreativeTabs {
                         accept(output, E115Regenerator.ITEM.get());
                         accept(output, ForestRanger.SPAWN_EGG.get());
                         accept(output, TowerGhast.SPAWN_EGG.get());
+                        accept(output, TestGhast592.SPAWN_EGG.get());
                         accept(output, Strings.SPAWN_EGG.get());
                         accept(output, GhastFruity.SPAWN_EGG.get());
                         accept(output, Ghayelliupiter.SPAWN_EGG.get());
                         accept(output, Ghaslime.SPAWN_EGG.get());
                         accept(output, GhastElite.SPAWN_EGG.get());
                         accept(output, LivingArmor.SPAWN_EGG.get());
+                        accept(output, Sandman.SPAWN_EGG.get());
                         accept(output, VirtualImage.SPAWN_EGG.get());
+                        ModEquipment.CARMINITED_LEATHER_ARMOR.forEach(item -> accept(output, item.get()));
                         ModEquipment.sets()
                                 .values()
                                 .forEach(set -> set.items().forEach(item -> accept(output, item.get())));
@@ -249,23 +269,9 @@ public final class ModCreativeTabs {
                     .build());
 
     /**
-     * 试验物品栏：本模组 001~051 里所有有号的试验物品，再加 114 与暮色森林的试验物品 115
-     *
-     * <p>全部按序号升序排，靠一张 {@link TreeMap} 排出来，不走手写顺序：001 是方块，004 是照熔炉工作的那台机器，
-     * 007 与 017 是那两把近战
-     * 伤害 4、攻速 5 的裸武器，008 是那件 5 点饥饿 5 点饱和度的食物，027 是那支画红石点的笔，032/033 是两支长矛，
-     * 036~038 与 040~042 是高塔工具与简单物品（039 号空着），046 是权杖，051 是拆解台那台机器，057 是那把制导飞刃，065 是压出「打不出伤害」的场的机器，
-     * 066 是那本恶魂陷阱书，069 是压出「更新不处理」的场的机器，061/070/074 是三块不明肉块，055 是那个充能的场，095 是那支镇魂曲，
-     * 060 是那支往下探的金探针，
-     * 104 是那个食物，107 是整块的红丝绒蛋糕，114 是能吃能摆的那一块，
-     * 其余空号是 {@link ModExperiments#simpleItems()} 补的：已经有自己贴图的那批，加上图标还借
-     * {@code experiment_temp} 的真占位
-     *
-     * <p>图标用暮色森林的试验物品 115，没装暮色森林时退化成试验物品 046
-     *
-     * <p>栏目位置靠 {@code withTabsBefore} 钉在主栏目的后面：NeoForge 给创造栏排序时，没写
-     * {@code tabsBefore}/{@code tabsAfter} 的栏目统一按注册名做字母序（见 {@code CreativeModeTabRegistry}），
-     * 于是别的模组的栏目会插到本模组两个栏目中间，注册先后在这里不算数
+     * 试验物品栏按编号升序排列，每个编号仅占一格。
+     * {@link ModExperiments#numberedItems()} 提供 001 至 114，暮色森林提供 115。
+     * 书籍仅展示原本，以便玩家直接用于抄写和合成。
      */
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EXPERIMENT_ITEMS = TABS.register(
             "experiment_items",
@@ -274,7 +280,15 @@ public final class ModCreativeTabs {
                     .withTabsBefore(MAIN.getId())
                     .icon(() -> new ItemStack(TFItems.EXPERIMENT_115.get()))
                     .displayItems((params, output) -> {
-                        ModExperiments.numberedItems().forEach((number, item) -> accept(output, item.get()));
+                        for (var item : ModExperiments.numberedItems().values()) {
+                            if (item.get() instanceof ExperimentBookItem book) {
+                                ItemStack stack = new ItemStack(book);
+                                stack.set(ModDataComponents.BOOK_ORIGIN, ExperimentBookItem.Origin.CHEST);
+                                output.accept(stack);
+                            } else {
+                                accept(output, item.get());
+                            }
+                        }
                         output.accept(TFItems.EXPERIMENT_115.get());
                     })
                     .build());

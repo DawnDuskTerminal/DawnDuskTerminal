@@ -107,12 +107,21 @@
 - 虚像的自然生成落点为霞草，并受群系条件限制。
 - 虚像可逐帧重放玩家动作；重放期间不计入自身的自然生成名额。
 
+## 沙人
+
+沙人有 60 点生命值，近战攻击力为 10 点。
+沙人从地面下升起，20 游戏刻后开始寻路与攻击。
+死亡时，沙人用相同的时间沉入地面。
+两个过程均伴随路之沙粒子，脚步、攻击、受伤与死亡等音效均使用原版沙子的音效。
+渲染器将路之沙贴图平铺在原版玩家模型上，每游戏刻向下移动一像素，每 16 帧循环一次。
+服务器同步出生时刻，重新加载区块或重新进入追踪范围时不会重播出土动画。
+
 ## 自然生成与验证
 
 `LocalSpawnLimit` 采用原版刷怪区范围统计受限生物的名额。
 虚像另由 `VirtualImageSpawns` 检查群系。
 群系刷怪表及区块生成使用的表见 [刷怪](../../reference/worldgen/spawning.md#刷怪)。
-行为测试入口包括 `StringEntityTests`、`LivingArmorTests` 与 `VirtualImageTests`。
+行为测试入口包括 `StringEntityTests`、`LivingArmorTests`、`SandmanTests` 与 `VirtualImageTests`。
 
 ## Ghayelliupiter 与子机
 

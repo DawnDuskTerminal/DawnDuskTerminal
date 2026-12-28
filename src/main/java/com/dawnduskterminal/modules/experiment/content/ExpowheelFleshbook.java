@@ -4,7 +4,9 @@ import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.IT
 import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.register;
 
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelEntity;
+import com.dawnduskterminal.modules.experiment.entity.ExpowheelRingEntity;
 import com.dawnduskterminal.modules.experiment.item.ExpowheelFleshbookItem;
+import com.dawnduskterminal.modules.experiment.item.ExpowheelRingItem;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
@@ -18,6 +20,16 @@ public final class ExpowheelFleshbook {
 
     /** 飞轮的注册名，书与飞轮都从它拼出来 */
     public static final String ID = "expowheel";
+
+    public static final DeferredItem<ExpowheelRingItem> RING = ITEMS.register(ID + "_ring", ExpowheelRingItem::new);
+    public static final DeferredHolder<EntityType<?>, EntityType<ExpowheelRingEntity>> ORBIT = register(
+            ID + "_ring",
+            EntityType.Builder.of(ExpowheelRingEntity::new, MobCategory.MISC)
+                    .sized(1.5F, 0.4F)
+                    .clientTrackingRange(4)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon());
 
     /**
      * 血肉之书：试验物品 057 的加强版，右键打出一片会自己找目标的飞轮

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LOL",
+    "SBS",
+    " T "
+  ],
+  "key": {
+    "L": {
+      "item": "dawnduskterminal:skygate_pine_log"
+    },
+    "O": {
+      "item": "dawnduskterminal:ochre"
+    },
+    "S": {
+      "item": "dawnduskterminal:string"
+    },
+    "B": {
+      "item": "twilightforest:triple_bow"
+    },
+    "T": {
+      "item": "twilightforest:tanned_leather"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:firework_machinebow",
+    "count": 1
+  }
+}

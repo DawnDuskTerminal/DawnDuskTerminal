@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dawnduskterminal:item/dead_mans_feather_fan"
+  }
+}

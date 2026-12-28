@@ -41,7 +41,7 @@ import java.util.function.Consumer;
 /**
  * 试验物品 095（镇魂曲）放进唱片机之后的规格
  *
- * <p>钉住：物品带 {@code minecraft:jukebox_playable} 组件且默认指第一支曲子、六支曲子各有自己那条
+ * <p>物品的 {@code minecraft:jukebox_playable} 组件默认指向首曲。每首曲目均有独立的
  * {@code jukebox_song}（声音事件、300 秒、比较器 15）且注册表里都解析得出来、每支曲子放一遍的 tick 数
  * 与 ogg 的采样数对得上、投入之后曲子立刻开始放并且每秒扣 1 点耐久、扣到 0 就在原地毁掉并停掉曲子、
  * 每次投入都重新摇一支（于是同一件物品也会换曲子）、32 格里的活物每 tick 挨一次而投入者一点不吃、
@@ -83,10 +83,10 @@ public final class Experiment095JukeboxTests {
     }
 
     /**
-     * 六条 {@code jukebox_song} 逐条核：声音事件、时长、比较器输出、标题，以及注册表里解析得出来
+     * 逐项检查 {@code jukebox_song} 的声音事件、时长、比较器输出、标题和注册表解析结果。
      *
-     * <p>时长写 300 秒是为了让「在放」这件事撑满 5 分钟，与 300 点耐久、每秒 1 点对上；
-     * 音频本身只有二十来秒，反复出声靠客户端那支循环音，见 {@code client/JukeboxRequiemSounds}
+     * <p>歌曲条目的 300 秒对应每秒消耗 1 点耐久时的最大使用时长。
+     * 客户端按各录音的实际时长循环播放，详见 {@code client/JukeboxRequiemSounds}。
      */
     @GameTest(template = "ddt_empty", batch = "experiment_095_jukebox")
     public static void jukeboxSongsArePinned(GameTestHelper helper) {
@@ -226,7 +226,7 @@ public final class Experiment095JukeboxTests {
     /**
      * 每次投入都重新摇一支：同一件物品反复放进唱片机，曲子不会永远是默认那一支
      *
-     * <p>四十次里出现两种以上就算过：六个选项连出四十次同面，概率小到可以忽略
+     * <p>连续投入四十次应至少选中两首不同的曲目。
      */
     @GameTest(template = "ddt_empty", batch = "experiment_095_jukebox")
     public static void everyInsertionPicksOneOfTheTracks(GameTestHelper helper) {

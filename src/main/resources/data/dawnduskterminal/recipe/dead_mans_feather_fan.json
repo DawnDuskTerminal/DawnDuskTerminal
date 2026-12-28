@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "MMM",
+    "CFC",
+    "TET"
+  ],
+  "key": {
+    "M": {
+      "item": "twilightforest:magic_map_focus"
+    },
+    "C": {
+      "item": "dawnduskterminal:carid"
+    },
+    "F": {
+      "item": "twilightforest:peacock_feather_fan"
+    },
+    "T": {
+      "item": "dawnduskterminal:transfore"
+    },
+    "E": {
+      "item": "twilightforest:exanimate_essence"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:dead_mans_feather_fan",
+    "count": 1
+  }
+}

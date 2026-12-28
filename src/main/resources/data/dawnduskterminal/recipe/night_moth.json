@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CPC",
+    "GQG",
+    "FSF"
+  ],
+  "key": {
+    "C": {
+      "item": "dawnduskterminal:carid"
+    },
+    "P": {
+      "item": "dawnduskterminal:illustrious_powder"
+    },
+    "G": {
+      "item": "twilightforest:gelatinous_slime_drop"
+    },
+    "Q": {
+      "item": "twilightforest:moonworm_queen"
+    },
+    "F": {
+      "item": "twilightforest:raven_feather"
+    },
+    "S": {
+      "item": "twilightforest:stingberry"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:night_moth",
+    "count": 1
+  }
+}

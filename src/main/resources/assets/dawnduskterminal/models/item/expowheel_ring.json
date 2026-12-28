@@ -1,0 +1,25 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "dawnduskterminal:item/expowheel_ring"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "dawnduskterminal:item/expowheel_ring"
+    }
+  },
+  "perspectives": {
+    "firstperson_righthand": { "parent": "minecraft:builtin/entity" },
+    "firstperson_lefthand": { "parent": "minecraft:builtin/entity" },
+    "thirdperson_righthand": { "parent": "minecraft:builtin/entity" },
+    "thirdperson_lefthand": { "parent": "minecraft:builtin/entity" }
+  },
+  "overrides": [
+    {
+      "predicate": { "dawnduskterminal:orbiting": 1 },
+      "model": "dawnduskterminal:item/expowheel_ring_orbiting"
+    }
+  ]
+}

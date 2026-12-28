@@ -1,9 +1,11 @@
 package com.dawnduskterminal.modules.experiment.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.experiment.item.ExperimentBookItem.Origin;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.util.StringRepresentable;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -19,6 +21,10 @@ import java.util.UUID;
 public final class ModDataComponents {
     public static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, DawnDuskTerminal.MOD_ID);
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Origin>> BOOK_ORIGIN =
+            COMPONENTS.registerComponentType(
+                    "book_origin", builder -> builder.persistent(StringRepresentable.fromEnum(Origin::values)));
 
     /**
      * 095 的投入者，跟着物品本身走

@@ -1,0 +1,128 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:empty_pool_element"
+      },
+      "weight": 13
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/barrels",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/beams",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/books",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/canopy_logs",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/carminite",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/chests",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/dark_logs",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/hay",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/knightmetal",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/nether_wart",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/platinum",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/pumpkins",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "dawnduskterminal:towerwood_warehouse/steeleaf",
+        "processors": "dawnduskterminal:warehouse_cargo",
+        "projection": "rigid"
+      },
+      "weight": 2
+    }
+  ]
+}

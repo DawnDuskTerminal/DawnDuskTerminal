@@ -10,6 +10,10 @@ import net.minecraft.world.damagesource.DamageType;
  * 构建 {@link net.minecraft.world.damagesource.DamageSource} 用到的键
  */
 public final class ModDamageTypes {
+    /** 大号角每次粉碎方块时对同一区域内的生物造成伤害。 */
+    public static final ResourceKey<DamageType> GREAT_HORN =
+            ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("great_horn"));
+
     /** 「热情的暮光」(enthu_fluid) 的接触伤害，每次 6 点，自定义死亡信息 */
     public static final ResourceKey<DamageType> ENTHU_FLUID =
             ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("enthu_fluid"));

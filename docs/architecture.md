@@ -76,6 +76,29 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 `modules/ysm/` 为每个宿主提供双端共用的资源绑定，`YsmPackUser` 统一同步包选择、动作与外观。
 模型原件按实体分包，布局见 [Bedrock / YSM 动画运行时](development/ysm/runtime.md#当前的文件布局)。
 
+## 维度背景音乐
+
+`client/ChronoMusic` 在晨昏线维度通过 `SelectMusicEvent` 选择音乐，沿用原版的播放间隔。
+`sounds.json` 中的 `music.general` 包含 `06_demo`、`encounter`、`field`、`onefish` 和 `theforest`。
+每个环境曲库都引用通用曲库，所有候选曲目等概率抽取。
+`world/ChronoMusicRegion` 按下表顺序匹配玩家脚部所在的方块。
+
+| 条件 | 额外曲目 |
+|---|---|
+| Y ≥ 128 | `skygate`、`voyage`、`journey` |
+| Y < 0 | `lift`、`parafox` |
+| 0 < Y < 128 且位于地下 | `under1`、`under2` |
+| 极昼系列，含白地及极昼海岸 | `sun` |
+| 极夜系列，含蓝沙沙漠及极夜海岸 | `ash`、`smoke`、`pluto` |
+
+Y = 0 的基岩隔层和未匹配的区域仅使用通用曲库。
+浅层地下包括三种洞穴群系，以及头顶与高空带之间有至少三格连续岩土覆盖的位置。
+服务端按实际极昼群系判定首次到访，并在玩家附件 `visited_polar_dawn` 中保存记录。
+该记录随玩家死亡重生而保留，独立于按坐标投影判定的极昼进度。
+收到 `FirstSunPayload` 后，客户端仅将当前背景音乐的音量在 120 刻内降至零，再单独播放一次 `sun`。
+没有正在播放的背景音乐时，客户端跳过渐出和曲间等待。
+`./gradlew chronoMusicCheck` 检查选曲、音频解码和渐出过程，`FirstSunTests` 检查到访记录的保存与复制。
+
 ## Mixin
 
 `dawnduskterminal.mixins.json` 分别声明公共与客户端补丁。

@@ -5,6 +5,7 @@ import com.dawnduskterminal.modules.experiment.content.Experiment052;
 import com.dawnduskterminal.modules.experiment.content.Experiment065;
 import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
+import com.dawnduskterminal.modules.experiment.world.CageWander;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
 import com.dawnduskterminal.modules.machine.content.DroneBuilt;
 import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
@@ -810,7 +811,8 @@ public class GhastFruityEntity extends Ghast implements YsmPackUser {
             double x = this.ghast.getX() + (double) ((random.nextFloat() * 2.0F - 1.0F) * 16.0F);
             double y = this.ghast.getY() + (double) ((random.nextFloat() * 2.0F - 1.0F) * 16.0F);
             double z = this.ghast.getZ() + (double) ((random.nextFloat() * 2.0F - 1.0F) * 16.0F);
-            this.ghast.getMoveControl().setWantedPosition(x, y, z, 1.0D);
+            Vec3 goal = CageWander.flightGoal(this.ghast, new Vec3(x, y, z));
+            this.ghast.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, 1.0D);
         }
     }
 
@@ -873,6 +875,7 @@ public class GhastFruityEntity extends Ghast implements YsmPackUser {
         @Override
         public void tick() {
             if (this.operation == MoveControl.Operation.MOVE_TO) {
+                if (!ghast.isIgnited() && CageWander.driftInside(ghast)) return;
                 if (this.floatDuration-- <= 0) {
                     this.floatDuration =
                             this.floatDuration + this.ghast.getRandom().nextInt(5) + 2;
@@ -895,6 +898,7 @@ public class GhastFruityEntity extends Ghast implements YsmPackUser {
         }
 
         private boolean canReach(Vec3 direction, int steps) {
+            steps = CageWander.flightSteps(this.ghast, direction, steps);
             AABB box = this.ghast.getBoundingBox();
             for (int i = 1; i < steps; i++) {
                 box = box.move(direction);
@@ -939,6 +943,14 @@ public class GhastFruityEntity extends Ghast implements YsmPackUser {
          */
         private double diveY = Double.NaN;
 
+        private boolean cageApproach;
+
+        @Override
+        public void setWantedPosition(double x, double y, double z, double speed) {
+            cageApproach = false;
+            super.setWantedPosition(x, y, z, speed);
+        }
+
         private LowFlightMoveControl(GhastFruityEntity ghast) {
             super(ghast);
         }
@@ -953,6 +965,11 @@ public class GhastFruityEntity extends Ghast implements YsmPackUser {
 
         @Override
         protected void step(double targetY) {
+            // 仅在受引导的游荡航段采用普通恶果的飞行逻辑，避免将笼顶当作地面而爬升。
+            if (cageApproach && ghast.getTarget() == null && !ghast.isIgnited()) {
+                super.step(targetY);
+                return;
+            }
             Heightmap.Types heightmap = Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
             int surface = this.ghast.level().getHeight(heightmap, Mth.floor(this.wantedX), Mth.floor(this.wantedZ));
             double low = surface + LOW_FLIGHT_HEIGHT;
@@ -1197,8 +1214,13 @@ public class GhastFruityEntity extends Ghast implements YsmPackUser {
             RandomSource random = this.ghast.getRandom();
             double x = this.ghast.getX() + ((random.nextFloat() * 2.0F - 1.0F) * WANDER_RADIUS);
             double z = this.ghast.getZ() + ((random.nextFloat() * 2.0F - 1.0F) * WANDER_RADIUS);
-            // 高度交给 LowFlightMoveControl 压到地表上方，这里给当前高度即可
-            this.ghast.getMoveControl().setWantedPosition(x, this.ghast.getY(), z, 1.0D);
+            Vec3 original = new Vec3(x, this.ghast.getY(), z);
+            Vec3 goal = CageWander.flightGoal(this.ghast, original);
+            MoveControl control = this.ghast.getMoveControl();
+            control.setWantedPosition(goal.x, goal.y, goal.z, 1.0D);
+            if (control instanceof LowFlightMoveControl lowFlight) {
+                lowFlight.cageApproach = goal != original;
+            }
             this.ticksUntilPick = PICK_INTERVAL_MIN + random.nextInt(PICK_INTERVAL_MAX - PICK_INTERVAL_MIN + 1);
             this.stuck = 0;
         }

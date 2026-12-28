@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:survives_explosion" }],
+      "entries": [
+        { "type": "minecraft:dynamic", "name": "dawnduskterminal:canocan" }
+      ]
+    }
+  ],
+  "random_sequence": "dawnduskterminal:blocks/canocan"
+}

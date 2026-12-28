@@ -18,6 +18,7 @@ import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
 import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
 import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
 import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
+import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -48,6 +49,7 @@ public final class DeathRagdollTest {
     private static YsmModel binding(String asset) {
         return switch (asset) {
             case "tower_ghast" -> TowerGhastYsm.MAIN;
+            case "test_ghast_592" -> TestGhast592Ysm.MAIN;
             case "forest_ranger" -> ForestRangerYsm.MAIN;
             case "forest_ranger2" -> ForestRangerYsm.appearance(1);
             case "forest_ranger3" -> ForestRangerYsm.appearance(2);
@@ -106,6 +108,16 @@ public final class DeathRagdollTest {
         var binding = binding(asset);
         var live = model(binding.geometry());
         var body = simulate(velocity);
+        if (binding == TestGhast592Ysm.MAIN) {
+            var corpse = body.skeleton(live, binding);
+            var bones = corpse.bones();
+            if (bones.get("Allbody").getScaleY() != 1
+                    || bones.get("LeftEyelid").getScaleY() != 0
+                    || bones.get("RightEyelid").getScaleY() != 0
+                    || bones.get("ear3").getScaleY() != 1.5F
+                    || bones.get("sleeveL3").getRotationX() < .7F
+                    || bones.get("sleeveR3").getRotationX() < .7F) throw new AssertionError("测试恶魂592遗体应保持原尺寸、闭眼和袖带下垂。");
+        }
         if (binding == TowerGhastYsm.MAIN) {
             var skeleton = RagdollSkeleton.TOWER_GHAST;
             live.bones().get("AllBody").setScale(0, 0, 0);
@@ -162,8 +174,7 @@ public final class DeathRagdollTest {
         });
         var body = new DeathRagdoll(world, rig, height, 73, new Vec3(0, count == 35 ? 25 : 12, 0), velocity);
         var island = world.world.get(0);
-        if (island.bodies.length != count || island.joints.length != (rig.ring ? count : count - 1))
-            throw new AssertionError("骨架拓扑异常");
+        if (island.bodies.length != count || island.joints.length != count - 1) throw new AssertionError("骨架拓扑异常");
         double mass = 0;
         Vec3 momentum = Vec3.ZERO;
         for (var part : island.bodies) {
@@ -561,8 +572,6 @@ public final class DeathRagdollTest {
         checkRig(RagdollRig.slime(2, false), 1, 2);
         checkRig(RagdollRig.slime(.5, true), 1, .5);
         checkRig(RagdollRig.ghast(false, 1.5), 19, 1.5);
-        checkRig(RagdollRig.string(false, 1), 8, 1.8);
-        checkRig(RagdollRig.string(true, 1), 12, 4.4);
         // 除正向外，覆盖现场躯干朝向偏离两个网络角度单位的情况。
         for (float yaw : new float[] {0, 2 * 360f / 256}) {
             checkGhastGrounding(RagdollRig.ghast(true, 8), 8, 12, yaw);
@@ -572,7 +581,8 @@ public final class DeathRagdollTest {
             checkGhastGrounding(RagdollRig.drone(2.5), 2.5, 4, yaw);
             checkGhastGrounding(RagdollRig.slime(.5, true), .5, 2, yaw);
         }
-        for (String asset : List.of("forest_ranger", "forest_ranger2", "forest_ranger3", "tower_ghast")) {
+        for (String asset :
+                List.of("forest_ranger", "forest_ranger2", "forest_ranger3", "tower_ghast", "test_ghast_592")) {
             checkPose(asset, Vec3.ZERO);
             checkPose(asset, new Vec3(.35, .25, 0));
             checkPose(asset, new Vec3(0, .3, .7));

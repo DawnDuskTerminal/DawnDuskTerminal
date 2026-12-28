@@ -29,6 +29,15 @@ public final class ModSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> PORTAL_HURT = register("portal_hurt");
 
+    // 各环境的音乐事件均引用通用曲库。首次到达极昼时，独立事件只播放 sun。
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_GENERAL = register("music.general");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_POLAR_DAWN = register("music.polar_dawn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_POLAR_DUSK = register("music.polar_dusk");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SKY = register("music.sky");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_UNDERGROUND = register("music.underground");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DEEP = register("music.deep");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_FIRST_SUN = register("music.first_sun");
+
     /** 反应权杖发射 */
     public static final DeferredHolder<SoundEvent, SoundEvent> CARMINITE_STAFF_SHOOT =
             register("carminite_staff_shoot");
@@ -143,13 +152,12 @@ public final class ModSounds {
      * <p>素材整份放在 {@code assets/dawnduskterminal/sounds/requiem/}，事件名与文件名一对一，
      * 与 {@code ghast_universal/moan1} 那套同一个写法。每次按住右键由服务端摇一个下标，客户端据此挑事件，
      * 所以这里必须是一张有序的表——下标就是协议里那个整数，顺序不能随手改。表名与顺序的唯一来源是
-     * {@link ModJukeboxSongs#TRACK_NAMES}：唱片机那六条 {@code jukebox_song} 也用同一张表，
-     * 两边取同一个 id，不存在两套命名。往目录里加曲子时四处一起改：这张表所依据的名字表、
-     * {@code sounds.json} 里的一条、目录里那个 {@code .ogg}，以及 {@code jukebox_song/requiem/} 下的条目
+     * {@link ModJukeboxSongs#TRACK_NAMES}。唱片机的歌曲条目与声音事件使用相同的资源标识。
+     * 新增曲目时须同步更新曲名表、{@link #REQUIEM_TRACK_TICKS}、{@code sounds.json}、
+     * {@code .ogg} 音频和 {@code jukebox_song/requiem/} 下的歌曲条目。
      *
      * <p>{@code sounds.json} 里每一条都写了 {@code stream: true} 与 {@code attenuation_distance: 32}：
-     * 前者让客户端边读边放（单曲十几到二十几秒，整段进内存不值得），后一个把线性衰减的距离定在 32 格，
-     * 与 095 的伤害半径同一个数
+     * 客户端以流式方式播放音频，线性衰减距离为 32 格，与 095 的伤害半径一致。
      */
     public static final List<DeferredHolder<SoundEvent, SoundEvent>> REQUIEM_TRACKS =
             ModJukeboxSongs.TRACK_NAMES.stream()
@@ -164,7 +172,8 @@ public final class ModSounds {
      * 否则唱片机那边「放两遍就换」会落在循环中间。
      * {@code Experiment095JukeboxTests} 会重新读一遍 ogg 对这张表
      */
-    public static final List<Integer> REQUIEM_TRACK_TICKS = List.of(351, 498, 340, 378, 371, 347);
+    public static final List<Integer> REQUIEM_TRACK_TICKS =
+            List.of(351, 498, 340, 378, 371, 347, 1321, 1263, 1786, 1873, 901, 670, 491, 1296, 534, 3950, 667);
 
     /**
      * 一支曲子连着放几遍再换下一支
@@ -209,6 +218,8 @@ public final class ModSounds {
      * （{@code client/ExpowheelSounds}），不循环、也不由服务端播
      */
     public static final DeferredHolder<SoundEvent, SoundEvent> EXPOWHEEL_AMBIENT = register("expowheel_ambient");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> EXPOWHEEL_RING = register("expowheel_ring");
 
     /**
      * 鬼花在观察期望向玩家的那一声，三个事件分别指向原版洞穴音的 cave1、cave2、cave10

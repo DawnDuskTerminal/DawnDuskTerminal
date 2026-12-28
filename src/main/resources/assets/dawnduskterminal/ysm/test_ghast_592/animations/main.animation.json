@@ -1,0 +1,20 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"pre_parallel0": {
+			"loop": true,
+			"bones": {
+				"ear3": {
+					"rotation": [0, 0, -22.5],
+					"position": [0, 0, 0],
+					"scale": [0.7, 1.5, 1]
+				},
+				"ear6": {
+					"rotation": [0, 0, 22.5],
+					"position": [0, -0.025, 0],
+					"scale": [0.7, 1.5, 1]
+				}
+			}
+		}
+	}
+}

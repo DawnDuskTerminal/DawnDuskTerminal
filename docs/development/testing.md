@@ -11,7 +11,7 @@
 |---|---|---|
 | `dawnduskterminal` | 默认主批次 | 默认启用 |
 | `dawnduskterminal057` | 057 飞刃 | 默认启用，也可单独指定 |
-| `dawnduskterminalexpo` | 博览轮舞 | 独立进程，避免不限距离索敌受其他场地影响 |
+| `dawnduskterminalexpo` | 博览轮舞、博览之环及书籍与符文配方 | 独立进程，避免其他场地干扰索敌 |
 | `dawnduskterminalnative` | native 故障注入 | 独立进程，避免熔断影响其他测试 |
 | `dawnduskterminalworldgensurvey` | 地下含水层抽样 | 独立进程，避免抽样阻塞其他场地准备 |
 

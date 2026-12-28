@@ -2,6 +2,11 @@
   "replace": false,
   "values": [
     "dawnduskterminal:cycad_stem",
+    "dawnduskterminal:carminited_leather_bed",
+    "dawnduskterminal:carminited_leather_table",
+    "dawnduskterminal:carminited_leather_door",
+    "dawnduskterminal:carminited_leather_trapdoor",
+    "dawnduskterminal:carminited_leather_wall",
     "dawnduskterminal:lunar_log",
     "dawnduskterminal:mounted_towerwood",
     "dawnduskterminal:encased_towerbeam",

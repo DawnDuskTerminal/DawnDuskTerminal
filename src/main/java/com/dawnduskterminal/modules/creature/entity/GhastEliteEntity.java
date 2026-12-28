@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.modules.experiment.world.CageWander;
 import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
@@ -765,7 +766,8 @@ public class GhastEliteEntity extends Ghast implements YsmPackUser {
             double x = this.ghast.getX() + (random.nextFloat() * 2.0F - 1.0F) * 16.0F;
             double y = this.ghast.getY() + (random.nextFloat() * 2.0F - 1.0F) * 16.0F;
             double z = this.ghast.getZ() + (random.nextFloat() * 2.0F - 1.0F) * 16.0F;
-            this.ghast.getMoveControl().setWantedPosition(x, y, z, 1.0D);
+            Vec3 goal = CageWander.flightGoal(this.ghast, new Vec3(x, y, z));
+            this.ghast.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, 1.0D);
             this.lastDistance = Double.MAX_VALUE;
             this.stuckTicks = 0;
         }

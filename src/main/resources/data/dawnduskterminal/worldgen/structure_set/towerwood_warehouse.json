@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1926138988,
+    "spacing": 16,
+    "separation": 4
+  },
+  "structures": [
+    {
+      "structure": "dawnduskterminal:towerwood_warehouse",
+      "weight": 1
+    }
+  ]
+}

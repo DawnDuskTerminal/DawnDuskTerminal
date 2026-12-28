@@ -300,6 +300,14 @@ tasks.register('ysmHeadTrackingCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.client.animation.YsmHeadTrackingTest'
 }
 
+tasks.register('chronoMusicCheck', JavaExec) {
+    group = 'verification'
+    description = '检查晨昏线的背景音乐资源、选曲边界与首次极昼渐出过程'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.client.ChronoMusicTest'
+}
+
 tasks.register('frameMotionCheck', JavaExec) {
     group = 'verification'
     description = '检查动画帧运动采样的朝向连续性与去重'
@@ -309,6 +317,7 @@ tasks.register('frameMotionCheck', JavaExec) {
 }
 
 tasks.named('check') {
+    dependsOn tasks.named('chronoMusicCheck')
     dependsOn tasks.named('frameMotionCheck')
     dependsOn tasks.named('ysmHeadTrackingCheck')
     dependsOn tasks.named('lunarTreeCheck'), tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
@@ -519,6 +528,7 @@ def replaceProperties = [
 ]
 
 tasks.named('processResources', ProcessResources).configure {
+    exclude 'assets/**/desktop.ini'
     inputs.properties replaceProperties
     filesMatching(['META-INF/neoforge.mods.toml']) {
         expand replaceProperties

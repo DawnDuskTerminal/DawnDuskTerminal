@@ -11,7 +11,7 @@ import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.GhayelliupiterCorpse;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
-import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.content.VirtualImage;
 import com.dawnduskterminal.modules.creature.network.RagdollClients;
@@ -63,7 +63,7 @@ public class Live {
     static final String SIDE = "SIDE_ID";
     static final boolean SERVER = SIDE.equals("server");
     static final PrintWriter solvers = log("solvers.tsv");
-    static final int Y = 100, MOTHER = 11, HIGH = 18, COUNT = SERVER ? HIGH : HIGH + 1;
+    static final int Y = 100, MOTHER = 9, HIGH = 17, COUNT = SERVER ? HIGH : HIGH + 1;
     public static final int SKY = 2048;
     public static final PrintWriter particles = log("particles.tsv"), splits = log("splits.tsv");
     static final Map<UUID, List<? extends Mob>> children = new HashMap<>();
@@ -164,24 +164,20 @@ public class Live {
                 mob.setSizeScale(1);
                 yield mob;
             }
-            case 8, 9 -> {
-                var mob = Strings.STRING.get().create(level);
-                mob.setVariant(index == 9, 1);
-                yield mob;
-            }
-            case 10 -> TowerGhast.TOWER_GHAST.get().create(level);
+            case 8 -> TowerGhast.TOWER_GHAST.get().create(level);
+            case 16 -> TestGhast592.ENTITY.get().create(level);
             case MOTHER -> Ghayelliupiter.MOTHER.get().create(level);
-            case 12 -> Ghasbigail.DRONE.get().create(level);
-            case 13, 14 -> {
+            case 10 -> Ghasbigail.DRONE.get().create(level);
+            case 11, 12 -> {
                 var slime = Ghaslime.ENTITY.get().create(level);
-                slime.setSize(index == 13 ? 2 : 4, true);
+                slime.setSize(index == 11 ? 2 : 4, true);
                 yield slime;
             }
-            case 15, HIGH -> Ghaslime.HATCHLING.get().create(level);
-            case 16, 17 -> {
-                Mob mob = index == 16 ? net.minecraft.world.entity.EntityType.ZOMBIE.create(level)
+            case 13, HIGH -> Ghaslime.HATCHLING.get().create(level);
+            case 14, 15 -> {
+                Mob mob = index == 14 ? net.minecraft.world.entity.EntityType.ZOMBIE.create(level)
                         : twilightforest.init.TFEntities.LOYAL_ZOMBIE.get().create(level);
-                var kind = index == 16 ? RagdollBackend.Kind.ZOMBIE : RagdollBackend.Kind.LOYAL_ZOMBIE;
+                var kind = index == 14 ? RagdollBackend.Kind.ZOMBIE : RagdollBackend.Kind.LOYAL_ZOMBIE;
                 if (RagdollBackend.Kind.of(mob) != kind) throw new IllegalStateException("僵尸不是标准成年变体。");
                 mob.setLeftHanded(false);
                 mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
@@ -206,7 +202,7 @@ public class Live {
         if (!(event.getLevel() instanceof ServerLevel level) || level != level.getServer().overworld()) return;
         children.forEach((parent, offspring) -> {
             for (Mob child : offspring) {
-                boolean valid = index == 13 ? child instanceof GhaslimeHatchling
+                boolean valid = index == 11 ? child instanceof GhaslimeHatchling
                         : child instanceof GhaslimeEntity slime && slime.getSize() == 2;
                 if (!valid || !child.isAlive() || level.getEntity(child.getUUID()) != child)
                     throw new IllegalStateException("分裂子代类型、尺寸或入世状态错误。");
@@ -224,7 +220,7 @@ public class Live {
             // 恶果的飘带须在第八刻缓降采样完成后才接触平台。
             case 5, 6 -> 3;
             case MOTHER -> 24;
-            case 12 -> 4;
+            case 10 -> 4;
             case HIGH -> SKY - Y;
             default -> 2;
         };
@@ -291,9 +287,9 @@ public class Live {
             born = now;
             var expected = switch (index) {
                 case MOTHER -> GhayelliupiterCorpse.TYPE.get();
-                case 12 -> GhasbigailCorpse.TYPE.get();
-                case 13, 14 -> GhaslimeCorpse.TYPE.get();
-                case 15 -> GhaslimeHatchlingCorpse.TYPE.get();
+                case 10 -> GhasbigailCorpse.TYPE.get();
+                case 11, 12 -> GhaslimeCorpse.TYPE.get();
+                case 13 -> GhaslimeHatchlingCorpse.TYPE.get();
                 default -> RagdollBackend.Kind.of(source).corpseType();
             };
             if (body.getType() != expected) throw new IllegalStateException("遗体注册类型错误。");
@@ -351,7 +347,7 @@ public class Live {
         int bottom = Y + height() + 1;
         if (index != HIGH && blocked == null) {
             if (!both("landed")) return false;
-            // 屏障位于平台远侧，覆盖首段以及两种弦的最高节点，不接触原遗体。
+            // 屏障位于平台远侧，覆盖首段，不接触原遗体。
             for (int y = bottom; y <= bottom + 6; y++)
                 level.setBlockAndUpdate(new BlockPos(BARRIER_X, y, BARRIER_Z), Blocks.BARRIER.defaultBlockState());
             blocked = create(level);

@@ -67,7 +67,7 @@ public final class RagdollSettingsTest {
                     mode == Mode.CLIENT ? UUID.randomUUID() : null,
                     null);
             reject(
-                    () -> RagdollBackend.FROSTFLEEE.requireRoute(Mode.SERVER, RagdollBackend.Kind.STRING_SMALL, false),
+                    () -> RagdollBackend.FROSTFLEEE.requireRoute(Mode.SERVER, RagdollBackend.Kind.VIRTUAL_IMAGE, false),
                     "missing server skeleton");
             CompoundTag tag = settings.save(new CompoundTag(), null);
             settings.setMode(null, Mode.OFF);
@@ -85,8 +85,7 @@ public final class RagdollSettingsTest {
             check(restored.mode() == mode && !tag.contains("engine"), "reload " + mode);
             if (mode == Mode.SERVER) {
                 reject(() -> restored.decide(null, RagdollBackend.Kind.FOREST_RANGER), "尚未验证");
-                reject(() -> restored.decide(null, RagdollBackend.Kind.STRING_SMALL), "尚未验证");
-                reject(() -> restored.decide(null, RagdollBackend.Kind.STRING_LARGE), "尚未验证");
+                reject(() -> restored.decide(null, RagdollBackend.Kind.VIRTUAL_IMAGE), "尚未验证");
                 reject(() -> restored.decide(null, RagdollBackend.Kind.TOWER_GHAST), "尚未验证");
                 reject(() -> restored.decide(null, RagdollBackend.Kind.GHAYELLIUPITER), "尚未验证");
                 reject(() -> restored.decide(null, RagdollBackend.Kind.GHASBIGAIL), "尚未验证");
@@ -150,8 +149,9 @@ public final class RagdollSettingsTest {
             var side = Mode.SERVER;
             var other = Mode.CLIENT;
             check(backend.defaultMode() == side, "default mode " + backend);
-            check(backend.capabilities(side).skeletons().size() == 14, "coverage " + backend);
-            check(backend.capabilities(Mode.CLIENT).skeletons().size() == 14, "local coverage " + backend);
+            var expectedKinds = java.util.EnumSet.allOf(RagdollBackend.Kind.class);
+            check(backend.capabilities(side).skeletons().equals(expectedKinds), "coverage " + backend);
+            check(backend.capabilities(Mode.CLIENT).skeletons().equals(expectedKinds), "local coverage " + backend);
             backend.checkMode(other);
             check(new RagdollSettings.Decision(other, backend).matches(backend, other), "second route " + backend);
             rejectPacket(other, backend);
@@ -228,7 +228,7 @@ public final class RagdollSettingsTest {
                 client.lines().filter(line -> line.startsWith("Frostfleee：")).toList();
         check(lines.size() == 1, "status backends");
         for (String line : lines) {
-            check(line.contains("tower_ghast") && line.contains("string_large") && line.contains("string_small"), line);
+            check(line.contains("tower_ghast") && line.contains("test_ghast_592") && !line.contains("string"), line);
             check(
                     line.contains("ghayelliupiter")
                             && line.contains("ghasbigail")

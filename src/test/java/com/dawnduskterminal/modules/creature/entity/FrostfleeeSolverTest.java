@@ -51,8 +51,8 @@ public final class FrostfleeeSolverTest {
             check(solver.contacts(FLOOR.inflate(10)).isEmpty(), "stale rig");
             boxTerrainContacts(solver);
         }
-        System.out.println(
-                "Frostfleee server: 14 kinds, terrain, collisions, joint frames, drag, load and release passed");
+        System.out.println("Frostfleee server: " + RagdollBackend.Kind.values().length
+                + " kinds, terrain, collisions, joint frames, drag, load and release passed");
     }
 
     private static void slimeTerrainSweep() {

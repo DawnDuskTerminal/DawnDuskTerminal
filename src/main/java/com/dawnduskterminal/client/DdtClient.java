@@ -5,6 +5,7 @@ import com.dawnduskterminal.client.animation.ContinuousYaw;
 import com.dawnduskterminal.client.animation.YsmEntityReload;
 import com.dawnduskterminal.client.model.HueBandModel;
 import com.dawnduskterminal.client.model.LoopTileModel;
+import com.dawnduskterminal.client.model.VerticalConnectedModel;
 import com.dawnduskterminal.modules.creature.client.DeathRagdoll;
 import com.dawnduskterminal.modules.creature.client.ForestRangerRenderer;
 import com.dawnduskterminal.modules.creature.client.GhaslimeRenderer;
@@ -16,6 +17,7 @@ import com.dawnduskterminal.modules.creature.client.GhayelliupiterSound;
 import com.dawnduskterminal.modules.creature.client.LivingArmorRenderer;
 import com.dawnduskterminal.modules.creature.client.RagdollDragClient;
 import com.dawnduskterminal.modules.creature.client.RangerInventoryScreen;
+import com.dawnduskterminal.modules.creature.client.SandmanRenderer;
 import com.dawnduskterminal.modules.creature.client.StringRenderer;
 import com.dawnduskterminal.modules.creature.client.TowerGhastRenderer;
 import com.dawnduskterminal.modules.creature.client.VirtualImageRenderer;
@@ -23,7 +25,10 @@ import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.content.Ghaslime;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
+import com.dawnduskterminal.modules.equipment.client.DiracArmorTexture;
+import com.dawnduskterminal.modules.equipment.client.FacetedArmorModel;
 import com.dawnduskterminal.modules.equipment.client.FruitProjectileRenderer;
+import com.dawnduskterminal.modules.equipment.client.NightMothRenderer;
 import com.dawnduskterminal.modules.equipment.client.PrismTraceParticle;
 import com.dawnduskterminal.modules.equipment.client.ScarletMolybdenumArmorModel;
 import com.dawnduskterminal.modules.equipment.client.TearsOfBloodPose;
@@ -34,6 +39,7 @@ import com.dawnduskterminal.modules.experiment.client.CarminiteParticle;
 import com.dawnduskterminal.modules.experiment.client.Experiment004Screen;
 import com.dawnduskterminal.modules.experiment.client.Experiment011PlateRenderer;
 import com.dawnduskterminal.modules.experiment.client.Experiment027Particle;
+import com.dawnduskterminal.modules.experiment.client.Experiment028Renderer;
 import com.dawnduskterminal.modules.experiment.client.Experiment045ShieldRenderer;
 import com.dawnduskterminal.modules.experiment.client.Experiment051Screen;
 import com.dawnduskterminal.modules.experiment.client.Experiment055Sounds;
@@ -43,7 +49,9 @@ import com.dawnduskterminal.modules.experiment.client.Experiment076ItemRenderer;
 import com.dawnduskterminal.modules.experiment.client.Experiment076Renderer;
 import com.dawnduskterminal.modules.experiment.client.Experiment115PillarModel;
 import com.dawnduskterminal.modules.experiment.client.Experiment115ShotRenderer;
+import com.dawnduskterminal.modules.experiment.client.ExpowheelInput;
 import com.dawnduskterminal.modules.experiment.client.ExpowheelRenderer;
+import com.dawnduskterminal.modules.experiment.client.ExpowheelRingRenderer;
 import com.dawnduskterminal.modules.experiment.client.ExpowheelSounds;
 import com.dawnduskterminal.modules.experiment.client.JetFlameParticle;
 import com.dawnduskterminal.modules.experiment.client.JukeboxRequiemSounds;
@@ -51,6 +59,8 @@ import com.dawnduskterminal.modules.experiment.client.RequiemNoteParticle;
 import com.dawnduskterminal.modules.experiment.client.RequiemSounds;
 import com.dawnduskterminal.modules.experiment.client.model.ExperimentArmorModel;
 import com.dawnduskterminal.modules.experiment.content.Experiment004;
+import com.dawnduskterminal.modules.experiment.content.Experiment010;
+import com.dawnduskterminal.modules.experiment.content.Experiment028;
 import com.dawnduskterminal.modules.experiment.content.Experiment045;
 import com.dawnduskterminal.modules.experiment.content.Experiment047;
 import com.dawnduskterminal.modules.experiment.content.Experiment048;
@@ -61,6 +71,8 @@ import com.dawnduskterminal.modules.experiment.content.Experiment052;
 import com.dawnduskterminal.modules.experiment.content.Experiment056;
 import com.dawnduskterminal.modules.experiment.content.Experiment076;
 import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
+import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.entity.ExpowheelRingEntity;
 import com.dawnduskterminal.modules.machine.client.CampCarminiteFireRenderer;
 import com.dawnduskterminal.modules.machine.client.E115RegeneratorScreen;
 import com.dawnduskterminal.modules.machine.client.ScorchingTwilightFluidExtensions;
@@ -70,14 +82,19 @@ import com.dawnduskterminal.modules.machine.content.E115Regenerator;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
 import com.dawnduskterminal.modules.material.client.CanopyBoatRenderer;
 import com.dawnduskterminal.modules.material.content.CanopyBoat;
+import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.portal.block.CanocanGlassBlock;
+import com.dawnduskterminal.modules.portal.client.CanocanRenderer;
 import com.dawnduskterminal.modules.portal.client.PortalFluidExtensions;
 import com.dawnduskterminal.modules.portal.client.PortalRainParticle;
 import com.dawnduskterminal.modules.portal.client.PortalWaterfallDustParticle;
 import com.dawnduskterminal.modules.portal.client.PortalWaterfallMesh;
 import com.dawnduskterminal.modules.portal.client.PortalWaterfallRenderer;
+import com.dawnduskterminal.modules.portal.content.Canocan;
 import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
+import com.dawnduskterminal.modules.terrain.block.TowerWoodConnections;
 import com.dawnduskterminal.modules.terrain.client.CharnockiteLichenColors;
 import com.dawnduskterminal.modules.terrain.client.CountertopModel;
 import com.dawnduskterminal.modules.terrain.client.CycadLeavesModel;
@@ -90,8 +107,8 @@ import com.dawnduskterminal.modules.terrain.client.PottedFlowerRenderer;
 import com.dawnduskterminal.modules.terrain.client.SunflowerLeaves;
 import com.dawnduskterminal.modules.terrain.client.SunflowerRenderer;
 import com.dawnduskterminal.modules.terrain.client.TintIndexModel;
+import com.dawnduskterminal.modules.terrain.client.TowerRuneSprites;
 import com.dawnduskterminal.modules.terrain.client.TowerWoodColors;
-import com.dawnduskterminal.modules.terrain.client.TowerWoodWindowModel;
 import com.dawnduskterminal.modules.terrain.client.WroughtIronGlassModel;
 import com.dawnduskterminal.modules.terrain.content.BloodOrange;
 import com.dawnduskterminal.modules.terrain.content.Cycad;
@@ -120,6 +137,7 @@ import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.PaintingRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -150,6 +168,7 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderBuffersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.model.DynamicFluidContainerModel;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
@@ -163,18 +182,27 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             ChronoFoliageColors.clearCache();
             ChronoLineState.resetClientLine();
+            ChronoMusic.clear();
             // 095 与 055 的循环音：断开之后不会再有哪一方来发停止包，不在这里清就会跟着下一次存档一起挂着
             RequiemSounds.clear();
             JukeboxRequiemSounds.clear();
             Experiment055Sounds.clear();
             // 血肉之书的持续音跟着弹体走，断开时弹体已经不在，实例自己也不会再收到 tick
             ExpowheelSounds.clear();
+            ExpowheelInput.clear();
+            ExpowheelRingRenderer.clear();
             GhastEliteTearParticles.clear();
             GhayelliupiterSound.clear();
             RagdollDragClient.clear();
         });
-        // 弹体进客户端世界时给它在身上挂一支持续音
+        NeoForge.EVENT_BUS.addListener(ChronoMusic::select);
+        // 博览轮舞在生成时播放持续音，博览之环须先区分单击与长按。
         NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onRingTick);
+        NeoForge.EVENT_BUS.addListener(ExpowheelInput::onAttack);
+        NeoForge.EVENT_BUS.addListener(ExpowheelInput::tick);
+        NeoForge.EVENT_BUS.addListener(ExpowheelRingRenderer::renderGuard);
+        NeoForge.EVENT_BUS.addListener(ExpowheelRingRenderer::renderGuardInHand);
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::onLeave);
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::tick);
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::render);
@@ -201,6 +229,7 @@ public final class DdtClient {
         modBus.addListener(DdtClient::onClientSetup);
         modBus.addListener(DdtClient::registerFluidExtensions);
         modBus.addListener(DdtClient::registerItemExtensions);
+        modBus.addListener(DiracArmorTexture::register);
         modBus.addListener(ScarletMolybdenumArmorModel::registerLayerDefinitions);
         modBus.addListener(ExperimentArmorModel::registerLayerDefinitions);
         modBus.addListener(DdtClient::registerRenderBuffers);
@@ -208,6 +237,7 @@ public final class DdtClient {
         modBus.addListener(DdtClient::registerBlockColors);
         modBus.addListener(DdtClient::registerItemColors);
         modBus.addListener(DdtClient::onModifyBakingResult);
+        modBus.addListener(TowerRuneSprites::register);
         modBus.addListener(Experiment056Renderer::registerModel);
         modBus.addListener(ForestRangerRenderer::onRegisterRenderers);
         modBus.addListener(TowerGhastRenderer::onRegisterRenderers);
@@ -217,6 +247,7 @@ public final class DdtClient {
         modBus.addListener(GhastEliteRenderer::onRegisterRenderers);
         modBus.addListener(GhayelliupiterRenderer::onRegisterRenderers);
         modBus.addListener(LivingArmorRenderer::onRegisterRenderers);
+        modBus.addListener(SandmanRenderer::onRegisterRenderers);
         modBus.addListener(Experiment057BladeRenderer::onRegisterRenderers);
         modBus.addListener(ExpowheelRenderer::onRegisterRenderers);
         modBus.addListener(Experiment011PlateRenderer::onRegisterRenderers);
@@ -269,6 +300,7 @@ public final class DdtClient {
      * 取每件物品的穿戴模型，与物品渲染器是同一张扩展表
      */
     private static void registerItemExtensions(RegisterClientExtensionsEvent event) {
+        event.registerItem(new ExpowheelRingRenderer.HandExtension(), ExpowheelFleshbook.RING.get());
         event.registerItem(new TearsOfBloodPose(), Weapons.TEARS_OF_BLOOD.get());
         event.registerItem(
                 new IClientItemExtensions() {
@@ -300,6 +332,7 @@ public final class DdtClient {
                     }
                 },
                 Experiment076.ITEM.get());
+        FacetedArmorModel.register(event);
         event.registerItem(
                 SCARLET_MOLYBDENUM_ARMOR,
                 ScarletMolybdArmor.SCARLET_MOLYBD_HELMET.get(),
@@ -337,6 +370,21 @@ public final class DdtClient {
      */
     private static void registerItemProperties(FMLClientSetupEvent event) {
         ItemProperties.register(
+                ExpowheelFleshbook.RING.get(), DawnDuskTerminal.id("orbiting"), (stack, level, entity, seed) -> {
+                    if (level == null
+                            || entity == null
+                            || (entity.getMainHandItem() != stack && entity.getOffhandItem() != stack)) return 0;
+                    if (entity.isUsingItem() && entity.getUseItem() == stack) return 1;
+                    return level.getEntitiesOfClass(
+                                            ExpowheelRingEntity.class,
+                                            entity.getBoundingBox().inflate(4),
+                                            ring -> ring.getOwner() == entity
+                                                    && entity.getItemInHand(ring.hand()) == stack)
+                                    .isEmpty()
+                            ? 0
+                            : 1;
+                });
+        ItemProperties.register(
                 Experiment045.ITEM.get(),
                 ResourceLocation.withDefaultNamespace("blocking"),
                 (stack, level, entity, seed) ->
@@ -357,17 +405,26 @@ public final class DdtClient {
     }
 
     private static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-        wrapCtm(event, "mounted_towerwood");
-        wrapCtm(event, "encased_towerbeam");
-        wrapCtm(event, "chiseled_towerbeam");
-        wrapCtm(event, "warning_towerwood");
-        wrapCtm(event, "carminited_leather");
+        for (var wood : TowerWoodConnections.FULL_BLOCKS) {
+            var connects = TowerWoodConnections.neighboursOf(wood.get());
+            for (var state : wood.get().getStateDefinition().getPossibleStates()) {
+                event.getModels()
+                        .computeIfPresent(
+                                BlockModelShaper.stateToModelLocation(state),
+                                (location, model) -> new MountedTowerWoodModel(model, connects));
+            }
+        }
+        event.getModels()
+                .computeIfPresent(
+                        new ModelResourceLocation(LeatherBlocks.CARMINITED_LEATHER.getId(), ""),
+                        (location, model) -> new MountedTowerWoodModel(model));
         wrapCountertop(event, "dark_log_countertop");
         wrapCountertop(event, "stripped_dark_log_countertop");
         wrapGlassCtm(event, "wrought_iron_glass");
         wrapGlassTrapdoorCtm(event, "wrought_iron_glass_trapdoor");
         wrapGlassPaneCtm(event);
-        wrapTowerWoodWindowCtm(event);
+        wrapVerticalCtm(event, TowerWood.TOWERWOOD_WINDOW.getId(), false);
+        wrapVerticalCtm(event, Experiment010.BLOCK.getId(), true);
         wrapEncasedSlabCtm(event);
         wrapEncasedStairsCtm(event);
         wrapEncasedWallCtm(event);
@@ -376,6 +433,9 @@ public final class DdtClient {
         wrapHueBands(event);
         event.getModels().replaceAll((location, model) -> {
             if (location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)) return model;
+            if (location.id().equals(Canocan.BLOCK.getId()) || location.id().equals(Experiment028.BLOCK.getId())) {
+                return new MountedTowerWoodModel(model, state -> state.getBlock() instanceof CanocanGlassBlock);
+            }
             if (location.id().equals(Experiment115Pillar.PILLAR.getId())) return new Experiment115PillarModel(model);
             if (location.id().equals(Jupitrooms.LEAVES.getId())) return new JupitroomsModel(model);
             if (location.id().equals(Cycad.LEAVES.getId())) return new CycadLeavesModel(model);
@@ -434,14 +494,6 @@ public final class DdtClient {
             name = name.substring("potted_".length());
         }
         return name.startsWith("fairy_dianthus") || name.equals("night_glow_bush");
-    }
-
-    private static void wrapCtm(ModelEvent.ModifyBakingResult event, String name) {
-        ModelResourceLocation blockLoc = new ModelResourceLocation(DawnDuskTerminal.id(name), "");
-        BakedModel original = event.getModels().get(blockLoc);
-        if (original != null) {
-            event.getModels().put(blockLoc, new MountedTowerWoodModel(original));
-        }
     }
 
     /**
@@ -512,13 +564,11 @@ public final class DdtClient {
                                 : model);
     }
 
-    /** 塔木窗户：侧面使用 Create 原版的竖向 2x2 连接图集 */
-    private static void wrapTowerWoodWindowCtm(ModelEvent.ModifyBakingResult event) {
-        ResourceLocation id = TowerWood.TOWERWOOD_WINDOW.getId();
+    private static void wrapVerticalCtm(ModelEvent.ModifyBakingResult event, ResourceLocation id, boolean connectEnds) {
         event.getModels()
                 .replaceAll((location, model) ->
                         location.id().equals(id) && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
-                                ? new TowerWoodWindowModel(model)
+                                ? new VerticalConnectedModel(model, id, connectEnds)
                                 : model);
     }
 
@@ -623,6 +673,7 @@ public final class DdtClient {
     }
 
     private static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register(new DynamicFluidContainerModel.Colors(), Canocan.FILLED.get());
         event.register(
                 (stack, tintIndex) -> tintIndex == 0 ? CharnockiteLichenColors.current() : -1,
                 Lichen.CHARNOCKITE_LICHEN_ITEM.get(),
@@ -689,6 +740,9 @@ public final class DdtClient {
         // 手里那块物品走的是 ItemBlockRenderTypes 这张表，不在表里就落到 solid，透明像素渲染成不透明的黑底
         ItemBlockRenderTypes.setRenderLayer(TowerdevBuiltType2.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.cutout()));
         ItemBlockRenderTypes.setRenderLayer(DroneBuilt.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.translucent()));
+        // 空罐与 028 的原物品图含有多级透明度。方块物品的默认渲染路径会查询此表。
+        ItemBlockRenderTypes.setRenderLayer(Canocan.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.translucent()));
+        ItemBlockRenderTypes.setRenderLayer(Experiment028.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.translucent()));
         // 加载 native 并跑启动探针 不要在第一次渲染高塔恶魂时才做文件 IO
         NativeMesh.preload();
     }
@@ -713,6 +767,8 @@ public final class DdtClient {
         // 西瓜炮与南瓜炮的炮弹：一格大的方块，三个轴的初始旋转由实体同步，见 FruitProjectileRenderer
         event.registerEntityRenderer(Weapons.MELON_PROJECTILE.get(), FruitProjectileRenderer::new);
         event.registerEntityRenderer(Weapons.PUMPKIN_PROJECTILE.get(), FruitProjectileRenderer::new);
+        event.registerEntityRenderer(Weapons.NIGHT_MOTH_ENTITY.get(), NightMothRenderer::new);
+        event.registerEntityRenderer(Weapons.FEATHER_FAN_PROJECTILE.get(), NoopRenderer::new);
         // 被红石信号甩出去的游侠雕像：按出发时的方块状态画一格方块，见 RangerFigurineEntityRenderer
         event.registerEntityRenderer(ModTrophies.RANGER_FIGURINE.get(), RangerFigurineEntityRenderer::new);
         // 两瓶转换粉同样用投掷物渲染器：手上那张图标摆成朝镜头的面片，与喷溅药水一个观感
@@ -737,6 +793,8 @@ public final class DdtClient {
         event.registerEntityRenderer(Paintings.PAINTING_GHAST_9.get(), PaintingRenderer::new);
         // 试验物品 076 的外观整个在这一边：每个面每 tick 抽一张贴图，见 Experiment076Renderer
         event.registerBlockEntityRenderer(Experiment076.BLOCK_ENTITY.get(), Experiment076Renderer::new);
+        event.registerBlockEntityRenderer(Experiment028.BLOCK_ENTITY.get(), Experiment028Renderer::new);
+        event.registerBlockEntityRenderer(Canocan.BLOCK_ENTITY.get(), CanocanRenderer::new);
         event.registerBlockEntityRenderer(Experiment056.BLOCK_ENTITY.get(), Experiment056Renderer::new);
         event.registerBlockEntityRenderer(PortalWaterfall.BLOCK_ENTITY.get(), PortalWaterfallRenderer::new);
         // 红篝火火堆上那四格食材：自带的渲染器，照原版 CampfireRenderer 的摆法画
@@ -766,6 +824,8 @@ public final class DdtClient {
         event.registerSpriteSet(ModParticles.EXPERIMENT_027.get(), Experiment027Particle::provider);
         // 砷铅铁余烬：火焰向上飘的星火与碎片拖的红线，见 CarminiteEmberParticle
         event.registerSpriteSet(ModParticles.CARMINITE_EMBER.get(), CarminiteEmberParticle::provider);
+        event.registerSpriteSet(
+                ModParticles.EXPOWHEEL_RING_EMBER.get(), sprites -> CarminiteEmberParticle.provider(sprites, 0.42F));
         event.registerSpriteSet(ModParticles.JET_FLAME.get(), JetFlameParticle::provider);
         // 095 那圈音符：物理照抄原版音符粒子，只是初速是服务端给的，见 RequiemNoteParticle
         event.registerSpriteSet(ModParticles.REQUIEM_NOTE.get(), RequiemNoteParticle::provider);

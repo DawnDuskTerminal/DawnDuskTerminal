@@ -48,7 +48,8 @@
 
 | 标签 | 需要的方块 | 管谁 |
 |---|---|---|
-| `#minecraft:animals_spawnable_on` | `rosy_grass` | 暮色森林的动物与鸡、狼 |
+| `#minecraft:animals_spawnable_on` | `rosy_grass` | 暮色森林的动物与鸡等原版动物 |
+| 狐狸、狼、兔、鹦鹉和青蛙各自的 `*_spawnable_on` 标签 | `rosy_grass` | 对应动物的落点判定 |
 | `#twilightforest:penguins_spawnable_on` | `#minecraft:ice` 中的 `frozen_canopy` | 企鹅 |
 
 `rosy_grass` 由 `data/minecraft/tags/block/animals_spawnable_on.json` 追加，
@@ -69,6 +70,13 @@
 落点判定只读方块标签与亮度，不复核落点那一格的群系，因此这一条从群系文件上看不出来。
 `mixin/ChunkSpawnBiomeMixin` 把取样点改成该区块中心列的地表群系（`world/ChunkSpawnBiome`），其余照原版。
 `gametest/ChunkSpawnBiomeTests` 钉住「顶端是天门、地表不是」这一对条件与取样点的换算。
+
+### 沙人
+
+沙人仅在蓝色沙漠（`blue_desert`）的路之沙上自然生成，权重为 10，每组 1 至 2 只。
+原版刷怪器按敌对生物的亮度、难度及名额规则进行判定。
+另由 `LocalSpawnLimit` 将每名玩家刷怪区内的沙人数量限制为 8 只。
+刷怪蛋与召唤命令不受自然生成名额限制。
 
 ### 虚像
 

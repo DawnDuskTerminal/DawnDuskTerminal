@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "type": "neoforge:compound",
+      "children": [
+        {
+          "type": "neoforge:components",
+          "items": "dawnduskterminal:experiment_042",
+          "components": {
+            "dawnduskterminal:book_origin": "chest"
+          }
+        },
+        {
+          "type": "neoforge:components",
+          "items": "dawnduskterminal:experiment_042",
+          "components": {
+            "dawnduskterminal:book_origin": "copy"
+          }
+        }
+      ]
+    },
+    {
+      "item": "dawnduskterminal:experiment_058"
+    },
+    {
+      "item": "dawnduskterminal:tower_rune_encased_fire_jet"
+    }
+  ],
+  "result": {
+    "id": "dawnduskterminal:experiment_043"
+  }
+}

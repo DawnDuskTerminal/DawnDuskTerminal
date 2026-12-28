@@ -3,21 +3,29 @@ package com.dawnduskterminal.modules.equipment.content;
 import static com.dawnduskterminal.modules.equipment.registry.ModEquipment.ITEMS;
 import static com.dawnduskterminal.modules.equipment.registry.ModEquipment.register;
 
+import com.dawnduskterminal.modules.equipment.entity.FeatherFanProjectile;
 import com.dawnduskterminal.modules.equipment.entity.FruitKind;
 import com.dawnduskterminal.modules.equipment.entity.FruitProjectileEntity;
+import com.dawnduskterminal.modules.equipment.entity.NightMothEntity;
+import com.dawnduskterminal.modules.equipment.item.DeadMansFeatherFanItem;
 import com.dawnduskterminal.modules.equipment.item.FireworkMachineBowItem;
 import com.dawnduskterminal.modules.equipment.item.FruitGunItem;
+import com.dawnduskterminal.modules.equipment.item.GreatHornItem;
+import com.dawnduskterminal.modules.equipment.item.NightMothItem;
 import com.dawnduskterminal.modules.equipment.item.PrismStaffItem;
 import com.dawnduskterminal.modules.equipment.item.TearsOfBloodItem;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
+import twilightforest.dispenser.CrumbleDispenseBehavior;
 
 /**
- * 装备模块的独立武器：棱镜权杖、火箭机弩、血泪、西瓜炮与南瓜炮。
+ * 本类注册装备模块的独立武器与手持物品。
  */
 public final class Weapons {
 
@@ -44,6 +52,44 @@ public final class Weapons {
 
     public static final DeferredItem<TearsOfBloodItem> TEARS_OF_BLOOD =
             ITEMS.register("tears_of_blood", () -> new TearsOfBloodItem(new Item.Properties().durability(200)));
+
+    public static final DeferredItem<NightMothItem> NIGHT_MOTH = ITEMS.register(
+            "night_moth",
+            () -> new NightMothItem(new Item.Properties().durability(256).rarity(Rarity.RARE)));
+
+    public static final DeferredItem<DeadMansFeatherFanItem> DEAD_MANS_FEATHER_FAN = ITEMS.register(
+            "dead_mans_feather_fan",
+            () -> new DeadMansFeatherFanItem(
+                    new Item.Properties().durability(1024).rarity(Rarity.RARE)));
+
+    public static final DeferredItem<GreatHornItem> GREAT_HORN = ITEMS.register(
+            "great_horn",
+            () -> new GreatHornItem(new Item.Properties().durability(1024).rarity(Rarity.RARE)));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NightMothEntity>> NIGHT_MOTH_ENTITY = register(
+            "night_moth",
+            EntityType.Builder.<NightMothEntity>of(NightMothEntity::new, MobCategory.MISC)
+                    .sized(0.32F, 0.24F)
+                    .clientTrackingRange(6)
+                    .updateInterval(1)
+                    .noSave());
+
+    public static final DeferredHolder<EntityType<?>, EntityType<FeatherFanProjectile>> FEATHER_FAN_PROJECTILE =
+            register(
+                    "feather_fan_projectile",
+                    EntityType.Builder.<FeatherFanProjectile>of(FeatherFanProjectile::new, MobCategory.MISC)
+                            .sized(0.25F, 0.25F)
+                            .clientTrackingRange(6)
+                            .updateInterval(2));
+
+    public static void attributes(EntityAttributeCreationEvent event) {
+        event.put(NIGHT_MOTH_ENTITY.get(), NightMothEntity.createAttributes().build());
+    }
+
+    public static void registerDispenserBehaviors() {
+        DispenserBlock.registerBehavior(DEAD_MANS_FEATHER_FAN.get(), new DeadMansFeatherFanItem.DispenserBehavior());
+        DispenserBlock.registerBehavior(GREAT_HORN.get(), new CrumbleDispenseBehavior());
+    }
 
     /**
      * 西瓜炮：右键消耗一个西瓜，射出一格大的西瓜炮弹，见 {@link FruitGunItem}

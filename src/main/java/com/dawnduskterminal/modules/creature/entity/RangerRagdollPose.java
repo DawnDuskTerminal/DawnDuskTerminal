@@ -107,7 +107,7 @@ final class RangerRagdollPose {
     static RangerRagdollPose captureHumanoid(Mob source, RagdollSkeleton skeleton) {
         if (source instanceof ForestRangerEntity ranger) return capture(ranger);
         if (!(skeleton == RagdollSkeleton.LIVING_ARMOR
-                        || skeleton == RagdollSkeleton.TOWER_GHAST
+                        || skeleton.floatingHumanoid()
                         || source instanceof VirtualImageEntity)
                 || source.tickCount == 0
                 || source.isPassenger()
@@ -130,7 +130,7 @@ final class RangerRagdollPose {
                         * Mth.PI
                         / 4
                         * (float) Math.min(1, speed * 5);
-            } else if (skeleton == RagdollSkeleton.TOWER_GHAST) {
+            } else if (skeleton.floatingHumanoid()) {
                 // YSM 的 walk 片段以一秒为周期，两腿的俯仰相位相差 60 度。
                 float time = (source.tickCount + sample - 1) * Mth.TWO_PI / 20;
                 pose.limb(Segment.LEFT_THIGH, 3 * Mth.cos(time) * Mth.DEG_TO_RAD * stride, sample);

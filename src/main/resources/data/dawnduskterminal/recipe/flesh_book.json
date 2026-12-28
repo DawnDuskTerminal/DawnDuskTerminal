@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "dawnduskterminal:experiment_077"
+    },
+    {
+      "item": "dawnduskterminal:experiment_077"
+    },
+    {
+      "item": "dawnduskterminal:experiment_077"
+    },
+    {
+      "item": "dawnduskterminal:carminited_leather"
+    }
+  ],
+  "result": {
+    "id": "dawnduskterminal:experiment_079",
+    "components": {
+      "dawnduskterminal:book_origin": "blank"
+    }
+  }
+}
