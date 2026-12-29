@@ -33,6 +33,7 @@ CASES = [
     ('minecraft:zombie', 'ZOMBIE', 1, 'textures/entity/zombie/zombie.png', 6),
     ('twilightforest:loyal_zombie', 'LOYAL_ZOMBIE', 3, 'textures/entity/zombie/zombie.png', 6),
     ('test_ghast_592', 'TEST_GHAST_592', 0, 'ysm/test_ghast_592/models/main.json', 10),
+    *(('goblin_knight', 'GOBLIN_KNIGHT', i, 'ysm/goblin_knight/models/main.json', 10) for i in range(4)),
 ]
 FLOATING = {'GHAST_ELITE', 'GHAST_FRUITY', 'TOWER_GHAST', 'TEST_GHAST_592', 'GHAYELLIUPITER', 'GHASBIGAIL', 'GHASLIME_HATCHLING'}
 
@@ -175,7 +176,8 @@ def instrument(root, run, engine, side=None):
           ('static boolean ready;', '''
     @SubscribeEvent
     public static void nativeModel(net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> event) {
-        if (event.getEntity() instanceof LivingArmorEntity armor && !armor.getItemBySlot(
+        if (event.getEntity() instanceof LivingArmorEntity armor
+                && RagdollBackend.Kind.of(armor) == RagdollBackend.Kind.LIVING_ARMOR && !armor.getItemBySlot(
                 net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()) {
             Live.model(armor, com.dawnduskterminal.modules.creature.client.DeathRagdoll.active(armor), "armor");
         } else if (event.getEntity() instanceof net.minecraft.world.entity.Mob mob) {
@@ -235,7 +237,12 @@ def instrument(root, run, engine, side=None):
     probe(client + 'GhastFruityRenderer.java', ('            poseStack.popPose();', '''
         if (DeathRagdoll.active(entity)) Live.record(entity.getUUID(), "block", entity.getHeldBlock().name());'''))
     probe(client + 'RangerCorpseRenderer.java', ('                model.rightHand,\n                entity.mainHandItem(),\n                ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,\n                false,\n                stack,\n                buffers,\n                light);', '''
-        if (!model.pieces.isEmpty()) Live.draw(entity, pose.skeleton().floatingHumanoid()
+        if (pose.skeleton() == RagdollSkeleton.GOBLIN_KNIGHT) {
+            var knight = GoblinKnightYsm.appearance(pose.appearance());
+            if (!getTextureLocation(entity).equals(knight.texture()) || geometry != YsmPacks.geometry(knight.geometry()))
+                throw new IllegalStateException("哥布林骑士遗体的外观与活体不符。");
+            if (!model.pieces.isEmpty()) Live.draw(entity, knight.geometry().getPath());
+        } else if (!model.pieces.isEmpty()) Live.draw(entity, pose.skeleton().floatingHumanoid()
                 ? ghastPack(pose.skeleton()).model().getPath() : ForestRangerYsm.appearance(appearance).geometry().getPath());'''))
     probe(client + 'GhastEliteCorpseRenderer.java',
           ('VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(model.texture()));',

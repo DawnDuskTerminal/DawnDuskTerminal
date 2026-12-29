@@ -15,6 +15,7 @@ import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
 import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
 import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
 import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
+import com.dawnduskterminal.modules.ysm.GoblinKnightYsm;
 import com.dawnduskterminal.modules.ysm.StringYsm;
 import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
@@ -54,6 +55,10 @@ public final class YsmPackResourceTests {
         checkBinding(helper, ForestRangerYsm.MAIN, 21, 50);
         checkBinding(helper, ForestRangerYsm.appearance(1), 1, 21, 50);
         checkBinding(helper, ForestRangerYsm.appearance(2), 1, 21, 50);
+        checkBinding(helper, GoblinKnightYsm.MAIN, 9, 2);
+        checkBinding(helper, GoblinKnightYsm.SILVER_WOODSTOCK, 9, 2);
+        checkBinding(helper, GoblinKnightYsm.PHANTOM, 9, 2);
+        checkBinding(helper, GoblinKnightYsm.OLIVE_THISTLE, 9, 2);
         checkBinding(helper, GhastEliteYsm.MAIN, 2);
         checkBinding(helper, GhastFruityYsm.MAIN, 1);
         checkGeometry(helper, GhastFruityYsm.HELD_BLOCK.getPath());

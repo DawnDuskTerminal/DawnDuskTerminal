@@ -10,6 +10,7 @@ import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.GhayelliupiterCorpse;
+import com.dawnduskterminal.modules.creature.content.GoblinKnight;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
@@ -63,7 +64,7 @@ public class Live {
     static final String SIDE = "SIDE_ID";
     static final boolean SERVER = SIDE.equals("server");
     static final PrintWriter solvers = log("solvers.tsv");
-    static final int Y = 100, MOTHER = 9, HIGH = 17, COUNT = SERVER ? HIGH : HIGH + 1;
+    static final int Y = 100, MOTHER = 9, HIGH = 21, COUNT = SERVER ? HIGH : HIGH + 1;
     public static final int SKY = 2048;
     public static final PrintWriter particles = log("particles.tsv"), splits = log("splits.tsv");
     static final Map<UUID, List<? extends Mob>> children = new HashMap<>();
@@ -166,6 +167,16 @@ public class Live {
             }
             case 8 -> TowerGhast.TOWER_GHAST.get().create(level);
             case 16 -> TestGhast592.ENTITY.get().create(level);
+            case 17, 18, 19, 20 -> {
+                var mob = GoblinKnight.ENTITY.get().create(level);
+                var tag = new net.minecraft.nbt.CompoundTag();
+                mob.addAdditionalSaveData(tag);
+                tag.putByte("Appearance", (byte) (index - 17));
+                mob.readAdditionalSaveData(tag);
+                mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(twilightforest.init.TFItems.KNIGHTMETAL_SWORD.get()));
+                mob.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(twilightforest.init.TFItems.KNIGHTMETAL_SHIELD.get()));
+                yield mob;
+            }
             case MOTHER -> Ghayelliupiter.MOTHER.get().create(level);
             case 10 -> Ghasbigail.DRONE.get().create(level);
             case 11, 12 -> {
@@ -293,6 +304,9 @@ public class Live {
                 default -> RagdollBackend.Kind.of(source).corpseType();
             };
             if (body.getType() != expected) throw new IllegalStateException("遗体注册类型错误。");
+            if (source instanceof GoblinKnightEntity && (!body.mainHandItem().is(twilightforest.init.TFItems.KNIGHTMETAL_SWORD.get())
+                    || !body.offhandItem().is(twilightforest.init.TFItems.KNIGHTMETAL_SHIELD.get())))
+                throw new IllegalStateException("哥布林骑士遗体缺失死亡时的持物。");
             double bottom = RagdollPhysicsWorld.physicsBounds(body).minY;
             if (!body.currentPose().source().equals(id) || !RagdollPhysicsWorld.observedRig(body)
                     || RagdollPhysicsWorld.isSleeping(body) || body.currentPose().still() || !(bottom > Y))

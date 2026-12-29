@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.creature.client;
 
 import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
+import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
+import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
@@ -9,6 +11,7 @@ import org.joml.Vector3d;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** 人形拓扑改编自 Frostfleee 的 TestRagdolls.humanoid，授权见 META-INF/licenses/frostfleee-physics.txt。 */
@@ -142,9 +145,61 @@ final class RagdollRig {
             case GHASBIGAIL -> drone(height);
             case GHASLIME, GHASLIME_HATCHLING -> slime(mob.getBbWidth(), kind == Kind.GHASLIME_HATCHLING);
             case FOREST_RANGER -> humanoid(height, true, true);
+            case GOBLIN_KNIGHT -> goblinKnight();
             case TOWER_GHAST, TEST_GHAST_592 -> humanoid(height, true, true).floating();
             case LIVING_ARMOR, VIRTUAL_IMAGE, ZOMBIE, LOYAL_ZOMBIE -> humanoid(height, false, false);
         };
+    }
+
+    /** 服务端将肩部外展角烘焙到胶囊轴中，本地盒体则在初始化关节之后旋转。 */
+    static RagdollRig goblinKnight() {
+        var skeleton = RagdollSkeleton.GOBLIN_KNIGHT;
+        var rig = new RagdollRig(1);
+        var torso = skeleton.bone(Segment.TORSO);
+        var box = (RagdollSkeleton.Box) torso.shape();
+        rig.part("body", torso.x(), torso.y(), torso.z(), box.width() / 2, box.height() / 2, box.depth() / 2, 30);
+        for (var link : skeleton.joints()) {
+            var bone = skeleton.bone(link.child());
+            var capsule = (RagdollSkeleton.Capsule) bone.shape();
+            Body parent = rig.parts.get(skeleton.index(link.parent()));
+            var anchor = new Vector3d(link.x() - parent.x, link.y() - parent.y, link.z() - parent.z);
+            parent.local.transformInverse(anchor);
+            anchor.add(parent.bind.x, parent.bind.y, parent.bind.z);
+            var center = new Vector3d(bone.x() - link.x(), bone.y() - link.y(), bone.z() - link.z())
+                    .rotateZ(-capsule.roll())
+                    .add(anchor);
+            String name = link.child() == Segment.HEAD ? "head" : bone.bone().toLowerCase(Locale.ROOT);
+            double radius = capsule.radius();
+            boolean hinge = link.kind() == RagdollSkeleton.JointKind.HINGE;
+            double mass = link.child() == Segment.HEAD ? 8 : bone.limb() ? (hinge ? 4 : 5) : (hinge ? 7 : 9);
+            Body child =
+                    rig.part(name, center.x, center.y, center.z, radius, radius + capsule.length() / 2, radius, mass);
+            child.x = bone.x();
+            child.y = bone.y();
+            child.z = bone.z();
+            child.local.rotationZ(capsule.roll());
+            if (hinge) {
+                rig.joints.add(Joint.hinge(parent, child, anchor.x, anchor.y, anchor.z)
+                        .twist(bone.limb() ? -1.55 : 0, bone.limb() ? 0 : 1.55)
+                        .damping(3));
+            } else if (link.child() == Segment.HEAD) {
+                rig.ball(parent, child, anchor.x, anchor.y, anchor.z, true)
+                        .swing(-.85, .85, -.52, .52)
+                        .twist(-1.2, 1.2)
+                        .damping(4);
+            } else if (bone.limb()) {
+                rig.ball(parent, child, anchor.x, anchor.y, anchor.z, false)
+                        .swing(-2.45, 2.45, -2.45, 2.45)
+                        .twist(-1, 1)
+                        .damping(3);
+            } else {
+                rig.ball(parent, child, anchor.x, anchor.y, anchor.z, false)
+                        .swing(-2.09, .35, -.79, .79)
+                        .twist(-.52, .52)
+                        .damping(3);
+            }
+        }
+        return rig;
     }
 
     static RagdollRig humanoid(double height, boolean ranger, boolean segmented) {

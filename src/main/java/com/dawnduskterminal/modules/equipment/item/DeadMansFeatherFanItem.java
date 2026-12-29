@@ -30,6 +30,12 @@ public final class DeadMansFeatherFanItem extends PeacockFanItem {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        // 按一次完整扇动的时长计算冷却，提前松手或换手均不能缩短间隔。
+        player.getCooldowns().addCooldown(this, getUseDuration(stack, player));
         if (!(level instanceof ServerLevel server)) return super.use(level, player, hand);
 
         // 原型会在腾空时设置标记。只在本次扇动触发腾空时改变射向，空中再次扇动仍沿视线发射。

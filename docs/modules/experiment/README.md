@@ -14,6 +14,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 | `registry/` | `ModExperiments` 持五张注册表与编号索引；另含 `ModDataComponents`、`ModJukeboxSongs` |
 | `block/`、`block/entity/` | 有方块形态的那几号与它们的方块实体；`InstrumentTier` 是乐器档位 |
 | `item/` | 有行为的物品类与几段持续过程 |
+| `upgrade/` | 高塔装备的多功能槽位、符文效果与装卸规则 |
 | `entity/` | 砷铅铁弹、场、碎片、盘子与飞刃等射弹 |
 | `inventory/` | 004 与 051 的菜单 |
 | `network/` | 055、056 与镇魂曲的音效与射线同步负载 |
@@ -54,6 +55,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 | [基础物品与食物](items.md) | 铁笼、盘子、杯子、植物、可食用方块与 076 反应方块 |
 | [拆解与食物加工](processing.md) | 051 拆解台与 004 食物加速熔炉的容器、配方与界面 |
 | [武器与手持工具](equipment.md) | 长矛、盾、护甲、飞刃、博览轮舞及其他手持工具 |
+| [高塔装备的多功能槽位](upgrades.md) | 036 至 041 中的五件装备与 047 至 050 的符文适配和效果 |
 | [持续施放与演奏](audio.md) | 055、095 与 056 的施放、网络音效与乐句 |
 | [方雷与立方压制场](fields.md) | 052 方雷、砷铅铁火焰及 065、069 压制场 |
 

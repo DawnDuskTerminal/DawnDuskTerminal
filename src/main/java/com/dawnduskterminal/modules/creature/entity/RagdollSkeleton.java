@@ -1,8 +1,10 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.modules.creature.content.GoblinKnight;
 import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
+import com.dawnduskterminal.modules.ysm.GoblinKnightYsm;
 import net.minecraft.world.entity.monster.Slime;
 
 import java.util.ArrayList;
@@ -868,6 +870,109 @@ public final class RagdollSkeleton {
     public static final RagdollSkeleton TOWER_GHAST = floatingHumanoid(TowerGhast.ID);
     public static final RagdollSkeleton TEST_GHAST_592 = floatingHumanoid(TestGhast592.ID);
 
+    public static final RagdollSkeleton GOBLIN_KNIGHT = goblinKnight();
+
+    /** 按原模型的肩、肘、髋、膝枢轴建立十段骨架。手臂在绑定姿态中向外展开 39.9 度。 */
+    private static RagdollSkeleton goblinKnight() {
+        float u = GoblinKnightYsm.SCALE / 16;
+        List<Bone> bones = new ArrayList<>();
+        List<Joint> joints = new ArrayList<>();
+        bones.add(new Bone(Segment.TORSO, "", 0, 19.29F * u, 0, new Box(4, 7.25 * u, 10.6 * u, 6 * u), false));
+        bones.add(new Bone(
+                Segment.HEAD, "AllHead", 0, 29.65F * u, .158F * u, new Capsule(.8, 4.5 * u, .9 * u, 0), false));
+        joints.add(new Joint(
+                Segment.TORSO,
+                Segment.HEAD,
+                0,
+                24.62F * u,
+                .158F * u,
+                JointKind.UNIVERSAL,
+                JointAxes.X_THEN_Y,
+                .85,
+                .45));
+        float shoulderX = 2.36562F * u, shoulderY = 23.59694F * u;
+        double angle = Math.toRadians(39.9);
+        float sin = (float) Math.sin(angle), cos = (float) Math.cos(angle);
+        float dx = 2.40484F * u - shoulderX, dy = 18.82674F * u - shoulderY;
+        float elbowX = shoulderX + dx * cos - dy * sin, elbowY = shoulderY + dx * sin + dy * cos;
+        for (int side : new int[] {-1, 1}) {
+            String prefix = side < 0 ? "Left" : "Right";
+            Segment arm = side < 0 ? Segment.LEFT_ARM : Segment.RIGHT_ARM;
+            Segment forearm = side < 0 ? Segment.LEFT_FOREARM : Segment.RIGHT_FOREARM;
+            bones.add(new Bone(
+                    arm,
+                    prefix + "Arm",
+                    side * (shoulderX + elbowX) / 2,
+                    (shoulderY + elbowY) / 2,
+                    .155F * u,
+                    new Capsule(.6, 1.55 * u, 1.65 * u, side * angle),
+                    true));
+            bones.add(new Bone(
+                    forearm,
+                    prefix + "ForeArm",
+                    side * (elbowX + 3.4F * u * sin),
+                    elbowY - 3.4F * u * cos,
+                    .16F * u,
+                    new Capsule(.45, 1.45 * u, 3.9 * u, side * angle),
+                    true));
+            joints.add(new Joint(
+                    Segment.TORSO,
+                    arm,
+                    side * shoulderX,
+                    shoulderY,
+                    .15003F * u,
+                    JointKind.UNIVERSAL,
+                    JointAxes.X_THEN_Y,
+                    .85,
+                    .45));
+            joints.add(new Joint(
+                    arm, forearm, side * elbowX, elbowY, .16F * u, JointKind.HINGE, JointAxes.X_THEN_Y, -1.7, .08));
+        }
+        for (int side : new int[] {-1, 1}) {
+            String prefix = side < 0 ? "Left" : "Right";
+            Segment thigh = side < 0 ? Segment.LEFT_THIGH : Segment.RIGHT_THIGH;
+            Segment shin = side < 0 ? Segment.LEFT_SHIN : Segment.RIGHT_SHIN;
+            bones.add(new Bone(
+                    thigh,
+                    prefix + "Leg",
+                    side * 2.72244F * u,
+                    10.92352F * u,
+                    .02F * u,
+                    new Capsule(1.1, 1.85 * u, 2.36 * u, 0),
+                    false));
+            bones.add(new Bone(
+                    shin,
+                    prefix + "LowerLeg",
+                    side * 2.672F * u,
+                    3.9425F * u,
+                    .02F * u,
+                    new Capsule(.8, 1.7 * u, 4.45 * u, 0),
+                    false));
+            joints.add(new Joint(
+                    Segment.TORSO,
+                    thigh,
+                    side * 2.77288F * u,
+                    13.96204F * u,
+                    .02128F * u,
+                    JointKind.UNIVERSAL,
+                    JointAxes.X_THEN_Y,
+                    .85,
+                    .45));
+            joints.add(new Joint(
+                    thigh,
+                    shin,
+                    side * 2.672F * u,
+                    7.885F * u,
+                    .02F * u,
+                    JointKind.HINGE,
+                    JointAxes.X_THEN_Y,
+                    -.08,
+                    1.7));
+        }
+        return new RagdollSkeleton(
+                GoblinKnight.ID, FOREST_RANGER.terrain, FOREST_RANGER.spawn, NO_DAMPING, true, false, bones, joints);
+    }
+
     private static RagdollSkeleton floatingHumanoid(String id) {
         return new RagdollSkeleton(
                 id,
@@ -885,7 +990,7 @@ public final class RagdollSkeleton {
     }
 
     public boolean rangerRig() {
-        return this == FOREST_RANGER || floatingHumanoid();
+        return this == FOREST_RANGER || this == GOBLIN_KNIGHT || floatingHumanoid();
     }
 
     public boolean floating() {

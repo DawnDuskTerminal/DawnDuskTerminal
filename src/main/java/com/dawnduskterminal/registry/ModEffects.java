@@ -1,6 +1,8 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
+import com.dawnduskterminal.modules.experiment.upgrade.SmokeEffect;
 import com.dawnduskterminal.world.CompoundErosionEffect;
 import com.dawnduskterminal.world.StabilityEffect;
 import net.minecraft.core.registries.Registries;
@@ -15,6 +17,8 @@ public final class ModEffects {
 
     public static final DeferredHolder<MobEffect, MobEffect> STABILITY =
             EFFECTS.register("stability", StabilityEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> SMOKE = EFFECTS.register("smoke", SmokeEffect::new);
+    public static final DeferredHolder<MobEffect, MobEffect> SILENCE = EFFECTS.register("silence", SilenceEffect::new);
 
     /** 复方侵蚀：每 2 秒 3 点传送门流体的接触伤害，颜色与稳定一致 */
     public static final DeferredHolder<MobEffect, MobEffect> COMPOUND_EROSION =

@@ -9,6 +9,7 @@ import com.dawnduskterminal.modules.terrain.world.CharnockiteLichenPatchFeature;
 import com.dawnduskterminal.modules.terrain.world.CharnockitePebblesFeature;
 import com.dawnduskterminal.modules.terrain.world.CycadFeature;
 import com.dawnduskterminal.modules.terrain.world.FairyDianthusFeature;
+import com.dawnduskterminal.modules.terrain.world.LamppostFeature;
 import com.dawnduskterminal.modules.terrain.world.SteeleafOreFeature;
 import com.dawnduskterminal.modules.terrain.world.SunflowerFeature;
 import com.dawnduskterminal.modules.terrain.world.WhiteLandFeature;
@@ -34,6 +35,9 @@ public final class ModFeatures {
     /** 仙灵石竹的一簇：矮的那片先撒，高的几根在同一片里长，见 {@link FairyDianthusFeature} */
     public static final DeferredHolder<Feature<?>, FairyDianthusFeature> FAIRY_DIANTHUS =
             FEATURES.register("fairy_dianthus", FairyDianthusFeature::new);
+
+    public static final DeferredHolder<Feature<?>, LamppostFeature> LAMPPOST =
+            FEATURES.register("lamppost", LamppostFeature::new);
 
     public static final DeferredHolder<Feature<?>, CharnockiteLichenPatchFeature> CHARNOCKITE_LICHEN_PATCH =
             FEATURES.register("charnockite_lichen_patch", CharnockiteLichenPatchFeature::new);

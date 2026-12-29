@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": { "particle": "#stone" },
+  "transform": {
+    "origin": [0.5, 0, 0.5],
+    "translation": [0, 1.6875, 0],
+    "rotation": { "x": -12 }
+  },
+  "elements": [
+    {
+      "from": [6.5, -0.5, 6.5],
+      "to": [9.5, 8, 9.5],
+      "faces": {
+        "north": { "uv": [6.5, 0, 9.5, 8.5], "texture": "#stone" },
+        "east": { "uv": [6.5, 0, 9.5, 8.5], "texture": "#stone" },
+        "south": { "uv": [6.5, 0, 9.5, 8.5], "texture": "#stone" },
+        "west": { "uv": [6.5, 0, 9.5, 8.5], "texture": "#stone" },
+        "up": { "uv": [6.5, 6.5, 9.5, 9.5], "texture": "#stone" }
+      }
+    }
+  ]
+}

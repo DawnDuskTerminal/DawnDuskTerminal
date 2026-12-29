@@ -14,6 +14,7 @@ import com.dawnduskterminal.modules.creature.client.GhastEliteTearParticles;
 import com.dawnduskterminal.modules.creature.client.GhastFruityRenderer;
 import com.dawnduskterminal.modules.creature.client.GhayelliupiterRenderer;
 import com.dawnduskterminal.modules.creature.client.GhayelliupiterSound;
+import com.dawnduskterminal.modules.creature.client.GoblinKnightRenderer;
 import com.dawnduskterminal.modules.creature.client.LivingArmorRenderer;
 import com.dawnduskterminal.modules.creature.client.RagdollDragClient;
 import com.dawnduskterminal.modules.creature.client.RangerInventoryScreen;
@@ -28,12 +29,18 @@ import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
 import com.dawnduskterminal.modules.equipment.client.DiracArmorTexture;
 import com.dawnduskterminal.modules.equipment.client.FacetedArmorModel;
 import com.dawnduskterminal.modules.equipment.client.FruitProjectileRenderer;
+import com.dawnduskterminal.modules.equipment.client.GreatHornSound;
 import com.dawnduskterminal.modules.equipment.client.NightMothRenderer;
+import com.dawnduskterminal.modules.equipment.client.PhantomShieldRenderer;
 import com.dawnduskterminal.modules.equipment.client.PrismTraceParticle;
 import com.dawnduskterminal.modules.equipment.client.ScarletMolybdenumArmorModel;
 import com.dawnduskterminal.modules.equipment.client.TearsOfBloodPose;
+import com.dawnduskterminal.modules.equipment.content.PhantomShield;
 import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
+import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
+import com.dawnduskterminal.modules.equipment.entity.StringFishingHook;
+import com.dawnduskterminal.modules.equipment.item.NightMothItem;
 import com.dawnduskterminal.modules.experiment.block.Experiment059Block;
 import com.dawnduskterminal.modules.experiment.client.CarminiteParticle;
 import com.dawnduskterminal.modules.experiment.client.Experiment004Screen;
@@ -57,6 +64,10 @@ import com.dawnduskterminal.modules.experiment.client.JetFlameParticle;
 import com.dawnduskterminal.modules.experiment.client.JukeboxRequiemSounds;
 import com.dawnduskterminal.modules.experiment.client.RequiemNoteParticle;
 import com.dawnduskterminal.modules.experiment.client.RequiemSounds;
+import com.dawnduskterminal.modules.experiment.client.TowerArmorArt;
+import com.dawnduskterminal.modules.experiment.client.UpgradeAppearance;
+import com.dawnduskterminal.modules.experiment.client.UpgradeModel;
+import com.dawnduskterminal.modules.experiment.client.UpgradeTooltip;
 import com.dawnduskterminal.modules.experiment.client.model.ExperimentArmorModel;
 import com.dawnduskterminal.modules.experiment.content.Experiment004;
 import com.dawnduskterminal.modules.experiment.content.Experiment010;
@@ -122,7 +133,10 @@ import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.modules.terrain.content.TowerWood;
 import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
+import com.dawnduskterminal.modules.trophy.client.ArmorStatueRenderer;
+import com.dawnduskterminal.modules.trophy.client.FallingArmorStatueRenderer;
 import com.dawnduskterminal.modules.trophy.client.RangerFigurineEntityRenderer;
+import com.dawnduskterminal.modules.trophy.content.ArmorStatue;
 import com.dawnduskterminal.modules.trophy.content.Paintings;
 import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
 import com.dawnduskterminal.registry.ModBlockEntities;
@@ -151,7 +165,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.FoliageColor;
 import net.minecraft.world.level.GrassColor;
@@ -193,6 +209,7 @@ public final class DdtClient {
             ExpowheelRingRenderer.clear();
             GhastEliteTearParticles.clear();
             GhayelliupiterSound.clear();
+            GreatHornSound.clear();
             RagdollDragClient.clear();
         });
         NeoForge.EVENT_BUS.addListener(ChronoMusic::select);
@@ -216,6 +233,7 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onLeave);
+        NeoForge.EVENT_BUS.addListener(GreatHornSound::onTick);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onUnload);
         NeoForge.EVENT_BUS.addListener(PortalWaterfallMesh::addSectionGeometry);
         NeoForge.EVENT_BUS.addListener(WildVoidFog::distance);
@@ -229,9 +247,15 @@ public final class DdtClient {
         modBus.addListener(DdtClient::onClientSetup);
         modBus.addListener(DdtClient::registerFluidExtensions);
         modBus.addListener(DdtClient::registerItemExtensions);
+        modBus.addListener(ArmorStatueRenderer::registerExtensions);
         modBus.addListener(DiracArmorTexture::register);
         modBus.addListener(ScarletMolybdenumArmorModel::registerLayerDefinitions);
         modBus.addListener(ExperimentArmorModel::registerLayerDefinitions);
+        modBus.addListener(UpgradeModel::bake);
+        modBus.addListener(UpgradeAppearance::hands);
+        modBus.addListener(TowerArmorArt::textures);
+        modBus.addListener(UpgradeTooltip::register);
+        NeoForge.EVENT_BUS.addListener(UpgradeTooltip::gather);
         modBus.addListener(DdtClient::registerRenderBuffers);
         modBus.addListener(DdtClient::registerItemProperties);
         modBus.addListener(DdtClient::registerBlockColors);
@@ -247,6 +271,7 @@ public final class DdtClient {
         modBus.addListener(GhastEliteRenderer::onRegisterRenderers);
         modBus.addListener(GhayelliupiterRenderer::onRegisterRenderers);
         modBus.addListener(LivingArmorRenderer::onRegisterRenderers);
+        modBus.addListener(GoblinKnightRenderer::onRegisterRenderers);
         modBus.addListener(SandmanRenderer::onRegisterRenderers);
         modBus.addListener(Experiment057BladeRenderer::onRegisterRenderers);
         modBus.addListener(ExpowheelRenderer::onRegisterRenderers);
@@ -277,9 +302,7 @@ public final class DdtClient {
     };
 
     /**
-     * 试验物品 047~050 那套护甲的穿戴模型：四个槽位的几何在 {@link ExperimentArmorModel}，
-     * 贴图由 {@code ExperimentArmorItem#getArmorTexture} 指到 {@code textures/entities/experiment_armor.png}；
-     * 这里同样只挂「哪件物品换哪套模型」
+     * 四个槽位分别选择穿戴几何。物品根据自身的符文选择贴图。
      */
     private static final IClientItemExtensions EXPERIMENT_ARMOR = new IClientItemExtensions() {
         @Override
@@ -316,6 +339,20 @@ public final class DdtClient {
                     }
                 },
                 Experiment045.ITEM.get());
+        event.registerItem(
+                new IClientItemExtensions() {
+                    @Nullable
+                    private PhantomShieldRenderer renderer;
+
+                    @Override
+                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                        if (renderer == null) {
+                            renderer = new PhantomShieldRenderer();
+                        }
+                        return renderer;
+                    }
+                },
+                PhantomShield.ITEM.get());
         // 试验物品 076 的物品图标与手持：静态烘焙模型换不了贴图，整个交给 BEWLR 每帧现画，
         // 见 Experiment076ItemRenderer；世界里的方块那边是 Experiment076Renderer
         event.registerItem(
@@ -369,6 +406,16 @@ public final class DdtClient {
      * <p>属性表是静态的，必须在客户端 setup 里补，不能放到注册期——那时 {@code ItemProperties} 还没意义
      */
     private static void registerItemProperties(FMLClientSetupEvent event) {
+        event.enqueueWork(DdtClient::registerFishingRodProperties);
+        ItemProperties.register(
+                Weapons.NIGHT_MOTH.get(),
+                DawnDuskTerminal.id("charge_stage"),
+                (stack, level, entity, seed) -> NightMothItem.chargeStage(stack, entity));
+        // 兼容仅区分普通与满蓄状态的资源包。
+        ItemProperties.register(
+                Weapons.NIGHT_MOTH.get(),
+                DawnDuskTerminal.id("ready"),
+                (stack, level, entity, seed) -> NightMothItem.isFullyCharged(stack, entity) ? 1.0F : 0.0F);
         ItemProperties.register(
                 ExpowheelFleshbook.RING.get(), DawnDuskTerminal.id("orbiting"), (stack, level, entity, seed) -> {
                     if (level == null
@@ -384,11 +431,35 @@ public final class DdtClient {
                             ? 0
                             : 1;
                 });
+        for (var shield : java.util.List.of(Experiment045.ITEM.get(), PhantomShield.ITEM.get())) {
+            ItemProperties.register(
+                    shield,
+                    ResourceLocation.withDefaultNamespace("blocking"),
+                    (stack, level, entity, seed) ->
+                            entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+        }
+    }
+
+    private static void registerFishingRodProperties() {
+        ResourceLocation cast = ResourceLocation.withDefaultNamespace("cast");
         ItemProperties.register(
-                Experiment045.ITEM.get(),
-                ResourceLocation.withDefaultNamespace("blocking"),
+                StringFishingRod.ITEM.get(),
+                cast,
                 (stack, level, entity, seed) ->
-                        entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+                        entity instanceof Player player && StringFishingHook.isCast(player, stack) ? 1.0F : 0.0F);
+        // 双手分别持有两种钓竿时，以鱼钩所属的钓竿为准，避免主手遮蔽副手的抛竿状态。
+        var original = ItemProperties.getProperty(Items.FISHING_ROD.getDefaultInstance(), cast);
+        if (original != null) {
+            ItemProperties.register(Items.FISHING_ROD, cast, (stack, level, entity, seed) -> {
+                if (entity instanceof Player player && player.fishing != null) {
+                    if (StringFishingHook.activeHand(player.fishing) != null) return 0.0F;
+                    if (player.getMainHandItem().is(StringFishingRod.ITEM) && player.getOffhandItem() == stack) {
+                        return 1.0F;
+                    }
+                }
+                return original.call(stack, level, entity, seed);
+            });
+        }
     }
 
     /**
@@ -740,6 +811,8 @@ public final class DdtClient {
         // 手里那块物品走的是 ItemBlockRenderTypes 这张表，不在表里就落到 solid，透明像素渲染成不透明的黑底
         ItemBlockRenderTypes.setRenderLayer(TowerdevBuiltType2.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.cutout()));
         ItemBlockRenderTypes.setRenderLayer(DroneBuilt.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.translucent()));
+        ItemBlockRenderTypes.setRenderLayer(
+                Experiment047.BARRIER.get(), ChunkRenderTypeSet.of(RenderType.translucent()));
         // 空罐与 028 的原物品图含有多级透明度。方块物品的默认渲染路径会查询此表。
         ItemBlockRenderTypes.setRenderLayer(Canocan.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.translucent()));
         ItemBlockRenderTypes.setRenderLayer(Experiment028.BLOCK.get(), ChunkRenderTypeSet.of(RenderType.translucent()));
@@ -771,6 +844,7 @@ public final class DdtClient {
         event.registerEntityRenderer(Weapons.FEATHER_FAN_PROJECTILE.get(), NoopRenderer::new);
         // 被红石信号甩出去的游侠雕像：按出发时的方块状态画一格方块，见 RangerFigurineEntityRenderer
         event.registerEntityRenderer(ModTrophies.RANGER_FIGURINE.get(), RangerFigurineEntityRenderer::new);
+        event.registerEntityRenderer(ArmorStatue.FALLING.get(), FallingArmorStatueRenderer::new);
         // 两瓶转换粉同样用投掷物渲染器：手上那张图标摆成朝镜头的面片，与喷溅药水一个观感
         event.registerEntityRenderer(Materials.POTENT_POWDER_PROJECTILE.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(Materials.REVERSED_POWDER_PROJECTILE.get(), ThrownItemRenderer::new);
@@ -793,6 +867,7 @@ public final class DdtClient {
         event.registerEntityRenderer(Paintings.PAINTING_GHAST_9.get(), PaintingRenderer::new);
         // 试验物品 076 的外观整个在这一边：每个面每 tick 抽一张贴图，见 Experiment076Renderer
         event.registerBlockEntityRenderer(Experiment076.BLOCK_ENTITY.get(), Experiment076Renderer::new);
+        event.registerBlockEntityRenderer(ArmorStatue.BLOCK_ENTITY.get(), ArmorStatueRenderer::new);
         event.registerBlockEntityRenderer(Experiment028.BLOCK_ENTITY.get(), Experiment028Renderer::new);
         event.registerBlockEntityRenderer(Canocan.BLOCK_ENTITY.get(), CanocanRenderer::new);
         event.registerBlockEntityRenderer(Experiment056.BLOCK_ENTITY.get(), Experiment056Renderer::new);

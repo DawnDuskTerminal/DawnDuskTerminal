@@ -1,0 +1,43 @@
+{
+  "type": "dawnduskterminal:small_hollow_hill",
+  "biomes": "#dawnduskterminal:has_structure/small_hollow_hill",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": [
+        {
+          "type": "minecraft:spider",
+          "maxCount": 4,
+          "minCount": 4,
+          "weight": 10
+        },
+        {
+          "type": "minecraft:zombie",
+          "maxCount": 4,
+          "minCount": 4,
+          "weight": 10
+        },
+        {
+          "type": "twilightforest:redcap",
+          "maxCount": 4,
+          "minCount": 4,
+          "weight": 10
+        },
+        {
+          "type": "twilightforest:swarm_spider",
+          "maxCount": 4,
+          "minCount": 4,
+          "weight": 10
+        },
+        {
+          "type": "twilightforest:kobold",
+          "maxCount": 8,
+          "minCount": 4,
+          "weight": 10
+        }
+      ]
+    }
+  },
+  "step": "underground_structures",
+  "terrain_adaptation": "none"
+}

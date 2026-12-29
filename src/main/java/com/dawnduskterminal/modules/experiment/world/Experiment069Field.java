@@ -4,6 +4,8 @@ import com.dawnduskterminal.modules.experiment.content.Experiment069;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
+import java.util.function.Supplier;
+
 /**
  * 试验物品 069 那一台反建器压出来的场：范围里的方块更新不进行处理
  *
@@ -16,7 +18,7 @@ import net.minecraft.world.level.Level;
  * <p>「场里」按<b>被更新那一格</b>算：更新总是「某一格收到了一个更新」，收到更新的那一格在场里就不处理。
  * 场里的变化照样会把更新送给场外的邻居——那是场外那一格的事，不在场的范围内
  *
- * <p>判定由三个 mixin 送进来，它们都只调 {@link #suppressed} 一句：
+ * <p>三个 mixin 分别检查邻居更新与形状更新（{@link #suppressesNeighbor}）和计划刻与随机刻（{@link #suppressed}）。
  * <ul>
  *   <li>{@code BlockStateUpdateSuppressMixin}：{@code BlockStateBase#handleNeighborChanged}（邻居更新）、
  *       {@code #tick}（方块计划刻）、{@code #randomTick}（方块随机刻）
@@ -24,13 +26,37 @@ import net.minecraft.world.level.Level;
  *   <li>{@code FluidStateUpdateSuppressMixin}：{@code FluidState#tick}、{@code #randomTick}（流体的两种刻）
  * </ul>
  *
- * <p>没有场的地方 {@link #suppressed} 只花一次查表：方块更新是每秒上千次的热路径，这里不能有更贵的东西
+ * <p>工具仅在操作期间抑制相邻方块的更新。计划刻和随机刻仍然只查询已放置的机器。
  */
 public final class Experiment069Field {
     /** 这台机器的场，场心认 {@code dawnduskterminal:experiment_069} */
     private static final CubeField FIELD = CubeField.of(() -> Experiment069.BLOCK.get());
 
+    private record Operation(Level level, BlockPos pos) {}
+
+    private static final ThreadLocal<Operation> TOOL = new ThreadLocal<>();
+
     private Experiment069Field() {}
+
+    /** 客户端预测与服务端实际操作各自生效。嵌套操作结束时恢复外层作用范围。 */
+    public static <T> T withoutNeighborUpdates(Level level, BlockPos pos, Supplier<T> action) {
+        Operation previous = TOOL.get();
+        TOOL.set(new Operation(level, pos.immutable()));
+        try {
+            return action.get();
+        } finally {
+            if (previous == null) TOOL.remove();
+            else TOOL.set(previous);
+        }
+    }
+
+    public static boolean suppressesNeighbor(Level level, BlockPos pos) {
+        Operation operation = TOOL.get();
+        return (operation != null
+                        && level == operation.level()
+                        && operation.pos().distManhattan(pos) == 1)
+                || suppressed(level, pos);
+    }
 
     /** 登记一个场心：方块实体装载、方块刚摆下时各来一次 */
     public static void track(Level level, BlockPos pos) {

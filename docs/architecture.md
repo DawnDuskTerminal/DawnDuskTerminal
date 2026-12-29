@@ -49,7 +49,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 | `equipment/` | 六套材料装备与独立武器 | [装备模块](modules/equipment/README.md) |
 | `terrain/` | 调色板地形方块、矿石与植被 | [地形模块](modules/terrain/README.md) |
 | `material/` | 原料与中间产物、转换粉、苍穹船 | [材料模块](modules/material/README.md) |
-| `trophy/` | 三尊首领奖杯、十幅恶魂画与游侠雕像 | [奖杯模块](modules/trophy/README.md) |
+| `trophy/` | 三尊首领奖杯、十幅恶魂画、游侠雕像与盔甲雕像 | [奖杯模块](modules/trophy/README.md) |
 | `creature/` | 六种生物与液面异常 | [生物模块](modules/creature/README.md) |
 | `portal/` | 三条传送线路、传送门流体、瀑布与容器 | [传送门模块](modules/portal/README.md) |
 
@@ -78,26 +78,42 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 
 ## 维度背景音乐
 
-`client/ChronoMusic` 在晨昏线维度通过 `SelectMusicEvent` 选择音乐，沿用原版的播放间隔。
-`sounds.json` 中的 `music.general` 包含 `06_demo`、`encounter`、`field`、`onefish` 和 `theforest`。
-每个环境曲库都引用通用曲库，所有候选曲目等概率抽取。
-`world/ChronoMusicRegion` 按下表顺序匹配玩家脚部所在的方块。
+`client/ChronoMusic` 监听 `SelectMusicEvent`，沿用原版的背景音乐播放间隔。
+原版准备播放下一首乐曲时，客户端才从 `ModSounds.musicPools` 返回的组别中等概率抽取一组。
+原版声音管理器再从组内等概率选取一首乐曲。
+有专属曲目的区域内，环境专属组、通用组和暮色森林组的入选概率各为三分之一。
+在 Y = 0 的基岩隔层及其他没有专属曲目的区域，通用组和暮色森林组的入选概率各为二分之一。
+通用组包含 `06_demo`、`encounter`、`field`、`onefish` 和 `theforest`。
+暮色森林组直接引用暮色森林原有的九首背景音乐，保留各曲的原始音量，不复制音频文件。
 
-| 条件 | 额外曲目 |
+除 Y = 0 外，`world/ChronoMusicRegion` 按下表顺序匹配玩家脚部所在的方块，以确定环境专属组。
+
+| 条件 | 环境专属曲目 |
 |---|---|
 | Y ≥ 128 | `skygate`、`voyage`、`journey` |
 | Y < 0 | `lift`、`parafox` |
 | 0 < Y < 128 且位于地下 | `under1`、`under2` |
-| 极昼系列，含白地及极昼海岸 | `sun` |
+| 极昼系列，含白地及极昼海岸 | `sun`、`sun2` |
 | 极夜系列，含蓝沙沙漠及极夜海岸 | `ash`、`smoke`、`pluto` |
+| 雪地群系的地表 | `winter`、`santa` |
+| 温和地表 | `lunalunar` |
 
-Y = 0 的基岩隔层和未匹配的区域仅使用通用曲库。
 浅层地下包括三种洞穴群系，以及头顶与高空带之间有至少三格连续岩土覆盖的位置。
-服务端按实际极昼群系判定首次到访，并在玩家附件 `visited_polar_dawn` 中保存记录。
-该记录随玩家死亡重生而保留，独立于按坐标投影判定的极昼进度。
-收到 `FirstSunPayload` 后，客户端仅将当前背景音乐的音量在 120 刻内降至零，再单独播放一次 `sun`。
-没有正在播放的背景音乐时，客户端跳过渐出和曲间等待。
-`./gradlew chronoMusicCheck` 检查选曲、音频解码和渐出过程，`FirstSunTests` 检查到访记录的保存与复制。
+
+雪地曲库按群系标签 `#dawnduskterminal:snowy_surface` 匹配，天气和脚下方块均不影响判定。
+该标签收录雪原、积雪针叶林、雪林、积雪沙滩、积雪山坡、冰刺之地、冰封山峰、尖峭山峰、冻河和冻洋。
+极夜系列优先于雪地标签，极夜雪滩仍使用极夜曲库。
+
+温和地表曲库仅按群系标签 `#dawnduskterminal:calm_surface` 匹配。
+该标签收录 11 个气候温和且没有自然敌对刷怪条目的地表群系，排除黑森林、红草树林和河海等群系。
+
+首次到访仅按玩家所在的实际极昼群系判定，独立于常规选曲的高度条件和按坐标投影判定的极昼进度。
+服务端在玩家附件 `visited_polar_dawn` 中保存到访记录，玩家死亡重生后仍保留该记录。
+收到 `FirstSunPayload` 后，客户端将当前背景音乐在 6 秒内渐出，随后播放首访音乐。
+若当时没有背景音乐，则立即播放首访音乐。
+首访事件 `music.first_sun` 直接引用 `music.polar_dawn`，仅从极昼专属组中等概率抽取一首乐曲。
+`./gradlew chronoMusicCheck` 检查各组曲目、音频解码和渐出过程。
+`FirstSunTests` 检查各组的抽取名额、雪地与温和地表的群系名单、温和地表的刷怪表及到访记录的保存与复制。
 
 ## Mixin
 
@@ -116,7 +132,9 @@ Y = 0 的基岩隔层和未匹配的区域仅使用通用曲库。
 
 ## 结构与废弃矿井
 
-`structure/StructureExclusions` 是唯一结构白名单，启动时校验引用，缺失时记录日志。
+本模组的结构由结构集与群系标签控制。
+`structure/StructureExclusions` 只列出允许在晨昏线生成的外部结构，启动时检查这些注册项。
+倒木、营地、树篱迷宫和小型空心矿山使用[独立的随机分布规则](reference/worldgen/structures.md#暮色森林结构的独立选址)。
 `ModStructures` 注册 `dawnduskterminal:mining_hut` 与 `dawnduskterminal:mineshaft`。
 件类型必须注册，否则既有区块中的结构无法反序列化。
 巨型暮色橡树下的竖井件类型是 `hollow_tree_shaft`，由 `world/structure/` 下的类实现，挂在暮色森林的结构上，

@@ -1,20 +1,27 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.NightMothEntity;
+import com.dawnduskterminal.modules.equipment.item.NightMothItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -28,6 +35,91 @@ import java.util.EnumMap;
 @PrefixGameTestTemplate(false)
 public final class NightMothTests {
     private NightMothTests() {}
+
+    @GameTest(template = "ddt_empty", batch = "night_moth")
+    public static void blockUseLeavesMoonwormPlacementToLaunchedMoths(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(5, 3, 5));
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(pos.getCenter().add(0, 1, -2));
+        var stack = Weapons.NIGHT_MOTH.toStack();
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var hit = new BlockHitResult(pos.getCenter().add(0, 0.5, 0), Direction.UP, pos, false);
+        var result = stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(
+                result == InteractionResult.PASS && level.isEmptyBlock(pos.above()) && stack.getDamageValue() == 0,
+                "直接点击方块时不得放置月光蠕虫或消耗耐久。");
+        stack.use(level, player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isUsingItem(), "直接点击方块后仍应能够蓄力。");
+        helper.assertTrue(NightMothItem.chargeStage(stack, null) == 0, "无持有者时应显示普通贴图。");
+        for (int tick = 0; tick <= 31; tick++) {
+            int expected = tick < 13 ? 1 : tick < 30 ? 2 : 3;
+            helper.assertTrue(NightMothItem.chargeStage(stack, player) == expected, "夜蛾的蓄力贴图与刻数不符，当前刻数为 " + tick);
+            helper.assertTrue(NightMothItem.isFullyCharged(stack, player) == (tick >= 30), "仅满蓄时才能启用原有的满蓄谓词。");
+            helper.assertTrue(NightMothItem.chargeStage(stack.copy(), player) == 0, "其他夜蛾物品不应同时切换贴图。");
+            player.tick();
+        }
+        stack.setDamageValue(stack.getMaxDamage() - 1);
+        helper.assertTrue(NightMothItem.chargeStage(stack, player) == 0, "剩余耐久不足两点时应保持普通贴图。");
+        stack.setDamageValue(stack.getMaxDamage() - 2);
+        helper.assertTrue(NightMothItem.isFullyCharged(stack, player), "剩余两点耐久时仍可发射。");
+        player.stopUsingItem();
+        helper.assertTrue(NightMothItem.chargeStage(stack, player) == 0, "停止蓄力后应恢复普通贴图。");
+        stack.use(level, player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(NightMothItem.chargeStage(stack, player) == 1, "再次蓄力时应从第一阶段开始。");
+        player.stopUsingItem();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "night_moth")
+    public static void mothsLaunchFromTheActiveHand(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.setNoGravity(true);
+        for (var arm : HumanoidArm.values()) {
+            player.setMainArm(arm);
+            for (var hand : InteractionHand.values()) {
+                boolean right = (hand == InteractionHand.MAIN_HAND) == (arm == HumanoidArm.RIGHT);
+                for (int pitch : new int[] {-90, 0, 45, 90}) {
+                    var stack = Weapons.NIGHT_MOTH.toStack();
+                    player.setItemInHand(hand, stack);
+                    player.moveTo(helper.absoluteVec(new Vec3(7.5, 5, 7.5)), 0, pitch);
+                    stack.use(helper.getLevel(), player, hand);
+                    int ticks = pitch == 0 ? 30 : 13;
+                    for (int i = 0; i < ticks; i++) player.tick();
+                    helper.assertTrue(NightMothItem.isFullyCharged(stack, player) == (ticks == 30), "首发与满蓄时机应分别判定。");
+                    player.getRandom().setSeed(1);
+                    player.releaseUsingItem();
+                    var moths = helper.getEntities(Weapons.NIGHT_MOTH_ENTITY.get());
+                    helper.assertTrue(moths.size() == (ticks == 30 ? 4 : 1), "松开发射键后的数量应符合蓄力时长。");
+                    for (var moth : moths) {
+                        var offset = moth.getBoundingBox().getCenter().subtract(player.getEyePosition());
+                        double side = right ? -offset.x : offset.x;
+                        helper.assertTrue(side > 0.27 && side < 0.49, "整批小飞蛾必须位于持物手前方。");
+                        helper.assertTrue(
+                                Math.abs(offset.dot(player.getLookAngle()) - 0.55) < 1.0E-4
+                                        && Math.abs(offset.dot(player.getUpVector(1)) + 0.12) < 1.0E-4,
+                                "发射位置应随俯仰角转动。");
+                        moth.discard();
+                    }
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "night_moth")
+    public static void launchStopsOnNearSideOfWall(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var wall = helper.absolutePos(new BlockPos(7, 5, 7));
+        helper.getLevel().setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        player.moveTo(wall.getCenter().add(0, -player.getEyeHeight(), -0.85), 0, 0);
+        var moth = new NightMothEntity(Weapons.NIGHT_MOTH_ENTITY.get(), helper.getLevel());
+        moth.launch(player);
+        helper.assertTrue(
+                moth.getBoundingBox().maxZ < wall.getZ() && moth.getZ() > player.getZ(), "发射点应停在手前的障碍物表面，不得卡进墙内或退回眼睛。");
+        helper.succeed();
+    }
 
     @GameTest(template = "ddt_empty", batch = "night_moth_flight", skyAccess = true, timeoutTicks = 120)
     public static void minimumChargeReleasesOneMothForFiveSeconds(GameTestHelper helper) {
@@ -175,7 +267,6 @@ public final class NightMothTests {
     public static void resumesLastHeadingAfterBiting(GameTestHelper helper) {
         var target = helper.spawnWithNoFreeWill(EntityType.CREEPER, 8, 4, 8);
         target.setNoGravity(true);
-        target.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.moveTo(target.position().add(-4, 0, 0), 0, 0);
         player.getRandom().setSeed(35L);
@@ -198,9 +289,7 @@ public final class NightMothTests {
     public static void idleHuskCanStrikeBack(GameTestHelper helper) {
         var husk = helper.spawn(EntityType.HUSK, 8, 4, 8);
         husk.setNoGravity(true);
-        husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.moveTo(husk.position().add(-0.4, 0, 0));
+        Player player = playerAtBiteRange(helper, husk.position());
         var moth = launch(helper, player);
         helper.succeedWhen(() -> {
             var source = moth.getLastDamageSource();
@@ -213,13 +302,11 @@ public final class NightMothTests {
     public static void mothsShareDefenseAndYieldToOtherTargets(GameTestHelper helper) {
         var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, 8, 4, 8);
         husk.setNoGravity(true);
-        husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
         var original = helper.spawnWithNoFreeWill(EntityType.COW, 8, 4, 6);
         original.setNoGravity(true);
         husk.setTarget(original);
         int goals = husk.targetSelector.getAvailableGoals().size();
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.moveTo(husk.position().add(-0.4, 0, 0));
+        Player player = playerAtBiteRange(helper, husk.position());
         var first = launch(helper, player);
         var second = launch(helper, player);
         helper.runAfterDelay(4, () -> {
@@ -241,13 +328,59 @@ public final class NightMothTests {
     }
 
     @GameTest(template = "ddt_empty", batch = "night_moth")
+    public static void blockedBiteDoesNotPushDefender(GameTestHelper helper) {
+        var target = helper.spawnWithNoFreeWill(EntityType.HUSK, 8, 4, 8);
+        target.setNoGravity(true);
+        target.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+        target.startUsingItem(InteractionHand.OFF_HAND);
+        for (int i = 0; i < 6; i++) {
+            target.tick();
+        }
+        target.setYHeadRot(180.0F);
+        helper.assertTrue(target.isBlocking(), "防御者应已举盾。");
+        Player player = playerAtBiteRange(helper, target.position());
+        var moth = launch(helper, player);
+        moth.setTarget(target);
+        float health = target.getHealth();
+        Vec3 motion = new Vec3(0.04, 0.0, -0.02);
+        target.setDeltaMovement(motion);
+        moth.tick();
+        helper.assertTrue(target.invulnerableTime > 0 && target.getHealth() == health, "正面虫咬应已被盾牌格挡。");
+        helper.assertTrue(target.getDeltaMovement().equals(motion), "格挡虫咬不得改变防御者的速度。");
+        moth.discard();
+        target.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "night_moth")
+    public static void biteDoesNotRedirectLivingArmorToShooter(GameTestHelper helper) {
+        var armor = helper.spawnWithNoFreeWill(LivingArmor.LIVING_ARMOR.get(), 8, 4, 8);
+        armor.setNoGravity(true);
+        var original = helper.spawnWithNoFreeWill(EntityType.COW, 8, 4, 12);
+        armor.setTarget(original);
+        Player player = playerAtBiteRange(helper, armor.position());
+        var moth = launch(helper, player);
+        moth.setTarget(armor);
+        float health = armor.getHealth();
+        moth.tick();
+        helper.assertTrue(armor.getHealth() < health, "小飞蛾应当咬伤活盔甲。");
+        helper.assertTrue(armor.getTarget() == original, "虫咬不得使活盔甲转向发射者。");
+        helper.assertTrue(armor.getLastDamageSource().getEntity() == player, "虫咬伤害仍应归属于发射者。");
+        moth.discard();
+        armor.discard();
+        original.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "night_moth")
     public static void simultaneousBitesHaveIndependentCooldowns(GameTestHelper helper) {
         var target = helper.spawnWithNoFreeWill(EntityType.CREEPER, 8, 4, 8);
         target.setNoGravity(true);
-        target.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.moveTo(target.position());
-        launch(helper, player);
+        Vec3 start = target.position();
+        Player player = playerAtBiteRange(helper, start);
+        var first = launch(helper, player);
+        first.push(target);
+        helper.assertTrue(target.getDeltaMovement().lengthSqr() == 0, "直接接触小飞蛾不应产生推力。");
         launch(helper, player);
         helper.runAfterDelay(3, () -> {
             helper.assertTrue(target.getHealth() == 16, "两只小飞蛾同时攻击应当合计造成四点伤害。");
@@ -255,6 +388,7 @@ public final class NightMothTests {
             helper.assertTrue(
                     source != null
                             && source.is(DamageTypes.MOB_ATTACK)
+                            && source.is(DamageTypeTags.NO_KNOCKBACK)
                             && source.getDirectEntity() instanceof NightMothEntity
                             && source.getEntity() == player,
                     "近战伤害应当保留小飞蛾及其使用者。");
@@ -262,6 +396,7 @@ public final class NightMothTests {
         });
         helper.runAfterDelay(14, () -> {
             helper.assertTrue(target.getHealth() == 12, "接触期间每只小飞蛾应当独立重复攻击。");
+            helper.assertTrue(target.position().distanceToSqr(start) < 1.0E-8, "持续接触和虫咬不得使目标偏离原位。");
             helper.succeed();
         });
     }
@@ -335,6 +470,74 @@ public final class NightMothTests {
         });
     }
 
+    @GameTest(template = "ddt_empty", batch = "night_moth_obstruction")
+    public static void enemyBehindWallPreventsPlacementBeforeLock(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(8, 6, 5));
+        var wall = origin.south(4);
+        for (var pos : BlockPos.betweenClosed(wall.offset(-2, -2, 0), wall.offset(2, 3, 0))) {
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        var moth = launchFromCenter(helper, origin, Direction.SOUTH);
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(moth.getTarget() == null && !moth.horizontalCollision, "小飞蛾此时应仍在无目标飞行。");
+            var enemy = helper.spawnWithNoFreeWill(EntityType.CREEPER, 8, 6, 12);
+            enemy.setNoGravity(true);
+            helper.startSequence()
+                    .thenExecuteAfter(6, () -> {
+                        helper.assertTrue(moth.horizontalCollision && moth.isAlive(), "撞墙时附近已有敌怪，小飞蛾应继续存活。");
+                        helper.assertTrue(moth.getTarget() == null && !moth.hasLineOfSight(enemy), "小飞蛾不得隔墙锁定敌怪。");
+                        helper.assertTrue(level.isEmptyBlock(wall.north()), "尚未锁定墙后敌怪时也不得放置月光蠕虫。");
+                        for (var pos : BlockPos.betweenClosed(wall.offset(-2, -2, 0), wall.offset(2, 3, 0))) {
+                            level.removeBlock(pos, false);
+                        }
+                    })
+                    .thenWaitUntil(
+                            () -> helper.assertTrue(enemy.getHealth() < enemy.getMaxHealth(), "障碍清除后，小飞蛾应恢复追击并实际咬伤敌怪。"))
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = "ddt_empty", batch = "night_moth_lost_target")
+    public static void losingPreyBeforeImpactDoesNotPlaceMoonworm(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var origin = helper.absolutePos(new BlockPos(8, 6, 6));
+        level.setBlockAndUpdate(origin.south(3), Blocks.STONE.defaultBlockState());
+        var enemy = helper.spawnWithNoFreeWill(EntityType.CREEPER, 4, 6, 6);
+        enemy.setNoGravity(true);
+        var moth = launchFromCenter(helper, origin, Direction.SOUTH);
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(moth.getTarget() == enemy && !moth.horizontalCollision, "小飞蛾应先锁定侧方敌怪。");
+            enemy.discard();
+        });
+        helper.runAfterDelay(7, () -> {
+            helper.assertTrue(
+                    moth.getTarget() == null && moth.horizontalCollision && moth.isAlive(), "战斗中丢失目标的小飞蛾撞墙后应继续存活。");
+            helper.assertTrue(level.isEmptyBlock(origin.south(2)), "小飞蛾不应在目标消失后立即转化为月光蠕虫。");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "ddt_empty", batch = "night_moth")
+    public static void deathSkipsVanillaSmoke(GameTestHelper helper) {
+        var moth = helper.spawn(Weapons.NIGHT_MOTH_ENTITY.get(), 8, 6, 8);
+        moth.hurt(helper.getLevel().damageSources().genericKill(), 1000);
+        helper.assertTrue(moth.isDeadOrDying(), "致命伤害应使小飞蛾正常死亡。");
+        // 原版 POOF 处理器为每颗烟雾粒子抽取随机位置和速度。忽略事件时随机序列应保持不变。
+        moth.getRandom().setSeed(18L);
+        long expected = moth.getRandom().nextLong();
+        moth.getRandom().setSeed(18L);
+        moth.handleEntityEvent(net.minecraft.world.entity.EntityEvent.POOF);
+        helper.assertTrue(moth.getRandom().nextLong() == expected, "小飞蛾不应执行原版死亡烟雾处理器。");
+        helper.succeedWhen(() -> helper.assertTrue(moth.isRemoved(), "死亡的小飞蛾应按原版时限移除。"));
+    }
+
+    private static Player playerAtBiteRange(GameTestHelper helper, Vec3 target) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(target.add(0.38, 0, -0.85), 0, 0);
+        return player;
+    }
+
     private static NightMothEntity launchFromCenter(GameTestHelper helper, BlockPos origin, Direction direction) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.moveTo(
@@ -342,7 +545,10 @@ public final class NightMothTests {
                 direction.toYRot(),
                 -90 * direction.getStepY());
         player.getRandom().setSeed(45L);
-        return launch(helper, player);
+        var moth = launch(helper, player);
+        // 碰撞用例固定起点，手部发射偏移由发射用例单独检查。
+        moth.setPos(origin.getCenter().subtract(0, moth.getBbHeight() / 2, 0));
+        return moth;
     }
 
     private static NightMothEntity launch(GameTestHelper helper, Player player) {

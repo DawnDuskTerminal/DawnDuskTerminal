@@ -1,6 +1,5 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.experiment.client.model.ExperimentArmorModel;
 import com.dawnduskterminal.modules.experiment.item.ExperimentArmorItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -20,18 +19,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * 试验物品 047~050 那套护甲的发光层
- *
- * <p>原版护甲渲染一次只画一层贴图，模组想在暗处再加一层亮光就得接管渲染流程：这里的 mixin 在
- * {@code HumanoidArmorLayer} 画完本体之后再叠一次同样的几何，贴图换成
- * {@code textures/entities/experiment_armor_glow.png}，并且用满亮的光照值，于是暗处也看得见
- */
+/** 以相同的穿戴几何和满亮光照绘制该部位的符文发光层。 */
 @Mixin({HumanoidArmorLayer.class})
 public abstract class ExperimentArmorGlowMixin {
-    private static final String RENDER_ARMOR_PIECE =
-            "renderArmorPiece(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;FFFFFF)V";
-
     @Inject(
             method = {
                 "renderArmorPiece(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;FFFFFF)V"
@@ -54,9 +44,9 @@ public abstract class ExperimentArmorGlowMixin {
         ItemStack stack = entity.getItemBySlot(slot);
         if (stack.getItem() instanceof ExperimentArmorItem) {
             Model glow = IClientItemExtensions.of(stack).getGenericArmorModel(entity, stack, slot, model);
-            VertexConsumer consumer =
-                    bufferSource.getBuffer(RenderType.armorCutoutNoCull(ExperimentArmorModel.GLOW_TEXTURE));
-            glow.renderToBuffer(poseStack, consumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            var texture = ExperimentArmorItem.armorTexture(stack, true);
+            VertexConsumer consumer = bufferSource.getBuffer(RenderType.armorCutoutNoCull(texture));
+            glow.renderToBuffer(poseStack, consumer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
         }
     }
 }

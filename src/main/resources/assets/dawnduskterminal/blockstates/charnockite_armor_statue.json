@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "dawnduskterminal:block/charnockite_armor_statue" },
+    "facing=east": { "model": "dawnduskterminal:block/charnockite_armor_statue", "y": 90 },
+    "facing=south": { "model": "dawnduskterminal:block/charnockite_armor_statue", "y": 180 },
+    "facing=west": { "model": "dawnduskterminal:block/charnockite_armor_statue", "y": 270 }
+  }
+}

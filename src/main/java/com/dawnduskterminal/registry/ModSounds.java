@@ -1,7 +1,10 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.content.GoblinKnight;
 import com.dawnduskterminal.modules.experiment.registry.ModJukeboxSongs;
+import com.dawnduskterminal.world.ChronoMusicRegion;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -21,6 +24,12 @@ public final class ModSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> PORTAL_OPEN = register("portal_open");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> GOBLIN_KNIGHT_AMBIENT =
+            register(GoblinKnight.ID + "_ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GOBLIN_KNIGHT_HURT = register(GoblinKnight.ID + "_hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GOBLIN_KNIGHT_DEATH =
+            register(GoblinKnight.ID + "_death");
+
     public static final DeferredHolder<SoundEvent, SoundEvent> PORTAL_ENTER = register("portal_enter");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> PORTAL_EXIT = register("portal_exit");
@@ -29,14 +38,31 @@ public final class ModSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> PORTAL_HURT = register("portal_hurt");
 
-    // 各环境的音乐事件均引用通用曲库。首次到达极昼时，独立事件只播放 sun。
+    // 每个事件只对应一个曲库。暮色森林的背景音乐使用本维度的事件名，以便离开维度时识别。
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_GENERAL = register("music.general");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_TWILIGHT = register("music.twilight");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_POLAR_DAWN = register("music.polar_dawn");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_POLAR_DUSK = register("music.polar_dusk");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SNOWY_SURFACE = register("music.snowy_surface");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_CALM_SURFACE = register("music.calm_surface");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SKY = register("music.sky");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_UNDERGROUND = register("music.underground");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DEEP = register("music.deep");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_FIRST_SUN = register("music.first_sun");
+
+    /** 每组只占一个抽取名额，曲库中的曲目数量不影响组间概率。 */
+    public static List<Holder<SoundEvent>> musicPools(ChronoMusicRegion region) {
+        return switch (region) {
+            case GENERAL -> List.of(MUSIC_GENERAL, MUSIC_TWILIGHT);
+            case POLAR_DAWN -> List.of(MUSIC_GENERAL, MUSIC_TWILIGHT, MUSIC_POLAR_DAWN);
+            case POLAR_DUSK -> List.of(MUSIC_GENERAL, MUSIC_TWILIGHT, MUSIC_POLAR_DUSK);
+            case SNOWY_SURFACE -> List.of(MUSIC_GENERAL, MUSIC_TWILIGHT, MUSIC_SNOWY_SURFACE);
+            case CALM_SURFACE -> List.of(MUSIC_GENERAL, MUSIC_TWILIGHT, MUSIC_CALM_SURFACE);
+            case SKY -> List.of(MUSIC_GENERAL, MUSIC_TWILIGHT, MUSIC_SKY);
+            case UNDERGROUND -> List.of(MUSIC_GENERAL, MUSIC_TWILIGHT, MUSIC_UNDERGROUND);
+            case DEEP -> List.of(MUSIC_GENERAL, MUSIC_TWILIGHT, MUSIC_DEEP);
+        };
+    }
 
     /** 反应权杖发射 */
     public static final DeferredHolder<SoundEvent, SoundEvent> CARMINITE_STAFF_SHOOT =
@@ -44,6 +70,9 @@ public final class ModSounds {
 
     /** 棱镜权杖发射 */
     public static final DeferredHolder<SoundEvent, SoundEvent> PRISM_STAFF_LASER = register("prism_staff_laser");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> GREAT_HORN = register("great_horn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TRAP_ON_3 = register("trap_on_3");
 
     /** 西瓜炮与南瓜炮共用的发射音，音高由调用方随机 */
     public static final DeferredHolder<SoundEvent, SoundEvent> MELONGUN_SHOOT = register("melongun_shoot");

@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "dawnduskterminal:beach",
+    "dawnduskterminal:birch_forest",
+    "dawnduskterminal:cherry_grove",
+    "dawnduskterminal:flower_forest",
+    "dawnduskterminal:forest",
+    "dawnduskterminal:jungle",
+    "dawnduskterminal:meadow",
+    "dawnduskterminal:old_growth_pine_taiga",
+    "dawnduskterminal:plains",
+    "dawnduskterminal:sunflower_plains",
+    "dawnduskterminal:windswept_hills"
+  ]
+}

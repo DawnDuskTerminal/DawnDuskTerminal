@@ -107,6 +107,7 @@ final class RangerRagdollPose {
     static RangerRagdollPose captureHumanoid(Mob source, RagdollSkeleton skeleton) {
         if (source instanceof ForestRangerEntity ranger) return capture(ranger);
         if (!(skeleton == RagdollSkeleton.LIVING_ARMOR
+                        || skeleton == RagdollSkeleton.GOBLIN_KNIGHT
                         || skeleton.floatingHumanoid()
                         || source instanceof VirtualImageEntity)
                 || source.tickCount == 0

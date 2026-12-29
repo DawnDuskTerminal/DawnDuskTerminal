@@ -223,7 +223,7 @@ public final class LivingArmorLoadout {
      * 于是这里自己从「能附在这件物品上的附魔」里挑一条。暮色森林的工具都带附魔等级，正常走不到这里，
      * 但一旦有哪件装备改了数据组件，这条兜底能保证「携带随机附魔」这条规则不会静默落空
      */
-    private static ItemStack enchanted(Level world, RandomSource random, Item item) {
+    static ItemStack enchanted(Level world, RandomSource random, Item item) {
         ItemStack stack = new ItemStack(item);
         int level = ENCHANT_LEVEL_MIN + random.nextInt(ENCHANT_LEVEL_MAX - ENCHANT_LEVEL_MIN + 1);
         EnchantmentHelper.enchantItem(random, stack, level, world.registryAccess(), Optional.empty());

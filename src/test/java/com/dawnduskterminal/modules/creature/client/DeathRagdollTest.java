@@ -18,6 +18,7 @@ import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
 import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
 import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
 import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
+import com.dawnduskterminal.modules.ysm.GoblinKnightYsm;
 import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
@@ -50,6 +51,7 @@ public final class DeathRagdollTest {
         return switch (asset) {
             case "tower_ghast" -> TowerGhastYsm.MAIN;
             case "test_ghast_592" -> TestGhast592Ysm.MAIN;
+            case "goblin_knight" -> GoblinKnightYsm.MAIN;
             case "forest_ranger" -> ForestRangerYsm.MAIN;
             case "forest_ranger2" -> ForestRangerYsm.appearance(1);
             case "forest_ranger3" -> ForestRangerYsm.appearance(2);
@@ -563,6 +565,9 @@ public final class DeathRagdollTest {
                 || LivingArmorCorpseRenderer.zombieTint(Kind.LOYAL_ZOMBIE) != 0xff3fff3f)
             throw new AssertionError("两种成年僵尸的遗体着色不符。");
         checkRig(RagdollRig.humanoid(1.8, true, true), 10, 1.8);
+        var knight = RagdollRig.goblinKnight();
+        var head = knight.parts.get(knight.names.get("head"));
+        checkRig(knight, 10, head.y + head.half.y);
         checkRig(RagdollRig.humanoid(1.8, false, true), 10, 1.8);
         checkRig(RagdollRig.humanoid(1.8, false, false), 6, 1.8);
         checkRig(RagdollRig.ghast(true, 8), 22, 8);

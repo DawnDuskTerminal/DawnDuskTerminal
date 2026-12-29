@@ -61,13 +61,14 @@ Gradle 使用离线模式，NeoForm 的缓存节点名称不等于发生了网�
 
 `live` 与 `performance` 两个子命令均先执行 `localPlacementCheck`、`frostfleeeSolverCheck`、`ragdollCheck`、
 `ragdollModeCheck` 和 `spotlessCheck`。
-普通开发套件枚举 12 个模组生物注册 ID，核对 11 种适配项和两种成年僵尸。
+普通开发套件枚举 15 个模组生物注册 ID，核对 12 种适配项和两种成年僵尸。
+沙人和夜蛾发射的小飞蛾均不得创建遗体。
 大小两种弦均须保留死亡计时，且不得创建遗体。
-`RAGDOLL_CELL` 记录正式路由、求解端和实际段数，Frostfleee 的服务端与客户端组合共 26 项均须满足 `adapterOnly=false`。
+`RAGDOLL_CELL` 记录正式路由、求解端和实际段数，Frostfleee 的服务端与客户端组合共 28 项均须满足 `adapterOnly=false`。
 `RAGDOLL_MATRIX` 汇总结果，`RAGDOLL_TOWER` 与 `RAGDOLL_FAMILY` 记录恢复。
 `FROSTFLEEE_SERVER` 与 `FROSTFLEEE_PUSH` 记录保护、恢复与卸载处理。
 `FROSTFLEEE_SUPPORT` 与 `FROSTFLEEE_TERRAIN` 分别核对承重与脱困。
-史莱姆另测尺寸 4，合计 28 次实际建体，逐段核对姿态与释放，并在第 8 刻记录质量加权质心的下落量。
+史莱姆另测尺寸 4，合计 30 次实际建体，逐段核对姿态与释放，并在第 8 刻记录质量加权质心的下落量。
 普通遗体须下落超过 0.1 格；飞行遗体根据线性阻尼修正理论位移，重力倍率须在 49% 至 51% 之间。
 空地形下的建体不代替双端真实死亡、渲染或地形碰撞验收。
 另将主类与本轮未插桩构建比对，检查模组目录、类加载来源及顺序。
@@ -106,9 +107,10 @@ Gradle 使用离线模式，NeoForm 的缓存节点名称不等于发生了网�
 
 [DeathLive.java.inc](DeathLive.java.inc) 在新档中建立平台，[death.py](death.py) 仅对编译副本插桩。
 每轮先用 `mode` 关闭再启用目标求解端，核对 `status` 与 `server/switch.txt` 中保存后读回的选择。
-随后按来源 UUID 复核 17 个正例。
+随后按来源 UUID 复核 21 个正例。
 前 9 例依次为三种游侠、活盔甲、大恶魂、普通与持块恶果、虚像和测试恶魂 591。
 其后依次为母体、无人机、尺寸 2 与 4 的史莱姆、幼体、原版僵尸、暮色森林忠诚僵尸和测试恶魂 592。
+最后 4 例覆盖测试哥布林593的全部外观，核对服务端遗体的持物、几何与贴图。
 分裂子代须在确认入世后移除。
 大恶魂、母体与无人机的试放高度分别为 12、24 和 4 格，保证所有分段初始悬空。
 缓降用例核验触地前第 2、5、8 刻的质心位移、50% 重力及客户端红石粒子。

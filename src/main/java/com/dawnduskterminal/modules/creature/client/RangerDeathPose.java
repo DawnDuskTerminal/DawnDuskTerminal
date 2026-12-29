@@ -6,6 +6,7 @@ import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoBone;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.util.RenderUtils;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
+import com.dawnduskterminal.modules.creature.entity.GoblinKnightEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
@@ -102,6 +103,8 @@ public final class RangerDeathPose {
     }
 
     private static int appearance(Mob mob) {
+        if (mob instanceof GoblinKnightEntity knight)
+            return knight.getAppearance().ordinal();
         return mob instanceof ForestRangerEntity ranger ? ranger.getAppearance().ordinal() : 0;
     }
 
@@ -138,6 +141,7 @@ public final class RangerDeathPose {
         float yaw = Mth.rotLerp(partialTick, ranger.yBodyRotO, ranger.yBodyRot);
         boolean sampled = history.sample(ranger.getPosition(partialTick), yaw, appearance(ranger), Util.getMillis());
         if (animation instanceof ForestRangerRenderer.Animatable animatable) animatable.sampled = sampled;
+        if (animation instanceof GoblinKnightRenderer.Animatable animatable) animatable.sampled = sampled;
     }
 
     boolean sample(Vec3 origin, float yaw, int appearance, long now) {
@@ -152,8 +156,8 @@ public final class RangerDeathPose {
             if (!delta.isFinite() || !(delta.determinant3x3() > 0.0001F)) {
                 return false;
             }
-            float scale = RangerCorpseRenderer.SCALE;
-            RagdollSkeleton.Bone bind = SKELETON.bone(i);
+            float scale = RangerCorpseRenderer.bindScale(skeleton);
+            RagdollSkeleton.Bone bind = skeleton.bone(i);
             Vector3f center = spare.centers[i].set(bind.x(), bind.y(), bind.z()).div(scale);
             delta.transformPosition(center)
                     .mul(scale)
@@ -187,7 +191,7 @@ public final class RangerDeathPose {
         if (deathSeen < 0 && fresh(now, appearance)) deathSeen = now;
     }
 
-    static boolean hold(ForestRangerEntity ranger, AnimatedGeoModel current, float partialTick, PoseStack stack) {
+    static boolean hold(Mob ranger, AnimatedGeoModel current, float partialTick, PoseStack stack) {
         RangerDeathPose history = LIVE.get(ranger.getUUID());
         return history != null
                 && history.hold(current, ranger.getPosition(partialTick), appearance(ranger), Util.getMillis(), stack);
@@ -286,19 +290,19 @@ public final class RangerDeathPose {
             int index = rig.names.get(name);
             var start = new Quaternionf(from.rotations[i]).mul(new Quaternionf(rig.parts.get(index).local));
             rotations[index] = body.rotationArc(index, start);
-            if (skeleton == SKELETON && (segment == Segment.LEFT_THIGH || segment == Segment.RIGHT_THIGH)) {
+            if (!skeleton.floatingHumanoid() && (segment == Segment.LEFT_THIGH || segment == Segment.RIGHT_THIGH)) {
                 hipOffsets[index] = hipOffset(i);
             }
         }
-        Vec3 rootOffset = localRoot(from.centers[0], rotations[0].from, rig.parts.getFirst().y);
+        Vec3 rootOffset = localRoot(skeleton, from.centers[0], rotations[0].from, rig.parts.getFirst().y);
         return new LocalSample(from.origin.add(rootOffset), rotations, hipOffsets, from.details, now);
     }
 
     // 活体的下身不随 UpperBody 转动。先从大腿中心还原髋部，再换算为躯干局部的骨骼平移。
     private Vector3f hipOffset(int index) {
-        var thigh = SKELETON.bone(index);
-        var torso = SKELETON.bone(0);
-        float unit = RangerCorpseRenderer.SCALE / 16;
+        var thigh = skeleton.bone(index);
+        var torso = skeleton.bone(0);
+        float unit = RangerCorpseRenderer.bindScale(skeleton) / 16;
         var pivot = new Vector3f(model.bones().get(thigh.bone()).geoBone().pivot()).mul(unit);
         return new Vector3f(pivot)
                 .sub(thigh.x(), thigh.y(), thigh.z())
@@ -313,13 +317,17 @@ public final class RangerDeathPose {
     }
 
     static Vec3 localRoot(Vector3f center, Quaternionf rotation, double rootY) {
+        return localRoot(SKELETON, center, rotation, rootY);
+    }
+
+    private static Vec3 localRoot(RagdollSkeleton skeleton, Vector3f center, Quaternionf rotation, double rootY) {
         // 同步段绕绑定中心绘制，本地模型则从刚体中心回退 rootY，再由活体渲染器上移。
-        var bind = SKELETON.bone(Segment.TORSO);
+        var bind = skeleton.bone(Segment.TORSO);
         var offset = new Vector3f(-bind.x(), (float) rootY - RENDER_OFFSET_Y - bind.y(), -bind.z());
         return new Vec3(offset.rotate(rotation).add(center));
     }
 
-    // 三种外观的手腕、挂点、MHead 和 Head 均以零旋转、单位缩放绑定。
+    // 游侠与哥布林骑士的手腕、挂点、MHead 和 Head 均以零旋转、单位缩放绑定。
     private static final class BonePose {
         final AnimatedGeoBone bone;
         final Vector3f position = new Vector3f();
@@ -458,7 +466,7 @@ public final class RangerDeathPose {
         int appearance;
 
         Sample(AnimatedGeoModel model, RagdollSkeleton skeleton) {
-            if (skeleton == SKELETON) {
+            if (!skeleton.floatingHumanoid()) {
                 for (String name :
                         List.of("MHead", "Head", "LeftHand", "RightHand", "LeftHandLocator", "RightHandLocator")) {
                     var bone = model.bones().get(name);

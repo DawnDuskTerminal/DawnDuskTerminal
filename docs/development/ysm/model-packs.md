@@ -55,12 +55,12 @@ F3+T 或切换资源包时，`client/animation/YsmEntityReload` 使缓存整体�
 ## 模型包切换
 
 五项命令均需权限等级 2，原先直接挂在 `/ddt` 下的换包、动作和外观入口已移除。
-当前十一个 `YsmPackUser` 宿主的内置包均在 `dawnduskterminal` 命名空间下。
+当前十二个 `YsmPackUser` 宿主的内置包均在 `dawnduskterminal` 命名空间下。
 
 | 宿主来源 | 包名 |
 |---|---|
 | 生物 | `forest_ranger`、`ghast_elite`、`ghastfruity`、`ghasbigail`、`ghayelliupiter` |
-| 生物 | `tower_ghast`、`test_ghast_592`、`string`、`virtual_image` |
+| 生物 | `tower_ghast`、`test_ghast_592`、`goblin_knight`、`string`、`virtual_image` |
 | 投掷物 | `experiment_057_blade`、`expowheel` |
 
 以下示例要求附近有森林游侠，逐条执行并观察效果。

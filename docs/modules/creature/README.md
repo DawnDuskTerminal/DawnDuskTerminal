@@ -16,7 +16,8 @@
 | `string` | `modules/creature/content/Strings` | 弦，水面与雨天的飞行型生物，含只能放在传送门流体边的刷怪蛋 |
 | `ghastfruity` | `modules/creature/content/GhastFruity` | 恶果，可被火球击退并接住反弹 |
 | `ghast_elite`、`ghast_elite_tear`、`ghast_elite_fireball` | `modules/creature/content/GhastElite` | 大恶魂与其泪、火球 |
-| `living_armor` | `modules/creature/content/LivingArmor` | 活盔甲，本体不可见，随机整套护甲与武器 |
+| `living_armor` | `modules/creature/content/LivingArmor` | 活盔甲，本体不可见，可继承盔甲雕像的装备 |
+| `goblin_knight` | `modules/creature/content/GoblinKnight` | 测试哥布林593，四种配色与两种护甲组合 |
 | `sandman` | `modules/creature/content/Sandman` | 沙人，蓝色沙漠的地面近战生物 |
 | `virtual_image` | `modules/creature/content/VirtualImage` | 虚像，河海类群系的地面近战生物，可录制与重放玩家动作 |
 | `surface_anomaly` | `modules/creature/content/SurfaceAnomaly` | 液面异常，贴在液面裂缝上的不可见标记实体 |

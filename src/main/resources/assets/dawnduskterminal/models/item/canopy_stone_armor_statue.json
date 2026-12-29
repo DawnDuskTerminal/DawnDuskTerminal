@@ -1,0 +1,4 @@
+{
+  "parent": "dawnduskterminal:block/canopy_stone_armor_statue",
+  "transform": { "origin": [0.5, 0, 0.5], "scale": 0.9142857, "translation": [0, -0.5, 0] }
+}

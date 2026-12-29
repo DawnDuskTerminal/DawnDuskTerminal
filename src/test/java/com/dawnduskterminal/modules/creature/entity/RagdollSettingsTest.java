@@ -228,7 +228,12 @@ public final class RagdollSettingsTest {
                 client.lines().filter(line -> line.startsWith("Frostfleee：")).toList();
         check(lines.size() == 1, "status backends");
         for (String line : lines) {
-            check(line.contains("tower_ghast") && line.contains("test_ghast_592") && !line.contains("string"), line);
+            check(
+                    line.contains("tower_ghast")
+                            && line.contains("test_ghast_592")
+                            && line.contains("goblin_knight")
+                            && !line.contains("string"),
+                    line);
             check(
                     line.contains("ghayelliupiter")
                             && line.contains("ghasbigail")

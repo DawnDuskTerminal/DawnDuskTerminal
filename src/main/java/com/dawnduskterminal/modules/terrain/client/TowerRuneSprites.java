@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.terrain.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.experiment.client.UpgradeModel;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import com.dawnduskterminal.modules.terrain.content.TowerRunes;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -35,6 +36,11 @@ public final class TowerRuneSprites implements SpriteSource {
 
     @Override
     public void run(ResourceManager resources, Output output) {
+        for (var mount : UpgradeModel.MOUNTS) {
+            for (var rune : mount.runes()) {
+                add(resources, output, mount.sprite(rune), mount.icon(), image -> mount.draw(image, rune));
+            }
+        }
         for (String suffix : new String[] {"", "_connected"}) {
             var side = block("warning_towerwood_side" + suffix);
             add(resources, output, side, block("encased_towerbeam" + suffix), image -> {

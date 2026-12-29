@@ -12,6 +12,8 @@ import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.GhastFruityCorpse;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.GhayelliupiterCorpse;
+import com.dawnduskterminal.modules.creature.content.GoblinKnight;
+import com.dawnduskterminal.modules.creature.content.GoblinKnightCorpse;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import com.dawnduskterminal.modules.creature.content.LivingArmorCorpse;
 import com.dawnduskterminal.modules.creature.content.RangerCorpse;
@@ -78,7 +80,9 @@ public enum RagdollBackend {
                 RagdollSkeleton.GHASLIME_HATCHLING,
                 () -> GhaslimeHatchlingCorpse.TYPE.get()),
         TEST_GHAST_592(
-                () -> TestGhast592.ENTITY.get(), RagdollSkeleton.TEST_GHAST_592, () -> TestGhast592Corpse.TYPE.get());
+                () -> TestGhast592.ENTITY.get(), RagdollSkeleton.TEST_GHAST_592, () -> TestGhast592Corpse.TYPE.get()),
+        GOBLIN_KNIGHT(
+                () -> GoblinKnight.ENTITY.get(), RagdollSkeleton.GOBLIN_KNIGHT, () -> GoblinKnightCorpse.TYPE.get());
 
         private static final Kind[] ALL = values();
         private final Supplier<EntityType<?>> source;
@@ -96,6 +100,10 @@ public enum RagdollBackend {
 
         public boolean standardZombie() {
             return this == ZOMBIE || this == LOYAL_ZOMBIE;
+        }
+
+        public boolean snapshotEquipment() {
+            return standardZombie() || this == GOBLIN_KNIGHT;
         }
 
         public RagdollSkeleton serverSkeleton() {
@@ -127,6 +135,8 @@ public enum RagdollBackend {
             return switch (this) {
                 case FOREST_RANGER ->
                     ((ForestRangerEntity) source).getAppearance().ordinal();
+                case GOBLIN_KNIGHT ->
+                    ((GoblinKnightEntity) source).getAppearance().ordinal();
                 case LIVING_ARMOR, ZOMBIE, LOYAL_ZOMBIE -> HumanoidAppearance.encode(this, source.isLeftHanded());
                 case GHAST_FRUITY -> {
                     var fruity = (GhastFruityEntity) source;

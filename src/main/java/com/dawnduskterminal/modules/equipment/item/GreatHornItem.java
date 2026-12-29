@@ -1,14 +1,19 @@
 package com.dawnduskterminal.modules.equipment.item;
 
+import com.dawnduskterminal.mixin.CrumbleHornItemAccess;
 import com.dawnduskterminal.modules.equipment.network.GreatHornSmashPayload;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -21,10 +26,17 @@ import java.util.Set;
 
 /** 大号角沿用暮色森林的方块粉碎逻辑，每次粉碎时对同一区域内的生物造成伤害。 */
 public final class GreatHornItem extends CrumbleHornItem {
+    public static final int CHARGE_TICKS = 10;
+    private static final int PULSE_INTERVAL = 5;
     private static final int RADIUS = 2;
 
     public GreatHornItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        return ItemUtils.startUsingInstantly(level, player, hand);
     }
 
     @Override
@@ -34,16 +46,22 @@ public final class GreatHornItem extends CrumbleHornItem {
 
     @Override
     public void onUseTick(Level level, LivingEntity user, ItemStack stack, int remaining) {
-        super.onUseTick(level, user, stack, remaining);
-        if (!(level instanceof ServerLevel server) || remaining <= 10 || remaining % 5 != 0) {
+        if (!(level instanceof ServerLevel server) || remaining <= 10) return;
+
+        int elapsed = getUseDuration(stack, user) - remaining;
+        if (elapsed < CHARGE_TICKS || (elapsed - CHARGE_TICKS) % PULSE_INTERVAL != 0) {
             return;
         }
 
-        // 原型的 doCrumble 为私有方法。WorldUtil.getAllInBB 包含最大端点，实际遍历中心两侧各两格。
+        // 原型的 use 与 onUseTick 均播放谜题羊叫声，因此只调用粉碎方法。
+        ((CrumbleHornItemAccess) (Object) this).ddt$doCrumble(server, user, stack);
+        // WorldUtil.getAllInBB 包含最大端点，实际遍历中心两侧各两格。
         BlockPos center = BlockPos.containing(
                 user.getEyePosition().add(user.getLookAngle().scale(3.0D)));
         AABB area = new AABB(center).inflate(RADIUS);
-        DamageSource source = level.damageSources().source(ModDamageTypes.GREAT_HORN, user);
+        // 声波保留吹奏者和来向，允许正面盾牌格挡。非接触伤害不触发近战格挡的额外击退。
+        DamageSource source = new DamageSource(
+                level.registryAccess().holderOrThrow(ModDamageTypes.GREAT_HORN), null, user, user.position());
         Set<BlockPos> impacts = new HashSet<>();
         for (LivingEntity target : level.getEntitiesOfClass(
                 LivingEntity.class, area, entity -> entity != user && entity.isAlive() && !entity.isSpectator())) {

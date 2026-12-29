@@ -2,12 +2,16 @@ package com.dawnduskterminal.modules.experiment.content;
 
 import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
 
+import com.dawnduskterminal.modules.experiment.upgrade.TowerGuard;
+import com.dawnduskterminal.modules.experiment.upgrade.UpgradeSlot;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.UseAnim;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 import java.util.List;
@@ -34,6 +38,17 @@ public final class Experiment040 {
                                 TooltipFlag flag) {
                             super.appendHoverText(stack, context, tooltip, flag);
                             ExperimentItemSupport.describe(tooltip, "item.dawnduskterminal.experiment_040.desc");
+                            UpgradeSlot.describe(stack, tooltip);
+                        }
+
+                        @Override
+                        public UseAnim getUseAnimation(ItemStack stack) {
+                            return TowerGuard.enabled(stack) ? UseAnim.BLOCK : super.getUseAnimation(stack);
+                        }
+
+                        @Override
+                        public int getUseDuration(ItemStack stack, LivingEntity entity) {
+                            return TowerGuard.enabled(stack) ? 72000 : super.getUseDuration(stack, entity);
                         }
                     });
 

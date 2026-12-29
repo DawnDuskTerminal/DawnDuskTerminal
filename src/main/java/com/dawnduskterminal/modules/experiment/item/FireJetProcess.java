@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.EventHooks;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.ToDoubleFunction;
 
 /**
  * 试验物品 043 的那一整段喷火过程
@@ -165,13 +166,13 @@ public final class FireJetProcess {
                 this.done = true;
             } else {
                 this.age++;
-                if (this.age <= 80) {
-                    if (this.age < 80 && this.age % 20 == 0) {
+                if (this.age <= POP_TICKS) {
+                    if (this.age < POP_TICKS && this.age % POP_INTERVAL == 0) {
                         this.pop();
                         this.reactDuringWarmup();
                     }
                 } else {
-                    int flame = this.age - 80;
+                    int flame = this.age - POP_TICKS;
                     if (flame >= 61) {
                         flame = 0;
                         this.done = true;
@@ -284,10 +285,15 @@ public final class FireJetProcess {
         if (this.fireReact == 0 || !(this.owner instanceof Player player)) {
             return;
         }
-        this.spawnFireReactRing(player);
+        fireReactRing(this.level, player, target -> 2.0F * this.fireReact);
+    }
+
+    /** 预热与射焰符文共用一次炽焰反制，仅伤害数值的来源不同。持续点燃属于后续喷射阶段。 */
+    public static void fireReactRing(ServerLevel level, Player player, ToDoubleFunction<LivingEntity> damage) {
+        spawnFireReactRing(level, player);
         double reach = player.entityInteractionRange();
-        DamageSource source = this.level.damageSources().source(ModDamageTypes.FIRE_REACT, player);
-        for (LivingEntity target : this.level.getEntitiesOfClass(
+        DamageSource source = level.damageSources().source(ModDamageTypes.FIRE_REACT, player);
+        for (LivingEntity target : level.getEntitiesOfClass(
                 LivingEntity.class,
                 player.getBoundingBox().inflate(reach),
                 candidate -> candidate instanceof Enemy
@@ -295,11 +301,12 @@ public final class FireJetProcess {
                         && !GhastKin.isKin(player, candidate)
                         && !player.isAlliedTo(candidate)
                         && player.canInteractWithEntity(candidate, 0.0D))) {
-            target.hurt(source, 2.0F * this.fireReact);
+            float amount = (float) damage.applyAsDouble(target);
+            if (amount > 0) target.hurt(source, amount);
         }
     }
 
-    private void spawnFireReactRing(Player player) {
+    private static void spawnFireReactRing(ServerLevel level, Player player) {
         int particleCount = 24;
         double radius = 0.75D;
         double height = player.getY(0.5D);
@@ -308,7 +315,7 @@ public final class FireJetProcess {
             double x = Math.cos(angle);
             double z = Math.sin(angle);
             // 定向粒子在数量为 0 时按给定速度发射一颗。
-            this.level.sendParticles(
+            level.sendParticles(
                     ParticleTypes.FLAME,
                     player.getX() + radius * x,
                     height,

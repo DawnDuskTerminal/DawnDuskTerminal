@@ -13,6 +13,7 @@
 | 两种恶魂皮方块 | `modules/material/content/LeatherBlocks` |
 | 活性恶魂皮家具 | `modules/material/content/CarminitedLeather` |
 | `canopy_boat` | `modules/material/content/CanopyBoat` |
+| 不稳定液体的渔获及备用物品 | `modules/material/content/Materials` |
 
 原料与中间产物主要用于合成与炼制，其他用途由物品类与数据包配方定义。
 恶魂皮方块与同名方块物品共用注册名和 `block.` 翻译键。
@@ -31,6 +32,25 @@
 | `item/` | 船物品、转换粉物品、恶魂肉物品 |
 | `world/` | 转换粉的爆炸与方块转换 |
 | `client/` | 苍穹船的渲染器 |
+
+## 不稳定液体的渔获
+
+[弦制钓鱼竿](../equipment/README.md#机制)在不稳定液体的源头和流动部分均可使用。
+战利品表位于 `data/dawnduskterminal/loot_table/gameplay/fishing/portal.json`。
+每次成功收竿时抽取一个物品。
+
+| 物品 | 注册名 | 权重 |
+|---|---|---:|
+| 阿氏刺尻鱼 | `purple_fish` | 20 |
+| 纵纹锦鱼 | `rainbow_fish` | 20 |
+| 紫纹海刺水母 | `spotted_jellyfish` | 15 |
+| cheela | `cheela` | 15 |
+| 衔尾虫 | `ouroboros_worm` | 10 |
+| 紫颂果 | `minecraft:chorus_fruit` | 7 |
+| 末影珍珠 | `minecraft:ender_pearl` | 3 |
+
+`reserved_01` 至 `reserved_04` 只注册普通物品和模型，显示名称留空。
+这些物品不进入创造模式物品栏或渔获表。
 
 ## 活性恶魂皮家具
 

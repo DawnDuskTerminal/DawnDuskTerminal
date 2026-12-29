@@ -2,5 +2,19 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "dawnduskterminal:item/night_moth"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": { "dawnduskterminal:charge_stage": 1 },
+      "model": "dawnduskterminal:item/night_moth_pulling_0"
+    },
+    {
+      "predicate": { "dawnduskterminal:charge_stage": 2 },
+      "model": "dawnduskterminal:item/night_moth_pulling_1"
+    },
+    {
+      "predicate": { "dawnduskterminal:charge_stage": 3 },
+      "model": "dawnduskterminal:item/night_moth_ready"
+    }
+  ]
 }

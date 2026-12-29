@@ -62,6 +62,7 @@ public record YsmModel(
     private static final class Defaults {
         static final Map<ResourceLocation, YsmModel> BY_ID = List.of(
                         ForestRangerYsm.MAIN,
+                        GoblinKnightYsm.MAIN,
                         GhastEliteYsm.MAIN,
                         GhastFruityYsm.MAIN,
                         GhasbigailYsm.MAIN,

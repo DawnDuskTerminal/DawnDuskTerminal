@@ -12,7 +12,6 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions;
@@ -27,16 +26,13 @@ import java.util.Map;
  *
  * <p>源文件是基岩版模型，四个槽位各一份几何，坐标照搬；{@code registerLayerDefinitions} 在客户端 init
  * 里挂上去，{@code model(slot)} 按槽位取模型给 {@code IClientItemExtensions#getHumanoidArmorModel}。
- * 贴图由 {@code ExperimentArmorItem#getArmorTexture} 指到 {@code textures/entities/experiment_armor.png}，
- * 发光层在 {@code mixin/ExperimentArmorGlowMixin} 里叠
+ * 各槽位的底图和发光层由装备的符文决定。
  */
 public final class ExperimentArmorModel {
     public static final ModelLayerLocation HELMET_LAYER = layer("experiment_armor_helmet");
     public static final ModelLayerLocation CHESTPLATE_LAYER = layer("experiment_armor_chestplate");
     public static final ModelLayerLocation LEGGINGS_LAYER = layer("experiment_armor_leggings");
     public static final ModelLayerLocation BOOTS_LAYER = layer("experiment_armor_boots");
-    public static final ResourceLocation GLOW_TEXTURE =
-            DawnDuskTerminal.id("textures/entities/experiment_armor_glow.png");
     private static final float SHOULDER_TILT = (float) (Math.PI / 8);
     private static final float TOE_PLATE_YAW = (float) (-Math.PI / 2);
     private static final Map<EquipmentSlot, HumanoidModel<LivingEntity>> MODELS = new EnumMap<>(EquipmentSlot.class);

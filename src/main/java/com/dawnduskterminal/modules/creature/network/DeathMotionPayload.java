@@ -128,7 +128,7 @@ public record DeathMotionPayload(
                 decision = Decision.DISABLED;
             }
             ZombieGear gear =
-                    decision.route() == Mode.CLIENT && kind.standardZombie() ? ZombieGear.capture(source) : null;
+                    decision.route() == Mode.CLIENT && kind.snapshotEquipment() ? ZombieGear.capture(source) : null;
             Pending pending = new Pending(event, level, decision, gear);
             source.setData(ModAttachments.PENDING_DEATH, pending);
             if (decision.route() == Mode.CLIENT) LOCAL.put(source, pending);

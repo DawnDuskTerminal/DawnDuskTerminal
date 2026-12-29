@@ -97,6 +97,7 @@
 | 花盆 | `PottedFlowerTests` | [花盆](../modules/terrain/sunflowers.md#花盆)、[植物](../reference/worldgen/plants.md) |
 | 恶魂画 | `PaintingTests` | [恶魂画](../modules/trophy/paintings.md) |
 | 游侠雕像 | `RangerFigurineTests` | [游侠雕像](../modules/trophy/ranger-figurine.md) |
+| 盔甲雕像 | `ArmorStatueTests` | [盔甲雕像](../modules/trophy/armor-statue.md) |
 | 试验物品 | `Experiment*Tests`、`ExpowheelTests` | [试验物品模块](../modules/experiment/README.md) |
 | 115 再生机 | `E115RegeneratorTests` | [115 再生机](../modules/machine/regenerator.md) |
 | 模板与挖矿小屋 | `StructureTemplateTests` | [模板与结构检查](#模板与结构检查) |

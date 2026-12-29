@@ -25,8 +25,7 @@ public final class LivingArmor {
      * 「活盔甲」。碰撞箱照玩家取 0.6 x 1.8、眼高 1.62：它走起来就是一具玩家尺寸的空盔甲，
      * 本体不显示外观（见 {@code LivingArmorRenderer}），撞得到、打得着靠的都是这个箱子
      *
-     * <p>不注册自然生成：作者暂时不做自然生成，现在只有刷怪蛋与 {@code /summon} 两条路能放出来，
-     * 所以 {@code ModCreatures#onRegisterSpawnPlacements} 里也没有它
+     * <p>自然生成、刷怪蛋与命令生成的活盔甲按群系选取装备。由盔甲雕像唤醒时保留原有装备。
      */
     public static final DeferredHolder<EntityType<?>, EntityType<LivingArmorEntity>> LIVING_ARMOR = entity(
             ID,

@@ -13,7 +13,7 @@
 | [装备模块](equipment/README.md) | 六套材料装备与四件独立武器 |
 | [地形模块](terrain/README.md) | 地形方块、矿石、植被与鬼花 |
 | [材料模块](material/README.md) | 原料、中间产物、转换粉与苍穹船 |
-| [奖杯模块](trophy/README.md) | 三尊首领奖杯、十幅恶魂画与游侠雕像 |
+| [奖杯模块](trophy/README.md) | 三尊首领奖杯、十幅恶魂画、游侠雕像与盔甲雕像 |
 | [生物模块](creature/README.md) | 生物、射弹与液面异常 |
 | [传送门模块](portal/README.md) | 三条线路、传送门流体、瀑布与容器 |
 | [YSM 适配](../development/ysm/README.md) | `modules/ysm/` 的实体绑定、模型包选择与同步 |

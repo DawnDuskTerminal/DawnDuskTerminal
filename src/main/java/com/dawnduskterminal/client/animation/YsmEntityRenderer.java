@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -135,8 +136,8 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
      */
     protected void renderHeldItems(
             T entity, AnimatedGeoModel model, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
-        ItemStack mainHand = entity.getMainHandItem();
-        ItemStack offHand = entity.getOffhandItem();
+        ItemStack mainHand = DeathRagdoll.heldItem(entity, EquipmentSlot.MAINHAND);
+        ItemStack offHand = DeathRagdoll.heldItem(entity, EquipmentSlot.OFFHAND);
         if (mainHand.isEmpty() && offHand.isEmpty()) {
             return;
         }

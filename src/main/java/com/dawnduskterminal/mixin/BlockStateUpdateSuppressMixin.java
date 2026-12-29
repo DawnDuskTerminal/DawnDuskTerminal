@@ -35,7 +35,7 @@ public abstract class BlockStateUpdateSuppressMixin {
     @Inject(method = "handleNeighborChanged", at = @At("HEAD"), cancellable = true)
     private void ddt$suppressNeighborUpdate(
             Level level, BlockPos pos, Block fromBlock, BlockPos fromPos, boolean movedByPiston, CallbackInfo ci) {
-        if (Experiment069Field.suppressed(level, pos)) {
+        if (Experiment069Field.suppressesNeighbor(level, pos)) {
             ci.cancel();
         }
     }

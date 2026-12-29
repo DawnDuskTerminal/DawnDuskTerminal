@@ -18,6 +18,10 @@ public final class TowerRuneItem extends BlockItem {
         this.rune = rune;
     }
 
+    public TowerRune rune() {
+        return rune;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         var level = context.getLevel();

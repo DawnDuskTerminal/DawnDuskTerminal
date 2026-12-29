@@ -1,0 +1,19 @@
+{
+  "type": "dawnduskterminal:string_fishing_rod",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "minecraft:fishing_rod"
+    },
+    {
+      "item": "dawnduskterminal:string"
+    },
+    {
+      "item": "dawnduskterminal:string"
+    }
+  ],
+  "result": {
+    "id": "dawnduskterminal:string_fishing_rod",
+    "count": 1
+  }
+}

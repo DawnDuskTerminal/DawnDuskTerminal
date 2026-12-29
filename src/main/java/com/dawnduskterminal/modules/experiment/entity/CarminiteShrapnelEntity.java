@@ -11,6 +11,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -122,6 +123,9 @@ public class CarminiteShrapnelEntity extends ThrowableProjectile {
         Entity target = result.getEntity();
         if (target instanceof LivingEntity living && this.hurtEntities.add(living.getId())) {
             float damage = Mth.nextInt(this.random, MIN_DAMAGE, MAX_DAMAGE);
+            if (living instanceof Player && living == getOwner()) {
+                damage *= CarminiteBlast.WEARER_DAMAGE_MULTIPLIER;
+            }
             living.hurt(this.explosionDamage(), damage);
         }
         this.detonate(result.getLocation());

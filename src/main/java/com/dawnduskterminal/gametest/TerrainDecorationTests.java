@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.SnowyDirtBlock;
+import net.minecraft.world.level.levelgen.feature.configurations.BlockStateConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -48,6 +49,7 @@ import twilightforest.init.TFBlocks;
 import twilightforest.init.TFItems;
 
 import java.util.List;
+import java.util.Set;
 
 @GameTestHolder(DawnDuskTerminal.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -393,6 +395,74 @@ public final class TerrainDecorationTests {
                 .bounds();
         helper.assertTrue(stem.getXsize() == 0.75 && stem.getZsize() == 0.75 && stem.getYsize() == 1, "铁树茎的柱体尺寸错误。");
         helper.assertTrue(Cycad.LEAVES.get().asItem() == Items.AIR, "铁树叶不应注册方块物品。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void lamppostsNeedClearGrass(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var feature = level.registryAccess()
+                .registryOrThrow(Registries.CONFIGURED_FEATURE)
+                .get(DawnDuskTerminal.id("lamppost_placer"));
+        var generator = level.getChunkSource().getGenerator();
+        var base = new BlockPos(5, 2, 5);
+        var origin = helper.absolutePos(base);
+        helper.setBlock(base.below(), RosyGround.ROSY_DIRT.get());
+        helper.assertFalse(feature.place(level, generator, RandomSource.create(1), origin), "灯柱不应在裸露的霞土上生成。");
+
+        // 种子 1 选中一格高的萤火虫灯柱，种子 4096 选中四格高的蝉罐灯柱。
+        helper.setBlock(base.below(), RosyGround.ROSY_GRASS.get());
+        helper.assertTrue(feature.place(level, generator, RandomSource.create(1), origin), "灯柱应能在霞草方块上生成。");
+        helper.assertBlockPresent(TFBlocks.CANOPY_FENCE.get(), base);
+        helper.assertBlockPresent(TFBlocks.FIREFLY_JAR.get(), base.above());
+
+        var tall = base.east(4);
+        var pos = helper.absolutePos(tall);
+        helper.setBlock(tall.below(), WhiteLand.GRASS.get());
+        helper.setBlock(tall.above(4), Blocks.STONE);
+        helper.assertFalse(feature.place(level, generator, RandomSource.create(4096), pos), "灯顶受阻时应取消整根灯柱。");
+        helper.assertBlockPresent(Blocks.AIR, tall);
+        helper.assertBlockPresent(Blocks.STONE, tall.above(4));
+        helper.setBlock(tall.above(4), Blocks.AIR);
+        helper.assertTrue(feature.place(level, generator, RandomSource.create(4096), pos), "灯柱应能在白地草方块上生成。");
+        for (int y = 0; y < 4; y++) helper.assertBlockPresent(TFBlocks.CANOPY_FENCE.get(), tall.above(y));
+        helper.assertBlockPresent(TFBlocks.CICADA_JAR.get(), tall.above(4));
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void landmarkFeatureCoverage(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var biomes = access.registryOrThrow(Registries.BIOME);
+        var features = access.registryOrThrow(Registries.PLACED_FEATURE);
+        var rock = features.get(DawnDuskTerminal.id("forest_rock"));
+        helper.assertTrue(
+                rock.feature().value().config() instanceof BlockStateConfiguration config
+                        && config.state.is(TerrainStones.TWILIGHT_STONE.get()),
+                "林间石堆应使用暮光石。");
+        var lamps = Set.of("birch_forest", "old_growth_birch_forest", "floatrees");
+        var rocks = Set.of("old_growth_pine_taiga", "old_growth_spruce_taiga", "windswept_hills");
+        var excluded = Set.of("desert_well", "fossil_upper", "fossil_lower");
+        var palette = TagKey.create(Registries.BIOME, DawnDuskTerminal.id("palette_biomes"));
+        for (var biome : biomes.getTag(palette).orElseThrow()) {
+            var name = biome.unwrapKey().orElseThrow().location().getPath();
+            var settings = biome.value().getGenerationSettings();
+            helper.assertTrue(settings.hasFeature(rock) == rocks.contains(name), "暮光石堆的生成范围错误。" + name);
+            int lampposts = 0;
+            for (var step : settings.features()) {
+                for (var feature : step) {
+                    var key = feature.unwrapKey();
+                    if (key.isEmpty()) continue;
+                    var id = key.get().location();
+                    helper.assertFalse(excluded.contains(id.getPath()), name + " 仍包含已移除的地物 " + id);
+                    if (id.getPath().equals("lamppost_placer")) {
+                        helper.assertTrue(id.equals(DawnDuskTerminal.id("lamppost_placer")), name + " 的灯柱未适配草地。");
+                        lampposts++;
+                    }
+                }
+            }
+            helper.assertTrue(lampposts == (lamps.contains(name) ? 1 : 0), "灯柱的生成范围错误。" + name);
+        }
         helper.succeed();
     }
 

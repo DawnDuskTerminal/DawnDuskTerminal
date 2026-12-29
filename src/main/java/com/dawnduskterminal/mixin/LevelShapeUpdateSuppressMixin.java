@@ -32,7 +32,7 @@ public abstract class LevelShapeUpdateSuppressMixin {
             int flags,
             int recursionLeft,
             CallbackInfo ci) {
-        if (Experiment069Field.suppressed((Level) (Object) this, pos)) {
+        if (Experiment069Field.suppressesNeighbor((Level) (Object) this, pos)) {
             ci.cancel();
         }
     }

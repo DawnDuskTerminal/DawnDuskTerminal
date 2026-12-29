@@ -5,7 +5,7 @@
 `dawnduskterminal:<vanilla_biome>` 副本的内容，同时保留：
   * 模组副本原有的 `carvers`（这样洞穴仍会在本维度雕刻）
   * 每个 `minecraft:*` 放置特征都重映射到 `dawnduskterminal:*`（调色板）
-  * 每个 `twilightforest:*` 放置特征都直接引用（TF 是硬依赖）
+  * 灯柱使用适配本模组草地的实现，其余暮色森林放置特征直接引用。
 
 在仓库根目录用自带的 Python 运行。源 jar 是用户实际安装的 TF jar
 （twilightforest-1.21.1-4.8.3345-universal.jar）。
@@ -34,6 +34,8 @@ PAIRS = [
 
 
 def remap_feature(feature_id: str) -> str:
+    if feature_id == "twilightforest:lamppost_placer":
+        return "dawnduskterminal:lamppost_placer"
     if isinstance(feature_id, str) and feature_id.startswith("minecraft:"):
         return "dawnduskterminal:" + feature_id[len("minecraft:"):]
     return feature_id
@@ -54,6 +56,14 @@ def main() -> int:
         return 1
 
     with zipfile.ZipFile(TF_JAR) as zf:
+        # 沿用原有的概率、高度图和结构避让规则。虫罐的选择与灯柱搭建由本模组完成。
+        placed = json.loads(zf.read("data/twilightforest/worldgen/placed_feature/lamppost_placer.json"))
+        placed["feature"] = remap_feature(placed["feature"])
+        configured = {"type": "dawnduskterminal:lamppost", "config": {}}
+        for registry, doc in (("placed_feature", placed), ("configured_feature", configured)):
+            target = BIOME_OUT.parent / registry / "lamppost_placer.json"
+            target.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+
         for tf_name, vanilla_name in PAIRS:
             tf_entry = f"data/twilightforest/worldgen/biome/{tf_name}.json"
             tf_json = json.loads(zf.read(tf_entry).decode("utf-8"))

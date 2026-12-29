@@ -2,6 +2,8 @@
 
 [返回模块入口](README.md)
 
+036、037、038、040、041 与 047 至 050 的符文装卸及效果见[高塔装备的多功能槽位](upgrades.md)。
+
 ## 032、033：突刺长矛
 
 两件物品共用 `item/ThrustSpearItem`，使用 `UseAnim.BOW` 与 72000 tick 的持续使用时间。
@@ -121,7 +123,9 @@
 `ModArmorMaterials#EXPERIMENT_ARMOR` 的护甲值为 2/6/5/2，总计 15。
 每件韧性 2，附魔值 9，耐久倍率 15。
 砷铅铁锭、绯红钼锭或䤧锭中任意一种即可维修，不要求同时提供。
-护甲层贴图为 `textures/entities/experiment_armor.png`。
+原装护甲贴图为 `textures/entities/experiment_armor.png`。
+强化时，`TowerArmorBase` 为物品图标提供完整的塔木底稿，并按原件的甲片范围还原穿戴模型的木纹。
+`TowerArmorIcons` 与 `TowerArmorPattern` 分别绘制物品图标与穿戴模型的纹饰，纹饰可超出木甲边缘。
 本套不进入 `#minecraft:trimmable_armor`，`verifyComponentsAfterLoad` 清除外部写入的 `TRIM`。
 纹饰 UV 与本套 64×64 几何不兼容，不能只禁止锻造而保留旧组件。
 
@@ -133,7 +137,8 @@
 姿势与可见性由 `getGenericArmorModel` 的 `copyModelProperties` 同步。
 
 `mixin/ExperimentArmorGlowMixin` 在每个槽位 `renderArmorPiece` 的 TAIL 重绘同一几何。
-发光图为 `textures/entities/experiment_armor_glow.png`，光照为 `FULL_BRIGHT`。
+原装发光图为 `textures/entities/experiment_armor_glow.png`，强化后由对应纹样的亮色生成发光层。
+两者均使用 `FULL_BRIGHT` 光照。
 渲染类型必须同本体使用 `armorCutoutNoCull`，保留 `VIEW_OFFSET_Z_LAYERING` 的 0.99975586 偏移。
 深度相同且后绘制时 `LEQUAL` 才能显示发光层，不能换用无偏移的实体自发光类型。
 透明像素仍按 alpha 小于 0.1 裁剪。

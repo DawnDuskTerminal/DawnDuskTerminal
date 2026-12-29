@@ -5,17 +5,19 @@ import com.dawnduskterminal.modules.equipment.entity.NightMothEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import twilightforest.init.TFItems;
 import twilightforest.init.TFSounds;
 import twilightforest.item.MoonwormQueenItem;
 import twilightforest.util.TFItemStackUtils;
 
-/** 夜蛾沿用月光蠕虫女王的放置与蓄力方式，蓄力时间越长，释放多只小飞蛾的概率越高。 */
+/** 夜蛾沿用月光蠕虫女王的蓄力方式，蓄力时间越长，释放多只小飞蛾的概率越高。 */
 public final class NightMothItem extends MoonwormQueenItem {
     private static final int MIN_CHARGE = FIRING_TIME + 1;
     private static final int FULL_CHARGE = 30;
@@ -26,24 +28,39 @@ public final class NightMothItem extends MoonwormQueenItem {
         super(properties);
     }
 
+    /** 点击方块时继续执行普通蓄力流程，避免直接放置月光蠕虫。 */
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        return InteractionResult.PASS;
+    }
+
+    /** 物品模型依次显示普通、开始蓄力、可发射和满蓄四种姿态。 */
+    public static int chargeStage(ItemStack stack, @Nullable LivingEntity user) {
+        if (user == null || !user.isUsingItem() || user.getUseItem() != stack || !hasDurability(stack)) return 0;
+        int ticks = user.getTicksUsingItem();
+        if (ticks >= FULL_CHARGE) return 3;
+        return ticks >= MIN_CHARGE ? 2 : 1;
+    }
+
+    public static boolean isFullyCharged(ItemStack stack, @Nullable LivingEntity user) {
+        return chargeStage(stack, user) == 3;
+    }
+
+    private static boolean hasDurability(ItemStack stack) {
+        return stack.getDamageValue() + 1 < stack.getMaxDamage();
+    }
+
     @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int timeLeft) {
         int charge = getUseDuration(stack, user) - timeLeft;
-        if (!(level instanceof ServerLevel server)
-                || charge < MIN_CHARGE
-                || stack.getDamageValue() + 1 >= stack.getMaxDamage()) return;
+        if (!(level instanceof ServerLevel server) || charge < MIN_CHARGE || !hasDurability(stack)) return;
 
         int count = mothCount(charge, user.getRandom());
-        Vec3 right = Vec3.directionFromRotation(0, user.getYRot() + 90.0F);
         boolean launched = false;
         for (int i = 0; i < count; i++) {
             var moth = new NightMothEntity(Weapons.NIGHT_MOTH_ENTITY.get(), server);
-            moth.launch(user);
-            // 同批小飞蛾从略微错开的位置出发，靠近墙面时保留原发射位置。
-            Vec3 offset = right.scale((i - (count - 1) * 0.5) * moth.getBbWidth());
-            if (count > 1 && server.noCollision(moth, moth.getBoundingBox().move(offset))) {
-                moth.setPos(moth.position().add(offset));
-            }
+            // 同批小飞蛾均从持物手前方起飞，横向间隔仅为一像素。
+            moth.launch(user, (i - (count - 1) * 0.5) / 16.0);
             if (server.addFreshEntity(moth)) launched = true;
         }
         if (!launched) return;

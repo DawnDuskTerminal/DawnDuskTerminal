@@ -22,6 +22,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
@@ -61,6 +62,9 @@ public final class CarminiteBlast {
 
     /** 碎片那次小爆炸的威力 */
     public static final float SMALL_POWER = 2.0F;
+
+    /** 052 符文的主爆炸及其碎片对穿戴者自身的伤害倍率。 */
+    public static final float WEARER_DAMAGE_MULTIPLIER = 0.1F;
 
     /** 爆炸把附近刷成的生物群系 */
     public static final ResourceKey<Biome> BLAST_BIOME =
@@ -158,7 +162,7 @@ public final class CarminiteBlast {
                     level,
                     null,
                     owner == null ? null : level.damageSources().explosion(owner, owner),
-                    null,
+                    owner instanceof Player player ? armorBlast(player) : null,
                     x,
                     y,
                     z,
@@ -172,6 +176,17 @@ public final class CarminiteBlast {
         spreadBiome(level, x, y, z, POWER);
         // 两层粒子：先铺一圈逆时针旋臂（这一套原本就有的），再按威力撒一遍球形范围的
         blastEffects(level, x, y, z);
+    }
+
+    /** 052 符文的穿戴者仅承受自身主爆炸的十分之一伤害，其他目标仍按原有威力结算。 */
+    private static ExplosionDamageCalculator armorBlast(Player wearer) {
+        return new ExplosionDamageCalculator() {
+            @Override
+            public float getEntityDamageAmount(Explosion explosion, Entity entity) {
+                float damage = super.getEntityDamageAmount(explosion, entity);
+                return entity == wearer ? damage * WEARER_DAMAGE_MULTIPLIER : damage;
+            }
+        };
     }
 
     public static void fireball(ServerLevel level, CarminiteFireball shot, double x, double y, double z) {

@@ -14,6 +14,8 @@ import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.GhastFruityCorpse;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.GhayelliupiterCorpse;
+import com.dawnduskterminal.modules.creature.content.GoblinKnight;
+import com.dawnduskterminal.modules.creature.content.GoblinKnightCorpse;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import com.dawnduskterminal.modules.creature.content.LivingArmorCorpse;
 import com.dawnduskterminal.modules.creature.content.RangerCorpse;
@@ -108,11 +110,13 @@ public final class ModCreatures {
         Ghayelliupiter.touch();
         Ghasbigail.touch();
         LivingArmor.touch();
+        GoblinKnight.touch();
         Sandman.touch();
         VirtualImage.touch();
         SurfaceAnomaly.touch();
         AnomalySurface.touch();
         RangerCorpse.touch();
+        GoblinKnightCorpse.touch();
         LivingArmorCorpse.touch();
         GhastEliteCorpse.touch();
         GhastFruityCorpse.touch();
@@ -144,6 +148,7 @@ public final class ModCreatures {
         Ghayelliupiter.attributes(event);
         Ghasbigail.attributes(event);
         LivingArmor.attributes(event);
+        GoblinKnight.attributes(event);
         Sandman.attributes(event);
         VirtualImage.attributes(event);
     }

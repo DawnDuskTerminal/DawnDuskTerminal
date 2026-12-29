@@ -24,7 +24,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -65,6 +67,14 @@ public final class DeathRagdoll {
 
     ZombieGear gear() {
         return gear;
+    }
+
+    /** 本地尸体沿用死亡时的持物。原实体掉落装备后，客户端同步的装备槽可能已经清空。 */
+    public static ItemStack heldItem(Mob mob, EquipmentSlot slot) {
+        var body = bodyFor(mob);
+        return body != null && body.gear != null && active(mob)
+                ? body.gear.slots().get(slot)
+                : mob.getItemBySlot(slot);
     }
 
     static boolean conflicts(String id) {
@@ -257,8 +267,8 @@ public final class DeathRagdoll {
         try {
             var kind = RagdollBackend.Kind.of(mob);
             backend.requireRoute(mode, kind, false);
-            if (kind.standardZombie() != (payload.gear() != null)) {
-                throw new IllegalArgumentException("Mismatched zombie equipment");
+            if (kind.snapshotEquipment() != (payload.gear() != null)) {
+                throw new IllegalArgumentException("Mismatched corpse equipment");
             }
             if (Compatibility.CONFLICT != null)
                 throw new IllegalStateException("Conflicting mod: " + Compatibility.CONFLICT);
@@ -332,7 +342,7 @@ public final class DeathRagdoll {
                             String id = kind.serverSkeleton().id();
                             if (!id.equals(pose.skeleton().id())) return false;
                             return switch (kind) {
-                                case FOREST_RANGER, TOWER_GHAST, TEST_GHAST_592 ->
+                                case FOREST_RANGER, TOWER_GHAST, TEST_GHAST_592, GOBLIN_KNIGHT ->
                                     RangerCorpseRenderer.hasGeometry(pose);
                                 case GHAST_ELITE, GHAYELLIUPITER, GHASBIGAIL ->
                                     GhastEliteCorpseRenderer.hasGeometry(pose);

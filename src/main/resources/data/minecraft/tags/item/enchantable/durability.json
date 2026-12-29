@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "dawnduskterminal:phantom_shield",
+    "dawnduskterminal:string_fishing_rod",
     "dawnduskterminal:firework_machinebow",
     "dawnduskterminal:experiment_007",
     "dawnduskterminal:experiment_017",

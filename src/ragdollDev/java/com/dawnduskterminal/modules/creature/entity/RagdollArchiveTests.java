@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.creature.content.GoblinKnight;
+import com.dawnduskterminal.modules.creature.content.GoblinKnightCorpse;
 import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TestGhast592Corpse;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
@@ -8,11 +10,14 @@ import com.dawnduskterminal.modules.creature.content.TowerGhastCorpse;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
 import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
+import com.dawnduskterminal.modules.equipment.content.PhantomShield;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -21,6 +26,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import twilightforest.init.TFItems;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,6 +42,7 @@ public final class RagdollArchiveTests {
             helper.assertTrue(base != null, "缺少服务端骨架：" + kind);
             int appearance = switch (kind) {
                 case FOREST_RANGER -> 2;
+                case GOBLIN_KNIGHT -> 3;
                 case VIRTUAL_IMAGE -> Float.floatToIntBits(1.1f);
                 case GHAST_FRUITY -> 0x101;
                 case GHASLIME -> 4;
@@ -169,6 +176,49 @@ public final class RagdollArchiveTests {
         var pose = rotated(skeleton, child, rotation, Vec3.ZERO);
         var decoded = RagdollArchive.decode(pose.source().toString(), pose.encode(), skeleton);
         if ((decoded != null) != allowed) throw new AssertionError(child.name() + ": " + rotation);
+    }
+
+    @GameTest(template = "ddt_empty", batch = "tower_ghast_restore", timeoutTicks = 80)
+    public static void goblinKnightKeepsAppearanceAndHandsAfterDeath(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var sources = new ArrayList<UUID>();
+        for (int i = 0; i < 4; i++) {
+            var source = helper.spawn(GoblinKnight.ENTITY.get(), new Vec3(4.5 + 6 * (i % 2), 3, 4.5 + 6 * (i / 2)));
+            var data = source.saveWithoutId(new CompoundTag());
+            data.putByte("Appearance", (byte) i);
+            source.load(data);
+            source.setNoAi(true);
+            source.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(TFItems.KNIGHTMETAL_SWORD.get()));
+            source.setItemSlot(
+                    EquipmentSlot.OFFHAND,
+                    new ItemStack(i < 2 ? TFItems.KNIGHTMETAL_SHIELD.get() : PhantomShield.ITEM.get()));
+            sources.add(source.getUUID());
+            source.hurt(level.damageSources().genericKill(), 1000);
+        }
+        helper.runAfterDelay(40, () -> {
+            var area = AABB.ofSize(helper.absoluteVec(new Vec3(7.5, 4, 7.5)), 16, 16, 16);
+            var corpses = level.getEntitiesOfClass(RagdollCorpseEntity.class, area);
+            helper.assertTrue(corpses.size() == 4, "四名测试哥布林593死亡后应各自保留一具遗体。");
+            for (var corpse : corpses) {
+                var pose = corpse.currentPose();
+                helper.assertTrue(
+                        corpse.getType() == GoblinKnightCorpse.TYPE.get()
+                                && pose != null
+                                && pose.skeleton() == RagdollSkeleton.GOBLIN_KNIGHT
+                                && pose.parts().size() == 10,
+                        "遗体应使用哥布林骑士的十段骨架。");
+                int id = sources.indexOf(pose.source());
+                helper.assertTrue(id >= 0 && pose.appearance() == id, "遗体必须保留对应来源的外观。");
+                helper.assertTrue(
+                        corpse.mainHandItem().is(TFItems.KNIGHTMETAL_SWORD.get())
+                                && corpse.offhandItem()
+                                        .is(id < 2 ? TFItems.KNIGHTMETAL_SHIELD.get() : PhantomShield.ITEM.get()),
+                        "死亡后应保留与外观对应的双手持物。");
+                sources.set(id, null);
+                corpse.discard();
+            }
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "ddt_empty", batch = "tower_ghast_restore", timeoutTicks = 80)

@@ -6,6 +6,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -21,6 +22,13 @@ import java.util.UUID;
 public final class ModDataComponents {
     public static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, DawnDuskTerminal.MOD_ID);
+
+    /** 单独保存槽内的物品，以保留符文的自定义名称等组件。 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> UPGRADE =
+            COMPONENTS.registerComponentType(
+                    "tower_upgrade",
+                    builder -> builder.persistent(ItemContainerContents.CODEC)
+                            .networkSynchronized(ItemContainerContents.STREAM_CODEC));
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Origin>> BOOK_ORIGIN =
             COMPONENTS.registerComponentType(

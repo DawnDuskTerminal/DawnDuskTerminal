@@ -5,6 +5,7 @@ import com.dawnduskterminal.client.animation.AnimationControllerTest.Sync;
 import com.dawnduskterminal.geckolib3.core.event.predicate.AnimationEvent;
 import com.dawnduskterminal.geckolib3.core.molang.context.AnimationContext;
 import com.dawnduskterminal.geckolib3.file.AnimationFile;
+import com.dawnduskterminal.geckolib3.geo.raw.pojo.Bone;
 import com.dawnduskterminal.geckolib3.geo.raw.pojo.Converter;
 import com.dawnduskterminal.geckolib3.model.provider.data.EntityModelData;
 import com.dawnduskterminal.geckolib3.resource.GeckoLibCache;
@@ -13,6 +14,7 @@ import com.dawnduskterminal.modules.ysm.ExpowheelYsm;
 import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
 import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
 import com.dawnduskterminal.modules.ysm.GhastFruityYsm;
+import com.dawnduskterminal.modules.ysm.GoblinKnightYsm;
 import com.dawnduskterminal.modules.ysm.StringYsm;
 import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
@@ -192,6 +194,7 @@ final class YsmModelTest {
         YsmPacks.invalidate();
         for (String id : List.of(
                 "forest_ranger",
+                "goblin_knight",
                 "ghast_elite",
                 "ghastfruity",
                 "ghasbigail",
@@ -207,6 +210,9 @@ final class YsmModelTest {
             check(model);
         }
         check(ForestRangerYsm.appearance(1));
+        check(GoblinKnightYsm.SILVER_WOODSTOCK);
+        check(GoblinKnightYsm.PHANTOM);
+        check(GoblinKnightYsm.OLIVE_THISTLE);
         check(ForestRangerYsm.appearance(2));
         check(StringYsm.LARGE);
         require(YsmModel.builtIn(ResourceLocation.parse("other:forest_ranger")) == null, "foreign namespace");
@@ -221,7 +227,7 @@ final class YsmModelTest {
         check(ForestRangerYsm.MAIN);
         YsmPacks.invalidate();
         System.out.println(
-                "PASS 11 default packs, ranger variants and arms, shared animation, fluid and borrowed textures");
+                "PASS 12 default packs, ranger and goblin variants and arms, shared animation, fluid and borrowed textures");
     }
 
     private static void check(YsmModel model) throws Exception {
@@ -261,6 +267,26 @@ final class YsmModelTest {
                             && "use_mainhand:bow".equals(pack.extraClip("use_mainhand:bow")),
                     "ranger fallback");
         }
+        if (model.id().equals(GoblinKnightYsm.MAIN.id())) {
+            for (String name : List.of(
+                    "idle",
+                    "walk",
+                    "run",
+                    "jump",
+                    "swim_stand",
+                    "attacked",
+                    "swing_hand",
+                    "swing:sword",
+                    "use_offhand:shield",
+                    "parallel0",
+                    "pre_parallel1")) {
+                require(name.equals(pack.extraClip(name)), "missing goblin knight clip: " + name);
+            }
+            var rig = java.util.Arrays.stream(raw.getMinecraftGeometry()[0].getBones())
+                    .collect(java.util.stream.Collectors.toMap(Bone::getName, bone -> bone));
+            require(rig.keySet().containsAll(List.of("Allbody", "RightHandLocator", "LeftHandLocator")), "goblin rig");
+            if (model == GoblinKnightYsm.MAIN) checkGoblinPhysics(model, rig);
+        }
         if (model == TestGhast592Ysm.MAIN) {
             cache.getGeoModels().put(model.geometry(), geometry);
             TestGhast592Test.check(pack, geometry);
@@ -292,6 +318,88 @@ final class YsmModelTest {
             checkTowerSize(aliases, "size2=1.5", 0);
         } else {
             require(pack.roamingOption("hat") == null, "undeclared option");
+        }
+    }
+
+    private static void checkGoblinPhysics(YsmModel model, Map<String, Bone> rig) throws Exception {
+        for (var file : model.animations()) {
+            var clips = JsonParser.parseString(Files.readString(ROOT.resolve(file.getPath())))
+                    .getAsJsonObject()
+                    .getAsJsonObject("animations");
+            for (var clip : clips.entrySet()) {
+                require(
+                        !clip.getKey().startsWith("hold_") && !clip.getKey().equals("death"),
+                        "unused goblin clip: " + clip.getKey());
+                var bones = clip.getValue().getAsJsonObject().getAsJsonObject("bones");
+                require(rig.keySet().containsAll(bones.keySet()), "missing goblin bone in " + clip.getKey());
+            }
+            if (!clips.has("parallel0")) continue;
+            for (String action : List.of("idle", "walk", "run", "jump", "swim_stand", "attacked")) {
+                var bones = clips.getAsJsonObject(action).getAsJsonObject("bones");
+                require(bones.toString().contains("v.bv="), "missing motion input for " + action);
+            }
+            var parallel = clips.getAsJsonObject("parallel0");
+            var layer = parallel.getAsJsonObject("bones");
+            require(!parallel.has("timeline"), "goblin physics must run in bone keyframes");
+            var panels = List.of("Front", "FR", "East", "BR", "Back", "BL", "West", "FL");
+            var moving = new java.util.ArrayList<>(panels);
+            moving.addAll(List.of("EastTail", "WestTail"));
+            for (String name : moving) {
+                var base = rig.get(name + "Base");
+                var joint = rig.get(name);
+                int index = panels.indexOf(name);
+                require(
+                        base != null
+                                && base.getName().equals(joint.getParent())
+                                && (index < 0 ? "Hair" : "Pumpkin").equals(base.getParent())
+                                && java.util.Arrays.equals(base.getPivot(), joint.getPivot())
+                                && java.util.Arrays.equals(joint.getRotation(), new double[3])
+                                && !layer.has(base.getName()),
+                        "invalid local axis for " + name);
+                var axes = layer.getAsJsonObject(name).getAsJsonArray("rotation");
+                String x = axes.get(0).getAsString();
+                String z = axes.get(2).getAsString();
+                require(
+                        x.contains("q.vertical_speed")
+                                && x.contains("ysm.second_order(")
+                                && z.contains("q.body_y_rotation")
+                                && z.contains("ysm.second_order(")
+                                && (x + z).contains("q.ground_speed"),
+                        "missing direct motion input for " + name);
+                if (index < 0) {
+                    require(
+                            base.getRotation()[2] * (name.equals("EastTail") ? 1 : -1) > 0
+                                    && x.contains("ysm.head_pitch")
+                                    && axes.get(1).getAsDouble() == 0
+                                    && z.contains("q.body_y_rotation-ysm.head_yaw"),
+                            "incorrect hair axis or head response for " + name);
+                    continue;
+                }
+                var belly = rig.get(name + "Belly");
+                double[] origin = joint.getPivot();
+                double[] end = belly.getPivot();
+                // 首级局部负 Y 轴应指向本瓣的下级枢轴。
+                require(
+                        base.getRotation()[1] == (index <= 4 ? index : index - 8) * 45
+                                && base.getRotation()[0] < 0
+                                && name.equals(belly.getParent())
+                                && end[1] < origin[1]
+                                && Math.hypot(end[0] - origin[0], end[2] - origin[2]) < 0.0001,
+                        "skirt axis does not follow the panel: " + name);
+                var child = layer.getAsJsonObject(belly.getName()).getAsJsonArray("rotation");
+                for (int axis : List.of(0, 2)) {
+                    String rotation = child.get(axis).getAsString();
+                    String source = "ysm.bone_rot('" + name + "')." + "xyz".charAt(axis);
+                    require(
+                            rotation.contains("ysm.second_order(")
+                                    && rotation.contains(source)
+                                    && rotation.contains("-" + source)
+                                    && !rotation.contains("q.")
+                                    && !rotation.contains("v."),
+                            "invalid second-stage input for " + source);
+                }
+                require(!layer.has(name + "Return") && !layer.has(name + "Hem"), "extra physics on " + name);
+            }
         }
     }
 

@@ -14,6 +14,7 @@ import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
 import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
 import com.dawnduskterminal.modules.creature.registry.ModCreatures;
+import com.dawnduskterminal.modules.equipment.content.PhantomShield;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
 import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
@@ -144,6 +145,7 @@ public final class DawnDuskTerminal {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DdtServerEvents::recordPlayerBlockInteraction);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DdtServerEvents::recordPlayerEntityInteraction);
         NeoForge.EVENT_BUS.addListener(HuiArmor::onLogout);
+        NeoForge.EVENT_BUS.addListener(PhantomShield::onDamage);
         NeoForge.EVENT_BUS.addListener(HuiArmor::onDamage);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onLivingDeath);
         // 森林游侠的箭命中飞行中的玩家：伤害落地后打断一次飞行，见 RangerFlightBreaker

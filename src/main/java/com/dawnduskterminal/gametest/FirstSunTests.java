@@ -1,17 +1,98 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.world.ChronoMusicRegion;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class FirstSunTests {
     private FirstSunTests() {}
+
+    @GameTest(template = "ddt_empty")
+    public static void regularMusicGivesEachEligiblePoolOneSlot(GameTestHelper helper) {
+        var exclusive = Map.of(
+                ChronoMusicRegion.POLAR_DAWN, ModSounds.MUSIC_POLAR_DAWN,
+                ChronoMusicRegion.POLAR_DUSK, ModSounds.MUSIC_POLAR_DUSK,
+                ChronoMusicRegion.SNOWY_SURFACE, ModSounds.MUSIC_SNOWY_SURFACE,
+                ChronoMusicRegion.CALM_SURFACE, ModSounds.MUSIC_CALM_SURFACE,
+                ChronoMusicRegion.SKY, ModSounds.MUSIC_SKY,
+                ChronoMusicRegion.UNDERGROUND, ModSounds.MUSIC_UNDERGROUND,
+                ChronoMusicRegion.DEEP, ModSounds.MUSIC_DEEP);
+        for (var region : ChronoMusicRegion.values()) {
+            var pools = ModSounds.musicPools(region);
+            var expected = region == ChronoMusicRegion.GENERAL
+                    ? Set.of(ModSounds.MUSIC_GENERAL, ModSounds.MUSIC_TWILIGHT)
+                    : Set.of(ModSounds.MUSIC_GENERAL, ModSounds.MUSIC_TWILIGHT, exclusive.get(region));
+            helper.assertTrue(
+                    pools.size() == expected.size() && expected.equals(Set.copyOf(pools)),
+                    region + " 的常规曲库应各占一个名额，且不得包含首访事件。");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void snowySurfaceMusicMatchesNonpolarSnowBiomes(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var actual = new HashSet<String>();
+        biomes.holders().forEach(holder -> {
+            if (ChronoMusicRegion.fromBiome(holder) == ChronoMusicRegion.SNOWY_SURFACE) {
+                actual.add(holder.key().location().getPath());
+            }
+        });
+        var expected = Set.of(
+                "frozen_ocean",
+                "frozen_peaks",
+                "frozen_river",
+                "grove",
+                "ice_spikes",
+                "jagged_peaks",
+                "snowy_beach",
+                "snowy_plains",
+                "snowy_slopes",
+                "snowy_taiga");
+        helper.assertTrue(actual.equals(expected), "雪地专属曲库适用的群系有误，实际为 " + actual + "。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void calmSurfaceMusicExcludesHostileBiomes(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var actual = new HashSet<String>();
+        biomes.holders().forEach(holder -> {
+            if (ChronoMusicRegion.fromBiome(holder) != ChronoMusicRegion.CALM_SURFACE) return;
+            var id = holder.key().location();
+            var monsters = holder.value().getMobSettings().getMobs(MobCategory.MONSTER);
+            helper.assertTrue(monsters.isEmpty(), id + " 有自然生成的敌对生物，不应使用温和地表曲库。");
+            actual.add(id.getPath());
+        });
+        var expected = Set.of(
+                "beach",
+                "birch_forest",
+                "cherry_grove",
+                "flower_forest",
+                "forest",
+                "jungle",
+                "meadow",
+                "old_growth_pine_taiga",
+                "plains",
+                "sunflower_plains",
+                "windswept_hills");
+        helper.assertTrue(actual.equals(expected), "温和地表曲库适用的群系有误，实际为 " + actual + "。");
+        helper.succeed();
+    }
 
     @GameTest(template = "ddt_empty")
     public static void firstVisitPersistsPerPlayerAcrossReloadAndDeath(GameTestHelper helper) {

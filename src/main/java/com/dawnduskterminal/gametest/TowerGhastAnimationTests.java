@@ -5,6 +5,7 @@ import com.dawnduskterminal.modules.creature.content.Ghasbigail;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
+import com.dawnduskterminal.modules.creature.content.GoblinKnight;
 import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
@@ -90,6 +91,7 @@ public final class TowerGhastAnimationTests {
                 helper.spawn(Ghasbigail.DRONE.get(), 6, 3, 6),
                 helper.spawn(Ghayelliupiter.MOTHER.get(), 8, 3, 8),
                 helper.spawn(ForestRanger.FOREST_RANGER.get(), 4, 3, 4),
+                helper.spawn(GoblinKnight.ENTITY.get(), 11, 3, 4),
                 helper.spawn(Strings.STRING.get(), 7, 3, 7),
                 helper.spawn(VirtualImage.VIRTUAL_IMAGE.get(), 2, 3, 2),
                 helper.spawn(Experiment057.BLADE.get(), 3, 5, 3),

@@ -1,0 +1,7 @@
+{
+  "type": "twilightforest:camp",
+  "biomes": "#dawnduskterminal:has_structure/camp",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_box"
+}

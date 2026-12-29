@@ -5,11 +5,15 @@ import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
 import com.dawnduskterminal.modules.creature.entity.LivingArmorLoadout;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -17,6 +21,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -24,6 +29,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import twilightforest.entity.projectile.ChainBlock;
 import twilightforest.init.TFItems;
 
 import java.util.EnumSet;
@@ -129,23 +135,19 @@ public final class LivingArmorTests {
         helper.succeed();
     }
 
-    /**
-     * 副手有盾就算挡着，没有任何「举多久才生效」的门槛
-     *
-     * <p>前两版把判定挂在「正在用物品」和「举够 5 tick」上，实战里都出现过盾举着却不挡；
-     * 现在门只剩「副手有没有盾、是不是被斧头封了」，所以一个 tick 都不用跑就挡得住
-     */
+    /** 初次受到可攻击敌人的正面攻击时，应当立即举盾格挡。 */
     @GameTest(template = "ddt_empty")
     public static void shieldBlocksRightAway(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         clearLeftovers(helper);
         LivingArmorEntity blocker = shieldBearer(level, helper.absolutePos(new BlockPos(3, 4, 3)));
         Zombie brawler = brawlerInFront(level, helper.absolutePos(new BlockPos(3, 4, 5)));
-        helper.assertTrue(blocker.isBlocking(), "carrying the shield must be enough to count as blocking");
+        helper.assertFalse(blocker.isBlocking(), "carrying a shield alone must not block damage");
 
         float before = blocker.getHealth();
         int wearBefore = blocker.getOffhandItem().getDamageValue();
         blocker.hurt(level.damageSources().mobAttack(brawler), 6.0F);
+        helper.assertTrue(blocker.isBlocking(), "the first frontal strike must raise the shield");
         helper.assertTrue(
                 blocker.getHealth() == before,
                 "a hit from the front must be blocked, health went " + before + " -> " + blocker.getHealth());
@@ -228,11 +230,77 @@ public final class LivingArmorTests {
         helper.succeed();
     }
 
-    /** 把盾举到位：跑几 tick 让原版那 5 tick 的起手走完。手动推进，不等墙上时间 */
+    /** 模拟近身对手开始挥击。 */
     private static void raiseShield(LivingArmorEntity blocker) {
-        for (int i = 0; i < 8; i++) {
+        blocker.getTarget().swing(InteractionHand.MAIN_HAND);
+        blocker.tick();
+    }
+
+    /** 连续受击不得续期。冷却结束后，静止目标也不得触发新一轮举盾。 */
+    @GameTest(template = "ddt_empty")
+    public static void shieldGuardExpiresAndRequiresAnAttack(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        clearLeftovers(helper);
+        BlockPos from = helper.absolutePos(new BlockPos(3, 4, 3));
+        LivingArmorEntity blocker = shieldBearer(level, from);
+        Zombie enemy = brawlerInFront(level, from.offset(0, 0, 2));
+        blocker.setTarget(enemy);
+        blocker.tick();
+        helper.assertFalse(blocker.isUsingItem(), "a nearby target alone must not raise the shield");
+        raiseShield(blocker);
+        for (int i = 0; i < LivingArmorEntity.SHIELD_HOLD_TICKS; i++) {
+            helper.assertTrue(blocker.isBlocking(), "the active guard ended early at tick " + i);
+            blocker.hurt(level.damageSources().mobAttack(enemy), 1.0F);
             blocker.tick();
         }
+        helper.assertFalse(blocker.isUsingItem(), "repeated attacks must not extend a guard");
+        float health = blocker.getHealth();
+        blocker.hurt(level.damageSources().mobAttack(enemy), 2.0F);
+        helper.assertTrue(blocker.getHealth() < health, "the shield must not block during recovery");
+        blocker.setDeltaMovement(Vec3.ZERO);
+        for (int i = 1; i < LivingArmorEntity.SHIELD_COOLDOWN_TICKS; i++) {
+            blocker.tick();
+            helper.assertFalse(blocker.isBlocking(), "a swing must not interrupt shield recovery");
+        }
+        enemy.swinging = false;
+        blocker.tick();
+        helper.assertFalse(blocker.isUsingItem(), "the end of recovery alone must not raise the shield");
+        raiseShield(blocker);
+        helper.assertTrue(blocker.isBlocking(), "a new threat must be able to trigger a new guard");
+        blocker.setTarget(null);
+        blocker.tick();
+        helper.assertFalse(blocker.isUsingItem(), "losing the target must lower the shield immediately");
+        blocker.discard();
+        enemy.discard();
+        helper.succeed();
+    }
+
+    /** 无来源的伤害及创造模式玩家的攻击均不应触发防御或报复。 */
+    @GameTest(template = "ddt_empty")
+    public static void shieldIgnoresUnknownAndCreativeDamage(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        clearLeftovers(helper);
+        LivingArmorEntity blocker = shieldBearer(level, helper.absolutePos(new BlockPos(3, 4, 3)));
+        blocker.setNoAi(false);
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        player.moveTo(blocker.getX(), blocker.getY(), blocker.getZ() + 1.5D, 180.0F, 0.0F);
+        player.swing(InteractionHand.MAIN_HAND);
+        for (int i = 0; i < 30; i++) {
+            if (i % 5 == 0) {
+                blocker.hurt(
+                        i % 10 == 0
+                                ? level.damageSources().playerAttack(player)
+                                : level.damageSources().generic(),
+                        1.0F);
+            }
+            blocker.tick();
+            helper.assertFalse(blocker.isUsingItem() || blocker.isBlocking(), "invalid attacks must not start a guard");
+            helper.assertTrue(blocker.getTarget() == null, "an invalid attacker must not become a target");
+        }
+        helper.assertTrue(blocker.getHealth() < blocker.getMaxHealth(), "the test must inflict actual damage");
+        player.discard();
+        blocker.discard();
+        helper.succeed();
     }
 
     /**
@@ -279,8 +347,7 @@ public final class LivingArmorTests {
         clearLeftovers(helper);
         LivingArmorEntity blocker = spawnImmobile(level, helper.absolutePos(new BlockPos(3, 4, 3)));
         blocker.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(TFItems.KNIGHTMETAL_SHIELD.get()));
-        // 诱饵摆在 8 格外：目标在举盾范围内，但 20 tick 内它跑不到近战距离（近战 3 格），
-        // 也就不会出手 —— 出手会收盾 8 tick，那是另一条用例
+        // 远处的诱饵未发起攻击，此时应继续追击。
         LivingArmorEntity bait = spawnImmobile(level, helper.absolutePos(new BlockPos(3, 4, 11)));
         blocker.setTarget(bait);
         for (int i = 0; i < 20; i++) {
@@ -290,12 +357,10 @@ public final class LivingArmorTests {
         Vec3 look = blocker.calculateViewVector(0.0F, blocker.getYHeadRot());
         Player puncher = helper.makeMockPlayer(GameType.SURVIVAL);
         puncher.moveTo(blocker.getX() + look.x * 1.5D, blocker.getY(), blocker.getZ() + look.z * 1.5D, 0.0F, 0.0F);
-        helper.assertTrue(
-                blocker.isBlocking(),
-                "an AI-driven suit with a threat nearby must be blocking (using=" + blocker.isUsingItem()
-                        + ", usedTicks=" + blocker.getTicksUsingItem() + ")");
+        helper.assertFalse(blocker.isBlocking(), "the passive target must not trigger a guard");
         float health = blocker.getHealth();
         blocker.hurt(level.damageSources().playerAttack(puncher), 1.0F);
+        helper.assertTrue(blocker.isBlocking() && blocker.isUsingItem(), "the shield must be raised on impact");
         helper.assertTrue(
                 blocker.getHealth() == health,
                 "a punch from the direction the suit faces must be blocked, health went " + health + " -> "
@@ -319,6 +384,7 @@ public final class LivingArmorTests {
         LivingArmorEntity blocker = shieldBearer(level, helper.absolutePos(new BlockPos(3, 4, 3)));
         Zombie bait = brawlerInFront(level, helper.absolutePos(new BlockPos(3, 4, 4)));
         blocker.setTarget(bait);
+        raiseShield(blocker);
         helper.assertTrue(blocker.isBlocking(), "sanity: the shield must be up before it swings");
 
         blocker.attackTarget(bait);
@@ -331,11 +397,14 @@ public final class LivingArmorTests {
                 blocker.getHealth() < health,
                 "a hit taken during the swing must go through, health went " + health + " -> " + blocker.getHealth());
 
-        // 窗口过完，盾重新举起来
-        for (int i = 0; i < LivingArmorEntity.SHIELD_SWING_LOWER_TICKS; i++) {
+        blocker.setDeltaMovement(Vec3.ZERO);
+        // 攻击不得重置此前举盾产生的冷却。
+        for (int i = 1; i < LivingArmorEntity.SHIELD_COOLDOWN_TICKS; i++) {
             blocker.tick();
+            helper.assertFalse(blocker.isBlocking(), "attacking must not reset the shield recovery");
         }
-        helper.assertTrue(blocker.isBlocking(), "the shield must come back up after the swing");
+        blocker.tick();
+        helper.assertTrue(blocker.isBlocking(), "the shield must be usable after recovery");
         blocker.discard();
         bait.discard();
         helper.succeed();
@@ -364,7 +433,7 @@ public final class LivingArmorTests {
 
         armor.setSpeed(walk);
         armor.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(TFItems.KNIGHTMETAL_SHIELD.get()));
-        helper.assertTrue(armor.isBlocking(), "sanity: carrying the shield must count as blocking");
+        helper.assertFalse(armor.isBlocking(), "carrying a lowered shield must not count as blocking");
         helper.assertTrue(armor.isSprintCharging(), "carrying a lowered shield must not cancel sprinting");
         helper.assertTrue(
                 Math.abs(armor.getSpeed() - walk) < 1.0E-6F,
@@ -374,6 +443,9 @@ public final class LivingArmorTests {
         armor.setTarget(bait);
         armor.setYRot(0.0F);
         armor.setYHeadRot(0.0F);
+        armor.setNoAi(true);
+        raiseShield(armor);
+        armor.setSpeed(walk);
         armor.setSprintCharging(true);
         helper.assertFalse(armor.isSprintCharging(), "a guarding suit must not be sprint-charging");
         helper.assertTrue(
@@ -385,7 +457,7 @@ public final class LivingArmorTests {
                 "the guard slowdown must not touch the attribute, got "
                         + armor.getAttributeValue(Attributes.MOVEMENT_SPEED));
 
-        armor.attackTarget(armor);
+        armor.attackTarget(bait);
         helper.assertFalse(armor.isBlocking(), "a suit that just swung must not be blocking");
         helper.assertTrue(
                 Math.abs(armor.getSpeed() - walk) < 1.0E-6F,
@@ -399,8 +471,7 @@ public final class LivingArmorTests {
     /**
      * 实测「寻路驱动」下的走速与举盾速度
      *
-     * <p>前面那条 travel 用例是满输入，量出来的绝对值偏大；这里换成真寻路：目标摆在 16 格外，
-     * 让 AI 自己走过去，跑 40 tick 量位移 —— 与游戏里看到的移动同一条路
+     * <p>在同一段举盾持续时间内分别测量两次寻路位移。
      */
     @GameTest(template = "ddt_empty")
     public static void guardSpeedIsAboutTwentyPercentOfWalk(GameTestHelper helper) {
@@ -419,7 +490,7 @@ public final class LivingArmorTests {
         helper.succeed();
     }
 
-    /** 铺一条走廊，目标摆在 16 格外，让 AI 自己追 40 tick，返回水平速度（格/秒） */
+    /** 沿走廊追击目标，返回水平速度（格/秒）。 */
     private static double measureChaseSpeed(ServerLevel level, BlockPos from, boolean shield) {
         for (int dx = -2; dx <= 22; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
@@ -445,7 +516,6 @@ public final class LivingArmorTests {
         }
         bait.moveTo(from.getX() + 18.5D, from.getY(), from.getZ() + 0.5D, 0.0F, 0.0F);
         bait.setNoAi(true);
-        bait.setInvulnerable(true);
         level.addFreshEntity(bait);
         mob.setTarget(bait);
         if (shield) {
@@ -455,10 +525,10 @@ public final class LivingArmorTests {
         }
 
         double start = mob.getX();
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < LivingArmorEntity.SHIELD_HOLD_TICKS; i++) {
             mob.tick();
         }
-        double measured = (mob.getX() - start) / 40.0D * 20.0D;
+        double measured = (mob.getX() - start) / LivingArmorEntity.SHIELD_HOLD_TICKS * 20.0D;
         mob.discard();
         bait.discard();
         return measured;
@@ -587,6 +657,297 @@ public final class LivingArmorTests {
         armor.discard();
         zombie.discard();
         helper.succeed();
+    }
+
+    /** 正后方被墙封闭时，仍须沿侧向通路与攻击者拉开距离。 */
+    @GameTest(template = "ddt_large")
+    public static void woundedFleesAroundAWall(GameTestHelper helper) {
+        clearLeftovers(helper);
+        BlockPos from = new BlockPos(16, 4, 16);
+        for (int z = -13; z <= 13; z++) {
+            for (int x = -4; x <= 2; x++) {
+                helper.setBlock(from.offset(x, -1, z), Blocks.STONE);
+            }
+            for (int y = 0; y < 3; y++) {
+                helper.setBlock(from.offset(1, y, z), Blocks.STONE);
+            }
+        }
+        LivingArmorEntity armor = spawnImmobile(helper.getLevel(), helper.absolutePos(from));
+        armor.setNoGravity(false);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(armor.getX() - 3.0D, armor.getY(), armor.getZ(), -90.0F, 0.0F);
+        armor.hurt(armor.damageSources().playerAttack(player), 17.0F);
+        armor.setDeltaMovement(Vec3.ZERO);
+        Vec3 start = armor.position();
+        double distance = armor.distanceTo(player);
+        for (int i = 0; i < 24; i++) {
+            armor.tick();
+        }
+        helper.assertTrue(armor.isWounded(), "the attack must lower the suit below half health");
+        helper.assertTrue(armor.getTarget() == null, "a retreating suit must disengage");
+        helper.assertTrue(Math.abs(armor.getZ() - start.z) > 2.0D, "the suit must actually move along the wall");
+        helper.assertTrue(armor.distanceTo(player) > distance + 1.0D, "the suit must gain distance from the attacker");
+        player.discard();
+        clearLeftovers(helper);
+        helper.succeed();
+    }
+
+    /** 受到非玩家攻击后应先撤离，途中发现健康同伴后应与之会合并攻击共同目标。 */
+    @GameTest(template = "ddt_large")
+    public static void woundedFleesFindsAllyAndResumesCombat(GameTestHelper helper) {
+        clearLeftovers(helper);
+        BlockPos from = new BlockPos(10, 4, 16);
+        for (int x = -4; x <= 20; x++) {
+            for (int z = -3; z <= 3; z++) {
+                helper.setBlock(from.offset(x, -1, z), Blocks.STONE);
+            }
+        }
+        LivingArmorEntity armor = spawnImmobile(helper.getLevel(), helper.absolutePos(from));
+        armor.setNoGravity(false);
+        armor.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        Mob golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, from.offset(-3, 0, 0));
+        armor.setTarget(golem);
+        armor.hurt(armor.damageSources().mobAttack(golem), 17.0F);
+        armor.setDeltaMovement(Vec3.ZERO);
+        Vec3 start = armor.position();
+        Zombie wounded = brawlerInFront(helper.getLevel(), helper.absolutePos(from.offset(3, 0, 2)));
+        wounded.setHealth(wounded.getMaxHealth() * 0.5F);
+        for (int i = 0; i < 12; i++) {
+            armor.tick();
+        }
+        helper.assertTrue(armor.followedAlly() == null, "a half-health mob must not be selected as an ally");
+        helper.assertTrue(armor.getTarget() == null && armor.isSprintCharging(), "the suit must disengage and sprint");
+        helper.assertTrue(armor.getX() > start.x + 1.0D, "the suit must run away from a non-player attacker");
+        Zombie ally = brawlerInFront(helper.getLevel(), helper.absolutePos(from.offset(16, 0, 2)));
+        Mob victim = helper.spawnWithNoFreeWill(EntityType.COW, from.offset(19, 0, 0));
+        ally.setTarget(victim);
+        double distance = armor.distanceTo(ally);
+        float health = victim.getHealth();
+        for (int i = 0; i < 110 && victim.getHealth() == health; i++) {
+            armor.tick();
+        }
+        helper.assertTrue(armor.followedAlly() == ally, "a retreating suit must keep looking for healthy allies");
+        helper.assertTrue(armor.distanceTo(ally) < distance - 3.0D, "the suit must close the distance to its new ally");
+        helper.assertTrue(armor.getTarget() == victim, "the suit must join its ally's fight");
+        helper.assertTrue(victim.getHealth() < health, "the suit must damage the shared target");
+        clearLeftovers(helper);
+        helper.succeed();
+    }
+
+    /** 没有已知攻击者时也应移动搜索，不得停在不可到达的同伴附近。 */
+    @GameTest(template = "ddt_large")
+    public static void woundedSearchesPastAnUnreachableAlly(GameTestHelper helper) {
+        clearLeftovers(helper);
+        BlockPos from = new BlockPos(16, 4, 16);
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -5; z <= 5; z++) {
+                helper.setBlock(from.offset(x, -1, z), Blocks.STONE);
+            }
+        }
+        LivingArmorEntity armor = spawnImmobile(helper.getLevel(), helper.absolutePos(from));
+        armor.setNoGravity(false);
+        armor.setOnGround(true);
+        armor.setHealth(14.0F);
+        BlockPos cell = from.offset(3, 0, 0);
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            for (int dy = 0; dy < 3; dy++) {
+                helper.setBlock(cell.relative(direction).above(dy), Blocks.STONE);
+            }
+        }
+        brawlerInFront(helper.getLevel(), helper.absolutePos(cell));
+        Vec3 start = armor.position();
+        double distance = 0.0D;
+        for (int i = 0; i < 26; i++) {
+            armor.tick();
+            distance = Math.max(distance, armor.position().distanceTo(start));
+        }
+        helper.assertTrue(armor.followedAlly() == null, "an unreachable ally must not prevent a retreat");
+        helper.assertTrue(distance > 1.0D, "the suit must move while looking for a reachable ally");
+        clearLeftovers(helper);
+        helper.succeed();
+    }
+
+    /** 与同伴相距不足六格但目标在近战范围以外时，须主动接近目标并造成伤害。 */
+    @GameTest(template = "ddt_large")
+    public static void woundedApproachesAndHitsAlliesTarget(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        clearLeftovers(helper);
+        BlockPos start = new BlockPos(12, 4, 16);
+        for (int dx = -2; dx <= 10; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                helper.setBlock(start.offset(dx, -1, dz), Blocks.STONE);
+            }
+        }
+        LivingArmorEntity armor = spawnImmobile(level, helper.absolutePos(start));
+        armor.setNoGravity(false);
+        armor.setHealth(14.0F);
+        armor.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        Zombie ally = brawlerInFront(level, helper.absolutePos(start.offset(4, 0, 1)));
+        Mob victim = helper.spawnWithNoFreeWill(EntityType.COW, start.offset(7, 0, 0));
+        ally.setTarget(victim);
+        float health = victim.getHealth();
+        double distance = armor.distanceTo(victim);
+        for (int i = 0; i < 70 && victim.getHealth() == health; i++) {
+            armor.tick();
+        }
+        helper.assertTrue(armor.followedAlly() == ally, "the wounded suit must stay with its ally");
+        helper.assertTrue(armor.getTarget() == victim, "the wounded suit must share its ally's target");
+        helper.assertTrue(armor.distanceTo(victim) < distance, "the suit must approach the target");
+        helper.assertTrue(victim.getHealth() < health, "the wounded suit must damage its ally's target");
+        ally.setHealth(1.0F);
+        armor.tick();
+        helper.assertTrue(armor.followedAlly() == null, "a wounded ally must no longer be followed");
+        helper.assertTrue(armor.getTarget() == null, "without a healthy ally the suit must disengage");
+        armor.discard();
+        ally.discard();
+        victim.discard();
+        helper.succeed();
+    }
+
+    /** 前往同伴所在位置的途中，即使同伴未选定目标，也应攻击沿途的敌人。 */
+    @GameTest(template = "ddt_large")
+    public static void woundedAttacksDuringRally(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        clearLeftovers(helper);
+        BlockPos start = new BlockPos(12, 4, 16);
+        LivingArmorEntity armor = spawnImmobile(level, helper.absolutePos(start));
+        armor.setHealth(14.0F);
+        armor.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        Zombie ally = brawlerInFront(level, helper.absolutePos(start.offset(8, 0, 0)));
+        Mob golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, start.offset(2, 0, 0));
+        float health = golem.getHealth();
+        for (int i = 0; i < 8 && golem.getHealth() == health; i++) {
+            armor.tick();
+        }
+        helper.assertTrue(armor.followedAlly() == ally, "the suit must follow its healthy ally");
+        helper.assertTrue(armor.getTarget() == golem, "the suit must recognise the nearby golem as a threat");
+        helper.assertTrue(golem.getHealth() < health, "the suit must damage the golem while approaching the ally");
+        armor.discard();
+        ally.discard();
+        golem.discard();
+        helper.succeed();
+    }
+
+    /** 同伴的目标虽在近战距离以内，但隔墙时应继续寻路。 */
+    @GameTest(template = "ddt_large")
+    public static void woundedNavigatesAroundCover(GameTestHelper helper) {
+        BlockPos from = new BlockPos(16, 4, 16);
+        clearLeftovers(helper);
+        for (int dy = 0; dy < 3; dy++) {
+            helper.setBlock(from.offset(1, dy, 0), Blocks.STONE);
+        }
+        Mob target = helper.spawnWithNoFreeWill(EntityType.COW, from.offset(2, 0, 0));
+        LivingArmorEntity armor = supportFighter(helper, from, target, TFItems.KNIGHTMETAL_SWORD.get());
+        helper.assertFalse(armor.hasLineOfSight(target), "the wall must initially hide the target");
+        float health = target.getHealth();
+        for (int i = 0; i < 80 && target.getHealth() == health; i++) {
+            armor.tick();
+        }
+        helper.assertTrue(armor.hasLineOfSight(target), "the suit must find a path around the wall");
+        helper.assertTrue(target.getHealth() < health, "the suit must strike after clearing the wall");
+        clearLeftovers(helper);
+        helper.succeed();
+    }
+
+    /** 持斧者平时应跳劈，失明导致无法暴击时仍应能近战。 */
+    @GameTest(template = "ddt_large")
+    public static void woundedAxeStillStrikesWhenUnableToCrit(GameTestHelper helper) {
+        float critical = supportAxeDamage(helper, false);
+        float ordinary = supportAxeDamage(helper, true);
+        helper.assertTrue(ordinary > 0.0F, "the blinded suit must still land a normal axe strike");
+        helper.assertTrue(critical > ordinary, "the unobstructed jump must retain the critical damage bonus");
+        helper.succeed();
+    }
+
+    private static float supportAxeDamage(GameTestHelper helper, boolean blind) {
+        BlockPos from = new BlockPos(16, 4, 16);
+        clearLeftovers(helper);
+        Mob target = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, from.offset(2, 0, 0));
+        LivingArmorEntity armor = supportFighter(helper, from, target, TFItems.KNIGHTMETAL_AXE.get());
+        if (blind) {
+            armor.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100));
+        }
+        float health = target.getHealth();
+        for (int i = 0; i < 40 && target.getHealth() == health; i++) {
+            armor.tick();
+        }
+        float damage = health - target.getHealth();
+        clearLeftovers(helper);
+        return damage;
+    }
+
+    /** 有后退空间时，持链锤者应先退出四格再投掷。 */
+    @GameTest(template = "ddt_large")
+    public static void woundedFlailKeepsThrowingDistance(GameTestHelper helper) {
+        BlockPos from = new BlockPos(16, 4, 16);
+        clearLeftovers(helper);
+        Mob target = helper.spawnWithNoFreeWill(EntityType.COW, from.offset(2, 0, 0));
+        LivingArmorEntity armor = supportFighter(helper, from, target, TFItems.BLOCK_AND_CHAIN.get());
+        float health = target.getHealth();
+        for (int i = 0; i < 40; i++) {
+            armor.tick();
+            for (ChainBlock shot : helper.getLevel().getEntitiesOfClass(ChainBlock.class, helper.getBounds())) {
+                if (shot.getOwner() == armor) {
+                    helper.assertTrue(armor.distanceTo(target) >= 4.0F, "the flail must not be thrown at close range");
+                    helper.assertTrue(target.getHealth() == health, "the suit must first retreat if there is room");
+                    shot.discard();
+                    clearLeftovers(helper);
+                    helper.succeed();
+                    return;
+                }
+            }
+        }
+        helper.fail("the wounded suit must retreat and throw its flail");
+    }
+
+    /** 狭窄空间内无法后退时，持链锤者应以普通近战攻击目标。 */
+    @GameTest(template = "ddt_large")
+    public static void woundedFlailCanFightWhenCornered(GameTestHelper helper) {
+        BlockPos from = new BlockPos(16, 4, 16);
+        clearLeftovers(helper);
+        for (int dy = 0; dy < 3; dy++) {
+            for (int dx = -1; dx <= 3; dx++) {
+                helper.setBlock(from.offset(dx, dy, -1), Blocks.STONE);
+                helper.setBlock(from.offset(dx, dy, 1), Blocks.STONE);
+            }
+            helper.setBlock(from.offset(-1, dy, 0), Blocks.STONE);
+            helper.setBlock(from.offset(3, dy, 0), Blocks.STONE);
+        }
+        Mob target = helper.spawnWithNoFreeWill(EntityType.COW, from.offset(2, 0, 0));
+        LivingArmorEntity armor =
+                supportFighter(helper, from, target, TFItems.BLOCK_AND_CHAIN.get(), from.offset(1, 0, 0));
+        float health = target.getHealth();
+        for (int i = 0; i < 50 && target.getHealth() == health; i++) {
+            armor.tick();
+        }
+        helper.assertTrue(target.getHealth() < health, "a cornered suit must use a melee strike");
+        helper.assertTrue(
+                helper.getLevel()
+                        .getEntitiesOfClass(ChainBlock.class, helper.getBounds())
+                        .isEmpty(),
+                "a cornered suit must not throw a flail below the minimum distance");
+        clearLeftovers(helper);
+        helper.succeed();
+    }
+
+    private static LivingArmorEntity supportFighter(GameTestHelper helper, BlockPos from, Mob target, Item weapon) {
+        return supportFighter(helper, from, target, weapon, from.offset(0, 0, 3));
+    }
+
+    private static LivingArmorEntity supportFighter(
+            GameTestHelper helper, BlockPos from, Mob target, Item weapon, BlockPos allyPos) {
+        for (int dx = -6; dx <= 4; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                helper.setBlock(from.offset(dx, -1, dz), Blocks.STONE);
+            }
+        }
+        LivingArmorEntity armor = spawnImmobile(helper.getLevel(), helper.absolutePos(from));
+        armor.setNoGravity(false);
+        armor.setHealth(14.0F);
+        armor.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
+        Zombie ally = brawlerInFront(helper.getLevel(), helper.absolutePos(allyPos));
+        ally.setTarget(target);
+        return armor;
     }
 
     /**

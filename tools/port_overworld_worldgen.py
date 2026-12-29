@@ -125,6 +125,7 @@ PALETTE = {
     "minecraft:deepslate": "dawnduskterminal:charnockite",
     "minecraft:sculk_vein": "dawnduskterminal:lichen_sheet",
     "minecraft:tuff": "dawnduskterminal:twilight_stone",
+    "minecraft:mossy_cobblestone": "dawnduskterminal:twilight_stone",
     "minecraft:sand": "dawnduskterminal:road_sand",
     "minecraft:red_sand": "dawnduskterminal:unconscious_sand",
     "minecraft:sandstone": "dawnduskterminal:siltstone",
@@ -557,10 +558,11 @@ def build_palette_layer(vanilla_root: Path, vanilla_tag_root: Path, out_root: Pa
     cf_all = load_json_dir(vanilla_root / "configured_feature")
     pf_all = load_json_dir(vanilla_root / "placed_feature")
     biome_all = load_json_dir(vanilla_root / "biome")
+    # 在计算依赖闭包前移除这些入口，保留空的生成阶段以免后续阶段错位。
+    excluded = {"minecraft:ore_emerald", "minecraft:desert_well", "minecraft:fossil_upper", "minecraft:fossil_lower"}
     for biome in biome_all.values():
         for step in biome.get("features", []):
-            if "minecraft:ore_emerald" in step:
-                step.remove("minecraft:ore_emerald")
+            step[:] = [entry for entry in step if entry not in excluded]
     carver_all = load_json_dir(vanilla_root / "configured_carver")
     overworld = overworld_biome_names(vanilla_tag_root)
 
@@ -765,13 +767,17 @@ def build_biome_tags(vanilla_tag_root: Path, biome_map: dict[str, str]) -> int:
     written = 0
     for p in sorted(vanilla_tag_root.rglob("*.json")):
         tag_path = p.relative_to(vanilla_tag_root)
+        # 仅为保留的原版结构移植专用群系条目。丛林传送门与两种沉船还会读取通用群系标签。
+        if tag_path.parts[0] == "has_structure" and tag_path.stem not in {
+            "ruined_portal_standard", "ruined_portal_mountain", "ruined_portal_swamp",
+            "ruined_portal_jungle", "shipwreck", "shipwreck_beached",
+        }:
+            continue
         tag = json.loads(p.read_text(encoding="utf-8"))
         ours = []
         for entry in tag.get("values", []):
             name = entry.get("id") if isinstance(entry, dict) else entry
             if not isinstance(name, str) or name.startswith("#"):
-                continue
-            if tag_path.as_posix() == "has_structure/ancient_city.json" and name == "minecraft:deep_dark":
                 continue
             if name in biome_map:
                 ours.append(biome_map[name])

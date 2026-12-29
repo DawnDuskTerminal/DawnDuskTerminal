@@ -1,4 +1,36 @@
 {
+  "trap_on_3": {
+    "subtitle": "subtitles.dawnduskterminal.trap_on_3",
+    "sounds": ["twilightforest:mob/ur_ghast/trap_on3"]
+  },
+  "goblin_knight_ambient": {
+    "subtitle": "subtitles.dawnduskterminal.goblin_knight_ambient",
+    "sounds": [
+      "dawnduskterminal:entity/goblin_knight/redcap1",
+      "dawnduskterminal:entity/goblin_knight/redcap2",
+      "dawnduskterminal:entity/goblin_knight/redcap3",
+      "dawnduskterminal:entity/goblin_knight/redcap4",
+      "dawnduskterminal:entity/goblin_knight/redcap5",
+      "dawnduskterminal:entity/goblin_knight/redcap6"
+    ]
+  },
+  "goblin_knight_hurt": {
+    "subtitle": "subtitles.dawnduskterminal.goblin_knight_hurt",
+    "sounds": [
+      "dawnduskterminal:entity/goblin_knight/hurt1",
+      "dawnduskterminal:entity/goblin_knight/hurt2",
+      "dawnduskterminal:entity/goblin_knight/hurt3",
+      "dawnduskterminal:entity/goblin_knight/hurt4"
+    ]
+  },
+  "goblin_knight_death": {
+    "subtitle": "subtitles.dawnduskterminal.goblin_knight_death",
+    "sounds": [
+      "dawnduskterminal:entity/goblin_knight/die1",
+      "dawnduskterminal:entity/goblin_knight/die2",
+      "dawnduskterminal:entity/goblin_knight/die3"
+    ]
+  },
   "ghayelliupiter_ambient": {
     "subtitle": "subtitles.dawnduskterminal.ghayelliupiter_ambient",
     "sounds": [
@@ -62,24 +94,48 @@
       }
     ]
   },
+  "music.twilight": {
+    "sounds": [
+      {
+        "name": "twilightforest:music.twilightforest.twilight_forest",
+        "type": "event"
+      }
+    ]
+  },
   "music.polar_dawn": {
     "sounds": [
       {
-        "name": "dawnduskterminal:music.general",
-        "type": "event"
+        "name": "dawnduskterminal:music/sun",
+        "stream": true
       },
       {
-        "name": "dawnduskterminal:music/sun",
+        "name": "dawnduskterminal:music/sun2",
+        "stream": true
+      }
+    ]
+  },
+  "music.snowy_surface": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:music/winter",
+        "stream": true
+      },
+      {
+        "name": "dawnduskterminal:music/santa",
+        "stream": true
+      }
+    ]
+  },
+  "music.calm_surface": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:music/lunalunar",
         "stream": true
       }
     ]
   },
   "music.polar_dusk": {
     "sounds": [
-      {
-        "name": "dawnduskterminal:music.general",
-        "type": "event"
-      },
       {
         "name": "dawnduskterminal:music/ash",
         "stream": true
@@ -97,10 +153,6 @@
   "music.sky": {
     "sounds": [
       {
-        "name": "dawnduskterminal:music.general",
-        "type": "event"
-      },
-      {
         "name": "dawnduskterminal:music/skygate",
         "stream": true
       },
@@ -117,10 +169,6 @@
   "music.underground": {
     "sounds": [
       {
-        "name": "dawnduskterminal:music.general",
-        "type": "event"
-      },
-      {
         "name": "dawnduskterminal:music/under1",
         "stream": true
       },
@@ -132,10 +180,6 @@
   },
   "music.deep": {
     "sounds": [
-      {
-        "name": "dawnduskterminal:music.general",
-        "type": "event"
-      },
       {
         "name": "dawnduskterminal:music/lift",
         "stream": true
@@ -149,8 +193,8 @@
   "music.first_sun": {
     "sounds": [
       {
-        "name": "dawnduskterminal:music/sun",
-        "stream": true
+        "name": "dawnduskterminal:music.polar_dawn",
+        "type": "event"
       }
     ]
   },
@@ -164,6 +208,12 @@
     "subtitle": "subtitles.dawnduskterminal.carminite_field",
     "sounds": [
       "dawnduskterminal:carminite_field"
+    ]
+  },
+  "great_horn": {
+    "subtitle": "subtitles.dawnduskterminal.great_horn",
+    "sounds": [
+      "dawnduskterminal:item/great_horn"
     ]
   },
   "prism_staff_laser": {

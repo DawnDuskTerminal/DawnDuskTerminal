@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "dawnduskterminal:forest",
+    "dawnduskterminal:birch_forest",
+    "dawnduskterminal:flower_forest",
+    "dawnduskterminal:mushroom_fields",
+    "dawnduskterminal:savanna",
+    "dawnduskterminal:plains"
+  ]
+}

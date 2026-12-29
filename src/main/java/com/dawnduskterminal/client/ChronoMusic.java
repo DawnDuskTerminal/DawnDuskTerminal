@@ -4,21 +4,19 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModSounds;
 import com.dawnduskterminal.world.ChronoMusicRegion;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.sounds.Music;
 import net.minecraft.sounds.Musics;
+import net.minecraft.util.RandomSource;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
 
 /** 背景音乐由原版音乐管理器播放，场景变化只影响下一次抽取。 */
 public final class ChronoMusic {
     private static final Music GENERAL = Musics.createGameMusic(ModSounds.MUSIC_GENERAL);
-    private static final Music DAWN = Musics.createGameMusic(ModSounds.MUSIC_POLAR_DAWN);
-    private static final Music DUSK = Musics.createGameMusic(ModSounds.MUSIC_POLAR_DUSK);
-    private static final Music SKY = Musics.createGameMusic(ModSounds.MUSIC_SKY);
-    private static final Music UNDERGROUND = Musics.createGameMusic(ModSounds.MUSIC_UNDERGROUND);
-    private static final Music DEEP = Musics.createGameMusic(ModSounds.MUSIC_DEEP);
+    private static final RandomSource RANDOM = RandomSource.create();
     private static final Music FIRST_SUN = new Music(ModSounds.MUSIC_FIRST_SUN, 0, 0, false);
     private static final FirstSunTransition TRANSITION = new FirstSunTransition();
 
@@ -60,16 +58,15 @@ public final class ChronoMusic {
             case PLAY -> event.overrideMusic(FIRST_SUN);
             case NORMAL -> {
                 if (event.getMusic() == null) return;
+                // 选曲事件每刻触发。等待期间只维持原版间隔，到期后才按当前位置选组。
+                if (client.getMusicManager().nextSongDelay > 0
+                        || (playing != null && client.getSoundManager().isActive(playing))) {
+                    event.setMusic(GENERAL);
+                    return;
+                }
                 var region = ChronoMusicRegion.at(client.level, client.player.blockPosition());
-                event.setMusic(
-                        switch (region) {
-                            case POLAR_DAWN -> DAWN;
-                            case POLAR_DUSK -> DUSK;
-                            case SKY -> SKY;
-                            case UNDERGROUND -> UNDERGROUND;
-                            case DEEP -> DEEP;
-                            case GENERAL -> GENERAL;
-                        });
+                var pool = Util.getRandom(ModSounds.musicPools(region), RANDOM);
+                event.setMusic(Musics.createGameMusic(pool));
             }
         }
     }

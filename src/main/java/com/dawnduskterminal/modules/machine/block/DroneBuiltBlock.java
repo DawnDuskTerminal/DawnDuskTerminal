@@ -14,7 +14,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import twilightforest.block.TranslucentBuiltBlock;
 
-public final class DroneBuiltBlock extends TranslucentBuiltBlock {
+public class DroneBuiltBlock extends TranslucentBuiltBlock {
     public DroneBuiltBlock(Properties properties) {
         super(properties);
     }

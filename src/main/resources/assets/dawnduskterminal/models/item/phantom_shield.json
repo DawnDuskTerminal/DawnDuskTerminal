@@ -1,0 +1,9 @@
+{
+  "parent": "twilightforest:item/knightmetal_shield",
+  "overrides": [
+    {
+      "predicate": { "blocking": 1 },
+      "model": "twilightforest:item/knightmetal_shield_blocking"
+    }
+  ]
+}

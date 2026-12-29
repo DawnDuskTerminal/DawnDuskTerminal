@@ -1,0 +1,23 @@
+{
+  "parent": "dawnduskterminal:block/armor_statue",
+  "loader": "neoforge:composite",
+  "textures": { "particle": "dawnduskterminal:block/canopy_stone" },
+  "children": {
+    "frame": {
+      "parent": "dawnduskterminal:block/armor_statue_frame",
+      "textures": { "stone": "dawnduskterminal:block/canopy_stone" }
+    },
+    "head": {
+      "parent": "dawnduskterminal:block/armor_statue_head",
+      "textures": { "stone": "dawnduskterminal:block/canopy_stone" }
+    },
+    "right_arm": {
+      "parent": "dawnduskterminal:block/armor_statue_right_arm",
+      "textures": { "stone": "dawnduskterminal:block/canopy_stone" }
+    },
+    "left_arm": {
+      "parent": "dawnduskterminal:block/armor_statue_left_arm",
+      "textures": { "stone": "dawnduskterminal:block/canopy_stone" }
+    }
+  }
+}

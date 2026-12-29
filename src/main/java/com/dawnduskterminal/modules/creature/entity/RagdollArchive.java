@@ -223,6 +223,8 @@ final class RagdollArchive extends SavedData {
         int appearance = frame.appearance();
         if (skeleton == RagdollSkeleton.FOREST_RANGER) {
             if (ForestRangerEntity.Appearance.of(appearance).ordinal() != appearance) return false;
+        } else if (skeleton == RagdollSkeleton.GOBLIN_KNIGHT) {
+            if (GoblinKnightEntity.Appearance.fromId(appearance).ordinal() != appearance) return false;
         } else if (skeleton == RagdollSkeleton.LIVING_ARMOR) {
             if (HumanoidAppearance.decode(appearance) == null) return false;
         } else if (skeleton == RagdollSkeleton.GHAST_FRUITY) {

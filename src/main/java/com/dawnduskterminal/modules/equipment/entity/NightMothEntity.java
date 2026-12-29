@@ -8,10 +8,14 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.FlyingMob;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TraceableEntity;
@@ -50,6 +54,9 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
 
     private final TargetingConditions enemies =
             TargetingConditions.forCombat().range(RANGE).selector(this::isEnemy);
+    private final TargetingConditions nearbyEnemies =
+            enemies.copy().ignoreLineOfSight().ignoreInvisibilityTesting();
+    private boolean combatFlight;
     private Vec3 flightVelocity = Vec3.ZERO;
 
     @Nullable
@@ -70,16 +77,45 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
     }
 
     public void launch(LivingEntity user) {
+        launch(user, 0);
+    }
+
+    public void launch(LivingEntity user, double lateralOffset) {
         owner = user;
-        moveTo(user.getX(), user.getEyeY() - getBbHeight() / 2, user.getZ(), user.getYRot(), user.getXRot());
-        // 在垂直于视线的圆盘上均匀取点，向正上方或正下方发射时也保持十度半角。
         Vec3 forward = user.getLookAngle();
         Vec3 right = Vec3.directionFromRotation(0, user.getYRot() + 90.0F);
         Vec3 up = right.cross(forward);
+        var arm = user.getUsedItemHand() == InteractionHand.MAIN_HAND
+                ? user.getMainArm()
+                : user.getMainArm().getOpposite();
+        double side = arm == HumanoidArm.RIGHT ? 0.38 : -0.38;
+        Vec3 eye = user.getEyePosition();
+        Vec3 hand = eye.add(forward.scale(0.55))
+                .add(right.scale(side + lateralOffset))
+                .add(up.scale(-0.12));
+        Vec3 origin = unobstructedOrigin(eye, hand);
+        moveTo(origin.x, origin.y - getBbHeight() / 2, origin.z, user.getYRot(), user.getXRot());
+        // 在垂直于视线的圆盘上均匀取点，向正上方或正下方发射时也保持十度半角。
         double angle = user.getRandom().nextDouble() * Math.TAU;
         double radius = Math.sqrt(user.getRandom().nextDouble()) * SPREAD_RADIUS;
         Vec3 direction = forward.add(right.scale(radius * Math.cos(angle))).add(up.scale(radius * Math.sin(angle)));
         fly(direction.normalize().scale(SPEED));
+    }
+
+    /** 将障碍物按飞蛾的半尺寸向外扩展，沿视点到持物手的路径截取最近的安全位置。 */
+    private Vec3 unobstructedOrigin(Vec3 eye, Vec3 hand) {
+        double radius = getBbWidth() * 0.5 + 1.0E-4;
+        double halfHeight = getBbHeight() * 0.5 + 1.0E-4;
+        AABB sweep = new AABB(eye, hand).inflate(radius, halfHeight, radius);
+        Vec3 result = hand;
+        for (var shape : level().getBlockCollisions(this, sweep)) {
+            for (AABB box : shape.toAabbs()) {
+                AABB obstacle = box.inflate(radius, halfHeight, radius);
+                if (obstacle.contains(eye)) return eye;
+                result = obstacle.clip(eye, result).orElse(result);
+            }
+        }
+        return result;
     }
 
     private void fly(Vec3 velocity) {
@@ -109,6 +145,11 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
     }
 
     @Override
+    public void handleEntityEvent(byte event) {
+        if (event != EntityEvent.POOF) super.handleEntityEvent(event);
+    }
+
+    @Override
     public void tick() {
         Vec3 start = position();
         super.tick();
@@ -117,11 +158,10 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
                 Vec3 point = start.lerp(position(), random.nextDouble());
                 level().addParticle(ParticleTypes.GLOW, point.x, point.y + getBbHeight() / 2, point.z, 0, 0, 0);
             }
-        } else if (isAlive()
-                && (horizontalCollision || verticalCollision)
-                && getTarget() == null
-                && findPrey(true) == null) {
-            tryPlaceMoonworm(start);
+        } else if (isAlive() && !combatFlight && (horizontalCollision || verticalCollision)) {
+            // 碰撞发生在移动之后。重新检查落点周围的敌情，遮挡和隐身仅影响追击。
+            combatFlight = getTarget() != null || nearestEnemy(nearbyEnemies) != null;
+            if (!combatFlight) tryPlaceMoonworm(start);
         }
         if (!level().isClientSide && tickCount >= LIFETIME && !isRemoved()) {
             discard();
@@ -171,7 +211,9 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
 
     @Override
     protected void customServerAiStep() {
-        LivingEntity target = findPrey(false);
+        LivingEntity target = findPrey();
+        // 参与过战斗的小飞蛾即使失去目标，也只会继续飞行和索敌。
+        if (target != null || tickCount == 1 && nearestEnemy(nearbyEnemies) != null) combatFlight = true;
         updateDefense(target);
         if (flightVelocity.lengthSqr() < 1.0E-8) flightVelocity = getLookAngle().scale(SPEED);
         if (target == null) {
@@ -200,20 +242,25 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
     }
 
     @Nullable
-    private LivingEntity findPrey(boolean onCollision) {
+    private LivingEntity findPrey() {
         LivingEntity target = getTarget();
         if (target != null && enemies.test(this, target)) return target;
-        if (!onCollision && target == null && tickCount > 1 && tickCount % 4 != 0) return null;
-        setTarget(level().getNearestEntity(
+        if (target == null && tickCount > 1 && tickCount % 4 != 0) return null;
+        setTarget(nearestEnemy(enemies));
+        target = getTarget();
+        return target != null && enemies.test(this, target) ? target : null;
+    }
+
+    @Nullable
+    private LivingEntity nearestEnemy(TargetingConditions conditions) {
+        return level().getNearestEntity(
                         LivingEntity.class,
-                        enemies,
+                        conditions,
                         this,
                         getX(),
                         getY(),
                         getZ(),
-                        getBoundingBox().inflate(RANGE)));
-        target = getTarget();
-        return target != null && enemies.test(this, target) ? target : null;
+                        getBoundingBox().inflate(RANGE));
     }
 
     private void updateDefense(@Nullable LivingEntity target) {
@@ -243,6 +290,16 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
         // 小飞蛾与目标接触时不应推动目标或挤开其他小飞蛾。
     }
 
+    @Override
+    public void push(Entity other) {
+        // 其他实体主动处理接触时也不向其施加反向推力。
+    }
+
+    @Override
+    protected void blockedByShield(LivingEntity defender) {
+        // 原版近战格挡会另行击退防御者，不受伤害类型的 NO_KNOCKBACK 标签限制。
+    }
+
     /** 每只小飞蛾独立计时，仅本次近战伤害绕过受击冷却。 */
     private static final class Bite extends DamageSource {
         Bite(NightMothEntity moth) {
@@ -252,7 +309,10 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
         @Override
         public boolean is(TagKey<DamageType> tag) {
             // 保留使用者的伤害归属，避免原版的高优先级复仇任务因虫咬而转向使用者。
-            return tag == DamageTypeTags.BYPASSES_COOLDOWN || tag == DamageTypeTags.NO_ANGER || super.is(tag);
+            return tag == DamageTypeTags.BYPASSES_COOLDOWN
+                    || tag == DamageTypeTags.NO_ANGER
+                    || tag == DamageTypeTags.NO_KNOCKBACK
+                    || super.is(tag);
         }
     }
 }

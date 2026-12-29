@@ -139,6 +139,22 @@ public final class Materials {
     /** 「弦」的掉落物，贴图来自模型包里的 string.png */
     public static final DeferredItem<Item> STRING = ITEMS.registerSimpleItem("string", new Item.Properties());
 
+    // 这些材料仅由不稳定液体的专用渔获表产出。
+    public static final DeferredItem<Item> CHEELA = ITEMS.registerSimpleItem("cheela", new Item.Properties());
+    public static final DeferredItem<Item> PURPLE_FISH = ITEMS.registerSimpleItem("purple_fish", new Item.Properties());
+    public static final DeferredItem<Item> RAINBOW_FISH =
+            ITEMS.registerSimpleItem("rainbow_fish", new Item.Properties());
+    public static final DeferredItem<Item> SPOTTED_JELLYFISH =
+            ITEMS.registerSimpleItem("spotted_jellyfish", new Item.Properties());
+    public static final DeferredItem<Item> OUROBOROS_WORM =
+            ITEMS.registerSimpleItem("ouroboros_worm", new Item.Properties());
+
+    // 备用物品仅注册物品及外观，不加入创造模式物品栏和渔获表。
+    public static final DeferredItem<Item> RESERVED_01 = ITEMS.registerSimpleItem("reserved_01", new Item.Properties());
+    public static final DeferredItem<Item> RESERVED_02 = ITEMS.registerSimpleItem("reserved_02", new Item.Properties());
+    public static final DeferredItem<Item> RESERVED_03 = ITEMS.registerSimpleItem("reserved_03", new Item.Properties());
+    public static final DeferredItem<Item> RESERVED_04 = ITEMS.registerSimpleItem("reserved_04", new Item.Properties());
+
     /**
      * 强效转换粉的投掷物：两瓶粉共用一个类，方向靠实体类型分，见
      * {@link TransformationPowderEntity}

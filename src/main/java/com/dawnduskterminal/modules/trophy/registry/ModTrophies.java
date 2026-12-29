@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.trophy.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.trophy.content.ArmorStatue;
 import com.dawnduskterminal.modules.trophy.content.Paintings;
 import com.dawnduskterminal.modules.trophy.content.RangerFigurine;
 import com.dawnduskterminal.modules.trophy.content.Trophies;
@@ -9,16 +10,19 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * 奖杯模块的物品注册表
+ * 奖杯模块的注册表。
  */
 public final class ModTrophies {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DawnDuskTerminal.MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DawnDuskTerminal.MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DawnDuskTerminal.MOD_ID);
 
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, DawnDuskTerminal.MOD_ID);
@@ -45,7 +49,9 @@ public final class ModTrophies {
 
     public static void register(IEventBus bus) {
         RangerFigurine.touch();
+        ArmorStatue.touch();
         BLOCKS.register(bus);
+        BLOCK_ENTITIES.register(bus);
         Trophies.touch();
         Paintings.touch();
         ITEMS.register(bus);

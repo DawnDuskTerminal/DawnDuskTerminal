@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:fishing",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "dawnduskterminal:cheela",
+          "weight": 15
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dawnduskterminal:purple_fish",
+          "weight": 20
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dawnduskterminal:rainbow_fish",
+          "weight": 20
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dawnduskterminal:spotted_jellyfish",
+          "weight": 15
+        },
+        {
+          "type": "minecraft:item",
+          "name": "dawnduskterminal:ouroboros_worm",
+          "weight": 10
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:chorus_fruit",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:ender_pearl",
+          "weight": 3
+        }
+      ]
+    }
+  ]
+}

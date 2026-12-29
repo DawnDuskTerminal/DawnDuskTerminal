@@ -1,0 +1,8 @@
+{
+  "parent": "dawnduskterminal:block/armor_statue_arm",
+  "transform": {
+    "origin": [0.4375, 0.625, 0.5],
+    "translation": [0.375, 0.9375, 0],
+    "rotation": [{ "z": 7 }, { "x": 9 }]
+  }
+}

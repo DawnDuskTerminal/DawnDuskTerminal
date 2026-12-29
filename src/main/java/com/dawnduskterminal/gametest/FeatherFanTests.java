@@ -54,6 +54,23 @@ public final class FeatherFanTests {
             shot.discard();
         }
         helper.assertTrue(left && right, "射弹应当向视线两侧散开。");
+
+        player.releaseUsingItem();
+        int damage = fan.getDamageValue();
+        target.setDeltaMovement(Vec3.ZERO);
+        var spare = Weapons.DEAD_MANS_FEATHER_FAN.toStack();
+        player.setItemInHand(InteractionHand.OFF_HAND, spare);
+        for (int tick = 0; tick < 20; tick++) {
+            helper.assertTrue(player.getCooldowns().isOnCooldown(fan.getItem()), "提前松手后仍应保持 20 刻冷却。");
+            fan.use(level, player, InteractionHand.MAIN_HAND);
+            spare.use(level, player, InteractionHand.OFF_HAND);
+            player.getCooldowns().tick();
+        }
+        helper.assertTrue(target.getDeltaMovement().equals(Vec3.ZERO), "冷却期间连续扇动不得再次击退目标。");
+        helper.assertTrue(fan.getDamageValue() == damage && spare.getDamageValue() == 0, "冷却期间两把羽扇均不得消耗耐久。");
+        helper.assertTrue(
+                helper.getEntities(Weapons.FEATHER_FAN_PROJECTILE.get()).isEmpty(), "换手不得绕过冷却发射射弹。");
+        helper.assertFalse(player.getCooldowns().isOnCooldown(fan.getItem()), "连续点击不得延长冷却时间。");
         helper.succeed();
     }
 
@@ -84,6 +101,7 @@ public final class FeatherFanTests {
         helper.assertTrue(left && right, "向下发射的射弹仍应向两侧散开。");
 
         player.stopUsingItem();
+        for (int tick = 0; tick < 20; tick++) player.getCooldowns().tick();
         player.getRandom().setSeed(0L);
         fan.use(level, player, InteractionHand.MAIN_HAND);
         var second = level.getEntitiesOfClass(

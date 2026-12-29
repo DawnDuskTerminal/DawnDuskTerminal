@@ -105,6 +105,84 @@ public final class EquipmentArtTests {
     }
 
     @GameTest(template = "ddt_empty")
+    public static void phantomShieldUsesKnightmetalModelAndUv(GameTestHelper helper) throws IOException {
+        var model = json("models/item/phantom_shield");
+        String parent = "twilightforest:item/knightmetal_shield";
+        helper.assertTrue(
+                parent.equals(model.get("parent").getAsString()) && !model.has("elements") && !model.has("display"),
+                "幻影盾必须沿用骑士盾牌的模型和显示变换。");
+        var blocking = model.getAsJsonArray("overrides").get(0).getAsJsonObject();
+        helper.assertTrue(
+                (parent + "_blocking").equals(blocking.get("model").getAsString())
+                        && blocking.getAsJsonObject("predicate").get("blocking").getAsInt() == 1,
+                "举盾时必须沿用骑士盾牌的格挡模型。");
+        try (var input = EquipmentArtTests.class
+                .getModule()
+                .getResourceAsStream("assets/minecraft/atlases/shield_patterns.json")) {
+            helper.assertTrue(input != null, "幻影盾必须在盾牌图集中注册。");
+            var atlas = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+            boolean found = false;
+            for (var entry : atlas.getAsJsonArray("sources")) {
+                var source = entry.getAsJsonObject();
+                if ("minecraft:single".equals(source.get("type").getAsString())
+                        && "dawnduskterminal:item/phantom_shield"
+                                .equals(source.get("resource").getAsString())) {
+                    found = true;
+                }
+            }
+            helper.assertTrue(found, "幻影盾须与骑士盾牌共用盾牌图集，以保持附魔光效的比例。");
+        }
+        var image = texture(helper, "item/phantom_shield", 64, 32);
+        try (var input = twilightforest.init.TFItems.class.getResourceAsStream(
+                "/assets/twilightforest/textures/entity/knightmetal_shield.png")) {
+            var original = ImageIO.read(input);
+            helper.assertTrue(
+                    original.getWidth() == image.getWidth() && original.getHeight() == image.getHeight(),
+                    "幻影盾的贴图分辨率必须与骑士盾牌相同。");
+            for (int y = 0; y < image.getHeight(); y++) {
+                for (int x = 0; x < image.getWidth(); x++) {
+                    helper.assertTrue(
+                            (image.getRGB(x, y) >>> 24) == (original.getRGB(x, y) >>> 24), "幻影盾的着色区域必须与骑士盾牌一致。");
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void nightMothChargeModelsFollowUseStages(GameTestHelper helper) throws IOException {
+        String path = "item/" + Weapons.NIGHT_MOTH.getId().getPath();
+        var model = json("models/" + path);
+        var overrides = model.getAsJsonArray("overrides");
+        helper.assertTrue(overrides.size() == 3, "夜蛾应有三段蓄力贴图。");
+        var frames = new java.util.ArrayList<int[]>();
+        for (int stage = 0; stage <= 3; stage++) {
+            var frame = model;
+            if (stage > 0) {
+                var override = overrides.get(stage - 1).getAsJsonObject();
+                var predicate = override.getAsJsonObject("predicate");
+                helper.assertTrue(
+                        predicate
+                                        .get(DawnDuskTerminal.id("charge_stage").toString())
+                                        .getAsFloat()
+                                == stage,
+                        "蓄力模型应按阶段升序声明，以便后续阶段覆盖前一阶段。");
+                frame = json("models/" + localPath(helper, override.get("model").getAsString()));
+                helper.assertTrue(frame.get("parent").equals(model.get("parent")), "蓄力时应沿用普通物品的显示变换。");
+            }
+            var layer = localPath(
+                    helper, frame.getAsJsonObject("textures").get("layer0").getAsString());
+            var pixels = texture(helper, layer, 16, 16).getRGB(0, 0, 16, 16, null, 0, 16);
+            for (var previous : frames) {
+                helper.assertFalse(java.util.Arrays.equals(previous, pixels), "夜蛾各阶段应使用不同的贴图。");
+            }
+            frames.add(pixels);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
     public static void diracSparksChangeEveryFrame(GameTestHelper helper) throws IOException {
         helper.assertTrue(DiracFlow.FRAMES == 16, "狄拉克动画应为 16 帧。");
         var ingot = texture(helper, "item/dirac_ingot", 16, 16 * DiracFlow.FRAMES);

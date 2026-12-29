@@ -1850,7 +1850,14 @@ public final class StructureTemplateTests {
                 "chests/towerwood_mining_hut",
                 "chests/towerwood_watchtower",
                 "chests/towerwood_furnace",
+                "chests/hedge_maze",
+                "chests/hedge_cloth",
+                "chests/small_hollow_hill",
                 "chests/chrono_mineshaft")) {
+            helper.assertTrue(
+                    tables.get(ResourceKey.create(Registries.LOOT_TABLE, DawnDuskTerminal.id(name)))
+                            .isPresent(),
+                    "缺少已注册的战利品表 " + name);
             String resource = "/data/dawnduskterminal/loot_table/" + name + ".json";
             try (InputStream in = StructureTemplateTests.class.getResourceAsStream(resource)) {
                 helper.assertTrue(in != null, "找不到 " + resource);

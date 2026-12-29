@@ -16,6 +16,12 @@
 
 火箭机弩所需的两根弦均为 `dawnduskterminal:string`。
 
+## 弦制钓鱼竿
+
+取得弦后即可解锁配方。
+将两份 `dawnduskterminal:string` 与一根 `minecraft:fishing_rod` 分放在三个合成格中，无须排列顺序。
+`StringFishingRodRecipe` 保留原竿的物品组件，包括附魔、诅咒、自定义名称和耐久损耗。
+
 ## 夜蛾、死人羽扇与大号角
 
 三种物品均在工作台中有序合成，每次产出一件。

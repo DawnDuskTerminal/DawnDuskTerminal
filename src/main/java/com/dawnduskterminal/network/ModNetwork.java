@@ -14,6 +14,8 @@ import com.dawnduskterminal.modules.experiment.network.ExpowheelBurstPayload;
 import com.dawnduskterminal.modules.experiment.network.ExpowheelInputPayload;
 import com.dawnduskterminal.modules.experiment.network.RequiemStartPayload;
 import com.dawnduskterminal.modules.experiment.network.RequiemStopPayload;
+import com.dawnduskterminal.modules.experiment.network.SwordSwingPayload;
+import com.dawnduskterminal.modules.experiment.network.TowerToolPulsePayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -24,6 +26,9 @@ public final class ModNetwork {
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
+        registrar.playToServer(SwordSwingPayload.TYPE, SwordSwingPayload.CODEC, SwordSwingPayload::handle);
+        registrar.playToClient(
+                TowerToolPulsePayload.TYPE, TowerToolPulsePayload.STREAM_CODEC, TowerToolPulsePayload::handle);
         registrar.playToServer(ExpowheelInputPayload.TYPE, ExpowheelInputPayload.CODEC, ExpowheelInputPayload::handle);
         registrar
                 .versioned("6")

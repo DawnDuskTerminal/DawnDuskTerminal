@@ -1,0 +1,23 @@
+{
+  "placement": {
+    "type": "dawnduskterminal:camp",
+    "salt": 701432212,
+    "spacing": 18,
+    "separation": 14,
+    "spread_type": "triangular",
+    "exclusion_zone": {
+      "other_set": "dawnduskterminal:fallen_trunk",
+      "chunk_count": 2
+    },
+    "tree_exclusion_zone": {
+      "other_set": "twilightforest:hollow_tree",
+      "chunk_count": 1
+    }
+  },
+  "structures": [
+    {
+      "structure": "dawnduskterminal:camp",
+      "weight": 1
+    }
+  ]
+}

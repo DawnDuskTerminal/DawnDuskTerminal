@@ -1,11 +1,14 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
@@ -31,9 +34,11 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
@@ -41,8 +46,11 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.Nullable;
 import twilightforest.entity.projectile.ChainBlock;
 import twilightforest.init.TFEntities;
@@ -50,6 +58,9 @@ import twilightforest.init.TFItems;
 import twilightforest.init.TFSounds;
 
 import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Function;
 
 /**
  * 「活盔甲」：一具会走路的空盔甲
@@ -73,9 +84,9 @@ import java.util.EnumSet;
  * </ul>
  *
  * <h2>链锤与盾牌</h2>
- * 主手是链锤（{@code twilightforest:block_and_chain}）时不再近身，改成把链锤甩出去 —— 直接造一枚
- * 暮色森林自己的 {@link ChainBlock}，所以飞行、命中、回手、磨损全是链锤本身那一套，这里只负责瞄准与冷却。
- * 副手是骑士盾牌时，对手进到近战范围（正面）或自己刚挨过打的那段时间里会举盾（{@link #updateShield}），
+ * 主手持有链锤（{@code twilightforest:block_and_chain}）时优先投掷暮色森林的 {@link ChainBlock}。
+ * 仅在受阻无法拉开距离或会合途中遇敌时使用普通近战。
+ * 副手持盾时，仅在正面敌人挥击或受到来自正面的攻击时短暂举盾（{@link #updateShield}），
  * 挡不挡得住交给原版 {@code isDamageSourceBlocked}；磨损与斧头破盾照 {@code Player} 那两条写，
  * 见 {@link #hurtCurrentlyUsedShield} 与 {@link #blockUsingShield}
  */
@@ -118,8 +129,11 @@ public class LivingArmorEntity extends Monster {
     /** 斧头破盾之后封多久，与原版 {@code Player#disableShield} 的 100 tick 同一个值（5 秒） */
     public static final int SHIELD_DISABLED_TICKS = 100;
 
-    /** 挨过一下之后盾牌至少再举多久（tick）：远处射来的箭，挨过一次之后才会举盾 */
-    public static final int SHIELD_HOLD_TICKS = 60;
+    /** 单次举盾的持续时间上限。连续受击不延长本次防御。 */
+    public static final int SHIELD_HOLD_TICKS = 12;
+
+    /** 收盾后至少间隔此游戏刻数，方可再次举盾。 */
+    public static final int SHIELD_COOLDOWN_TICKS = 24;
 
     /**
      * 举盾时把移动输入缩到这个比例
@@ -133,10 +147,10 @@ public class LivingArmorEntity extends Monster {
     /** 斧头破盾剩下的 tick；{@code 0} 表示盾牌还能用。只在服务端有意义 */
     private int shieldDisabledTicks;
 
-    /** 「刚挨过打」的剩余 tick：这段时间里盾牌一直举着 */
+    /** 当前举盾动作的剩余游戏刻数。 */
     private int shieldHoldTicks;
 
-    /** 出手之后还剩多少 tick 不举盾；{@code 0} 表示可以举 */
+    /** 收盾或攻击后的剩余冷却时间。 */
     private int shieldDownTicks;
 
     /** 当前这一下会不会被盾挡掉：只在 {@link #hurt} 调用 {@code super.hurt} 的那一小段里为真 */
@@ -158,13 +172,13 @@ public class LivingArmorEntity extends Monster {
     /** 找靠山与找玩家的搜索半径 */
     private static final double ALLY_SEARCH_RADIUS = 16.0D;
 
-    /** 靠山在这个距离以内就不再挪窝，直接贴上去打 */
+    /** 支援时的活动半径。超过此距离后优先与同伴会合。 */
     private static final double ALLY_KEEP_DISTANCE = 6.0D;
 
     /** 找靠山隔多久扫一次场：每 tick 扫一遍 16 格内的生物太贵 */
     private static final int ALLY_RESCAN_TICKS = 20;
 
-    /** 逃跑时看多远的玩家 */
+    /** 撤退时搜索附近玩家与友善阵营生物的半径。 */
     private static final double FLEE_SEARCH_RADIUS = 16.0D;
 
     /** 逃跑时一次跑到离当前位置多远的地方 */
@@ -204,16 +218,10 @@ public class LivingArmorEntity extends Monster {
             if (this.shieldDisabledTicks > 0) {
                 this.shieldDisabledTicks--;
             }
-            if (this.shieldHoldTicks > 0) {
-                this.shieldHoldTicks--;
-            }
             if (this.shieldDownTicks > 0) {
                 this.shieldDownTicks--;
             }
             this.updateShield();
-            if (this.isGuarding() && this.isSprintCharging()) {
-                this.setSprintCharging(false);
-            }
             if (this.getTarget() == null && !this.isWounded()) {
                 this.setSprintCharging(false);
             }
@@ -237,12 +245,46 @@ public class LivingArmorEntity extends Monster {
                 .add(Attributes.ATTACK_SPEED, 4.0D);
     }
 
-    /**
-     * 生成时穿装备
-     *
-     * <p>不看 {@link MobSpawnType}：这只生物暂时不自然生成，刷怪蛋与 {@code /summon} 是仅有的两条路，
-     * 若只给 {@code NATURAL} 穿装备，从刷怪蛋放出来的会是一只空盔甲架。掉落概率沿用 {@code Mob} 的默认值
-     */
+    /** 雕像破碎后在原位转化。附近的玩家、生物和流体均不应阻止转化。 */
+    public static void awakenFromStatue(
+            ServerLevel level, Vec3 position, Direction facing, Function<EquipmentSlot, ItemStack> equipment) {
+        if (!hasFullArmor(equipment)) {
+            return;
+        }
+        LivingArmorEntity armor = LivingArmor.LIVING_ARMOR.get().create(level);
+        if (armor == null) {
+            return;
+        }
+        float yaw = facing.toYRot();
+        armor.moveTo(position, yaw, 0.0F);
+        armor.setYHeadRot(yaw);
+        armor.setYBodyRot(yaw);
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot != EquipmentSlot.BODY) {
+                armor.setItemSlot(slot, equipment.apply(slot).copy());
+            }
+        }
+        EventHooks.finalizeMobSpawn(
+                armor, level, level.getCurrentDifficultyAt(armor.blockPosition()), MobSpawnType.TRIGGERED, null);
+        // 原版生成流程会随机指定惯用手。雕像唤醒后仍须以右手持主手物品。
+        armor.setLeftHanded(false);
+        level.addFreshEntity(armor);
+    }
+
+    /** 南瓜、鞘翅等物品可以陈列在雕像上，但不能代替盔甲。 */
+    private static boolean hasFullArmor(Function<EquipmentSlot, ItemStack> equipment) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) {
+                continue;
+            }
+            if (!(equipment.apply(slot).getItem() instanceof ArmorItem piece) || piece.getEquipmentSlot() != slot) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 保留雕像提供的全套装备，其余生成途径按原有规则选取装备。 */
     @SuppressWarnings("deprecation")
     @Override
     public SpawnGroupData finalizeSpawn(
@@ -251,8 +293,15 @@ public class LivingArmorEntity extends Monster {
             MobSpawnType spawnType,
             @Nullable SpawnGroupData spawnGroupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
-        LivingArmorLoadout.equip(this);
+        if (spawnType != MobSpawnType.TRIGGERED || !hasFullArmor(this::getItemBySlot)) {
+            this.equipOnSpawn();
+        }
         return data;
+    }
+
+    /** 在完成原版生成流程后装备当前实体对应的武器和护甲。 */
+    protected void equipOnSpawn() {
+        LivingArmorLoadout.equip(this);
     }
 
     @Override
@@ -261,18 +310,15 @@ public class LivingArmorEntity extends Monster {
         // 下雨时先躲进有顶的地方：露天的地面生物每 2 秒挨一点雨滴伤害，见 SeekRainShelterGoal。
         // 它排在受伤与攻击之前：淋着雨还要打，等于站在原地掉血
         this.goalSelector.addGoal(1, new SeekRainShelterGoal(this));
-        // 半血以下压过攻击：逃跑，或者贴着靠山跟着打，见 WoundedGoal
-        this.goalSelector.addGoal(2, new WoundedGoal(this));
-        // 健康时：链锤拉开距离扔，斧头起跳劈，其余贴脸砍；追远目标时疾跑，见 ArmorAttackGoal
-        this.goalSelector.addGoal(3, new ArmorAttackGoal(this));
+        // 追击、协同作战与撤退共用寻路和武器冷却，避免跟随目标独占移动控制权。
+        this.goalSelector.addGoal(2, new ArmorAttackGoal(this));
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, CHASE_SPEED));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        // 半血以下不主动找玩家：那时候由 WoundedGoal 决定是逃还是跟着靠山打
+        // 低于半血后仅在同伴附近或会合途中搜索敌人，避免远距离追击。
         this.targetSelector.addGoal(
                 2, new NearestAttackableTargetGoal<>(this, Player.class, true, candidate -> !this.isWounded()));
-        // 友善阵营同样只在健康时主动索敌；半血以下该做的是逃，见 WoundedGoal
         FriendlyFaction.addTargetGoal(this, 3, candidate -> !this.isWounded());
     }
 
@@ -281,41 +327,47 @@ public class LivingArmorEntity extends Monster {
         return this.getMainHandItem().is(TFItems.BLOCK_AND_CHAIN.get());
     }
 
-    /** 副手是不是骑士盾牌 */
+    /** 原版盾牌、骑士盾牌与幻影盾均通过格挡能力识别。 */
     public boolean hasShield() {
-        return this.getOffhandItem().is(TFItems.KNIGHTMETAL_SHIELD.get());
+        return this.getOffhandItem().canPerformAction(ItemAbilities.SHIELD_BLOCK);
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return target != this
+                && !(target instanceof Player player && player.isCreative())
+                && !this.isAlliedTo(target)
+                && super.canAttack(target);
     }
 
     /**
-     * 受击：盾牌判定交给原版，这里只补「挨了一下就举住盾」与记仇
-     *
-     * <p>挡不挡得住由 {@code LivingEntity#hurt} 里那条原版分支判（{@link #isBlocking}
-     * 决定「算不算挡着」，{@code isDamageSourceBlocked} 决定方向与标签），这里不另写判定
-     *
-     * <p>记仇那一段：<b>不管隔多远，谁打就钉谁</b>。原版 {@code HurtByTargetGoal} 还要过一遍
-     * {@code TargetingConditions}，而且在 {@code Mob.serverAiStep} 里的执行顺序排在攻击目标之后，
-     * 远距离挨了一箭再「等下一 tick 的目标选择」会慢一拍。半血以下不钉：那时候该做的是逃
+     * 正面攻击可以触发即时举盾。无攻击者、不可攻击的来源及穿盾伤害均不触发此动作。
+     * 原版负责判定方向、穿透箭与实际格挡。受伤或格挡后，健康状态下立即锁定攻击者。
      */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (amount > 0.0F && !this.level().isClientSide()) {
-            this.shieldHoldTicks = SHIELD_HOLD_TICKS;
+        // 虫咬等不引发仇恨的伤害仍保留伤害归属，不据此举盾或锁定发射者。
+        LivingEntity attacker = !source.is(DamageTypeTags.NO_ANGER)
+                        && source.getEntity() instanceof LivingEntity living
+                        && this.canAttack(living)
+                ? living
+                : null;
+        if (amount > 0.0F
+                && attacker != null
+                && !this.level().isClientSide()
+                && !source.is(DamageTypeTags.BYPASSES_SHIELD)
+                && source.getSourcePosition() != null) {
+            this.tryRaiseShield(attacker);
         }
-        // 这一下会不会被盾挡掉，要在 super.hurt 之前问：挡盾分支在里面跑，出去就看不到了
-        this.blockedThisHit = amount > 0.0F && this.isDamageSourceBlocked(source);
+        boolean blocked = amount > 0.0F && this.isDamageSourceBlocked(source);
+        this.blockedThisHit = blocked;
         boolean hurt;
         try {
             hurt = super.hurt(source, amount);
         } finally {
             this.blockedThisHit = false;
         }
-        if (hurt
-                && !this.level().isClientSide()
-                && !this.isWounded()
-                && source.getEntity() instanceof LivingEntity attacker
-                && attacker != this
-                && this.canAttack(attacker)
-                && !this.isAlliedTo(attacker)) {
+        if ((hurt || blocked) && !this.level().isClientSide() && !this.isWounded() && attacker != null) {
             this.setTarget(attacker);
         }
         return hurt;
@@ -326,7 +378,7 @@ public class LivingArmorEntity extends Monster {
      *
      * <ol>
      *   <li>判据是 {@link #blockedThisHit}，不是 {@link #isBlocking}：前者是「这一下真的被盾挡下了」，
-     *       后者只是「副手有盾且没在出手窗口」（{@code hurt} 之前置好、每次结算后即清空，
+     *       后者只表示正在举盾（{@code hurt} 之前置好、每次结算后即清空，
      *       见 {@link #hurt}）。背后打中、破盾那一下、斧头破盾之后都是「有盾但没挡住」，
      *       拿 {@code isBlocking} 当判据会让普通受伤音永远不播</li>
      *   <li>原版 {@code LivingEntity#hurt} 里那句 {@code playHurtSound} 是无条件的
@@ -372,57 +424,53 @@ public class LivingArmorEntity extends Monster {
         super.knockback(strength, x, z);
     }
 
-    /**
-     * 举盾 / 收盾：只管外观与朝向，挡不挡由 {@link #isBlocking} 决定
-     *
-     * <p>{@code startUsingItem} 让手臂把盾立在胸前（客户端读的是物品使用状态），
-     * {@link #faceThreat} 把头转向对手（原版按头的朝向判正反面）。
-     * 这两条都是「看起来像在举盾」的部分，与挡伤判定解耦
-     */
+    /** 近身对手挥击时可提前格挡。仅持有目标不会触发举盾，也不会延长已有动作。 */
     private void updateShield() {
-        if (this.shouldRaiseShield()) {
-            this.startUsingItem(InteractionHand.OFF_HAND);
-            this.faceThreat();
-        } else if (this.getUseItem().is(TFItems.KNIGHTMETAL_SHIELD.get())) {
+        LivingEntity target = this.getTarget();
+        if (this.shieldHoldTicks > 0) {
+            if (--this.shieldHoldTicks == 0
+                    || !this.isBlocking()
+                    || target == null
+                    || !this.canAttack(target)
+                    || !this.isInFront(target)
+                    || !this.getSensing().hasLineOfSight(target)) {
+                this.lowerShield();
+            } else {
+                this.faceThreat(target);
+            }
+        } else if (target != null
+                && target.swinging
+                && this.distanceToSqr(target) <= MELEE_REACH * MELEE_REACH
+                && this.canAttack(target)) {
+            this.tryRaiseShield(target);
+        }
+    }
+
+    private void tryRaiseShield(LivingEntity threat) {
+        if (this.shieldHoldTicks > 0
+                || this.shieldDownTicks > 0
+                || this.isShieldDisabled()
+                || this.isUsingItem()
+                || !this.hasShield()
+                || !this.isAlive()
+                || (this.isWounded() && this.followedAlly() == null)
+                || !this.isInFront(threat)
+                || !this.getSensing().hasLineOfSight(threat)) {
+            return;
+        }
+        this.startUsingItem(InteractionHand.OFF_HAND);
+        if (this.isBlocking()) {
+            this.shieldHoldTicks = SHIELD_HOLD_TICKS;
+            this.setSprintCharging(false);
+        }
+    }
+
+    private void lowerShield() {
+        this.shieldHoldTicks = 0;
+        this.shieldDownTicks = SHIELD_COOLDOWN_TICKS;
+        if (this.isUsingItem() && this.getUsedItemHand() == InteractionHand.OFF_HAND) {
             this.stopUsingItem();
         }
-    }
-
-    /**
-     * 实际上是否举着盾：与 {@link #updateShield()} 共用同一个判据
-     *
-     * <p>{@link #isBlocking()} 只表示「副手有盾且不在出手窗口」，挡伤判定一直用它。
-     * 移速与疾跑必须跟着真正举起来的状态走，否则持盾骑士会全程按举盾速度走，也永远不能疾跑。
-     */
-    private boolean isGuarding() {
-        return this.shouldRaiseShield();
-    }
-
-    /**
-     * 该不该举着盾：只在两种时候举，别的时候一律收着
-     *
-     * <ol>
-     *   <li><b>对手就在正面的攻击范围里</b>：目标活着、距离不超过 {@link #MELEE_REACH}、
-     *       而且在自己头朝向的正前方。逃跑时目标被清空、正面也朝着逃跑方向，
-     *       所以不会出现「背对着人举盾」</li>
-     *   <li><b>刚挨过打</b>：{@value #SHIELD_HOLD_TICKS} tick 以内，远处射来的箭也算</li>
-     * </ol>
-     */
-    private boolean shouldRaiseShield() {
-        if (!this.hasShield() || this.isShieldDisabled() || this.shieldDownTicks > 0) {
-            return false;
-        }
-        if (this.shieldHoldTicks > 0) {
-            return true;
-        }
-        LivingEntity target = this.getTarget();
-        if (target == null || !target.isAlive()) {
-            return false;
-        }
-        if (this.distanceToSqr(target) > MELEE_REACH * MELEE_REACH) {
-            return false;
-        }
-        return this.isInFront(target);
     }
 
     /** {@code other} 是不是在这只生物头朝向的正前方（水平面上点积 &gt; 0） */
@@ -442,11 +490,7 @@ public class LivingArmorEntity extends Monster {
      * 生物的 {@code LookControl} 是渐变的，还会被别的目标、闲逛拽走，头没转过来的那几 tick 里
      * 正面的攻击也会被当成侧面。举盾时直接把头定在对手身上
      */
-    private void faceThreat() {
-        LivingEntity threat = this.getTarget();
-        if (threat == null || !threat.isAlive()) {
-            return;
-        }
+    private void faceThreat(LivingEntity threat) {
         double dx = threat.getX() - this.getX();
         double dz = threat.getZ() - this.getZ();
         if (dx * dx + dz * dz < 1.0E-4D) {
@@ -455,31 +499,20 @@ public class LivingArmorEntity extends Monster {
         this.setYHeadRot((float) (Math.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F);
     }
 
-    /**
-     * 算不算「挡着」：副手有盾、并且没被斧头封住、也不是刚出手的那 8 tick
-     *
-     * <p>不要求「正在用物品」，也不要求举够几 tick —— 那两个状态在实战里都出现过
-     * 「盾看着举着、拳照样打进来」。正反面、{@code #minecraft:bypasses_shield}、穿透箭
-     * 仍然按原版 {@code isDamageSourceBlocked} 判
-     */
+    /** 格挡从实际举盾的第一刻生效。未举盾时不提供被动格挡。 */
     @Override
     public boolean isBlocking() {
-        return this.hasShield() && !this.isShieldDisabled() && this.shieldDownTicks <= 0;
+        return this.isUsingItem()
+                && this.getUsedItemHand() == InteractionHand.OFF_HAND
+                && this.hasShield()
+                && !this.isShieldDisabled();
     }
 
-    /**
-     * 举盾时把移动输入按 {@link #GUARD_SPEED_FACTOR} 缩
-     *
-     * <p>{@code MoveControl} 每 tick 按移动速度属性设好 {@code speed}，这里在它之上再乘一层，
-     * 于是 {@code travel} 拿到的就是被砍掉八成之后的值，与玩家举盾时的输入缩放等价。
-     * 不能用属性修饰符做这件事：实测属性 0.3 → 4.73 格每秒，属性 0.06 只剩 0.05 格每秒。
-     * 这里看的是真正举盾的状态，不是 {@link #isBlocking()}：副手有盾就一直算挡着，
-     * 拿挡伤判定算移速会让持盾骑士永远走不动。
-     */
+    /** 仅在实际举盾时降低移动输入，保留原有速度属性。 */
     @Override
     public float getSpeed() {
         float base = super.getSpeed();
-        return this.isGuarding() ? base * GUARD_SPEED_FACTOR : base;
+        return this.isBlocking() ? base * GUARD_SPEED_FACTOR : base;
     }
 
     /**
@@ -495,7 +528,7 @@ public class LivingArmorEntity extends Monster {
             return;
         }
         ItemStack shield = this.getOffhandItem();
-        if (!shield.is(TFItems.KNIGHTMETAL_SHIELD.get()) || amount < ShieldItem.MINIMUM_DURABILITY_DAMAGE) {
+        if (!this.hasShield() || amount < ShieldItem.MINIMUM_DURABILITY_DAMAGE) {
             return;
         }
         if (!(this.level() instanceof ServerLevel serverLevel)) {
@@ -529,7 +562,7 @@ public class LivingArmorEntity extends Monster {
             return;
         }
         this.shieldDisabledTicks = SHIELD_DISABLED_TICKS;
-        this.stopUsingItem();
+        this.lowerShield();
         this.playSound(SoundEvents.SHIELD_BREAK, 0.8F, 0.8F + this.getRandom().nextFloat() * 0.4F);
     }
 
@@ -542,10 +575,10 @@ public class LivingArmorEntity extends Monster {
         if (!this.hasShield()) {
             return;
         }
-        this.shieldDownTicks = SHIELD_SWING_LOWER_TICKS;
-        if (this.getUseItem().is(TFItems.KNIGHTMETAL_SHIELD.get())) {
-            this.stopUsingItem();
+        if (this.shieldHoldTicks > 0) {
+            this.lowerShield();
         }
+        this.shieldDownTicks = Math.max(this.shieldDownTicks, SHIELD_SWING_LOWER_TICKS);
     }
 
     /**
@@ -607,18 +640,24 @@ public class LivingArmorEntity extends Monster {
     }
 
     /**
-     * 打一下：主手是链锤就甩出去（冷却由调用方管），其余走近战
+     * 链锤只在投掷距离内发射。无法拉开距离时，沿用普通近战的距离和伤害。
      *
-     * <p>近战自己算伤害而不是调 {@code Mob#doHurtTarget}，理由见 {@link #meleeAttack}
+     * @return 本次攻击的冷却时间。未进入攻击范围时返回零。
      */
-    public void attackTarget(LivingEntity target) {
-        this.lowerShieldForAttack();
-        if (this.hasFlail()) {
+    public int attackTarget(LivingEntity target) {
+        double distance = this.distanceTo(target);
+        if (this.hasFlail() && distance >= FLAIL_MIN_RANGE && distance <= FLAIL_RANGE) {
+            this.lowerShieldForAttack();
             this.throwFlail(target);
-            return;
+            return FLAIL_COOLDOWN;
         }
+        if (distance > MELEE_REACH) {
+            return 0;
+        }
+        this.lowerShieldForAttack();
         this.swing(InteractionHand.MAIN_HAND);
         this.meleeAttack(target);
+        return this.attackInterval();
     }
 
     /**
@@ -721,7 +760,7 @@ public class LivingArmorEntity extends Monster {
      */
     public void setSprintCharging(boolean sprinting) {
         // 举着盾不给疾跑：原版玩家开始疾跑的条件里有 !isUsingItem()（LocalPlayer 730 行）
-        boolean effective = sprinting && !this.isGuarding();
+        boolean effective = sprinting && !this.isBlocking();
         if (this.sprintCharging == effective) {
             return;
         }
@@ -730,7 +769,7 @@ public class LivingArmorEntity extends Monster {
         this.setSprinting(effective);
     }
 
-    /** 半血以下：这条生物的行为从这一刻整体换档，见 {@code WoundedGoal} */
+    /** 生命值低于一半时改为协同作战或撤退。 */
     public boolean isWounded() {
         return this.getHealth() < this.getMaxHealth() * WOUNDED_HEALTH_RATIO;
     }
@@ -746,10 +785,10 @@ public class LivingArmorEntity extends Monster {
     public Mob scanForAlly() {
         AABB box = this.getBoundingBox().inflate(ALLY_SEARCH_RADIUS);
         Mob best = null;
-        double bestDistance = Double.MAX_VALUE;
+        double bestDistance = ALLY_SEARCH_RADIUS * ALLY_SEARCH_RADIUS;
         for (Mob candidate : this.level().getEntitiesOfClass(Mob.class, box, this::isUsableAlly)) {
             double distance = this.distanceToSqr(candidate);
-            if (distance < bestDistance) {
+            if (distance <= bestDistance && this.canReachAlly(candidate)) {
                 bestDistance = distance;
                 best = candidate;
             }
@@ -757,12 +796,28 @@ public class LivingArmorEntity extends Monster {
         return best;
     }
 
+    /** 地面导航在腾空时无法建立路径，此时仅考虑可见的同伴，落地后再复查可达性。 */
+    private boolean canReachAlly(Mob candidate) {
+        if (!this.onGround()) {
+            return this.hasLineOfSight(candidate);
+        }
+        if (this.distanceToSqr(candidate) <= ALLY_KEEP_DISTANCE * ALLY_KEEP_DISTANCE
+                && this.hasLineOfSight(candidate)) {
+            return true;
+        }
+        Path path = this.getNavigation().createPath(candidate, 1);
+        return path != null && path.canReach();
+    }
+
     /** 这一只够不够格当靠山。{@link #followedAlly} 每 tick 都用它复查，所以靠山掉血会立刻被丢掉 */
     public boolean isUsableAlly(LivingEntity candidate) {
         return candidate != this
                 && candidate.isAlive()
                 && candidate instanceof Enemy
-                && candidate instanceof PathfinderMob
+                && candidate instanceof PathfinderMob mob
+                && mob != this.getTarget()
+                && mob != this.getLastHurtByMob()
+                && mob.getTarget() != this
                 && !(candidate instanceof FlyingMob)
                 && !candidate.isInWater()
                 && !candidate.getType().is(EntityTypeTags.AQUATIC)
@@ -778,22 +833,16 @@ public class LivingArmorEntity extends Monster {
         return this.ally;
     }
 
-    /** 每 {@value #ALLY_RESCAN_TICKS} tick 扫一次场找靠山；手上已经有一只可用的就不换 */
+    /** 撤退途中持续搜索健康同伴，已有同伴不可达时重新选择。 */
     public void rescanAlly() {
-        if (this.allyRescanTicks > 0) {
-            this.allyRescanTicks--;
+        if (this.allyRescanTicks > 0 && --this.allyRescanTicks > 0) {
             return;
         }
         this.allyRescanTicks = ALLY_RESCAN_TICKS;
-        if (this.followedAlly() == null) {
+        Mob current = this.followedAlly();
+        if (current == null || !this.canReachAlly(current)) {
             this.ally = this.scanForAlly();
         }
-    }
-
-    /** 最近的玩家，{@code radius} 格内没有就是 {@code null} */
-    @Nullable
-    public Player nearestPlayer(double radius) {
-        return this.level().getNearestPlayer(this, radius);
     }
 
     /**
@@ -823,26 +872,43 @@ public class LivingArmorEntity extends Monster {
         this.playSound(SoundEvents.IRON_GOLEM_STEP, 0.15F, 1.0F);
     }
 
-    /**
-     * 打人与走位
-     *
-     * <p>主手是链锤时只做远程：进到 {@value #FLAIL_RANGE} 格内、出了 {@value #FLAIL_MIN_RANGE} 格才扔，
-     * 太远就往前压、太近就退开，站着不动只是因为已经站在合适的距离上了。
-     *
-     * <p>其余武器照近战打：走到 {@value #MELEE_REACH} 格内挥一下，伤害走 {@code Mob#doHurtTarget}，
-     * 也就是「按主手的属性修饰符算伤害、附魔照常生效」的那条路，与玩家挥剑时的结算完全同源
-     */
+    /** 追击和支援共用同一套攻击距离、寻路、武器动作和冷却。 */
     private static final class ArmorAttackGoal extends Goal {
         /** 重算一次寻路的间隔：原版 {@code MeleeAttackGoal} 也是隔几 tick 才重算，每 tick 一条新路径太贵 */
         private static final int PATH_RECALC = 10;
 
+        /** 正常跳跃在此期间内进入下落阶段。若无法暴击，改为普通攻击。 */
+        private static final int AXE_JUMP_TICKS = 14;
+
+        /** 持链锤者尝试后退的时间上限。 */
+        private static final int FLAIL_RETREAT_TICKS = 24;
+
+        /** 同伴未指定可立即攻击的目标时，检查周围的玩家和友善阵营生物。 */
+        private static final TargetingConditions SUPPORT_TARGETS = TargetingConditions.forCombat()
+                .range(ALLY_KEEP_DISTANCE)
+                .selector(candidate -> candidate instanceof Player || FriendlyFaction.isMember(candidate));
+
+        private static final TargetingConditions NEARBY_THREATS =
+                SUPPORT_TARGETS.copy().range(FLEE_SEARCH_RADIUS);
+
         private final LivingArmorEntity armor;
+
+        /** 撤退时单独保留威胁，避免攻击目标被清空后失去逃跑方向。 */
+        @Nullable
+        private LivingEntity fleeFrom;
+
+        private boolean fleeing;
 
         /** 还剩多少 tick 才能再打一下 */
         private int cooldown;
 
         /** 还剩多少 tick 才重算一次寻路 */
         private int pathCooldown;
+
+        private int supportScanCooldown;
+
+        /** 本次跳劈或后退已经等待的游戏刻数。 */
+        private int preparationTicks;
 
         private ArmorAttackGoal(LivingArmorEntity armor) {
             this.armor = armor;
@@ -852,7 +918,7 @@ public class LivingArmorEntity extends Monster {
         @Override
         public boolean canUse() {
             LivingEntity target = this.armor.getTarget();
-            return target != null && target.isAlive() && !this.armor.isWounded();
+            return this.armor.isWounded() || (target != null && this.armor.canAttack(target));
         }
 
         @Override
@@ -864,104 +930,86 @@ public class LivingArmorEntity extends Monster {
         public void start() {
             this.cooldown = 0;
             this.pathCooldown = 0;
+            this.supportScanCooldown = 0;
+            this.preparationTicks = 0;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override
         public void stop() {
             this.armor.getNavigation().stop();
             this.armor.setSprintCharging(false);
+            this.endRetreat();
         }
 
         @Override
         public void tick() {
-            LivingEntity target = this.armor.getTarget();
-            if (target == null) {
-                return;
-            }
-            this.armor.getLookControl().setLookAt(target, 30.0F, 30.0F);
             if (this.cooldown > 0) {
                 this.cooldown--;
             }
             if (this.pathCooldown > 0) {
                 this.pathCooldown--;
             }
+            if (this.supportScanCooldown > 0) {
+                this.supportScanCooldown--;
+            }
+            if (this.armor.isWounded()) {
+                this.armor.rescanAlly();
+                Mob ally = this.armor.followedAlly();
+                if (ally == null) {
+                    this.flee();
+                } else {
+                    this.endRetreat();
+                    this.support(ally);
+                }
+                return;
+            }
+            this.endRetreat();
+            LivingEntity target = this.armor.getTarget();
+            if (target != null && this.armor.canAttack(target)) {
+                this.fight(target);
+            }
+        }
+
+        private void fight(LivingEntity target) {
             double distance = this.armor.distanceTo(target);
             // 拉开 8 格以上就疾跑；跑起来撞到东西就跳一下。近了自然停下（疾跑会挡掉暴击，见 isCritAttack）
             this.armor.setSprintCharging(distance > SPRINT_DISTANCE);
             if (this.armor.isSprintCharging() && this.armor.onGround() && this.armor.horizontalCollision) {
                 this.armor.getJumpControl().jump();
             }
-            if (this.armor.hasFlail()) {
-                this.flail(target, distance);
-            } else if (this.armor.isHoldingAxe()) {
-                this.axeCrit(target, distance);
-            } else {
-                this.melee(target, distance);
-            }
-        }
-
-        private void flail(LivingEntity target, double distance) {
             this.armor.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            if (distance > FLAIL_RANGE) {
+            if (!this.armor.canAttackFrom(distance) || !this.armor.hasLineOfSight(target)) {
+                this.preparationTicks = 0;
                 this.moveToward(target);
                 return;
             }
-            if (distance < FLAIL_MIN_RANGE) {
-                this.retreat(target, FLAIL_MIN_RANGE + 2.0D);
-                return;
-            }
-            this.armor.getNavigation().stop();
-            if (this.cooldown <= 0 && this.armor.hasLineOfSight(target)) {
-                // 走 attackTarget 而不是直接 throwFlail：出手那一下要把盾收起来（lowerShieldForAttack），
-                // 链锤分支与近战分支必须同一条路，否则骑士套扔链锤时盾还举着，见 LivingArmorEntity#attackTarget
-                this.armor.attackTarget(target);
-                this.cooldown = FLAIL_COOLDOWN;
-            }
-        }
-
-        private void melee(LivingEntity target, double distance) {
-            // 原版近战目标每 tick 都 setLookAt：头跟着对手转。挡盾判定按头的朝向算正面
-            this.armor.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            if (distance > MELEE_REACH) {
-                this.moveToward(target);
-                return;
-            }
-            this.armor.getNavigation().stop();
-            if (this.cooldown <= 0 && this.armor.hasLineOfSight(target)) {
-                this.armor.attackTarget(target);
-                this.cooldown = this.armor.attackInterval();
-            }
-        }
-
-        /**
-         * 斧头那一套：走到够得着的距离 → 起跳 → <b>开始下落的那一下</b>出手（暴击 ×1.5）→ 等冷却
-         *
-         * <p>为什么要跳：暴击的判据里有「正在下落」与「不在疾跑」，起跳之后靠重力落下来那个窗口才能打出暴击。
-         * 所以这里先把疾跑停掉（冲过来时是疾跑着的），再跳；落地前 {@link LivingArmorEntity#isCritAttack()}
-         * 一旦成立就出手
-         *
-         * <p>跳完还没落地的那几 tick 里冷却已经是 0，但 {@code isCritAttack} 不成立就不会打 —— 空中往上那段
-         * 与刚起跳那一 tick 都不出手，看起来就是「跳起来、落下时劈下去」
-         */
-        private void axeCrit(LivingEntity target, double distance) {
-            this.armor.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            if (distance > MELEE_REACH) {
-                this.moveToward(target);
-                return;
+            if (this.armor.hasFlail() && distance < FLAIL_MIN_RANGE) {
+                if (++this.preparationTicks <= FLAIL_RETREAT_TICKS) {
+                    this.retreat(target, FLAIL_MIN_RANGE + 2.0D);
+                    return;
+                }
+                if (distance > MELEE_REACH) {
+                    this.moveToward(target);
+                    return;
+                }
             }
             this.armor.getNavigation().stop();
             if (this.cooldown > 0) {
                 return;
             }
-            if (this.armor.onGround()) {
-                this.armor.setSprintCharging(false);
-                this.armor.getJumpControl().jump();
+            if (this.armor.isHoldingAxe() && !this.armor.isCritAttack() && ++this.preparationTicks <= AXE_JUMP_TICKS) {
+                if (this.armor.onGround()) {
+                    this.armor.getJumpControl().jump();
+                }
                 return;
             }
-            if (this.armor.isCritAttack() && this.armor.hasLineOfSight(target)) {
-                this.armor.attackTarget(target);
-                this.cooldown = this.armor.attackInterval();
-            }
+            this.cooldown = this.armor.attackTarget(target);
+            this.preparationTicks = 0;
         }
 
         /** 朝着目标重算一条路径，隔 {@value #PATH_RECALC} tick 一次 */
@@ -983,115 +1031,190 @@ public class LivingArmorEntity extends Monster {
             Vec3 point = target.position().add(offset.scale(distance / length));
             this.armor.getNavigation().moveTo(point.x, point.y, point.z, CHASE_SPEED);
         }
-    }
 
-    /**
-     * 半血以下：先逃，再找靠山
-     *
-     * <p>每 tick 只有两个分支：
-     *
-     * <ul>
-     *   <li>有能用的靠山（见 {@link #isUsableAlly}）：不逃了，贴着它走，<b>目标直接取它的目标</b>，
-     *       于是「它打谁就打谁」；靠山自己掉到半血以下时 {@link #followedAlly} 会立刻把它丢掉，
-     *       下一 tick 自动退回逃跑分支 —— 这就是「如果跟随对象也掉到半血以下，继续逃离」
-     *   <li>没有靠山：清空目标（不再主动打人），朝最近的玩家反方向跑，一路疾跑
-     * </ul>
-     *
-     * <p>这个目标排在攻击目标之前（优先级 1 对 2），两者都占 MOVE 标志，所以半血以下时正常那套攻击走位
-     * 整个被压住 —— 逃跑与「跟着打」都只在这一处发生，不会两边抢导航
-     */
-    private static final class WoundedGoal extends Goal {
-        private final LivingArmorEntity armor;
-
-        /** 跟着靠山打时也要守攻击冷却 */
-        private int cooldown;
-
-        private WoundedGoal(LivingArmorEntity armor) {
-            this.armor = armor;
-            this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-        }
-
-        @Override
-        public boolean canUse() {
-            return this.armor.isWounded();
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return this.canUse();
-        }
-
-        @Override
-        public void start() {
-            this.cooldown = 0;
-            this.armor.rescanAlly();
-        }
-
-        @Override
-        public void stop() {
-            this.armor.getNavigation().stop();
-            this.armor.setSprintCharging(false);
-            this.armor.setTarget(null);
-        }
-
-        @Override
-        public void tick() {
-            if (this.cooldown > 0) {
-                this.cooldown--;
-            }
-            this.armor.rescanAlly();
-            Mob ally = this.armor.followedAlly();
-            if (ally == null) {
-                this.flee();
-            } else {
-                this.support(ally);
-            }
-        }
-
-        /** 跟着靠山：站在它旁边，打它的目标 */
+        /**
+         * 靠近同伴后仍需向敌人寻路，直至进入实际攻击距离。
+         * 与同伴相距较远时优先会合，同时攻击沿途已进入射程的敌人。
+         */
         private void support(Mob ally) {
-            LivingEntity target = ally.getTarget();
-            if (target != null && !target.isAlive()) {
-                target = null;
+            LivingEntity target = this.supportTarget(ally);
+            if (target != this.armor.getTarget()) {
+                this.armor.setTarget(target);
+                this.pathCooldown = 0;
+                this.preparationTicks = 0;
             }
-            this.armor.setTarget(target);
-            double toAlly = this.armor.distanceTo(ally);
-            // 离靠山太远就先跑过去；贴住了就原地打，别在它身上乱撞
-            if (toAlly > ALLY_KEEP_DISTANCE) {
+            boolean rally = this.armor.distanceTo(ally) > ALLY_KEEP_DISTANCE
+                    || (target == null && !this.armor.hasLineOfSight(ally));
+            if (target != null && !rally) {
+                this.fight(target);
+                return;
+            }
+            this.preparationTicks = 0;
+            this.armor.setSprintCharging(rally);
+            if (rally) {
                 this.armor.getNavigation().moveTo(ally, RALLY_SPEED);
-                this.armor.setSprintCharging(true);
             } else {
+                this.armor.getNavigation().stop();
+            }
+            if (target != null) {
+                this.armor.getLookControl().setLookAt(target, 30.0F, 30.0F);
+                if (this.cooldown == 0 && this.inReach(target)) {
+                    this.cooldown = this.armor.attackTarget(target);
+                }
+            }
+        }
+
+        @Nullable
+        private LivingEntity supportTarget(Mob ally) {
+            LivingEntity shared = ally.getTarget();
+            LivingEntity current = this.armor.getTarget();
+            if (!this.canSupportAgainst(ally, shared)) {
+                shared = null;
+            }
+            if (!this.canSupportAgainst(ally, current)) {
+                current = null;
+            }
+            if (shared != null && this.inReach(shared)) {
+                return shared;
+            }
+            if (current != null && this.inReach(current)) {
+                return current;
+            }
+            if (this.supportScanCooldown == 0) {
+                this.supportScanCooldown = 5;
+                LivingEntity nearby = this.armor
+                        .level()
+                        .getNearestEntity(
+                                LivingEntity.class,
+                                SUPPORT_TARGETS,
+                                this.armor,
+                                this.armor.getX(),
+                                this.armor.getY(),
+                                this.armor.getZ(),
+                                this.armor.getBoundingBox().inflate(ALLY_KEEP_DISTANCE));
+                if (nearby != null && this.inReach(nearby)) {
+                    return nearby;
+                }
+                if (current == null && this.canSupportAgainst(ally, nearby)) {
+                    current = nearby;
+                }
+            }
+            return shared != null ? shared : current;
+        }
+
+        private boolean canSupportAgainst(Mob ally, @Nullable LivingEntity target) {
+            return target != null
+                    && target != ally
+                    && this.armor.canAttack(target)
+                    && (ally.distanceTo(target) <= ALLY_KEEP_DISTANCE + MELEE_REACH || this.inReach(target));
+        }
+
+        private boolean inReach(LivingEntity target) {
+            return this.armor.canAttackFrom(this.armor.distanceTo(target)) && this.armor.hasLineOfSight(target);
+        }
+
+        private void endRetreat() {
+            if (this.fleeing) {
+                this.fleeing = false;
+                this.fleeFrom = null;
+                this.pathCooldown = 0;
                 this.armor.getNavigation().stop();
                 this.armor.setSprintCharging(false);
             }
-            if (target == null) {
-                return;
+        }
+
+        /** 保留交战对象和最近的攻击者。失去威胁后继续移动，沿途搜索同伴。 */
+        private void flee() {
+            this.preparationTicks = 0;
+            LivingEntity target = this.armor.getTarget();
+            if (target != null) {
+                this.armor.setTarget(null);
             }
-            this.armor.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            double distance = this.armor.distanceTo(target);
-            if (this.cooldown <= 0 && this.armor.canAttackFrom(distance) && this.armor.hasLineOfSight(target)) {
-                this.armor.attackTarget(target);
-                this.cooldown = this.armor.attackInterval();
+            LivingEntity attacker = this.armor.getLastHurtByMob();
+            LivingEntity threat = this.isThreat(attacker) ? attacker : target;
+            if (!this.isThreat(threat)) {
+                threat = this.isThreat(this.fleeFrom) ? this.fleeFrom : null;
+            }
+            if (threat == null && (!this.fleeing || this.pathCooldown == 0)) {
+                threat = this.armor
+                        .level()
+                        .getNearestEntity(
+                                LivingEntity.class,
+                                NEARBY_THREATS,
+                                this.armor,
+                                this.armor.getX(),
+                                this.armor.getY(),
+                                this.armor.getZ(),
+                                this.armor.getBoundingBox().inflate(FLEE_SEARCH_RADIUS));
+            }
+            if (!this.fleeing || (threat != null && threat != this.fleeFrom)) {
+                this.fleeing = true;
+                this.armor.getNavigation().stop();
+                this.pathCooldown = 0;
+            }
+            this.fleeFrom = threat;
+            if (this.pathCooldown == 0 && (this.armor.onGround() || this.armor.isInLiquid())) {
+                this.pathCooldown = PATH_RECALC;
+                if (this.armor.getNavigation().isDone()
+                        || !this.leadsAway(this.armor.getNavigation().getPath())) {
+                    this.planRetreat();
+                }
+            }
+            this.armor.setSprintCharging(!this.armor.getNavigation().isDone());
+        }
+
+        private boolean isThreat(@Nullable LivingEntity entity) {
+            return entity != null
+                    && entity.level() == this.armor.level()
+                    && this.armor.canAttack(entity)
+                    && this.armor.distanceToSqr(entity)
+                            <= Mth.square(this.armor.getAttributeValue(Attributes.FOLLOW_RANGE));
+        }
+
+        /** 先尝试直线远离威胁，再将其余方向交给一次多终点寻路。 */
+        private void planRetreat() {
+            Vec3 origin = this.armor.position();
+            Vec3 away = this.fleeFrom == null ? Vec3.ZERO : origin.subtract(this.fleeFrom.position());
+            double heading = away.horizontalDistanceSqr() < 1.0E-4D
+                    ? this.armor.getRandom().nextDouble() * Math.PI * 2.0D
+                    : Math.atan2(away.z, away.x);
+            Set<BlockPos> destinations = new HashSet<>();
+            for (int i = 0; i < 8; i++) {
+                double angle = heading + i * Math.PI / 4.0D;
+                Vec3 point = origin.add(Math.cos(angle) * FLEE_DISTANCE, 0.0D, Math.sin(angle) * FLEE_DISTANCE);
+                if (this.fleeFrom != null
+                        && this.fleeFrom.distanceToSqr(point) <= this.fleeFrom.distanceToSqr(origin)) {
+                    continue;
+                }
+                BlockPos destination = BlockPos.containing(point);
+                if (i == 0) {
+                    Path direct = this.armor.getNavigation().createPath(destination, 1);
+                    if (direct != null
+                            && direct.canReach()
+                            && this.leadsAway(direct)
+                            && this.armor.getNavigation().moveTo(direct, RALLY_SPEED)) {
+                        return;
+                    }
+                }
+                destinations.add(destination);
+            }
+            Path path = this.armor.getNavigation().createPath(destinations, 1);
+            if (this.leadsAway(path)) {
+                this.armor.getNavigation().moveTo(path, RALLY_SPEED);
+            } else {
+                this.armor.getNavigation().stop();
             }
         }
 
-        /** 逃：朝最近的玩家反方向跑，跑到 {@value #FLEE_DISTANCE} 格开外 */
-        private void flee() {
-            this.armor.setTarget(null);
-            Player threat = this.armor.nearestPlayer(FLEE_SEARCH_RADIUS);
-            if (threat == null) {
-                this.armor.setSprintCharging(false);
-                return;
+        /** 局部路径也可以使用，但必须产生位移并增大与威胁的距离。 */
+        private boolean leadsAway(@Nullable Path path) {
+            if (path == null || path.isDone() || path.getNodeCount() < 2) {
+                return false;
             }
-            Vec3 away = this.armor.position().subtract(threat.position());
-            if (away.lengthSqr() < 1.0E-4D) {
-                // 正好站在玩家身上：随便挑个方向也比原地不动强
-                away = new Vec3(1.0D, 0.0D, 0.0D);
-            }
-            Vec3 point = this.armor.position().add(away.normalize().scale(FLEE_DISTANCE));
-            this.armor.getNavigation().moveTo(point.x, point.y, point.z, RALLY_SPEED);
-            this.armor.setSprintCharging(true);
-            this.armor.getLookControl().setLookAt(threat, 30.0F, 30.0F);
+            Vec3 end = path.getEntityPosAtNode(this.armor, path.getNodeCount() - 1);
+            return this.armor.distanceToSqr(end) > 1.0D
+                    && (this.fleeFrom == null
+                            || this.fleeFrom.distanceToSqr(end) > this.armor.distanceToSqr(this.fleeFrom));
         }
     }
 }

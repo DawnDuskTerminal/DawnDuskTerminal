@@ -111,7 +111,9 @@ public final class FrostfleeeSolver implements RagdollSolver {
 
     /** 各自由轴的干摩擦力矩上限，单位为千克·格²/秒²。冲击超过上限时，关节仍可在原限位内转动。 */
     private double jointFriction(RagdollSkeleton skeleton, RagdollSkeleton.Joint joint, Body child) {
-        if (skeleton == RagdollSkeleton.FOREST_RANGER || skeleton == RagdollSkeleton.LIVING_ARMOR) {
+        if (skeleton == RagdollSkeleton.FOREST_RANGER
+                || skeleton == RagdollSkeleton.GOBLIN_KNIGHT
+                || skeleton == RagdollSkeleton.LIVING_ARMOR) {
             // 人形悬肢在低速下仅靠黏性阻尼难以停摆。干摩擦上限取子段最大重力矩的四分之一，保留受力屈伸。
             double x = child.x - joint.x(), y = child.y - joint.y(), z = child.z - joint.z();
             return 0.25 * child.mass * Math.abs(world.gravity) * Math.sqrt(x * x + y * y + z * z);

@@ -2,6 +2,8 @@ package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.crafting.TagSmeltingRecipe;
+import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
+import com.dawnduskterminal.modules.equipment.crafting.StringFishingRodRecipe;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import com.dawnduskterminal.modules.experiment.crafting.ExpowheelRingRecipe;
 import com.dawnduskterminal.modules.machine.crafting.TowerKeyShapedRecipe;
@@ -52,6 +54,9 @@ public final class ModRecipeSerializers {
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ExpowheelRingRecipe>> EXPOWHEEL_RING =
             SERIALIZERS.register(ExpowheelFleshbook.ID + "_ring", ExpowheelRingRecipe.Serializer::new);
+
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<StringFishingRodRecipe>>
+            STRING_FISHING_ROD = SERIALIZERS.register(StringFishingRod.ID, StringFishingRodRecipe.Serializer::new);
 
     private ModRecipeSerializers() {}
 

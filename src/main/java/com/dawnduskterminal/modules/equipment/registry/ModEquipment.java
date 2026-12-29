@@ -1,7 +1,9 @@
 package com.dawnduskterminal.modules.equipment.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.equipment.content.PhantomShield;
 import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
+import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.item.ScarletMolybdArmorItem;
 import com.dawnduskterminal.modules.material.content.CarminitedLeather;
@@ -239,6 +241,8 @@ public final class ModEquipment {
 
     public static void register(IEventBus bus) {
         Weapons.touch();
+        PhantomShield.touch();
+        StringFishingRod.touch();
         ScarletMolybdArmor.touch();
         ITEMS.register(bus);
         ENTITIES.register(bus);
