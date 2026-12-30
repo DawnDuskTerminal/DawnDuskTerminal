@@ -18,6 +18,7 @@ import com.dawnduskterminal.modules.creature.content.GoblinKnight;
 import com.dawnduskterminal.modules.creature.content.GoblinKnightCorpse;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
 import com.dawnduskterminal.modules.creature.content.LivingArmorCorpse;
+import com.dawnduskterminal.modules.creature.content.Mosquito;
 import com.dawnduskterminal.modules.creature.content.RangerCorpse;
 import com.dawnduskterminal.modules.creature.content.Sandman;
 import com.dawnduskterminal.modules.creature.content.Strings;
@@ -112,6 +113,7 @@ public final class ModCreatures {
         LivingArmor.touch();
         GoblinKnight.touch();
         Sandman.touch();
+        Mosquito.touch();
         VirtualImage.touch();
         SurfaceAnomaly.touch();
         AnomalySurface.touch();
@@ -150,6 +152,7 @@ public final class ModCreatures {
         LivingArmor.attributes(event);
         GoblinKnight.attributes(event);
         Sandman.attributes(event);
+        Mosquito.attributes(event);
         VirtualImage.attributes(event);
     }
 
@@ -162,6 +165,7 @@ public final class ModCreatures {
         Ghayelliupiter.spawnPlacements(event);
         LivingArmor.spawnPlacements(event);
         Sandman.spawnPlacements(event);
+        Mosquito.spawnPlacements(event);
         VirtualImage.spawnPlacements(event);
     }
 

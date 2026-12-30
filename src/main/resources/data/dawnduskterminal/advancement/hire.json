@@ -1,0 +1,20 @@
+{
+  "parent": "dawnduskterminal:trade",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:forest_ranger_figurine"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.hire.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.hire.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

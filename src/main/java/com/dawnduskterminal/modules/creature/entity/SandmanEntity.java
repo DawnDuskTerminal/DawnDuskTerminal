@@ -18,6 +18,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -30,6 +31,7 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -66,6 +68,17 @@ public final class SandmanEntity extends Monster {
                         && level.getBiome(pos).is(DawnDuskTerminal.id("blue_desert"))
                         && LocalSpawnLimit.hasRoom(
                                 level.getLevel(), pos, SandmanEntity.class, NATURAL_CAP, mob -> true);
+    }
+
+    @Override
+    public boolean checkSpawnRules(LevelAccessor level, MobSpawnType reason) {
+        if (reason != MobSpawnType.NATURAL) {
+            return super.checkSpawnRules(level, reason);
+        }
+        // 注册的落点谓词已按晨昏线坐标检查亮度。原版寻路评分使用全维度的压暗量，会误拒夜侧地表。
+        // 自然生成会在整列中抽取高度，因此还须核对沙人脚部是否恰好位于地表。
+        BlockPos pos = blockPosition();
+        return pos.getY() == level.getHeight(SpawnPlacements.getHeightmapType(getType()), pos.getX(), pos.getZ());
     }
 
     @Override

@@ -1,10 +1,12 @@
 package com.dawnduskterminal.modules.machine.world;
 
+import com.dawnduskterminal.advancement.ChronoAdvancements;
 import com.dawnduskterminal.modules.machine.block.CampCarminiteFireBlock;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.level.ChunkPos;
@@ -58,6 +60,13 @@ public final class CampCarminiteFireAura {
     private static final int RESTORE = 1;
 
     private static final int MAX_FOOD = 20;
+
+    /** 记录同一段气场停留期间由红篝火实际恢复的营养值。 */
+    public interface Diet {
+        float ddt$campfireNutrition();
+
+        void ddt$setCampfireNutrition(float value);
+    }
 
     /** 按维度、区块索引篝火位置；仅由服务端线程维护。 */
     private static final Map<ResourceKey<Level>, Map<Long, Set<BlockPos>>> CENTRES = new HashMap<>();
@@ -190,16 +199,17 @@ public final class CampCarminiteFireAura {
         }
         FoodData food = player.getFoodData();
         food.setExhaustion(Math.max(food.getExhaustionLevel() - exhaustion, 0.0F));
-        settleIfDrained(food);
+        settleIfDrained(player);
         return true;
     }
 
     /** 规则二的安全网：走到篝火边上时消耗度本来就是 0 的那种，由每 tick 这一下补上 */
     public static void tick(Player player) {
         if (player.isSpectator() || !covers(player)) {
+            ((Diet) player.getFoodData()).ddt$setCampfireNutrition(0);
             return;
         }
-        settleIfDrained(player.getFoodData());
+        settleIfDrained(player);
     }
 
     /**
@@ -208,15 +218,27 @@ public final class CampCarminiteFireAura {
      * <p>先饥饿值是因为原版回血的那两道门都只看饥饿值（见类注释）；
      * 饥饿值满了说明那一点补不上去了，才轮到饱和度
      */
-    private static void settleIfDrained(FoodData food) {
+    private static void settleIfDrained(Player player) {
+        FoodData food = player.getFoodData();
         if (food.getExhaustionLevel() > 0.0F) {
             return;
         }
+        Diet diet = (Diet) food;
+        float previous = diet.ddt$campfireNutrition();
+        float nutrition = food.getFoodLevel() + food.getSaturationLevel();
         if (food.getFoodLevel() < MAX_FOOD) {
             food.setFoodLevel(food.getFoodLevel() + RESTORE);
         } else if (food.getSaturationLevel() < (float) food.getFoodLevel()) {
-            food.setSaturation(food.getSaturationLevel() + RESTORE);
+            food.setSaturation(Math.min(food.getFoodLevel(), food.getSaturationLevel() + RESTORE));
         }
         food.setExhaustion(REFILL);
+        float restored = food.getFoodLevel() + food.getSaturationLevel() - nutrition;
+        if (restored > 0 && player instanceof ServerPlayer serverPlayer) {
+            float total = previous + restored;
+            diet.ddt$setCampfireNutrition(total);
+            if (previous <= 30 && total > 30) {
+                ChronoAdvancements.award(serverPlayer, "campfire_diet");
+            }
+        }
     }
 }

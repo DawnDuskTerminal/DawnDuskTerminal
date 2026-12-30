@@ -2,6 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
+import com.dawnduskterminal.structure.ChronoHollowHillStructure;
 import com.dawnduskterminal.structure.StructureExclusions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -103,7 +104,8 @@ public final class ChronoStructureTests {
         var generator = new NoiseBasedChunkGenerator(source, noise);
         var state = ChunkGeneratorStructureState.createForNormal(
                 random, seed, source, access.lookupOrThrow(Registries.STRUCTURE_SET));
-        for (String path : List.of("fallen_trunk", "camp", "hedge_maze", "small_hollow_hill")) {
+        for (String path : List.of(
+                "fallen_trunk", "camp", "hedge_maze", "small_hollow_hill", "medium_hollow_hill", "large_hollow_hill")) {
             var id = DawnDuskTerminal.id(path);
             var structure = structures.getOptional(id).orElseThrow();
             var set = sets.getOptional(id).orElseThrow();
@@ -129,8 +131,8 @@ public final class ChronoStructureTests {
                         "结构 " + id + " 仍会在排除的群系中生成 " + excluded);
             }
 
-            // 小矿山对覆盖层另有要求，由其专用测试验证实际开挖。
-            if (path.equals("small_hollow_hill")) continue;
+            // 空心矿山对覆盖层另有要求，由专用测试验证实际开挖。
+            if (structure instanceof ChronoHollowHillStructure) continue;
             var placement = (RandomSpreadStructurePlacement) set.placement();
             if (path.equals("camp")) {
                 var trunks = sets.getHolderOrThrow(

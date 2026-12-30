@@ -5,14 +5,21 @@ import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
 import com.dawnduskterminal.modules.equipment.entity.StringFishingHook;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.registry.ModParticles;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -29,14 +36,18 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 @GameTestHolder(DawnDuskTerminal.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -133,6 +144,62 @@ public final class StringFishingRodTests {
         checkCatch(helper, Blocks.WATER, InteractionHand.MAIN_HAND);
     }
 
+    @GameTest(template = "ddt_empty", skyAccess = true)
+    public static void fishingParticlesFollowTheFluid(GameTestHelper helper) {
+        checkFeedback(
+                helper,
+                PortalFluidBlock.BLOCK.get(),
+                SoundEvents.ENDERMAN_TELEPORT,
+                Set.of(
+                        ModParticles.PORTAL_RAIN.get(),
+                        ModParticles.PORTAL_FISHING.get(),
+                        ModParticles.PORTAL_BUBBLE.get()));
+        checkFeedback(
+                helper,
+                Blocks.WATER,
+                SoundEvents.FISHING_BOBBER_SPLASH,
+                Set.of(ParticleTypes.SPLASH, ParticleTypes.FISHING, ParticleTypes.BUBBLE));
+        helper.succeed();
+    }
+
+    private static void checkFeedback(
+            GameTestHelper helper, Block fluid, SoundEvent biteSound, Set<ParticleOptions> expected) {
+        // 等待期间的水花最远出现在距浮漂六格处。
+        var player = preparePool(helper, fluid, 7);
+        FishingHook hook = cast(helper, player, StringFishingRod.ITEM.get(), InteractionHand.MAIN_HAND);
+        List<SoundEvent> sounds = new ArrayList<>();
+        Consumer<PlayLevelSoundEvent.AtPosition> listener = event -> {
+            if (event.getLevel() != hook.level() || !event.getPosition().equals(hook.position())) return;
+            if (event.getSound() == null) return;
+            var sound = event.getSound().value();
+            if (sound == SoundEvents.ENDERMAN_TELEPORT || sound == SoundEvents.FISHING_BOBBER_SPLASH) sounds.add(sound);
+        };
+        List<Packet<?>> packets;
+        NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, listener);
+        try {
+            packets = UpgradePacketProbe.capture(player, () -> {
+                for (int i = 0; i < 120 && hook.getDeltaMovement().y >= -0.2; i++) {
+                    hook.tick();
+                }
+            });
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+            hook.discard();
+        }
+        helper.assertTrue(sounds.equals(List.of(biteSound)), "咬钩时应当只播放一次对应液体的音效，实际为 " + sounds);
+        Set<ParticleOptions> actual = new HashSet<>();
+        boolean trail = false;
+        boolean bite = false;
+        for (var packet : packets) {
+            if (!(packet instanceof ClientboundLevelParticlesPacket particle)) continue;
+            actual.add(particle.getParticle());
+            if (particle.getCount() == 0 && particle.getMaxSpeed() == 1.0F) trail = true;
+            if (particle.getCount() > 0 && particle.getMaxSpeed() == 0.2F) bite = true;
+        }
+        helper.assertTrue(trail && bite, "应当收到定向尾流及咬钩时的粒子包。");
+        helper.assertTrue(actual.equals(expected), "垂钓粒子应当与鱼钩所在的液体一致，实际为 " + actual);
+    }
+
     @GameTest(template = "ddt_empty")
     public static void vanillaCastIgnoresStringRodInOtherHand(GameTestHelper helper) {
         var player = preparePool(helper, PortalFluidBlock.BLOCK.get());
@@ -173,17 +240,21 @@ public final class StringFishingRodTests {
     }
 
     private static FakePlayer preparePool(GameTestHelper helper, Block fluid) {
-        for (int dx = -3; dx <= 3; dx++) {
-            for (int dz = -3; dz <= 3; dz++) {
+        return preparePool(helper, fluid, 3);
+    }
+
+    private static FakePlayer preparePool(GameTestHelper helper, Block fluid, int radius) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
                 BlockPos pos = SURFACE.offset(dx, 0, dz);
-                Block fill = Math.abs(dx) == 3 || Math.abs(dz) == 3 ? Blocks.STONE : fluid;
+                Block fill = Math.abs(dx) == radius || Math.abs(dz) == radius ? Blocks.STONE : fluid;
                 helper.setBlock(pos.below(2), Blocks.STONE);
                 helper.setBlock(pos.below(), fill);
                 helper.setBlock(pos, fill);
             }
         }
         var player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "ddt_angler"));
-        player.setPos(helper.absolutePos(SURFACE.north(3).above()).getBottomCenter());
+        player.setPos(helper.absolutePos(SURFACE.north(radius).above()).getBottomCenter());
         return player;
     }
 

@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.experiment.entity;
 
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import com.dawnduskterminal.modules.ysm.ExpowheelYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
@@ -16,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -176,7 +178,10 @@ public final class ExpowheelRingEntity extends Projectile implements YsmPackUser
             discard();
             return;
         }
-        if (!ItemStack.isSameItemSameComponents(weapon, player.getItemInHand(hand()))) setHeld(false);
+        if (SilenceEffect.blocksLaunch(player)
+                || !ItemStack.isSameItemSameComponents(weapon, player.getItemInHand(hand()))) {
+            setHeld(false);
+        }
         age++;
         Vec3 from = getBoundingBox().getCenter();
         setPos(orbit(player));
@@ -227,7 +232,7 @@ public final class ExpowheelRingEntity extends Projectile implements YsmPackUser
     }
 
     private void strike(ServerLevel level, Player player, LivingEntity target) {
-        var source = new ContactDamage(player, weapon);
+        var source = new ContactDamage(this, player);
         float damage = EnchantmentHelper.modifyDamage(level, weapon, target, source, 4.0F);
         if (!target.hurt(source, damage)) return;
         float knockback = EnchantmentHelper.modifyKnockback(level, weapon, target, source, 0);
@@ -237,18 +242,15 @@ public final class ExpowheelRingEntity extends Projectile implements YsmPackUser
         EnchantmentHelper.doPostAttackEffectsWithItemSource(level, target, source, weapon);
     }
 
-    /** 仅本次近战攻击绕过受击冷却，其他玩家攻击仍按原版规则结算。 */
+    @Override
+    public ItemStack getWeaponItem() {
+        return weapon;
+    }
+
+    /** 仅本次飞环接触绕过受击冷却，其他玩家攻击仍按原版规则结算。 */
     private static final class ContactDamage extends DamageSource {
-        private final ItemStack weapon;
-
-        ContactDamage(Player player, ItemStack weapon) {
-            super(player.damageSources().playerAttack(player).typeHolder(), player);
-            this.weapon = weapon;
-        }
-
-        @Override
-        public ItemStack getWeaponItem() {
-            return weapon;
+        ContactDamage(ExpowheelRingEntity ring, Player player) {
+            super(ring.registryAccess().holderOrThrow(DamageTypes.PLAYER_ATTACK), ring, player);
         }
 
         @Override

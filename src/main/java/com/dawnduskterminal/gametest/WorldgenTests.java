@@ -1,5 +1,6 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
@@ -52,6 +53,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.MultifaceGrowthConfiguration;
 import net.minecraft.world.level.levelgen.material.MaterialRuleList;
@@ -61,6 +63,7 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
@@ -168,7 +171,7 @@ public final class WorldgenTests {
         "dripstone_caves",
     };
 
-    private static NoiseGeneratorSettings chronoSettings(GameTestHelper helper) {
+    static NoiseGeneratorSettings chronoSettings(GameTestHelper helper) {
         Registry<NoiseGeneratorSettings> registry =
                 helper.getLevel().getServer().registryAccess().registryOrThrow(Registries.NOISE_SETTINGS);
         NoiseGeneratorSettings settings = registry.get(CHRONO);
@@ -234,34 +237,39 @@ public final class WorldgenTests {
     }
 
     @GameTest(template = "ddt_empty")
-    public static void temperatureUsesVanillaNoiseAndLinearOffset(GameTestHelper helper) {
+    public static void temperatureUsesSeededDetailAndLinearOffset(GameTestHelper helper) {
         var access = helper.getLevel().getServer().registryAccess();
         var noises = access.lookupOrThrow(Registries.NOISE);
         var overworld = access.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
         var vanilla = RandomState.create(overworld, noises, 42L).sampler();
-        var chrono = RandomState.create(chronoSettings(helper), noises, 42L).sampler();
+        helper.assertTrue(!(vanilla.temperature() instanceof ChronoTemperature), "主世界不得使用晨昏线的温度噪声。");
         ChronoLine previous = ChronoLineState.hasServerLine() ? ChronoLineState.serverLine() : null;
         ChronoLineState.setServerLine(new ChronoLine(0, 100, 0, 1));
         try {
-            int[] distances = {-20000, -8000, -5000, 0, 5000, 8000, 20000};
-            double[] offsets = {-4.0D, -1.6D, -1.0D, 0.0D, 1.0D, 1.6D, 4.0D};
-            for (int i = 0; i < distances.length; i++) {
-                int z = 100 + distances[i];
-                var context = new DensityFunction.SinglePointContext(300, 64, z);
-                double raw = chrono.temperature().compute(context);
-                helper.assertTrue(
-                        raw == vanilla.temperature().compute(context),
-                        "chrono must use the unmodified vanilla temperature field at z=" + z);
-                helper.assertTrue(
-                        ChronoTemperature.shift(raw, 300, z) == Math.clamp(raw + offsets[i], -2.0D, 2.0D),
-                        "the signed distance must add the expected offset at z=" + z);
+            for (long seed : new long[] {42L, -5490279121000298261L}) {
+                var state = RandomState.create(chronoSettings(helper), noises, seed);
+                var expected = new SimplexNoise(new XoroshiroRandomSource(seed)
+                        .forkPositional()
+                        .fromHashOf(DawnDuskTerminal.id("temperature_detail")));
+                for (int d : new int[] {-16000, -4000, -2000, 0, 2000, 4000, 16000}) {
+                    int z = 100 + d;
+                    double detail = expected.getValue(300 / 1280.0D, z / 1280.0D);
+                    double raw =
+                            state.sampler().temperature().compute(new DensityFunction.SinglePointContext(300, 64, z));
+                    helper.assertTrue(
+                            raw == detail
+                                    && state.router()
+                                                    .temperature()
+                                                    .compute(new DensityFunction.SinglePointContext(300, 128, z))
+                                            == detail,
+                            "区块与结构使用的二维温度噪声应与世界种子对应。");
+                    helper.assertTrue(
+                            ChronoTemperature.shift(raw, 300, z) == d / 4000.0D + 0.15D * detail,
+                            "全域温度应叠加一次细节噪声，且不得钳制远端温度。");
+                }
             }
         } finally {
-            if (previous != null) {
-                ChronoLineState.setServerLine(previous);
-            } else {
-                ChronoLineState.resetServerLine();
-            }
+            restoreLine(previous);
         }
         helper.succeed();
     }
@@ -281,6 +289,7 @@ public final class WorldgenTests {
                 router.fluidLevelFloodednessNoise(),
                 router.fluidLevelSpreadNoise(),
                 router.lavaNoise(),
+                router.temperature(),
                 router.vegetation(),
                 router.continents(),
                 router.erosion(),
@@ -965,7 +974,7 @@ public final class WorldgenTests {
     }
 
     /** 游戏测试服使用平坦预设，因此从资源管理器解码晨昏线维度的实际群系源。 */
-    private static PaletteBiomeSource readChronoBiomeSource(GameTestHelper helper) {
+    static PaletteBiomeSource readChronoBiomeSource(GameTestHelper helper) {
         var access = helper.getLevel().getServer().registryAccess();
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(MOD_ID, "dimension/chrono.json");
         JsonObject dimension;
@@ -1093,7 +1102,7 @@ public final class WorldgenTests {
             int sampled = 0;
             // 沿晨昏线法向选取多个位置，覆盖不同的气候温度。
             for (double param : new double[] {-0.7D, -0.5D, -0.2D, 0.0D, 0.45D, 0.7D}) {
-                int quartX = QuartPos.fromBlock((int) Math.round(param * 5000.0D));
+                int quartX = quartAtTemperature(param);
                 for (double humidity : new double[] {-1.0D, 0.0D, 1.0D}) {
                     for (double continentalness : new double[] {-1.0D, -0.5D, 0.0D, 0.5D, 1.0D}) {
                         for (double erosion : new double[] {-1.0D, 0.0D, 1.0D}) {
@@ -1116,12 +1125,12 @@ public final class WorldgenTests {
             helper.assertTrue(
                     leaked.isEmpty(), "these biomes were not substituted out of " + sampled + " samples: " + leaked);
 
-            // 核对原版沙漠温区的选格仍对应同名副本。
+            // 0.70 仍应选中沙漠，向晨昏线移动一个气候单元后应选中相邻暖档的同位置群系。
             ResourceKey<Biome> vanillaDesert =
                     ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("desert"));
             ResourceKey<Biome> desert =
                     ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(MOD_ID, "desert"));
-            int hotQuartX = QuartPos.fromBlock(3500);
+            int hotQuartX = quartAtTemperature(0.70D);
             int desertSamples = 0;
             for (double humidity : new double[] {-1.0D, -0.5D}) {
                 for (double continentalness : new double[] {0.3D, 1.0D}) {
@@ -1133,17 +1142,24 @@ public final class WorldgenTests {
                                 continue;
                             }
                             desertSamples++;
-                            Holder<Biome> got = source.getNoiseBiome(
-                                    hotQuartX,
-                                    16,
-                                    0,
-                                    constantSampler(0.0D, humidity, continentalness, erosion, weirdness));
+                            var climate = constantSampler(0.0D, humidity, continentalness, erosion, weirdness);
+                            Holder<Biome> got = source.getNoiseBiome(hotQuartX, 16, 0, climate);
                             helper.assertTrue(
                                     got.is(desert),
                                     "vanilla desert must become the desert copy, got "
                                             + got.unwrapKey()
                                                     .map(ResourceKey::location)
                                                     .orElse(null));
+                            var warm = constantSampler(0.375D, humidity, continentalness, erosion, weirdness);
+                            var expected = delegate.getNoiseBiome(0, 16, 0, warm)
+                                    .unwrapKey()
+                                    .orElseThrow()
+                                    .location()
+                                    .getPath();
+                            var cooler = source.getNoiseBiome(hotQuartX - 1, 16, 0, climate);
+                            helper.assertTrue(
+                                    !cooler.is(desert) && cooler.is(DawnDuskTerminal.id(expected)),
+                                    "沙漠温区下限以外应选中暖档群系 " + expected + "，实际为 " + cooler.unwrapKey());
                         }
                     }
                 }
@@ -1229,11 +1245,67 @@ public final class WorldgenTests {
     }
 
     @GameTest(template = "ddt_empty")
+    public static void polarEdgesUseWeirdnessOnlyForTheBand(GameTestHelper helper) {
+        PaletteBiomeSource source = readChronoBiomeSource(helper);
+        ChronoLine previous = ChronoLineState.hasServerLine() ? ChronoLineState.serverLine() : null;
+        ChronoLineState.setServerLine(ChronoLine.fallback());
+        try {
+            for (int sign : new int[] {-1, 1}) {
+                int side = sign > 0 ? PolarBandLayout.DAWN : PolarBandLayout.DUSK;
+                for (int direction : new int[] {-1, 1}) {
+                    double weirdness = sign * direction * 0.5D;
+                    var climate = constantSampler(0.0D, 0.2D, 0.2D, 0.2D, weirdness);
+                    int cell = PolarBandLayout.cellOf(side, 0.2D, 0.2D, 0.2D, weirdness);
+                    var polar = DawnDuskTerminal.id(PolarBandLayout.biomePath(side, cell));
+                    for (double temperature : new double[] {0.95D, 1.05D}) {
+                        int x = quartAtTemperature(sign * temperature);
+                        boolean inside = direction > 0;
+                        helper.assertTrue(
+                                PaletteBiomeSource.polarBandAt(climate, x, 16, 0) == (inside ? side : -1),
+                                "极带归属应随怪异度在原分界两侧变化。");
+                        helper.assertTrue(
+                                source.getNoiseBiome(x, 16, 0, climate).is(polar) == inside, "实际陆地群系应与极带归属一致。");
+                    }
+                }
+            }
+            // 温度为 0.54 时，即使怪异度达到上限，也不应将暖档推入沙漠温区。
+            var climate = constantSampler(0.0D, -0.7D, 0.1D, 0.4D, 1.0D);
+            var ordinary = source.getNoiseBiome(quartAtTemperature(0.54D), 16, 0, climate);
+            var expected = source.preset()
+                    .value()
+                    .parameters()
+                    .findValue(Climate.target(0.54F, -0.7F, 0.1F, 0.4F, 0.0F, 1.0F));
+            helper.assertTrue(
+                    ordinary.is(DawnDuskTerminal.id(
+                            expected.unwrapKey().orElseThrow().location().getPath())),
+                    "极带扰动不得改变普通温区的表内匹配。");
+        } finally {
+            restoreLine(previous);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
     public static void polarClimatePreservesRiversOceansAndLand(GameTestHelper helper) {
         PaletteBiomeSource source = readChronoBiomeSource(helper);
         ChronoLine previous = ChronoLineState.hasServerLine() ? ChronoLineState.serverLine() : null;
         ChronoLineState.setServerLine(ChronoLine.fallback());
         try {
+            for (int temperature = -2; temperature <= 2; temperature++) {
+                int quartX = quartAtTemperature(temperature);
+                var sampler = constantSampler(0.0D, 0.0D, -1.15D, 0.0D, 0.0D);
+                helper.assertTrue(
+                        source.getNoiseBiome(quartX, 16, 0, sampler).is(DawnDuskTerminal.id("mushroom_fields")),
+                        "mushroom islands must retain their shared biome throughout the temperature bands");
+                int expected = switch (temperature) {
+                    case -2 -> PolarBandLayout.DUSK;
+                    case 2 -> PolarBandLayout.DAWN;
+                    default -> -1;
+                };
+                helper.assertTrue(
+                        PaletteBiomeSource.polarBandAt(sampler, quartX, 16, 0) == expected,
+                        "the mushroom island must belong to the correct band at temperature " + temperature);
+            }
             for (double temperature : new double[] {1.2D, 2.0D, 3.0D}) {
                 assertBiome(helper, source, temperature, 0.0D, -0.35D, 0.0D, 0.0D, "warm_ocean");
                 assertBiome(helper, source, temperature, 0.0D, -0.65D, 0.0D, 0.0D, "warm_ocean");
@@ -1315,7 +1387,7 @@ public final class WorldgenTests {
                 double temperature = side == PolarBandLayout.DAWN ? 1.5D : -1.5D;
                 for (int cell = 0; cell < 16; cell++) {
                     Climate.ParameterPoint point = PolarBandLayout.representative(side, cell, band);
-                    var biome = source.getNoiseBiome(0, 16, 0, pointSampler(point, temperature));
+                    var biome = source.getNoiseBiome(quartAtTemperature(temperature), 16, 0, pointSampler(point));
                     String expected = PolarBandLayout.biomePath(side, cell);
                     helper.assertTrue(
                             biome.is(ResourceLocation.fromNamespaceAndPath(MOD_ID, expected)),
@@ -1395,7 +1467,7 @@ public final class WorldgenTests {
         helper.succeed();
     }
 
-    private static void restoreLine(ChronoLine previous) {
+    static void restoreLine(ChronoLine previous) {
         if (previous != null) {
             ChronoLineState.setServerLine(previous);
         } else {
@@ -1593,10 +1665,14 @@ public final class WorldgenTests {
         helper.succeed();
     }
 
-    /** 用原型气候点造一个采样器，温度换成给定值 */
-    private static Climate.Sampler pointSampler(Climate.ParameterPoint point, double temperature) {
+    /** 法向为正 X 且细节噪声为零时，由距离指定基础温度。 */
+    private static int quartAtTemperature(double temperature) {
+        return QuartPos.fromBlock((int) Math.round(temperature * 4000.0D));
+    }
+
+    private static Climate.Sampler pointSampler(Climate.ParameterPoint point) {
         return new Climate.Sampler(
-                DensityFunctions.constant(temperature),
+                DensityFunctions.constant(0.0D),
                 DensityFunctions.constant(midpoint(point.humidity())),
                 DensityFunctions.constant(midpoint(point.continentalness())),
                 DensityFunctions.constant(midpoint(point.erosion())),
@@ -1618,8 +1694,8 @@ public final class WorldgenTests {
             double erosion,
             double weirdness,
             String expected) {
-        var sampler = constantSampler(temperature, humidity, continentalness, erosion, weirdness);
-        var biome = source.getNoiseBiome(0, 16, 0, sampler);
+        var sampler = constantSampler(0.0D, humidity, continentalness, erosion, weirdness);
+        var biome = source.getNoiseBiome(quartAtTemperature(temperature), 16, 0, sampler);
         helper.assertTrue(
                 biome.is(ResourceLocation.fromNamespaceAndPath(MOD_ID, expected)),
                 "expected " + expected + " at temperature " + temperature + ", got " + biome.unwrapKey());
@@ -1631,8 +1707,8 @@ public final class WorldgenTests {
             for (double continentalness : new double[] {-0.05D, 0.12D, 0.5D}) {
                 for (double erosion : new double[] {-0.9D, -0.6D, -0.3D, 0.0D, 0.3D, 0.5D, 0.7D}) {
                     for (double weirdness : new double[] {-0.97D, -0.7D, -0.4D, -0.15D, 0.15D, 0.4D, 0.7D, 0.97D}) {
-                        var sampler = constantSampler(temperature, humidity, continentalness, erosion, weirdness);
-                        source.getNoiseBiome(0, 16, 0, sampler)
+                        var sampler = constantSampler(0.0D, humidity, continentalness, erosion, weirdness);
+                        source.getNoiseBiome(quartAtTemperature(temperature), 16, 0, sampler)
                                 .unwrapKey()
                                 .ifPresent(key -> paths.add(key.location().getPath()));
                     }

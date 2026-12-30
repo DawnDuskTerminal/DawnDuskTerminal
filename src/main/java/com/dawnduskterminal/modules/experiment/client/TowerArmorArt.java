@@ -7,20 +7,14 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
 import java.io.IOException;
 import java.util.EnumSet;
 
-/** 物品图与穿戴模型分别在各自的塔木基底上绘制纹饰。 */
+/** 为穿戴模型绘制各符文的纹饰和发光层。 */
 public final class TowerArmorArt {
     private TowerArmorArt() {}
-
-    static void icon(TowerPixels art, EquipmentSlot slot, TowerRune rune) {
-        TowerArmorBase.icon(art, slot);
-        TowerArmorIcons.draw(art, slot, rune);
-    }
 
     public static void textures(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resources -> {
@@ -52,12 +46,13 @@ public final class TowerArmorArt {
         NativeImage result = new NativeImage(base.getWidth(), base.getHeight(), true);
         int red = TowerPixels.pixel('R');
         int lime = TowerPixels.pixel('G');
+        int crystal = TowerPixels.pixel('V');
         int pink = TowerPixels.pixel('P');
         int white = TowerPixels.pixel('W');
         for (int y = 0; y < base.getHeight(); y++) {
             for (int x = 0; x < base.getWidth(); x++) {
                 int p = base.getPixelRGBA(x, y);
-                if (p == red || p == lime || p == pink || p == white) {
+                if (p == red || p == lime || p == crystal || p == pink || p == white) {
                     result.setPixelRGBA(x, y, p);
                 }
             }

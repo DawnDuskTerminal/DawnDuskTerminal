@@ -7,6 +7,7 @@ import com.dawnduskterminal.modules.creature.network.RagdollDragPayload;
 import com.dawnduskterminal.modules.creature.network.RagdollPushPayload;
 import com.dawnduskterminal.modules.equipment.network.GreatHornSmashPayload;
 import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
+import com.dawnduskterminal.modules.equipment.network.WhiteLandHolySwordPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment055RayPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
 import com.dawnduskterminal.modules.experiment.network.Experiment056NotePayload;
@@ -74,5 +75,11 @@ public final class ModNetwork {
         registrar.playToClient(PrismBeamPayload.TYPE, PrismBeamPayload.STREAM_CODEC, PrismBeamPayload::handle);
         registrar.playToClient(
                 GreatHornSmashPayload.TYPE, GreatHornSmashPayload.STREAM_CODEC, GreatHornSmashPayload::handle);
+        registrar
+                .versioned("2")
+                .playToClient(
+                        WhiteLandHolySwordPayload.TYPE,
+                        WhiteLandHolySwordPayload.STREAM_CODEC,
+                        WhiteLandHolySwordPayload::handle);
     }
 }

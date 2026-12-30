@@ -1,9 +1,9 @@
 package com.dawnduskterminal.structure;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.modules.terrain.content.TerrainStones;
+import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
 import com.dawnduskterminal.world.UnderIslandSurface;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -12,8 +12,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.random.WeightedEntry;
-import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -28,34 +26,102 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.storage.loot.LootTable;
 import twilightforest.data.custom.stalactites.entry.Stalactite;
+import twilightforest.data.custom.stalactites.entry.StalactiteReloadListener;
 import twilightforest.init.TFEntities;
 import twilightforest.init.custom.StructureSpeleothemConfigs;
 import twilightforest.loot.TFLootTables;
+import twilightforest.world.components.structures.StructureSpeleothemConfig;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
-/** 小型空心矿山只开挖地下空间，地表沿用晨昏线原有的地形。 */
+/** 空心矿山只开挖地下空间，地表沿用晨昏线原有的地形。 */
 public final class ChronoHollowHillStructure extends Structure {
-    public static final String ID = "small_hollow_hill";
-    public static final MapCodec<ChronoHollowHillStructure> CODEC = simpleCodec(ChronoHollowHillStructure::new);
-    public static final ResourceKey<LootTable> LOOT =
-            ResourceKey.create(Registries.LOOT_TABLE, DawnDuskTerminal.id("chests/" + ID));
-
-    private static final int RADIUS = 15;
-    private static final int ROOF = 14;
     private static final int COVER = 5;
+    private final Size size;
 
-    public ChronoHollowHillStructure(StructureSettings settings) {
+    /** 结构与结构件的注册名共同标识规格，旧版小型矿山的结构件无须补写存档字段。 */
+    public enum Size {
+        SMALL(1, 15, StructureSpeleothemConfigs.SMALL_HILL),
+        MEDIUM(2, 32, StructureSpeleothemConfigs.MEDIUM_HILL),
+        LARGE(3, 48, StructureSpeleothemConfigs.LARGE_HILL);
+
+        public final String id;
+        public final StructureType<ChronoHollowHillStructure> type;
+        public final StructurePieceType pieceType;
+        private final ResourceKey<StructureSpeleothemConfig> speleothems;
+        private final ResourceKey<LootTable> loot;
+        private final int radius;
+        private final int roof;
+        private final float inner;
+        private final float maskSq;
+        private final float floorOffset;
+        private final BoundingBox grid;
+
+        Size(int grade, int radius, ResourceKey<StructureSpeleothemConfig> speleothems) {
+            this.speleothems = speleothems;
+            id = speleothems.location().getPath();
+            loot = ResourceKey.create(Registries.LOOT_TABLE, DawnDuskTerminal.id("chests/" + id));
+            var codec = simpleCodec(settings -> new ChronoHollowHillStructure(settings, this));
+            type = () -> codec;
+            pieceType = (context, tag) -> new Piece(this, tag);
+
+            // 仅取暮色森林内腔的密度函数。包围盒半径覆盖所有净高足够的列。
+            this.radius = radius;
+            inner = (grade * 4 + 0.8F) * 8 - 8;
+            maskSq = Mth.square(inner * 0.52F * inner / (inner + 1));
+            floorOffset = grade + grade / 2 + 0.5F;
+            roof = Mth.ceil(6.5F + inner * 0.675F / 3);
+            // 点阵按局部坐标取整，向外多取一圈以免遗漏边缘的点。
+            grid = new BoundingBox(-radius, 0, -radius, radius, 0, radius).inflatedBy(7);
+        }
+
+        private EntityType<?> spawnerMob(RandomSource random) {
+            return switch (this) {
+                case SMALL ->
+                    switch (random.nextInt(10)) {
+                        case 0, 1, 2 -> TFEntities.SWARM_SPIDER.get();
+                        case 3, 4, 5 -> EntityType.SPIDER;
+                        case 6, 7 -> EntityType.ZOMBIE;
+                        case 8 -> EntityType.SILVERFISH;
+                        default -> TFEntities.REDCAP.get();
+                    };
+                case MEDIUM ->
+                    switch (random.nextInt(10)) {
+                        case 0, 1, 2 -> TFEntities.REDCAP.get();
+                        case 3, 4, 5 -> EntityType.ZOMBIE;
+                        case 6, 7 -> EntityType.SKELETON;
+                        case 8 -> TFEntities.SWARM_SPIDER.get();
+                        default -> EntityType.CAVE_SPIDER;
+                    };
+                case LARGE ->
+                    switch (random.nextInt(11)) {
+                        case 0 -> TFEntities.SLIME_BEETLE.get();
+                        case 1 -> TFEntities.FIRE_BEETLE.get();
+                        case 2 -> TFEntities.PINCH_BEETLE.get();
+                        case 3, 4, 5 -> EntityType.SKELETON;
+                        case 6, 7, 8 -> EntityType.CAVE_SPIDER;
+                        case 9 -> EntityType.CREEPER;
+                        default -> TFEntities.WRAITH.get();
+                    };
+            };
+        }
+    }
+
+    private ChronoHollowHillStructure(StructureSettings settings, Size size) {
         super(settings);
+        this.size = size;
     }
 
     @Override
     public StructureType<?> type() {
-        return ModStructures.CHRONO_HOLLOW_HILL.get();
+        return size.type;
     }
 
     @Override
@@ -80,35 +146,39 @@ public final class ChronoHollowHillStructure extends Structure {
 
         // 基座向地板下延伸一格。矿室顶端须低于海平面，并保留完整的覆土。
         int minBase = Math.max(1, height.getMinBuildHeight()) + 1;
-        int maxBase = Math.min(surface, generator.getSeaLevel()) - ROOF - COVER;
+        int maxBase = Math.min(surface, generator.getSeaLevel()) - size.roof - COVER;
         if (minBase > maxBase) return Optional.empty();
         int base = Mth.randomBetweenInclusive(context.random(), minBase, maxBase);
-        for (int y = base - 1; y < base + ROOF + COVER; y++) {
+        for (int y = base - 1; y < base + size.roof + COVER; y++) {
             var state = column.getBlock(y);
             if (state.isAir() || !state.getFluidState().isEmpty()) return Optional.empty();
         }
 
         var origin = new BlockPos(x, base, z);
         long seed = context.random().nextLong();
-        return Optional.of(
-                new GenerationStub(new BlockPos(x, surface, z), builder -> builder.addPiece(new Piece(origin, seed))));
+        return Optional.of(new GenerationStub(
+                new BlockPos(x, surface, z), builder -> builder.addPiece(new Piece(size, origin, seed))));
     }
 
     public static final class Piece extends StructurePiece {
-        // 点阵按矿室局部坐标取整。向外多取一圈，避免边缘的点因栅格取整而遗漏。
-        private static final BoundingBox GRID = new BoundingBox(-RADIUS, 0, -RADIUS, RADIUS, 0, RADIUS).inflatedBy(7);
+        private static final List<Supplier<? extends Block>> ORES = ModChronoOres.canopyStoneOres();
+        private final Size size;
         private final long seed;
 
-        public Piece(BlockPos base, long seed) {
+        public Piece(Size size, BlockPos base, long seed) {
             super(
-                    ModStructures.CHRONO_HOLLOW_HILL_PIECE.get(),
+                    size.pieceType,
                     0,
-                    BoundingBox.fromCorners(base.offset(-RADIUS, -1, -RADIUS), base.offset(RADIUS, ROOF, RADIUS)));
+                    BoundingBox.fromCorners(
+                            base.offset(-size.radius, -1, -size.radius),
+                            base.offset(size.radius, size.roof, size.radius)));
+            this.size = size;
             this.seed = seed;
         }
 
-        public Piece(CompoundTag tag) {
-            super(ModStructures.CHRONO_HOLLOW_HILL_PIECE.get(), tag);
+        private Piece(Size size, CompoundTag tag) {
+            super(size.pieceType, tag);
+            this.size = size;
             seed = tag.getLong("Seed");
         }
 
@@ -136,20 +206,24 @@ public final class ChronoHollowHillStructure extends Structure {
                         z <= Math.min(clip.maxZ(), boundingBox.maxZ());
                         z++) {
                     var base = new BlockPos(x, center.getY(), z);
-                    var opening = Opening.at(base, center);
+                    var opening = Opening.at(base, center, size);
                     if (opening != null && opening.carve(level, clip)) openings.put(base, opening);
                 }
             }
             if (openings.isEmpty()) return;
 
             // 每个区块以相同的点阵和种子重建装饰。所有写入只落在本区块成功开挖的列内。
-            var config = StructureSpeleothemConfigs.getConfigHolder(
-                            level.registryAccess(), StructureSpeleothemConfigs.SMALL_HILL)
+            var config = StructureSpeleothemConfigs.getConfigHolder(level.registryAccess(), size.speleothems)
                     .value();
+            var oreShapes = StalactiteReloadListener.ORE_STALACTITES_PER_HILL.getOrDefault(
+                    config.speleothemVarietyType(), List.of());
+            Block stone = TerrainStones.CANOPY_STONE.get();
             var positions = RandomSource.create(seed).forkPositional();
-            for (var local : config.latticeIterator(GRID, 0)) {
+            // 暮色森林的钟乳石最长为 12 格，横向延伸两格。相邻区块的柱心也可能影响本区块。
+            var nearby = clip.inflatedBy(2);
+            for (var local : config.latticeIterator(size.grid, 0)) {
                 var point = center.offset(local);
-                if (Opening.at(point, center) == null) continue;
+                if (!nearby.isInside(point) || Opening.at(point, center, size) == null) continue;
                 RandomSource rng = positions.at(local);
                 float roll = rng.nextFloat();
                 if (roll < 0.05F) {
@@ -159,34 +233,38 @@ public final class ChronoHollowHillStructure extends Structure {
                             0,
                             Math.round(Mth.sin(angle) * Mth.SQRT_OF_TWO));
                     var site = openings.get(target);
-                    if (site != null) site.placeSpecial(level, roll < 0.025F, positions.at(local.below()));
+                    if (site != null) site.placeSpecial(level, size, roll < 0.025F, positions.at(local.below()));
                 }
-                if (config.shouldDoAStalactite(rng))
-                    spike(level, openings, point, config.getStalactite(rng), true, rng);
-                if (roll >= 0.05F && config.shouldDoAStalagmite(rng))
-                    spike(level, openings, point, config.getStalagmite(rng), false, rng);
+                if (config.shouldDoAStalactite(rng)) {
+                    var shape = config.getStalactite(rng);
+                    Block material =
+                            oreShapes.contains(shape) ? hillMaterial(shape, positions.at(local.above())) : stone;
+                    spike(level, openings, point, shape, material, true, rng);
+                }
+                if (roll >= 0.05F && config.shouldDoAStalagmite(rng)) {
+                    spike(level, openings, point, config.getStalagmite(rng), stone, false, rng);
+                }
             }
+        }
+
+        private static Block hillMaterial(Stalactite shape, RandomSource random) {
+            // 按局部坐标独立减半，保留照明用的萤石。三种矿山均位于苍穹石层，按背景岩选择矿石。
+            if (random.nextBoolean()) return TerrainStones.CANOPY_STONE.get();
+            if (shape.ores().right().orElse(null) == Blocks.GLOWSTONE) return Blocks.GLOWSTONE;
+            return ORES.get(random.nextInt(ORES.size())).get();
         }
 
         private static void spike(
                 WorldGenLevel level,
                 Map<BlockPos, Opening> openings,
                 BlockPos point,
-                Stalactite config,
+                Stalactite shape,
+                Block material,
                 boolean hanging,
                 RandomSource random) {
             int length = Mth.randomBetweenInclusive(
-                    random, (int) (config.maxLength() * config.sizeVariation()), config.maxLength());
+                    random, (int) (shape.maxLength() * shape.sizeVariation()), shape.maxLength());
             int radius = (int) (length / 4.5F);
-            Block material = config.ores()
-                    .map(
-                            entries -> WeightedRandomList.create(entries.stream()
-                                            .map(entry -> WeightedEntry.wrap(entry.getFirst(), entry.getSecond()))
-                                            .toList())
-                                    .getRandom(random)
-                                    .map(WeightedEntry.Wrapper::data)
-                                    .orElse(Blocks.STONE),
-                            block -> block);
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     int distance = Math.max(Math.abs(dx), Math.abs(dz)) + Math.min(Math.abs(dx), Math.abs(dz)) / 2;
@@ -198,20 +276,18 @@ public final class ChronoHollowHillStructure extends Structure {
         }
     }
 
-    /** 由暮色森林小矿山的内顶面、内底面和球形遮罩的零点求出每一列的洞内高度。 */
+    /** 由暮色森林矿山的内顶面、内底面和球形遮罩的零点求出每一列的洞内高度。 */
     private record Opening(BlockPos floor, BlockPos roof) {
-        private static final float INNER = 30.4F;
-        private static final float MASK = INNER * 0.52F * INNER / (INNER + 1);
-
-        static Opening at(BlockPos pos, BlockPos center) {
+        static Opening at(BlockPos pos, BlockPos center, Size size) {
             float dx = pos.getX() - center.getX() - 0.5F;
             float dz = pos.getZ() - center.getZ() - 0.5F;
             float distSq = dx * dx + dz * dz;
-            if (distSq >= MASK * MASK) return null;
+            if (distSq >= size.maskSq) return null;
             float dist = Mth.sqrt(distSq);
-            float top = 6.5F + Mth.cos(dist / INNER * Mth.PI) * INNER * 0.675F / 3;
-            float bottom = 1.5F - Mth.cos(dist / (INNER - 2) * Mth.PI) * (INNER - 2) * 0.1F / 3;
-            int roof = Mth.ceil(Math.min(top, 0.5F + Mth.sqrt(MASK * MASK - distSq)));
+            float inner = size.inner;
+            float top = 6.5F + Mth.cos(dist / inner * Mth.PI) * inner * 0.675F / 3;
+            float bottom = size.floorOffset - Mth.cos(dist / (inner - 2) * Mth.PI) * (inner - 2) * 0.1F / 3;
+            int roof = Mth.ceil(Math.min(top, 0.5F + Mth.sqrt(size.maskSq - distSq)));
             int floor = Mth.floor(bottom);
             if (roof - floor < 3) return null;
             return new Opening(pos.above(floor), pos.above(roof));
@@ -247,25 +323,18 @@ public final class ChronoHollowHillStructure extends Structure {
             }
         }
 
-        void placeSpecial(WorldGenLevel level, boolean spawner, RandomSource random) {
+        void placeSpecial(WorldGenLevel level, Size size, boolean spawner, RandomSource random) {
             BlockPos pos = floor.above();
             if (!level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())) return;
             level.setBlock(floor.below(), Blocks.COBBLESTONE.defaultBlockState(), 2);
             level.setBlock(floor, Blocks.COBBLESTONE.defaultBlockState(), 2);
             if (!spawner) {
-                TFLootTables.generateChest(level, pos, Direction.SOUTH, false, LOOT);
+                TFLootTables.generateChest(level, pos, Direction.SOUTH, false, size.loot);
                 return;
             }
             level.setBlock(pos, Blocks.SPAWNER.defaultBlockState(), 2);
             if (level.getBlockEntity(pos) instanceof SpawnerBlockEntity entity) {
-                EntityType<?> mob = switch (random.nextInt(10)) {
-                    case 0, 1, 2 -> TFEntities.SWARM_SPIDER.get();
-                    case 3, 4, 5 -> EntityType.SPIDER;
-                    case 6, 7 -> EntityType.ZOMBIE;
-                    case 8 -> EntityType.SILVERFISH;
-                    default -> TFEntities.REDCAP.get();
-                };
-                entity.setEntityId(mob, random);
+                entity.setEntityId(size.spawnerMob(random), random);
             }
         }
     }

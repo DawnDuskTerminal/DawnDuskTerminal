@@ -1,0 +1,27 @@
+{
+  "parent": "dawnduskterminal:scarlet_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:hui_ingot"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.hui_ingot.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.hui_ingot.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:hui_ingot"
+          }
+        ]
+      }
+    }
+  }
+}

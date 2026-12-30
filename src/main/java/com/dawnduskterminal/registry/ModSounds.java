@@ -73,6 +73,7 @@ public final class ModSounds {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> GREAT_HORN = register("great_horn");
     public static final DeferredHolder<SoundEvent, SoundEvent> TRAP_ON_3 = register("trap_on_3");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TOWER_TOOL_TRAP_LOOP = register("tower_tool_trap_loop");
 
     /** 西瓜炮与南瓜炮共用的发射音，音高由调用方随机 */
     public static final DeferredHolder<SoundEvent, SoundEvent> MELONGUN_SHOOT = register("melongun_shoot");

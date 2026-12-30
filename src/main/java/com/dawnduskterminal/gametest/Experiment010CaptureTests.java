@@ -21,6 +21,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFEntities;
 
+import java.util.function.Supplier;
+
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class Experiment010CaptureTests {
@@ -186,7 +188,7 @@ public final class Experiment010CaptureTests {
                         wide > changed * 0.12 && narrow > changed * 0.12,
                         "Expected both glancing and close approaches at distance " + distance);
             }
-            double expected = distance > 24 ? 0 : 0.50 - 0.47 * distance / 24;
+            double expected = distance > 24 ? 0 : 0.85 - 0.75 * distance / 24;
             helper.assertTrue(
                     distance > 24 ? changed == 0 : Math.abs(changed / 4000.0 - expected) < 0.025,
                     "Unexpected bias at distance " + distance + ": " + changed);
@@ -285,27 +287,50 @@ public final class Experiment010CaptureTests {
         helper.assertFalse(Experiment010Cages.canPass(fruit, wall), "A solid cube must not activate");
         level.removeBlock(min.offset(1, 1, 1), false);
 
-        // 从笼外不同高度起飞，不指定航点。实际执行选点、飞行预检与移动控制。
-        for (boolean low : new boolean[] {false, true}) {
-            int caught = 0;
-            for (int i = 0; i < 16; i++) {
-                var mob = GhastFruity.GHASTFRUITY.get().create(level);
-                if (low) mob.setHeldBlock(GhastFruityEntity.HeldBlock.REAPPEARING_BLOCK);
-                mob.getRandom().setSeed(97531L + i * 7919L);
-                center(mob, middle.add(-4.25, (i % 5 - 2) * 0.6, (i % 7 - 3) * 0.7));
-                for (int step = 0; step < 200; step++) {
-                    mob.tick();
-                    if (Experiment010Cages.captured(mob)) {
-                        caught++;
-                        break;
-                    }
-                    if (mob.position().distanceToSqr(middle) > 144) break;
-                }
-                mob.discard();
-            }
-            helper.assertTrue(caught >= 3, "Too few free-flight captures, low=" + low + ", caught=" + caught);
-        }
+        checkWandering(
+                helper,
+                middle,
+                3,
+                "Ghastfruity",
+                () -> GhastFruity.GHASTFRUITY.get().create(level));
+        checkWandering(helper, middle, 3, "Low-flying Ghastfruity", () -> {
+            var mob = GhastFruity.GHASTFRUITY.get().create(level);
+            mob.setHeldBlock(GhastFruityEntity.HeldBlock.REAPPEARING_BLOCK);
+            return mob;
+        });
         helper.succeed();
+    }
+
+    @GameTest(template = "ddt_large", batch = "cage_ghast")
+    public static void vanillaGhastEntersFiveBlockCageDuringWandering(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var min = helper.absolutePos(CORNER);
+        build(level, min, 5);
+        checkWandering(helper, Vec3.atCenterOf(min.offset(2, 2, 2)), 5, "Ghast", () -> EntityType.GHAST.create(level));
+        helper.succeed();
+    }
+
+    // 碰撞箱与最近的笼壁相距两格。保留不同的起飞高度与横向偏移，实际执行选点、飞行预检与移动控制。
+    private static void checkWandering(
+            GameTestHelper helper, Vec3 middle, int size, String variant, Supplier<Ghast> factory) {
+        int samples = 32;
+        int caught = 0;
+        for (int i = 0; i < samples; i++) {
+            var mob = factory.get();
+            mob.getRandom().setSeed(97531L + i * 7919L);
+            double start = (size + mob.getBbWidth()) / 2.0 + 2;
+            center(mob, middle.add(-start, (i % 5 - 2) * 0.6, (i % 7 - 3) * 0.7));
+            for (int step = 0; step < 200; step++) {
+                mob.tick();
+                if (Experiment010Cages.captured(mob)) {
+                    caught++;
+                    break;
+                }
+                if (mob.position().distanceToSqr(middle) > 144) break;
+            }
+            mob.discard();
+        }
+        helper.assertTrue(caught * 3 >= samples * 2, variant + " free-flight captures: " + caught + "/" + samples);
     }
 
     private Experiment010CaptureTests() {}

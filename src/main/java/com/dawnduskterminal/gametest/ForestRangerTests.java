@@ -1,5 +1,6 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.entity.CylinderTargetGoal;
 import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
@@ -106,6 +107,12 @@ public final class ForestRangerTests {
                 .orElseThrow();
     }
 
+    private static boolean earned(ServerPlayer player, String path) {
+        var advancement = player.server.getAdvancements().get(DawnDuskTerminal.id(path));
+        return advancement != null
+                && player.getAdvancements().getOrStartProgress(advancement).isDone();
+    }
+
     @GameTest(template = "ddt_empty", batch = "ranger_trade")
     public static void rangerTradesOnlyWhileNeutral(GameTestHelper helper) {
         var ranger = spawnRanger(helper);
@@ -153,6 +160,7 @@ public final class ForestRangerTests {
                     int used = offer.getUses();
                     int previous = player.getInventory().countItem(TFItems.BERRY_MEDLEY.get());
                     menu.quickMoveStack(player, 2);
+                    helper.assertTrue(earned(player, "trade") && !earned(player, "hire"), "购买商品应完成交易进度。");
                     helper.assertTrue(
                             player.getInventory().countItem(TFItems.BERRY_MEDLEY.get()) == previous + 4,
                             "每次成交应交付四份不可堆叠的浆果拼盘。");
@@ -193,6 +201,7 @@ public final class ForestRangerTests {
                 menu.slotsChanged(player.getInventory());
                 helper.assertTrue(menu.getSlot(2).getItem().is(RangerFigurine.ITEM.get()), "雇佣应显示雕像预览。");
                 menu.clicked(2, 0, i % 2 == 0 ? ClickType.PICKUP : ClickType.QUICK_MOVE, player);
+                helper.assertTrue(earned(player, "hire") && !earned(player, "ally"), "购买临时契约应完成雇佣进度。");
                 helper.assertTrue(
                         menu.getSlot(2).getItem().isEmpty()
                                 && player.getInventory().countItem(TFItems.STEELEAF_INGOT.get())
@@ -224,6 +233,7 @@ public final class ForestRangerTests {
             menu.slotsChanged(player.getInventory());
             menu.clicked(2, 0, ClickType.PICKUP, player);
             var contract = ranger.saveWithoutId(new CompoundTag()).getCompound("RangerContract");
+            helper.assertTrue(earned(player, "ally"), "缔结永久契约应完成结盟进度。");
             helper.assertTrue(
                     contract.getBoolean("Permanent")
                             && contract.getBoolean("Mischievous")

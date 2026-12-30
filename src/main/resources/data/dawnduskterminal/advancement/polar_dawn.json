@@ -2,7 +2,7 @@
   "parent": "dawnduskterminal:enter_chrono",
   "display": {
     "icon": {
-      "id": "minecraft:sunflower"
+      "id": "dawnduskterminal:blazing_block"
     },
     "title": {
       "translate": "advancements.dawnduskterminal.polar_dawn.title"
@@ -10,17 +10,11 @@
     "description": {
       "translate": "advancements.dawnduskterminal.polar_dawn.description"
     },
-    "frame": "task",
-    "show_toast": true,
-    "announce_to_chat": false,
-    "hidden": false
+    "frame": "goal"
   },
   "criteria": {
-    "there": {
-      "trigger": "dawnduskterminal:line_param",
-      "conditions": {
-        "min": 0.8
-      }
+    "done": {
+      "trigger": "minecraft:impossible"
     }
   }
 }

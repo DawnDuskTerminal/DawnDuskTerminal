@@ -47,7 +47,8 @@
 
 `NoiseChunkVeinPaletteMixin` 负责处理大矿脉的花岗岩与凝灰岩，详见 [主世界矿石](ores.md#主世界矿石)。
 
-温度的晨昏线偏移由群系源处理，详见 [温度映射与极温气候表](biomes.md#温度映射与极温气候表)。
+`SkyIslandDensityMixin` 在 `RandomState` 构造时为温度路由中的 `ChronoTemperature` 绑定世界种子。
+群系源再合成基础温度，详见 [温度映射与极温气候表](biomes.md#温度映射与极温气候表)。
 
 废弃矿井不再是「在原版结构上叠 mixin」，而是原版两份类的**副本**：`structure/ChronoMineshaftStructure`
 与 `structure/ChronoMineshaftPieces` 照原版逐行搬运（只改包名、注册名与下面几处刻意偏离），
@@ -65,8 +66,8 @@
 ## 生成缓存
 
 ### 温度缓存
-`PaletteBiomeSource` 按线程缓存十六个已偏移的温度值，键为 `(quartX, quartZ)`。
-原因是晨昏线维度的温度与 y 无关，`noise_settings/chrono.json` 的 `y_scale` 与 `shift_y` 都是 0。
+`PaletteBiomeSource` 按线程缓存十六个基础温度值，键为 `(quartX, quartZ)`。
+晨昏线法向距离与二维温度噪声均只取决于水平坐标。
 
 原版 `LevelChunkSection#fillBiomesFromNoise` 的循环顺序是 x 在外层、y 在中层、z 在内层。
 十六个槽位可以同时容纳一个区块的全部水平群系采样位置。

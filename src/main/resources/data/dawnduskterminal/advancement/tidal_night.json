@@ -1,0 +1,23 @@
+{
+  "parent": "dawnduskterminal:polar_dusk",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:reserved_01",
+      "components": {
+        "minecraft:custom_model_data": 3
+      }
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.tidal_night.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.tidal_night.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

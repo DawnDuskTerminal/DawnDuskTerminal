@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.portal.block;
 
+import com.dawnduskterminal.advancement.ChronoAdvancements;
 import com.dawnduskterminal.mixin.PortalFrameAccess;
 import com.dawnduskterminal.modules.portal.content.NetherGate;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
@@ -7,6 +8,7 @@ import com.dawnduskterminal.registry.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -114,6 +116,9 @@ public class NetherGateBlock extends RoutePortalBlock {
             }
             event.getItemStack().hurtAndBreak(1, event.getEntity(), LivingEntity.getSlotForHand(event.getHand()));
             level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1, 1);
+            if (event.getEntity() instanceof ServerPlayer player) {
+                ChronoAdvancements.award(player, "routes", "nether");
+            }
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));

@@ -1,0 +1,20 @@
+{
+  "parent": "dawnduskterminal:enter_chrono",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:experiment_076"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.wild_void.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.wild_void.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.modules.creature.content.Ghaslime;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.core.BlockPos;
@@ -105,7 +106,10 @@ public final class GhaslimeEntity extends Slime implements GhastKin.Member {
             charge++;
             return;
         }
-        if (target == null || distanceToSqr(target) > 24 * 24 || !hasLineOfSight(target)) {
+        if (target == null
+                || distanceToSqr(target) > 24 * 24
+                || SilenceEffect.blocksLaunch(this)
+                || !hasLineOfSight(target)) {
             charge = 0;
             return;
         }

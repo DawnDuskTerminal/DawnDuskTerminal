@@ -2,5 +2,19 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "dawnduskterminal:item/ur_ghast_trophy"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "dawnduskterminal:root_trophy": 0.5
+      },
+      "model": "dawnduskterminal:item/hydra_trophy"
+    },
+    {
+      "predicate": {
+        "dawnduskterminal:root_trophy": 1.0
+      },
+      "model": "dawnduskterminal:item/snow_queen_trophy"
+    }
+  ]
 }

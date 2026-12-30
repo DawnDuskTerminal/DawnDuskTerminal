@@ -1,7 +1,19 @@
 {
+  "loading.ghast_shutter": {
+    "sounds": [
+      {
+        "name": "dawnduskterminal:loading/ghast_shutter",
+        "preload": true
+      }
+    ]
+  },
   "trap_on_3": {
     "subtitle": "subtitles.dawnduskterminal.trap_on_3",
     "sounds": ["twilightforest:mob/ur_ghast/trap_on3"]
+  },
+  "tower_tool_trap_loop": {
+    "subtitle": "subtitles.twilightforest.block.ghast_trap.on",
+    "sounds": ["twilightforest:mob/ur_ghast/trap_on2"]
   },
   "goblin_knight_ambient": {
     "subtitle": "subtitles.dawnduskterminal.goblin_knight_ambient",

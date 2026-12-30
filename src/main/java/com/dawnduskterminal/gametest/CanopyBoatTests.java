@@ -204,6 +204,7 @@ public final class CanopyBoatTests {
      */
     private static void assertFloats(GameTestHelper helper, Block fluid) {
         CanopyBoatEntity boat = boatOnPool(helper, fluid);
+        helper.assertFalse(boat.isFloatingOnPortalFluid(), "a boat above the pool must not count as sailing");
         for (int tick = 0; tick < 40; tick++) {
             boat.tick();
         }
@@ -220,6 +221,9 @@ public final class CanopyBoatTests {
                         + boat.blockPosition());
         helper.assertFalse(
                 boat.isUnderWater(), "a floating canopy boat must not be flagged as underwater, it is at y=" + localY);
+        helper.assertTrue(
+                boat.isFloatingOnPortalFluid() == (fluid == PortalFluidBlock.BLOCK.get()),
+                "the sailing advancement must distinguish portal fluid from water and lava");
         // 岩浆那一档的关键一条：船的耐久只有 40 点，岩浆里的非生物实体每 tick 挨 4 点 lava 伤害
         // （Entity#lavaHurt），十来个 tick 就没。免火之后它必须活到 40 tick 之后还在
         helper.assertFalse(

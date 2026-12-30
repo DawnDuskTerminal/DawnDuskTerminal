@@ -1,10 +1,10 @@
 package com.dawnduskterminal.modules.terrain.block;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.terrain.content.ScarletMolybdenumOre;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.ore.content.OverworldOres;
 import com.dawnduskterminal.modules.terrain.ore.content.OwnOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -43,16 +43,7 @@ public final class MimicBlock extends MultifaceBlock implements SimpleWaterlogge
     private static final TagKey<Block> ORE_SUPPORTS =
             TagKey.create(Registries.BLOCK, DawnDuskTerminal.id("mimic_ores"));
 
-    private static final List<Supplier<? extends Block>> SHALLOW_ORES = List.of(
-            OverworldOres.CANOPY_STONE_COPPER_ORE,
-            OverworldOres.CANOPY_STONE_IRON_ORE,
-            OverworldOres.CANOPY_STONE_GOLD_ORE,
-            OverworldOres.CANOPY_STONE_REDSTONE_ORE,
-            OverworldOres.CANOPY_STONE_LAPIS_ORE,
-            OverworldOres.CANOPY_STONE_DIAMOND_ORE,
-            ScarletMolybdenumOre.SCARLET_MOLYBDENUM_ORE,
-            OwnOres.CARID_ORE,
-            OwnOres.TRANSFORE_ORE);
+    private static final List<Supplier<? extends Block>> SHALLOW_ORES = ModChronoOres.canopyStoneOres();
 
     private static final List<Supplier<? extends Block>> DEEP_ORES = List.of(
             OverworldOres.CHARNOCKITE_COPPER_ORE,
@@ -111,7 +102,9 @@ public final class MimicBlock extends MultifaceBlock implements SimpleWaterlogge
             }
         }
         List<Supplier<? extends Block>> ores = state.getValue(DEEP) ? DEEP_ORES : SHALLOW_ORES;
-        long seed = state.getSeed(pos);
+        // 同一岩层在每个 8×8×8 区域内共用一种伪装，算术右移使负坐标也向下取整。
+        BlockPos region = new BlockPos(pos.getX() >> 3, pos.getY() >> 3, pos.getZ() >> 3);
+        long seed = state.getSeed(region);
         return ores.get(Math.floorMod(seed, ores.size())).get();
     }
 

@@ -39,6 +39,14 @@ public final class PortalWaterfallBlock extends Block implements EntityBlock {
         registerDefaultState(stateDefinition.any().setValue(LENGTH, MIN_LENGTH).setValue(FLUID, WaterfallFluid.PORTAL));
     }
 
+    /** 锚点顶端与上游相接，只有这处接缝需要隐藏真实流体的底面。 */
+    @Override
+    public boolean shouldHideAdjacentFluidFace(BlockState state, Direction selfFace, FluidState adjacentFluid) {
+        return selfFace == Direction.UP
+                && state.getValue(FLUID) == WaterfallFluid.PORTAL
+                && WaterfallFluid.PORTAL.flowing().isSame(adjacentFluid.getType());
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(LENGTH, FLUID);

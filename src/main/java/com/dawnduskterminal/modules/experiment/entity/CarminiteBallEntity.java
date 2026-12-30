@@ -70,6 +70,13 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
     /** 穿透时同一只生物只能吃一次，父类的私有集合只有在调 super.onHitEntity 时才会更新 */
     private final Set<Integer> piercedEntities = new HashSet<>();
 
+    // 分裂弹在加入世界时属于原弹体的后续效果，命中目标只是它的伤害归属者。
+    private boolean splitBall;
+
+    public boolean isSplitBall() {
+        return splitBall;
+    }
+
     public CarminiteBallEntity(EntityType<? extends CarminiteBallEntity> type, Level level) {
         super(type, level);
         this.pickup = Pickup.DISALLOWED;
@@ -221,6 +228,7 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
         for (int i = 0; i < count; i++) {
             // 没有武器来源：父类不能传空栈，只能传 null，分裂弹因此不带任何附魔
             CarminiteBallEntity split = new CarminiteBallEntity(this.level(), owner, null);
+            split.splitBall = true;
             split.setPos(this.getX(), this.getY() + 1.0D, this.getZ());
             split.setBaseDamage(SPLIT_BASE_DAMAGE);
             split.setSilent(true);
@@ -240,6 +248,6 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
     }
 
     private DamageSource fieldDamageSource() {
-        return this.damageSources().source(ModDamageTypes.CARMINITE_FIELD, this.getOwner(), this);
+        return this.damageSources().source(ModDamageTypes.CARMINITE_FIELD, this, this.getOwner());
     }
 }

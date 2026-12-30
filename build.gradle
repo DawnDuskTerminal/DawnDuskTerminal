@@ -308,6 +308,14 @@ tasks.register('chronoMusicCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.client.ChronoMusicTest'
 }
 
+tasks.register('towerToolTrapSoundCheck', JavaExec) {
+    group = 'verification'
+    description = '检查陷阱符文的声音资源、连续播放和淡入淡出'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.modules.experiment.client.TowerToolTrapSoundTest'
+}
+
 tasks.register('frameMotionCheck', JavaExec) {
     group = 'verification'
     description = '检查动画帧运动采样的朝向连续性与去重'
@@ -318,6 +326,7 @@ tasks.register('frameMotionCheck', JavaExec) {
 
 tasks.named('check') {
     dependsOn tasks.named('chronoMusicCheck')
+    dependsOn tasks.named('towerToolTrapSoundCheck')
     dependsOn tasks.named('frameMotionCheck')
     dependsOn tasks.named('ysmHeadTrackingCheck')
     dependsOn tasks.named('lunarTreeCheck'), tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),

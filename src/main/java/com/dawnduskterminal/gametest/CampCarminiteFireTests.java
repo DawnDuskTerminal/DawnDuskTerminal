@@ -1,5 +1,6 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.machine.block.CampCarminiteFireBlock;
 import com.dawnduskterminal.modules.machine.block.entity.CampCarminiteFireBlockEntity;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
@@ -7,11 +8,15 @@ import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -37,6 +42,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 红篝火：一团会烧人的篝火，外加 16 格里那套把消耗度倒过来算的规矩
@@ -49,6 +55,54 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public final class CampCarminiteFireTests {
     private static final BlockPos CENTRE = new BlockPos(4, 2, 4);
+
+    @GameTest(template = "ddt_empty")
+    public static void campfireDietRequiresOverThirtyUninterruptedPoints(GameTestHelper helper) {
+        var level = helper.getLevel();
+        helper.setBlock(CENTRE, CampCarminiteFire.BLOCK.get());
+        var player = new ServerPlayer(
+                level.getServer(),
+                level,
+                new GameProfile(UUID.randomUUID(), "campfire-diet"),
+                ClientInformation.createDefault());
+        var centre = Vec3.atCenterOf(helper.absolutePos(CENTRE));
+        player.setPos(centre);
+        var food = player.getFoodData();
+        var diet = (CampCarminiteFireAura.Diet) food;
+        food.setSaturation(19.5F);
+        restoreAtCampfire(player, 2);
+        helper.assertTrue(diet.ddt$campfireNutrition() == 0.5F, "饱和度接近上限时，应只计入实际恢复的部分。");
+
+        food.eat(1, 0.3F);
+        helper.assertTrue(diet.ddt$campfireNutrition() == 0, "进食应中断累计，即使饱和度已满。");
+        food.setFoodLevel(0);
+        food.setSaturation(0);
+        restoreAtCampfire(player, 3);
+        player.setPos(centre.add(0, 64, 0));
+        CampCarminiteFireAura.tick(player);
+        helper.assertTrue(diet.ddt$campfireNutrition() == 0, "离开气场应中断累计。");
+        player.setPos(centre);
+        var advancement = level.getServer().getAdvancements().get(DawnDuskTerminal.id("campfire_diet"));
+        helper.assertTrue(advancement != null, "应加载红篝火进度。");
+        var progress = player.getAdvancements().getOrStartProgress(advancement);
+        restoreAtCampfire(player, 30);
+        helper.assertTrue(diet.ddt$campfireNutrition() == 30 && !progress.isDone(), "恰好恢复三十点时，应继续累计。");
+        var saved = new CompoundTag();
+        food.addAdditionalSaveData(saved);
+        var loaded = new FoodData();
+        loaded.readAdditionalSaveData(saved);
+        helper.assertTrue(((CampCarminiteFireAura.Diet) loaded).ddt$campfireNutrition() == 30, "读档后应保留累计值。");
+        restoreAtCampfire(player, 1);
+        helper.assertTrue(progress.isDone(), "连续恢复超过三十点时，应完成进度。");
+        helper.succeed();
+    }
+
+    private static void restoreAtCampfire(ServerPlayer player, int settlements) {
+        for (int i = 0; i < settlements; i++) {
+            player.getFoodData().setExhaustion(0);
+            CampCarminiteFireAura.tick(player);
+        }
+    }
 
     /** 独立测量篝火查询，不以立方场的测量结果代替。 */
     @GameTest(template = "ddt_large", batch = "ddt_r07_aura_measure")

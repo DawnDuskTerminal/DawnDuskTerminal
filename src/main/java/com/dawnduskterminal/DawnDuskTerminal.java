@@ -1,5 +1,6 @@
 package com.dawnduskterminal;
 
+import com.dawnduskterminal.advancement.ChronoAdvancements;
 import com.dawnduskterminal.advancement.ModCriteria;
 import com.dawnduskterminal.client.DdtClient;
 import com.dawnduskterminal.command.DdtCommands;
@@ -138,6 +139,8 @@ public final class DawnDuskTerminal {
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onLivingDrown);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onLivingDamage);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(ChronoAdvancements::onEffectAdded);
+        NeoForge.EVENT_BUS.addListener(ChronoAdvancements::onDrinkFinished);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onPlayerChangedDimension);

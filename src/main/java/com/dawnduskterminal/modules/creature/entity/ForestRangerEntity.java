@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.advancement.ChronoAdvancements;
 import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
@@ -388,6 +389,9 @@ public final class ForestRangerEntity extends Monster implements Merchant, Ownab
     @Override
     public void notifyTrade(MerchantOffer offer) {
         contract.recordSale(offer);
+        if (customer instanceof ServerPlayer player) {
+            ChronoAdvancements.award(player, "trade");
+        }
         // 浆果拼盘不能堆叠，结果槽交付一份，其他三份逐件交付。
         if (customer != null && offer.getResult().is(TFItems.BERRY_MEDLEY.get())) {
             for (int i = 1; i < 4; i++) {

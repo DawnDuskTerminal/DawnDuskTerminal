@@ -2,6 +2,7 @@ package com.dawnduskterminal.modules.equipment.item;
 
 import com.dawnduskterminal.mixin.CrumbleHornItemAccess;
 import com.dawnduskterminal.modules.equipment.network.GreatHornSmashPayload;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import com.dawnduskterminal.registry.ModDamageTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -55,6 +56,8 @@ public final class GreatHornItem extends CrumbleHornItem {
 
         // 原型的 use 与 onUseTick 均播放谜题羊叫声，因此只调用粉碎方法。
         ((CrumbleHornItemAccess) (Object) this).ddt$doCrumble(server, user, stack);
+        if (SilenceEffect.blocksLaunch(user)) return;
+
         // WorldUtil.getAllInBB 包含最大端点，实际遍历中心两侧各两格。
         BlockPos center = BlockPos.containing(
                 user.getEyePosition().add(user.getLookAngle().scale(3.0D)));

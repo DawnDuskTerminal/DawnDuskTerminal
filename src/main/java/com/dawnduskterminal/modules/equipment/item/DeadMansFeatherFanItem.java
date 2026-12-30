@@ -2,6 +2,7 @@ package com.dawnduskterminal.modules.equipment.item;
 
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.FeatherFanProjectile;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.server.level.ServerLevel;
@@ -36,7 +37,9 @@ public final class DeadMansFeatherFanItem extends PeacockFanItem {
         }
         // 按一次完整扇动的时长计算冷却，提前松手或换手均不能缩短间隔。
         player.getCooldowns().addCooldown(this, getUseDuration(stack, player));
-        if (!(level instanceof ServerLevel server)) return super.use(level, player, hand);
+        if (!(level instanceof ServerLevel server) || SilenceEffect.blocksLaunch(player)) {
+            return super.use(level, player, hand);
+        }
 
         // 原型会在腾空时设置标记。只在本次扇动触发腾空时改变射向，空中再次扇动仍沿视线发射。
         boolean alreadyBoosted = player.getData(TFDataAttachments.FEATHER_FAN);

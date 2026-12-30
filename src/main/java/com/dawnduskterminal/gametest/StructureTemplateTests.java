@@ -1844,16 +1844,22 @@ public final class StructureTemplateTests {
         var experiments = new HashSet<ResourceLocation>();
         ModExperiments.numberedItems().values().forEach(item -> experiments.add(item.getId()));
         var experiment115 = TFItems.EXPERIMENT_115.getId();
-        int checked = 0;
-        for (String name : List.of(
+        // 三种空心矿山各有一张专属唱片，可据此检出误用其他规格战利品表的情况。
+        var hillDiscs = Map.of(
+                "chests/small_hollow_hill", TFItems.MUSIC_DISC_FINDINGS.getId(),
+                "chests/medium_hollow_hill", TFItems.MUSIC_DISC_WAYFARER.getId(),
+                "chests/large_hollow_hill", TFItems.MUSIC_DISC_MAKER.getId());
+        var chestTables = new ArrayList<>(hillDiscs.keySet());
+        chestTables.addAll(List.of(
                 "chests/mining_hut",
                 "chests/towerwood_mining_hut",
                 "chests/towerwood_watchtower",
                 "chests/towerwood_furnace",
                 "chests/hedge_maze",
                 "chests/hedge_cloth",
-                "chests/small_hollow_hill",
-                "chests/chrono_mineshaft")) {
+                "chests/chrono_mineshaft"));
+        int checked = 0;
+        for (String name : chestTables) {
             helper.assertTrue(
                     tables.get(ResourceKey.create(Registries.LOOT_TABLE, DawnDuskTerminal.id(name)))
                             .isPresent(),
@@ -1863,6 +1869,7 @@ public final class StructureTemplateTests {
                 helper.assertTrue(in != null, "找不到 " + resource);
                 JsonObject json = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8))
                         .getAsJsonObject();
+                var discs = new HashSet<ResourceLocation>();
                 for (JsonElement pool : json.getAsJsonArray("pools")) {
                     var weights = new HashMap<ResourceLocation, Integer>();
                     for (JsonElement element : pool.getAsJsonObject().getAsJsonArray("entries")) {
@@ -1875,6 +1882,7 @@ public final class StructureTemplateTests {
                             ResourceLocation id =
                                     ResourceLocation.parse(loot.get("name").getAsString());
                             helper.assertTrue(BuiltInRegistries.ITEM.containsKey(id), name + " 里的物品 " + id + " 没有注册");
+                            if (hillDiscs.containsValue(id)) discs.add(id);
                             if (experiments.contains(id) || id.equals(experiment115)) {
                                 int weight =
                                         loot.has("weight") ? loot.get("weight").getAsInt() : 1;
@@ -1888,6 +1896,9 @@ public final class StructureTemplateTests {
                         helper.assertTrue(weights.containsKey(experiment115), name + " 的试验物品池缺少 115");
                         helper.assertTrue(weights.values().stream().distinct().count() == 1, name + " 的试验物品应当等权抽取");
                     }
+                }
+                if (hillDiscs.containsKey(name)) {
+                    helper.assertTrue(discs.equals(Set.of(hillDiscs.get(name))), name + " 的唱片与矿山规格不符。");
                 }
             } catch (IOException error) {
                 throw new AssertionError(resource + " 读不出来", error);

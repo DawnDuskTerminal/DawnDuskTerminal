@@ -1,7 +1,9 @@
 package com.dawnduskterminal.mixin;
 
+import com.dawnduskterminal.world.ChronoTemperature;
 import com.dawnduskterminal.world.ChronoTerrain;
 import com.dawnduskterminal.world.SkyIslandDensity;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -23,6 +25,44 @@ public abstract class SkyIslandDensityMixin implements SkyIslandDensity.Access, 
 
     @Unique
     private ChronoTerrain ddt$terrain;
+
+    /** 在两种气候采样器分流前绑定世界种子，保留数据包中其余路由分量。 */
+    @ModifyExpressionValue(
+            method = "<init>",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;noiseRouter()Lnet/minecraft/world/level/levelgen/NoiseRouter;"))
+    private NoiseRouter ddt$seedTemperature(
+            NoiseRouter original,
+            NoiseGeneratorSettings settings,
+            HolderGetter<NormalNoise.NoiseParameters> noises,
+            long seed) {
+        var temperature = original.temperature();
+        if (temperature instanceof DensityFunctions.HolderHolder holder) {
+            temperature = holder.function().value();
+        }
+        if (!(temperature instanceof ChronoTemperature)) {
+            return original;
+        }
+        return new NoiseRouter(
+                original.barrierNoise(),
+                original.fluidLevelFloodednessNoise(),
+                original.fluidLevelSpreadNoise(),
+                original.lavaNoise(),
+                new ChronoTemperature(seed),
+                original.vegetation(),
+                original.continents(),
+                original.erosion(),
+                original.depth(),
+                original.ridges(),
+                original.initialDensityWithoutJaggedness(),
+                original.finalDensity(),
+                original.veinToggle(),
+                original.veinRidged(),
+                original.veinGap());
+    }
 
     @Inject(
             method = "<init>",

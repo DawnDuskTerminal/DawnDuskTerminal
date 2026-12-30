@@ -20,6 +20,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -57,7 +58,7 @@ import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
  * 这一支不调 {@code super.onHitBlock}：那个实现会触发方块自己的 {@code onProjectileHit}
  * （钟、靶子之类），弹一次触发一次显然不对
  *
- * <p><b>撞实体</b>：由发射者**直接**对目标结算一次这件物品的暴击伤害，也就是攻击力 × 1.5；若此刻发射者
+ * <p><b>撞实体</b>：飞刃以发射者的攻击力结算暴击伤害，基础倍率为 1.5。若此刻发射者
  * 正在下落（判据照抄原版近战暴击那几条），再乘一层 1.5，即 2.25 倍。攻击力**每次命中现读**发射者的
  * {@code ATTACK_DAMAGE} 属性，锋利、亡灵杀手、节肢杀手这一档再经
  * {@link EnchantmentHelper#modifyDamage} 加到结果上（与原版近战同一个入口、同一个顺序：属性伤害乘暴击，
@@ -405,8 +406,13 @@ public class Experiment057BladeEntity extends ThrowableProjectile implements Ysm
         return this.random.nextDouble() * 2.0D - 1.0D;
     }
 
+    @Override
+    public ItemStack getWeaponItem() {
+        return this.weapon;
+    }
+
     /**
-     * 撞到活物：发射者直接结算一次这件物品的暴击伤害，并配上暴击音效与暴击粒子；随后飞刃原路弹回，
+     * 飞刃命中生物时结算暴击伤害，并播放暴击音效与粒子。随后飞刃原路弹回，
      * 并扣掉 {@value #HIT_LIFETIME_COST_TICKS} tick（4 秒）的寿命
      *
      * <p>命中时读取发射者的攻击力并计算暴击。
@@ -429,7 +435,7 @@ public class Experiment057BladeEntity extends ThrowableProjectile implements Ysm
         if (result.getEntity() instanceof LivingEntity target && this.getOwner() instanceof Player shooter) {
             boolean falling = isFalling(shooter);
             float base = (float) shooter.getAttributeValue(Attributes.ATTACK_DAMAGE);
-            DamageSource source = this.damageSources().playerAttack(shooter);
+            DamageSource source = this.damageSources().source(DamageTypes.PLAYER_ATTACK, this, shooter);
             float enchantmentBonus = 0.0F;
             if (this.level() instanceof ServerLevel server) {
                 enchantmentBonus = EnchantmentHelper.modifyDamage(server, this.weapon, target, source, base)

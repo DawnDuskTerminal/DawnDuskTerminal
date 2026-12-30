@@ -54,7 +54,7 @@ public final class CageWander {
             total += weight;
             if (chosen == null || mob.getRandom().nextDouble() * total < weight) chosen = cage;
         }
-        if (chosen == null || mob.getRandom().nextDouble() >= Mth.lerp(closest / RANGE, 0.50, 0.03)) return null;
+        if (chosen == null || mob.getRandom().nextDouble() >= Mth.lerp(closest / RANGE, 0.85, 0.10)) return null;
         return chosen;
     }
 

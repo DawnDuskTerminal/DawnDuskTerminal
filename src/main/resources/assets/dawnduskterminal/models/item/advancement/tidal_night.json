@@ -1,0 +1,16 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "body": "minecraft:environment/moon_phases",
+    "particle": "#body"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 8],
+      "to": [16, 16, 8],
+      "faces": {
+        "south": { "uv": [1.5, 3, 2.5, 5], "texture": "#body" }
+      }
+    }
+  ]
+}

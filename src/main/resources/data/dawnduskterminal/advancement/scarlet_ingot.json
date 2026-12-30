@@ -1,0 +1,27 @@
+{
+  "parent": "dawnduskterminal:carminite_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:scarlet_molybdenum_ingot"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.scarlet_ingot.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.scarlet_ingot.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:scarlet_molybdenum_ingot"
+          }
+        ]
+      }
+    }
+  }
+}

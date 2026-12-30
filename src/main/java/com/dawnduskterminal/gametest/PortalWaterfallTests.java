@@ -9,6 +9,7 @@ import com.dawnduskterminal.modules.portal.content.WaterfallFluid;
 import com.dawnduskterminal.modules.portal.logic.PortalWaterfallSupply;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -23,6 +24,21 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class PortalWaterfallTests {
+    @GameTest(template = "ddt_empty")
+    public static void portalWaterfallHidesOnlyItsUpstreamSeam(GameTestHelper helper) {
+        BlockState anchor = PortalWaterfall.BLOCK.get().defaultBlockState();
+        var flow = PortalFluid.FLOWING.get().getFlowing(8, true);
+        var source = PortalFluid.FLUID.get().defaultFluidState();
+        helper.assertTrue(anchor.shouldHideAdjacentFluidFace(Direction.UP, flow), "瀑布入口应隐藏上游的底面。");
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            helper.assertFalse(anchor.shouldHideAdjacentFluidFace(side, source), "贴着瀑布的水体应保留侧面。");
+        }
+        helper.assertFalse(anchor.shouldHideAdjacentFluidFace(Direction.DOWN, source), "瀑布下方的水池应保留液面。");
+        helper.assertFalse(
+                anchor.shouldHideAdjacentFluidFace(Direction.UP, Fluids.WATER.defaultFluidState()), "异种流体应保留交界面。");
+        helper.succeed();
+    }
+
     @GameTest(template = "ddt_empty")
     public static void waterfallTrimsThenResumesRealFlowWhenObstructed(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

@@ -1,0 +1,42 @@
+{
+  "parent": "dawnduskterminal:scarlet_ingot",
+  "display": {
+    "icon": {
+      "id": "twilightforest:antibuilder"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.tower_tech_2.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.tower_tech_2.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "antibuilder": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "dawnduskterminal:antibuilder"
+      }
+    },
+    "towerdev_builder_type2": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "dawnduskterminal:towerdev_builder_type2"
+      }
+    },
+    "experiment_052": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "dawnduskterminal:experiment_052"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "antibuilder",
+      "towerdev_builder_type2",
+      "experiment_052"
+    ]
+  ]
+}

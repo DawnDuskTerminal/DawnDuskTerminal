@@ -19,9 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
  * }
  * </pre>
  *
- * <p>苍穹霜不能这样。晨昏线维度到处是光照 15 的方块——每个海洋 含水层 泉里的 {@code portal_fluid} 都是
- * 光照 15，{@code blazing_block} 也是——所以任何紧挨着它们的霜层都会处在高于 11 的方块光照下，一层层
- * 蒸发掉
+ * <p>晨昏线维度的传送门流体表面与 {@code blazing_block} 均可发出 15 级方块光。
+ * 苍穹霜需要在这些光源附近保留，因此跳过原版雪层的融化判定。
  *
  * <p>只丢掉融化。雪层其余的一切（{@code LAYERS} 状态、形状、放置规则、方块与物品模型）都原样继承，
  * 属性保持 {@code Blocks.SNOW} 的逐字拷贝——包括 {@code randomTicks()}，这样以后真要给它加随机行为，

@@ -1,17 +1,21 @@
 package com.dawnduskterminal.modules.portal.block;
 
+import com.dawnduskterminal.advancement.ChronoAdvancements;
 import com.dawnduskterminal.modules.material.entity.CanopyBoatEntity;
 import com.dawnduskterminal.modules.portal.logic.PortalBuilder;
+import com.dawnduskterminal.modules.portal.logic.PortalFluidLight;
 import com.dawnduskterminal.modules.portal.logic.PortalRoute;
 import com.dawnduskterminal.modules.portal.logic.PortalShape;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.modules.portal.logic.PortalTrigger;
 import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -51,6 +55,16 @@ public class PortalBlock extends LiquidBlock {
 
     public PortalBlock(FlowingFluid fluid, Properties properties) {
         super(fluid, properties);
+    }
+
+    @Override
+    public boolean hasDynamicLightEmission(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public int getLightEmission(BlockState state, BlockGetter level, BlockPos pos) {
+        return PortalFluidLight.emission(state.getFluidState(), level, pos);
     }
 
     @Override
@@ -160,8 +174,9 @@ public class PortalBlock extends LiquidBlock {
         } else {
             item.setItem(stack);
         }
-        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            awardGate(serverPlayer);
+        if (player instanceof ServerPlayer serverPlayer
+                && serverLevel.dimension().equals(ModDimensions.CHRONO)) {
+            ChronoAdvancements.award(serverPlayer, "routes", route == PortalRoute.TWILIGHT ? "twilight" : "overworld");
         }
         causeLightning(serverLevel, Vec3.atBottomCenterOf(pos));
         if (shape.get().hasOnlyLiliesOfTheValley()
@@ -193,13 +208,5 @@ public class PortalBlock extends LiquidBlock {
         level.sendParticles(ParticleTypes.END_ROD, x, y, z, 48, 1.2D, 1.0D, 1.2D, 0.08D);
         level.sendParticles(ParticleTypes.FLASH, x, y, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 64, 1.0D, 0.8D, 1.0D, 0.25D);
-    }
-
-    private static void awardGate(net.minecraft.server.level.ServerPlayer player) {
-        net.minecraft.advancements.AdvancementHolder holder =
-                player.server.getAdvancements().get(com.dawnduskterminal.DawnDuskTerminal.id("build_gate"));
-        if (holder != null) {
-            player.getAdvancements().award(holder, "built");
-        }
     }
 }

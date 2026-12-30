@@ -40,6 +40,7 @@ public final class GameTestInfrastructureTests {
                 DawnDuskTerminal.id("ddt_large"),
                 ResourceLocation.fromNamespaceAndPath("dawnduskterminal057", "ddt_empty"),
                 ResourceLocation.fromNamespaceAndPath("dawnduskterminalexpo", "ddt_empty"),
+                ResourceLocation.fromNamespaceAndPath("dawnduskterminalworldgensurvey", "ddt_empty"),
                 ResourceLocation.fromNamespaceAndPath("dawnduskterminalnative", "ddt_empty"));
         for (ResourceLocation id : ids) {
             String resource = "/data/" + id.getNamespace() + "/structure/" + id.getPath() + ".nbt";

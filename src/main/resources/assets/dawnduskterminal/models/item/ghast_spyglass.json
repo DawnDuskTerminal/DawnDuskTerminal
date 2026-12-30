@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "textures": {
+    "particle": "dawnduskterminal:item/ghast_spyglass"
+  },
+  "base": {
+    "parent": "dawnduskterminal:item/ghast_spyglass_in_hand"
+  },
+  "perspectives": {
+    "gui": { "parent": "dawnduskterminal:item/ghast_spyglass_inventory" },
+    "ground": { "parent": "dawnduskterminal:item/ghast_spyglass_inventory" },
+    "fixed": { "parent": "dawnduskterminal:item/ghast_spyglass_inventory" }
+  }
+}

@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.advancement.ChronoAdvancements;
 import com.dawnduskterminal.modules.trophy.content.RangerFigurine;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
@@ -60,6 +62,10 @@ final class RangerMenu extends MerchantMenu {
                 && player.getInventory().getSlotWithRemainingSpace(statue) < 0) return;
         if (!offer.take(payment, trade.getItem(1 - paymentSlot))) return;
         contract.purchase(ranger, player, special);
+        if (player instanceof ServerPlayer buyer) {
+            ChronoAdvancements.award(buyer, "trade");
+            ChronoAdvancements.award(buyer, contract.permanent() ? "ally" : "hire");
+        }
         if (gift) player.getInventory().add(statue);
         // 续聘将改变条目顺序，余款不得自动匹配原位置上的新商品。
         trade.setItem(paymentSlot, ItemStack.EMPTY);

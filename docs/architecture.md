@@ -107,7 +107,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 温和地表曲库仅按群系标签 `#dawnduskterminal:calm_surface` 匹配。
 该标签收录 11 个气候温和且没有自然敌对刷怪条目的地表群系，排除黑森林、红草树林和河海等群系。
 
-首次到访仅按玩家所在的实际极昼群系判定，独立于常规选曲的高度条件和按坐标投影判定的极昼进度。
+首次到访音乐按玩家所在的实际极昼群系判定，单独保存播放记录。
 服务端在玩家附件 `visited_polar_dawn` 中保存到访记录，玩家死亡重生后仍保留该记录。
 收到 `FirstSunPayload` 后，客户端将当前背景音乐在 6 秒内渐出，随后播放首访音乐。
 若当时没有背景音乐，则立即播放首访音乐。
@@ -134,7 +134,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 
 本模组的结构由结构集与群系标签控制。
 `structure/StructureExclusions` 只列出允许在晨昏线生成的外部结构，启动时检查这些注册项。
-倒木、营地、树篱迷宫和小型空心矿山使用[独立的随机分布规则](reference/worldgen/structures.md#暮色森林结构的独立选址)。
+倒木、营地、树篱迷宫和三种空心矿山使用[独立的随机分布规则](reference/worldgen/structures.md#暮色森林结构的独立选址)。
 `ModStructures` 注册 `dawnduskterminal:mining_hut` 与 `dawnduskterminal:mineshaft`。
 件类型必须注册，否则既有区块中的结构无法反序列化。
 巨型暮色橡树下的竖井件类型是 `hollow_tree_shaft`，由 `world/structure/` 下的类实现，挂在暮色森林的结构上，

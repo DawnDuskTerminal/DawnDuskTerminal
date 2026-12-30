@@ -36,11 +36,7 @@ public final class TowerRuneSprites implements SpriteSource {
 
     @Override
     public void run(ResourceManager resources, Output output) {
-        for (var mount : UpgradeModel.MOUNTS) {
-            for (var rune : mount.runes()) {
-                add(resources, output, mount.sprite(rune), mount.icon(), image -> mount.draw(image, rune));
-            }
-        }
+        UpgradeModel.addSprites(resources, output);
         for (String suffix : new String[] {"", "_connected"}) {
             var side = block("warning_towerwood_side" + suffix);
             add(resources, output, side, block("encased_towerbeam" + suffix), image -> {

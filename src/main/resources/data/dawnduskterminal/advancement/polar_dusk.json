@@ -2,7 +2,7 @@
   "parent": "dawnduskterminal:enter_chrono",
   "display": {
     "icon": {
-      "id": "dawnduskterminal:charnockite_lichen"
+      "id": "dawnduskterminal:frozen_canopy"
     },
     "title": {
       "translate": "advancements.dawnduskterminal.polar_dusk.title"
@@ -10,17 +10,11 @@
     "description": {
       "translate": "advancements.dawnduskterminal.polar_dusk.description"
     },
-    "frame": "task",
-    "show_toast": true,
-    "announce_to_chat": false,
-    "hidden": false
+    "frame": "goal"
   },
   "criteria": {
-    "there": {
-      "trigger": "dawnduskterminal:line_param",
-      "conditions": {
-        "max": -0.8
-      }
+    "done": {
+      "trigger": "minecraft:impossible"
     }
   }
 }

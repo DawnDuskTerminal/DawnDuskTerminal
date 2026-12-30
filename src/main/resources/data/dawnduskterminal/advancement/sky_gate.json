@@ -1,0 +1,23 @@
+{
+  "parent": "dawnduskterminal:enter_chrono",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:rosy_grass",
+      "components": {
+        "minecraft:dyed_color": 7726829
+      }
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.sky_gate.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.sky_gate.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

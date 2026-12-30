@@ -1,14 +1,24 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import com.dawnduskterminal.registry.ModEffects;
 import com.dawnduskterminal.registry.ModPotions;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.FastColor;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -17,12 +27,14 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 稳定药水：物品默认栈自带药水内容，喷溅型与滞留型都自带本型（3 分钟）稳定
@@ -43,6 +55,45 @@ import java.util.List;
 public final class StabilityPotionTests {
     /** 传送门流体的雾色，也是稳定效果的颜色 {@code StabilityEffect} */
     private static final int PORTAL_PURPLE = 0x7F159E;
+
+    @GameTest(template = "ddt_empty")
+    public static void stabilityAdvancementRequiresSelfApplication(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var profile = new GameProfile(UUID.randomUUID(), "stability");
+        var cookie = CommonListenerCookie.createInitial(profile, false);
+        var player = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation()) {
+            public void finishDrinking() {
+                completeUsingItem();
+            }
+        };
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player, cookie) {
+            @Override
+            public void send(Packet<?> packet) {}
+        };
+        var entry = level.getServer().getAdvancements().get(DawnDuskTerminal.id("stability"));
+        helper.assertTrue(entry != null, "稳定药水进度应当已加载。");
+        var progress = player.getAdvancements().getOrStartProgress(entry);
+        var bottle = new ItemStack(ModPotions.STABILITY_POTION.get());
+        var cloud = new AreaEffectCloud(level, 0, 0, 0);
+        cloud.setOwner(helper.makeMockPlayer(GameType.SURVIVAL));
+        player.addEffect(singleEffect(helper, contents(bottle)), cloud);
+        helper.assertTrue(player.hasEffect(ModEffects.STABILITY), "他人的滞留药水应当产生稳定效果。");
+        helper.assertFalse(progress.isDone(), "他人的滞留药水不能替玩家完成进度。");
+
+        player.removeEffect(ModEffects.STABILITY);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bottle);
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        player.finishDrinking();
+        helper.assertTrue(player.hasEffect(ModEffects.STABILITY) && progress.isDone(), "亲自饮用稳定药水应当完成进度。");
+
+        player.getAdvancements().revoke(entry, "done");
+        player.removeEffect(ModEffects.STABILITY);
+        cloud.setOwner(player);
+        player.addEffect(
+                singleEffect(helper, contents(new ItemStack(ModPotions.STABILITY_LINGERING_POTION.get()))), cloud);
+        helper.assertTrue(progress.isDone(), "自己投掷的滞留药水也应当完成进度。");
+        helper.succeed();
+    }
 
     @GameTest(template = "ddt_empty")
     public static void potionIsThreeMinutesOfStability(GameTestHelper helper) {

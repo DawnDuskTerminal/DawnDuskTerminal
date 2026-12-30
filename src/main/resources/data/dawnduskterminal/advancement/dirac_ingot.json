@@ -1,0 +1,27 @@
+{
+  "parent": "dawnduskterminal:deep_light",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:dirac_ingot"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.dirac_ingot.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.dirac_ingot.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:dirac_ingot"
+          }
+        ]
+      }
+    }
+  }
+}

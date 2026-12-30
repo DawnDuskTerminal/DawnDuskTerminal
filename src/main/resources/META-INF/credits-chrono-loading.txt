@@ -1,0 +1,9 @@
+晨昏线维度加载短片《高塔恶魂》
+
+角色模型为雾雨波波沙创作的 Carminiteghast。
+作者主页：https://space.bilibili.com/36761228
+许可：CC BY-NC-SA 4.0，https://creativecommons.org/licenses/by-nc-sa/4.0/
+本片使用该模型及其贴图，重新制作了动作、灯光、镜头与合成。
+
+高塔实验室、塔木与重现方块的图案取自 Team Twilight 的 The Twilight Forest。
+项目主页：https://github.com/TeamTwilight/twilightforest

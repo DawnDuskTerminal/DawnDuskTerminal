@@ -1,6 +1,7 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.world.ChronoTemperature;
 import com.dawnduskterminal.world.ChronoTerrain;
 import com.dawnduskterminal.world.SkyIslandMarker;
 import com.dawnduskterminal.world.WildVoidDensity;
@@ -28,6 +29,11 @@ public final class ModDensityFunctions {
             CHRONO_TERRAIN = TYPES.register("chrono_terrain", () -> ChronoTerrain.CODEC);
     public static final KeyDispatchDataCodec<ChronoTerrain> CHRONO_TERRAIN_CODEC =
             KeyDispatchDataCodec.of(ChronoTerrain.CODEC);
+
+    public static final DeferredHolder<MapCodec<? extends DensityFunction>, MapCodec<? extends DensityFunction>>
+            TEMPERATURE_DETAIL = TYPES.register("temperature_detail", () -> ChronoTemperature.CODEC);
+    public static final KeyDispatchDataCodec<ChronoTemperature> TEMPERATURE_DETAIL_CODEC =
+            KeyDispatchDataCodec.of(ChronoTemperature.CODEC);
 
     public static final DeferredHolder<MapCodec<? extends DensityFunction>, MapCodec<? extends DensityFunction>>
             WILD_VOID = TYPES.register("wild_void", () -> WildVoidDensity.CODEC);

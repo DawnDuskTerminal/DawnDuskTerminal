@@ -4,6 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.client.DiracFlow;
 import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
+import com.dawnduskterminal.modules.equipment.content.WhiteLandHolySword;
 import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
 import com.dawnduskterminal.modules.material.content.CarminitedLeather;
 import com.google.gson.JsonObject;
@@ -77,6 +78,18 @@ public final class EquipmentArtTests {
             texture(helper, "item/" + item.getId().getPath(), 16, 16);
         }
         armorLayers(helper, CarminitedLeather.ID, Set.of());
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void plantedHolySwordUsesItsItemModel(GameTestHelper helper) throws IOException {
+        String item = "item/" + WhiteLandHolySword.ID;
+        var state = json("blockstates/" + WhiteLandHolySword.ID)
+                .getAsJsonObject("variants")
+                .getAsJsonObject("");
+        helper.assertTrue(localPath(helper, state.get("model").getAsString()).equals(item), "插地的圣剑必须直接引用物品模型。");
+        var textures = json("models/" + item).getAsJsonObject("textures");
+        texture(helper, localPath(helper, textures.get("layer0").getAsString()), 16, 16);
         helper.succeed();
     }
 

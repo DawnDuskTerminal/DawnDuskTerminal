@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -32,6 +33,8 @@ import java.util.stream.Stream;
 public final class PaletteBiomeSource extends BiomeSource {
     private static final float FLOATREES_DEPTH = -1.6F;
     private static final long VANILLA_TEMPERATURE_EDGE = Climate.quantizeCoord(1.0F);
+    private static final long DESERT_MIN = Climate.quantizeCoord(0.70F);
+    private static final long WARM_MIDPOINT = Climate.quantizeCoord(0.375F);
     private static final Climate.Parameter HOT = Climate.Parameter.span(1.0F, ChronoTemperature.CLIMATE_LIMIT);
     private static final Climate.Parameter COLD = Climate.Parameter.span(-ChronoTemperature.CLIMATE_LIMIT, -1.0F);
     /** 极温表继续继承的原版路径：水面、河流、洞穴、蘑菇岛。海岸带另由 stony_shore / snowy_beach 换成极带海滩 */
@@ -76,9 +79,8 @@ public final class PaletteBiomeSource extends BiomeSource {
      * 每线程一份的晨昏线温度缓存
      *
      * <p>{@code LevelChunkSection#fillBiomesFromNoise} 的循环是 x 外层 y 中层 z 内层，同一个
-     * {@code (x, z)} 在一节里被问四次、跨二十四节被问九十六次。晨昏线维度的温度只由 x/z 决定
-     * （{@code noise_settings/chrono.json} 里 {@code y_scale} 与 {@code shift_y} 都是 0），所以直接缓存
-     * 换好的温度，一个区块的十六个水平采样位置各占一个槽位。
+     * {@code (x, z)} 在一节里被问四次、跨二十四节被问九十六次。晨昏线维度的温度只由 x/z 决定，
+     * 因此按列缓存法向距离与二维噪声合成的温度，一个区块的十六个水平采样位置各占一个槽位。
      *
      * <p>缓存按采样器身份分代：换区块时采样器跟着换，整张表清空。这样既不会把上一个区块的值带过来，
      * 也不会长期持有 {@code NoiseChunk} 的函数图（采样器用弱引用比较）
@@ -262,6 +264,21 @@ public final class PaletteBiomeSource extends BiomeSource {
         return Climate.unquantizeCoord(Climate.quantizeCoord((float) depth)) < FLOATREES_DEPTH;
     }
 
+    /** 蘑菇岛等群系沿用同一注册键，以生成时的温度分界确定其所属极带。温带返回 -1。 */
+    public static int polarBandAt(Climate.Sampler sampler, int quartX, int quartY, int quartZ) {
+        var context = new DensityFunction.SinglePointContext(
+                QuartPos.toBlock(quartX), QuartPos.toBlock(quartY), QuartPos.toBlock(quartZ));
+        double temperature = SHIFTED_TEMPERATURES.get().shifted(sampler, quartX, quartZ, context);
+        return polarBand(temperature, sampler.weirdness().compute(context));
+    }
+
+    private static int polarBand(double temperature, double weirdness) {
+        long band = Climate.quantizeCoord((float) ChronoTemperature.bandTemperature(temperature, weirdness));
+        if (band > VANILLA_TEMPERATURE_EDGE) return PolarBandLayout.DAWN;
+        if (band < -VANILLA_TEMPERATURE_EDGE) return PolarBandLayout.DUSK;
+        return -1;
+    }
+
     @Override
     protected MapCodec<? extends BiomeSource> codec() {
         return CODEC;
@@ -287,20 +304,37 @@ public final class PaletteBiomeSource extends BiomeSource {
             return floatreesHolder;
         }
         double temperature = SHIFTED_TEMPERATURES.get().shifted(sampler, quartX, quartZ, context);
+        double weirdness = sampler.weirdness().compute(context);
+        int band = polarBand(temperature, weirdness);
+        // 极温表中各格的温度区间相同。普通表只接收原来温区内的值，避免飞地改变相邻群系的选格。
+        float tableTemperature = switch (band) {
+            case PolarBandLayout.DAWN -> 1.0F;
+            case PolarBandLayout.DUSK -> -1.0F;
+            default -> (float) Math.clamp(temperature, -1.0D, 1.0D);
+        };
         Climate.TargetPoint target = Climate.target(
-                (float) temperature,
+                tableTemperature,
                 (float) sampler.humidity().compute(context),
                 (float) sampler.continentalness().compute(context),
                 (float) sampler.erosion().compute(context),
                 depth,
-                (float) sampler.weirdness().compute(context));
-        Climate.ParameterList<Holder<Biome>> parameters = this.preset.value().parameters();
-        if (target.temperature() > VANILLA_TEMPERATURE_EDGE) {
-            parameters = polarTables().hot();
-        } else if (target.temperature() < -VANILLA_TEMPERATURE_EDGE) {
-            parameters = polarTables().cold();
-        }
+                (float) weirdness);
+        Climate.ParameterList<Holder<Biome>> parameters = switch (band) {
+            case PolarBandLayout.DAWN -> polarTables().hot();
+            case PolarBandLayout.DUSK -> polarTables().cold();
+            default -> this.preset.value().parameters();
+        };
         Holder<Biome> base = parameters.findValue(target);
+        // 仅将普通沙漠让出的区间交给相邻暖档 [0.20, 0.55]，保留同温区的恶地、海洋等原有选点。
+        if (target.temperature() < DESERT_MIN && base.is(Biomes.DESERT)) {
+            base = parameters.findValue(new Climate.TargetPoint(
+                    WARM_MIDPOINT,
+                    target.humidity(),
+                    target.continentalness(),
+                    target.erosion(),
+                    target.depth(),
+                    target.weirdness()));
+        }
         Holder<Biome> replacement = holderReplacements().get(base);
         return replacement != null ? replacement : base;
     }
@@ -333,8 +367,8 @@ public final class PaletteBiomeSource extends BiomeSource {
             if (this.valid[slot] && this.xs[slot] == quartX && this.zs[slot] == quartZ) {
                 return this.values[slot];
             }
-            double vanilla = current.temperature().compute(context);
-            double shifted = ChronoTemperature.shift(vanilla, context.blockX(), context.blockZ());
+            double noise = current.temperature().compute(context);
+            double shifted = ChronoTemperature.shift(noise, context.blockX(), context.blockZ());
             this.valid[slot] = true;
             this.xs[slot] = quartX;
             this.zs[slot] = quartZ;

@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.creature.entity;
 
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -604,6 +605,7 @@ public class LivingArmorEntity extends Monster {
         }
         Vec3 direction = aim.normalize();
         block.shoot(direction.x, direction.y, direction.z, FLAIL_VELOCITY, 0.5F);
+        if (!level.addFreshEntity(block)) return;
         level.playSound(
                 null,
                 this.getX(),
@@ -613,7 +615,6 @@ public class LivingArmorEntity extends Monster {
                 SoundSource.HOSTILE,
                 0.5F,
                 1.0F / (this.getRandom().nextFloat() * 0.4F + 1.2F));
-        level.addFreshEntity(block);
         this.swing(InteractionHand.MAIN_HAND);
     }
 
@@ -647,6 +648,7 @@ public class LivingArmorEntity extends Monster {
     public int attackTarget(LivingEntity target) {
         double distance = this.distanceTo(target);
         if (this.hasFlail() && distance >= FLAIL_MIN_RANGE && distance <= FLAIL_RANGE) {
+            if (SilenceEffect.blocksLaunch(this)) return 0;
             this.lowerShieldForAttack();
             this.throwFlail(target);
             return FLAIL_COOLDOWN;

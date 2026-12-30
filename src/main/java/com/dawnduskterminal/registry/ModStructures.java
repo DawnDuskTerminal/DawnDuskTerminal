@@ -34,12 +34,12 @@ public final class ModStructures {
     public static final DeferredRegister<StructurePieceType> PIECE_TYPES =
             DeferredRegister.create(Registries.STRUCTURE_PIECE, DawnDuskTerminal.MOD_ID);
 
-    public static final DeferredHolder<StructureType<?>, StructureType<?>> CHRONO_HOLLOW_HILL =
-            STRUCTURE_TYPES.register(ChronoHollowHillStructure.ID, () ->
-                    (StructureType<ChronoHollowHillStructure>) () -> ChronoHollowHillStructure.CODEC);
-    public static final DeferredHolder<StructurePieceType, StructurePieceType> CHRONO_HOLLOW_HILL_PIECE =
-            PIECE_TYPES.register(
-                    ChronoHollowHillStructure.ID, () -> (context, tag) -> new ChronoHollowHillStructure.Piece(tag));
+    static {
+        for (var size : ChronoHollowHillStructure.Size.values()) {
+            STRUCTURE_TYPES.register(size.id, () -> size.type);
+            PIECE_TYPES.register(size.id, () -> size.pieceType);
+        }
+    }
 
     public static final DeferredHolder<StructureType<?>, StructureType<?>> LUNAR_TREE = STRUCTURE_TYPES.register(
             LunarTreeStructure.ID, () -> (StructureType<LunarTreeStructure>) () -> LunarTreeStructure.CODEC);

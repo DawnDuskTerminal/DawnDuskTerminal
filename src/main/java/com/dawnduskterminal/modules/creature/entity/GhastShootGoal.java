@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.creature.entity;
 
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -73,7 +74,7 @@ public final class GhastShootGoal<T extends Ghast> extends Goal {
 
     @Override
     public boolean canUse() {
-        return this.ready.test(this.ghast) && this.ghast.getTarget() != null;
+        return this.ready.test(this.ghast) && this.ghast.getTarget() != null && !SilenceEffect.blocksLaunch(this.ghast);
     }
 
     @Override
@@ -94,7 +95,7 @@ public final class GhastShootGoal<T extends Ghast> extends Goal {
     @Override
     public void tick() {
         LivingEntity target = this.ghast.getTarget();
-        if (target == null) {
+        if (target == null || SilenceEffect.blocksLaunch(this.ghast)) {
             return;
         }
         if (target.distanceToSqr(this.ghast) < rangeSqr(ghast) && this.ghast.hasLineOfSight(target)) {

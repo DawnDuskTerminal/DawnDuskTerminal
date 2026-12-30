@@ -124,8 +124,9 @@
 每件韧性 2，附魔值 9，耐久倍率 15。
 砷铅铁锭、绯红钼锭或䤧锭中任意一种即可维修，不要求同时提供。
 原装护甲贴图为 `textures/entities/experiment_armor.png`。
-强化时，`TowerArmorBase` 为物品图标提供完整的塔木底稿，并按原件的甲片范围还原穿戴模型的木纹。
-`TowerArmorIcons` 与 `TowerArmorPattern` 分别绘制物品图标与穿戴模型的纹饰，纹饰可超出木甲边缘。
+物品栏中的强化护甲使用[装备图集](upgrades.md#装卸)内的完整图标。
+`TowerArmorBase` 按原件的甲片范围还原穿戴模型的木纹。
+`TowerArmorPattern` 绘制穿戴模型的纹饰，纹饰可超出木甲边缘。
 本套不进入 `#minecraft:trimmable_armor`，`verifyComponentsAfterLoad` 清除外部写入的 `TRIM`。
 纹饰 UV 与本套 64×64 几何不兼容，不能只禁止锻造而保留旧组件。
 

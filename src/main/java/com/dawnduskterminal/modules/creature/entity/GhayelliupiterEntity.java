@@ -3,6 +3,7 @@ package com.dawnduskterminal.modules.creature.entity;
 import com.dawnduskterminal.modules.creature.content.Ghasbigail;
 import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
@@ -156,7 +157,8 @@ public final class GhayelliupiterEntity extends Ghast implements YsmPackUser {
             setYRot((float) -Math.toDegrees(Math.atan2(delta.x, delta.z)));
             yBodyRot = getYRot();
         }
-        if (engaged && hasLineOfSight(target)) {
+        boolean canFire = engaged && !SilenceEffect.blocksLaunch(this);
+        if (canFire && hasLineOfSight(target)) {
             if (--fireDelay <= 0) {
                 Vec3 muzzle = local(1.75, 1.5, 4).add(position());
                 CarminiteFireball shot = Ghayelliupiter.FIREBALL.get().create(server);
@@ -175,7 +177,7 @@ public final class GhayelliupiterEntity extends Ghast implements YsmPackUser {
                 fireDelay = FIRE_INTERVAL;
             }
         }
-        setCharging(engaged && (fireDelay <= 10 || fireDelay > FIRE_INTERVAL - 6));
+        setCharging(canFire && (fireDelay <= 10 || fireDelay > FIRE_INTERVAL - 6));
         updateDrones(server, engaged);
     }
 

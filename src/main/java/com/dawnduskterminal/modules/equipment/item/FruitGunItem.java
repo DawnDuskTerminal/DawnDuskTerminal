@@ -4,6 +4,7 @@ import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.FruitKind;
 import com.dawnduskterminal.modules.equipment.entity.FruitProjectileEntity;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import com.dawnduskterminal.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -153,6 +154,7 @@ public class FruitGunItem extends EnchantableWeaponItem {
             PendingShot shot = iterator.next();
             if (!shot.shooter().isAlive()
                     || shot.shooter().isRemoved()
+                    || SilenceEffect.blocksLaunch(shot.shooter())
                     || shot.shooter().level() != shot.level()) {
                 iterator.remove();
             } else if (shot.level().getGameTime() >= shot.tick()) {

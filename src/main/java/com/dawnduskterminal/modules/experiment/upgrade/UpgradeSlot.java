@@ -43,6 +43,14 @@ public final class UpgradeSlot {
                 || gear.is(Experiment041.ITEM.get());
     }
 
+    static boolean isHandGear(ItemStack gear) {
+        return gear.is(Experiment036.ITEM) || isTool(gear);
+    }
+
+    public static boolean hasSlot(ItemStack gear) {
+        return gear.getItem() instanceof ExperimentArmorItem || isHandGear(gear);
+    }
+
     public static boolean accepts(ItemStack gear, TowerRune rune) {
         if (gear.getItem() instanceof ExperimentArmorItem) {
             return switch (rune) {
@@ -60,8 +68,13 @@ public final class UpgradeSlot {
         boolean sword = gear.is(Experiment036.ITEM.get());
         if (!sword && !isTool(gear)) return false;
         return switch (rune) {
-            case GHAST_TRAP, REAPPEARING_BLOCK, ENCASED_FIRE_JET, ENCASED_SMOKER, CARMINITE_BUILDER, ANTIBUILDER ->
-                true;
+            case GHAST_TRAP,
+                    REAPPEARING_BLOCK,
+                    ENCASED_FIRE_JET,
+                    ENCASED_SMOKER,
+                    CARMINITE_BUILDER,
+                    ANTIBUILDER,
+                    EXPERIMENT_052 -> true;
             case EXPERIMENT_065 -> sword;
             case EXPERIMENT_069 -> !sword;
             default -> false;
@@ -84,11 +97,29 @@ public final class UpgradeSlot {
     }
 
     public static boolean install(ItemStack gear, ItemStack ingredient) {
+        return install(gear, ingredient, null);
+    }
+
+    private static boolean install(ItemStack gear, ItemStack ingredient, @Nullable ItemStackedOnOtherEvent click) {
         if (gear.getCount() != 1
-                || gear.has(ModDataComponents.UPGRADE)
                 || !(ingredient.getItem() instanceof TowerRuneItem item)
                 || !accepts(gear, item.rune())) {
             return false;
+        }
+        if (gear.has(ModDataComponents.UPGRADE)) {
+            if (click == null || get(gear) == TowerRune.NONE) return false;
+            var previous = ingredient(gear);
+            if (ItemStack.isSameItemSameComponents(previous, ingredient)) return false;
+            // 先返还原符文，确认有位置接收后再扣除一枚新符文并改写槽位。
+            if (ingredient.getCount() == 1) {
+                if (!click.getCarriedSlotAccess().set(previous)) return false;
+            } else {
+                var inventory = click.getPlayer().getInventory();
+                int slot = inventory.getSlotWithRemainingSpace(previous);
+                if (slot < 0) slot = inventory.getFreeSlot();
+                // 创造模式下，直接向已满的背包插入会销毁剩余物品。
+                if (slot < 0 || !inventory.add(slot, previous)) return false;
+            }
         }
         gear.set(ModDataComponents.UPGRADE, ItemContainerContents.fromItems(List.of(ingredient.split(1))));
         return true;
@@ -109,14 +140,13 @@ public final class UpgradeSlot {
                 || !slot.allowModification(player)) return;
         var gear = event.getStackedOnItem();
         var carried = event.getCarriedItem();
-        if (!(gear.getItem() instanceof ExperimentArmorItem) && !gear.is(Experiment036.ITEM.get()) && !isTool(gear))
-            return;
+        if (!hasSlot(gear)) return;
         boolean installing = !carried.isEmpty();
         if (installing) {
             if (!(carried.getItem() instanceof TowerRuneItem)) return;
-            // 不兼容或已装入符文时，不交换鼠标和槽内的物品。
+            // 不兼容或无法返还原符文时，也应阻止原版交换装备和鼠标上的物品。
             event.setCanceled(true);
-            if (!install(gear, carried)) return;
+            if (!install(gear, carried, event)) return;
         } else {
             if (get(gear) == TowerRune.NONE || !event.getCarriedSlotAccess().set(ingredient(gear))) return;
             remove(gear);
@@ -168,22 +198,22 @@ public final class UpgradeSlot {
     }
 
     public static Component title(ItemStack gear) {
+        if (get(gear) == TowerRune.NONE) {
+            return Component.translatable(PREFIX + "empty").withStyle(ChatFormatting.GRAY);
+        }
         return Component.translatable(PREFIX + "installed", ingredient(gear).getHoverName())
                 .withStyle(ChatFormatting.AQUA);
     }
 
     public static void describe(ItemStack gear, List<Component> tooltip) {
         TowerRune rune = get(gear);
-        if (rune == TowerRune.NONE) {
-            tooltip.add(Component.translatable(PREFIX + "empty").withStyle(ChatFormatting.GRAY));
-            return;
-        }
+        tooltip.add(title(gear));
+        if (rune == TowerRune.NONE) return;
         String group = gear.getItem() instanceof ExperimentArmorItem
                 ? "armor."
                 : isTool(gear) && (rune == TowerRune.GHAST_TRAP || rune == TowerRune.REAPPEARING_BLOCK)
                         ? "tool."
                         : "hand.";
-        tooltip.add(title(gear));
         tooltip.add(Component.translatable(PREFIX + group + rune.getSerializedName())
                 .withStyle(ChatFormatting.GRAY));
     }

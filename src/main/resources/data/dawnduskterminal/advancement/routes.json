@@ -1,0 +1,29 @@
+{
+  "parent": "dawnduskterminal:enter_chrono",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:reserved_01",
+      "components": {
+        "minecraft:custom_model_data": 1
+      }
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.routes.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.routes.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "overworld": {
+      "trigger": "minecraft:impossible"
+    },
+    "twilight": {
+      "trigger": "minecraft:impossible"
+    },
+    "nether": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

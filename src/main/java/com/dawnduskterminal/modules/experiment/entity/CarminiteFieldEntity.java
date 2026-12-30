@@ -117,7 +117,7 @@ public class CarminiteFieldEntity extends Entity {
     }
 
     private void damageInField() {
-        DamageSource source = this.damageSources().source(ModDamageTypes.CARMINITE_FIELD, this.owner, this);
+        DamageSource source = this.damageSources().source(ModDamageTypes.CARMINITE_FIELD, this, this.owner);
         float damage = DAMAGE + DAMAGE_PER_POWER * this.power;
         // 粗筛用方盒子，精筛在下面按圆柱
         AABB bounds = this.getBoundingBox().inflate(RADIUS);

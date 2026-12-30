@@ -16,6 +16,7 @@ import com.dawnduskterminal.modules.creature.client.GhayelliupiterRenderer;
 import com.dawnduskterminal.modules.creature.client.GhayelliupiterSound;
 import com.dawnduskterminal.modules.creature.client.GoblinKnightRenderer;
 import com.dawnduskterminal.modules.creature.client.LivingArmorRenderer;
+import com.dawnduskterminal.modules.creature.client.MosquitoRenderer;
 import com.dawnduskterminal.modules.creature.client.RagdollDragClient;
 import com.dawnduskterminal.modules.creature.client.RangerInventoryScreen;
 import com.dawnduskterminal.modules.creature.client.SandmanRenderer;
@@ -25,16 +26,20 @@ import com.dawnduskterminal.modules.creature.client.VirtualImageRenderer;
 import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.content.Ghaslime;
 import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.creature.content.Mosquito;
 import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
 import com.dawnduskterminal.modules.equipment.client.DiracArmorTexture;
 import com.dawnduskterminal.modules.equipment.client.FacetedArmorModel;
 import com.dawnduskterminal.modules.equipment.client.FruitProjectileRenderer;
+import com.dawnduskterminal.modules.equipment.client.GhastSpyglassScope;
 import com.dawnduskterminal.modules.equipment.client.GreatHornSound;
 import com.dawnduskterminal.modules.equipment.client.NightMothRenderer;
 import com.dawnduskterminal.modules.equipment.client.PhantomShieldRenderer;
 import com.dawnduskterminal.modules.equipment.client.PrismTraceParticle;
 import com.dawnduskterminal.modules.equipment.client.ScarletMolybdenumArmorModel;
 import com.dawnduskterminal.modules.equipment.client.TearsOfBloodPose;
+import com.dawnduskterminal.modules.equipment.client.WhiteLandHolySwordPose;
+import com.dawnduskterminal.modules.equipment.content.GhastSpyglass;
 import com.dawnduskterminal.modules.equipment.content.PhantomShield;
 import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
 import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
@@ -97,6 +102,7 @@ import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.portal.block.CanocanGlassBlock;
 import com.dawnduskterminal.modules.portal.client.CanocanRenderer;
+import com.dawnduskterminal.modules.portal.client.PortalBubbleParticle;
 import com.dawnduskterminal.modules.portal.client.PortalFluidExtensions;
 import com.dawnduskterminal.modules.portal.client.PortalRainParticle;
 import com.dawnduskterminal.modules.portal.client.PortalWaterfallDustParticle;
@@ -138,6 +144,7 @@ import com.dawnduskterminal.modules.trophy.client.FallingArmorStatueRenderer;
 import com.dawnduskterminal.modules.trophy.client.RangerFigurineEntityRenderer;
 import com.dawnduskterminal.modules.trophy.content.ArmorStatue;
 import com.dawnduskterminal.modules.trophy.content.Paintings;
+import com.dawnduskterminal.modules.trophy.content.Trophies;
 import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
 import com.dawnduskterminal.registry.ModBlockEntities;
 import com.dawnduskterminal.registry.ModParticles;
@@ -145,8 +152,10 @@ import com.dawnduskterminal.registry.ModPotions;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoPlantTints;
+import net.minecraft.Util;
 import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.particle.WakeParticle;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -169,6 +178,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.FoliageColor;
 import net.minecraft.world.level.GrassColor;
 import net.neoforged.bus.api.IEventBus;
@@ -199,6 +210,7 @@ public final class DdtClient {
             ChronoFoliageColors.clearCache();
             ChronoLineState.resetClientLine();
             ChronoMusic.clear();
+            ChronoFilmCommand.clear();
             // 095 与 055 的循环音：断开之后不会再有哪一方来发停止包，不在这里清就会跟着下一次存档一起挂着
             RequiemSounds.clear();
             JukeboxRequiemSounds.clear();
@@ -213,6 +225,8 @@ public final class DdtClient {
             RagdollDragClient.clear();
         });
         NeoForge.EVENT_BUS.addListener(ChronoMusic::select);
+        NeoForge.EVENT_BUS.addListener(ChronoFilmCommand::register);
+        NeoForge.EVENT_BUS.addListener(ChronoLoadingScreen::onSkipKey);
         // 博览轮舞在生成时播放持续音，博览之环须先区分单击与长按。
         NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onEntityJoin);
         NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onRingTick);
@@ -233,7 +247,12 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onLeave);
+        NeoForge.EVENT_BUS.addListener(GhastSpyglassScope::hideCrosshair);
         NeoForge.EVENT_BUS.addListener(GreatHornSound::onTick);
+        NeoForge.EVENT_BUS.addListener(WhiteLandHolySwordPose::hideUsingHand);
+        NeoForge.EVENT_BUS.addListener(WhiteLandHolySwordPose::tick);
+        NeoForge.EVENT_BUS.addListener(WhiteLandHolySwordPose::renderBlades);
+        NeoForge.EVENT_BUS.addListener(WhiteLandHolySwordPose::unload);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onUnload);
         NeoForge.EVENT_BUS.addListener(PortalWaterfallMesh::addSectionGeometry);
         NeoForge.EVENT_BUS.addListener(WildVoidFog::distance);
@@ -261,6 +280,7 @@ public final class DdtClient {
         modBus.addListener(DdtClient::registerBlockColors);
         modBus.addListener(DdtClient::registerItemColors);
         modBus.addListener(DdtClient::onModifyBakingResult);
+        modBus.addListener(WhiteLandHolySwordPose::applyPlantedPose);
         modBus.addListener(TowerRuneSprites::register);
         modBus.addListener(Experiment056Renderer::registerModel);
         modBus.addListener(ForestRangerRenderer::onRegisterRenderers);
@@ -282,6 +302,7 @@ public final class DdtClient {
         modBus.addListener(SunflowerLeaves::register);
         // 这个维度的天气观感：雨天落地的水花改由 ChronoDimensionEffects 生成
         modBus.addListener(DdtClient::registerDimensionEffects);
+        modBus.addListener(ChronoLoadingScreen::register);
         modBus.addListener(DdtClient::registerMenuScreens);
         modBus.addListener(YsmEntityReload::register);
     }
@@ -325,6 +346,7 @@ public final class DdtClient {
     private static void registerItemExtensions(RegisterClientExtensionsEvent event) {
         event.registerItem(new ExpowheelRingRenderer.HandExtension(), ExpowheelFleshbook.RING.get());
         event.registerItem(new TearsOfBloodPose(), Weapons.TEARS_OF_BLOOD.get());
+        event.registerItem(new GhastSpyglassScope(), GhastSpyglass.ITEM.get());
         event.registerItem(
                 new IClientItemExtensions() {
                     @Nullable
@@ -407,6 +429,13 @@ public final class DdtClient {
      */
     private static void registerItemProperties(FMLClientSetupEvent event) {
         event.enqueueWork(DdtClient::registerFishingRodProperties);
+        event.enqueueWork(() -> ItemProperties.register(
+                Trophies.UR_GHAST_TROPHY.get(),
+                DawnDuskTerminal.id("root_trophy"),
+                (stack, level, entity, seed) -> stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
+                                .contains("dawnduskterminal:root_trophies")
+                        ? Math.floorMod(Util.getMillis() / 2000L, 3) * 0.5F
+                        : 0.0F));
         ItemProperties.register(
                 Weapons.NIGHT_MOTH.get(),
                 DawnDuskTerminal.id("charge_stage"),
@@ -753,7 +782,8 @@ public final class DdtClient {
         // 原版 ItemColors 会以 level 为空把方块物品的颜色转回方块取色器（ItemColors.createDefault），
         // 缺了这条注册，模组草方块在背包和手里就是灰的。物品渲染的 level 恒为空，所以这里落到默认草色
         event.register(
-                (stack, tintIndex) -> tintIndex == 0 ? GrassColor.getDefaultColor() : -1,
+                (stack, tintIndex) ->
+                        tintIndex == 0 ? DyedItemColor.getOrDefault(stack, GrassColor.getDefaultColor()) : -1,
                 RosyGround.ROSY_GRASS_ITEM.get());
         // 树叶在背包和手里渲染时 level 为空，所以落到原版默认树叶色（与上面方块取色器的兜底同一个值）
         event.register(
@@ -833,6 +863,7 @@ public final class DdtClient {
      */
     private static void onRegisterEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Ghaslime.ENTITY.get(), GhaslimeRenderer::new);
+        event.registerEntityRenderer(Mosquito.ENTITY.get(), MosquitoRenderer::new);
         event.registerEntityRenderer(Ghaslime.HATCHLING.get(), GhaslimeRenderer::new);
         event.registerEntityRenderer(Ghaslime.FIREBALL.get(), context -> new ThrownItemRenderer<>(context, 1.0F, true));
         event.registerEntityRenderer(Experiment115Pillar.SHOT.get(), Experiment115ShotRenderer::new);
@@ -906,8 +937,10 @@ public final class DdtClient {
         event.registerSpriteSet(ModParticles.REQUIEM_NOTE.get(), RequiemNoteParticle::provider);
         // 棱镜射线上的光点：带颜色、恒满亮的 SpellParticle，见 PrismTraceParticle
         event.registerSpriteSet(ModParticles.PRISM_TRACE.get(), PrismTraceParticle.Provider::new);
-        // 雨天的水花：贴图借原版 rain，颜色固定成传送门流体的色相，见 PortalRainParticle
+        // 雨点、垂钓时的水花和尾流共用紫色贴图，各自保留原有的运动规律。
         event.registerSpriteSet(ModParticles.PORTAL_RAIN.get(), PortalRainParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.PORTAL_FISHING.get(), WakeParticle.Provider::new);
+        event.registerSprite(ModParticles.PORTAL_BUBBLE.get(), PortalBubbleParticle::new);
         event.registerSpriteSet(ModParticles.WHITE_LAND_SPLASH.get(), PortalRainParticle.Provider::new);
         event.registerSpriteSet(ModParticles.PORTAL_WATERFALL_DUST.get(), PortalWaterfallDustParticle.Provider::new);
     }

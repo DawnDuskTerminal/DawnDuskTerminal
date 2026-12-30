@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.experiment.upgrade;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.experiment.block.entity.ArmorBarrierBlockEntity;
 import com.dawnduskterminal.modules.experiment.item.ExperimentArmorItem;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import net.minecraft.core.BlockPos;
@@ -31,14 +32,18 @@ import twilightforest.init.TFBlocks;
 import twilightforest.init.TFSounds;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /** 手持装备与靴子共用暮色森林的建造方块及其消失逻辑。 */
 @EventBusSubscriber(modid = DawnDuskTerminal.MOD_ID)
 public final class TemporaryBuilder {
     // CarminiteBuilderBlockEntity 停工 60 刻后进入超时状态，4 刻后由 BuilderBlock 开始回收。
-    public static final int ACTIVATION_DELAY = 60 + 4;
+    private static final int BUILD_TIMEOUT = 60;
+    public static final int ACTIVATION_DELAY = BUILD_TIMEOUT + 4;
     public static final int FADE_TICKS = 10;
     private static final String DATA_NAME = DawnDuskTerminal.MOD_ID + "_temporary_builder";
     private static final SavedData.Factory<Recovery> FACTORY = new SavedData.Factory<>(Recovery::new, Recovery::load);
@@ -101,6 +106,8 @@ public final class TemporaryBuilder {
         if (!(player.level() instanceof ServerLevel level) || !canPlace(player, pos, face, gear)) return false;
         var before = BlockSnapshot.create(level.dimension(), level, pos);
         if (!level.setBlock(pos, state, Block.UPDATE_KNOWN_SHAPE)) return false;
+        // 建造事件和客户端收到新屏障时，所有者须已能自由通行。
+        if (level.getBlockEntity(pos) instanceof ArmorBarrierBlockEntity barrier) barrier.setOwner(player);
         if (EventHooks.onBlockPlace(player, before, face)) {
             before.restore();
             return false;
@@ -108,7 +115,7 @@ public final class TemporaryBuilder {
         level.sendBlockUpdated(pos, before.getState(), state, Block.UPDATE_CLIENTS);
         level.updateNeighborsAt(pos, state.getBlock());
         level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(player, state));
-        level.playSound(null, pos, TFSounds.BUILDER_CREATE.get(), SoundSource.BLOCKS, 0.75F, 1.2F);
+        level.getDataStorage().computeIfAbsent(FACTORY, DATA_NAME).playBuildSounds(level, player, pos);
         return true;
     }
 
@@ -122,6 +129,21 @@ public final class TemporaryBuilder {
     /** 装备没有常驻的建造器方块实体，按维度保存连续建造的方格，换维度或退出后仍可回收。 */
     private static final class Recovery extends SavedData {
         private final List<Chain> chains = new ArrayList<>();
+        private final Map<UUID, BuildSound> building = new HashMap<>();
+
+        private record BuildSound(BlockPos pos, long tick) {}
+
+        /** 连续搭桥只启动一次。同一刻生成的整面屏障共用一声建造音。 */
+        void playBuildSounds(ServerLevel level, Player player, BlockPos pos) {
+            long now = level.getGameTime();
+            var last = building.put(player.getUUID(), new BuildSound(pos.immutable(), now));
+            if (last == null) {
+                level.playSound(null, pos, TFSounds.BUILDER_ON.get(), SoundSource.BLOCKS, 0.3F, 0.6F);
+            }
+            if (last == null || last.tick() != now) {
+                level.playSound(null, pos, TFSounds.BUILDER_CREATE.get(), SoundSource.BLOCKS, 0.75F, 1.2F);
+            }
+        }
 
         void add(BlockPos pos, long now) {
             Chain connected = null;
@@ -147,6 +169,13 @@ public final class TemporaryBuilder {
 
         void tick(ServerLevel level) {
             long now = level.getGameTime();
+            building.values().removeIf(last -> {
+                if (now - last.tick() < BUILD_TIMEOUT) return false;
+                if (level.isLoaded(last.pos())) {
+                    level.playSound(null, last.pos(), TFSounds.BUILDER_OFF.get(), SoundSource.BLOCKS, 0.3F, 0.6F);
+                }
+                return true;
+            });
             var iterator = chains.iterator();
             while (iterator.hasNext()) {
                 Chain chain = iterator.next();

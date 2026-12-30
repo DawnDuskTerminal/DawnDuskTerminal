@@ -1,0 +1,27 @@
+{
+  "parent": "dawnduskterminal:enter_chrono",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:carminite_ingot"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.carminite_ingot.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.carminite_ingot.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:carminite_ingot"
+          }
+        ]
+      }
+    }
+  }
+}

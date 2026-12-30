@@ -8,14 +8,17 @@ import com.dawnduskterminal.modules.creature.content.GhastFruity;
 import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.creature.content.GoblinKnight;
 import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.content.Mosquito;
 import com.dawnduskterminal.modules.creature.content.Sandman;
 import com.dawnduskterminal.modules.creature.content.Strings;
 import com.dawnduskterminal.modules.creature.content.TestGhast592;
 import com.dawnduskterminal.modules.creature.content.TowerGhast;
 import com.dawnduskterminal.modules.creature.content.VirtualImage;
+import com.dawnduskterminal.modules.equipment.content.GhastSpyglass;
 import com.dawnduskterminal.modules.equipment.content.PhantomShield;
 import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
+import com.dawnduskterminal.modules.equipment.content.WhiteLandHolySword;
 import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
 import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
@@ -240,9 +243,11 @@ public final class ModCreativeTabs {
                         accept(output, Weapons.NIGHT_MOTH.get());
                         accept(output, Weapons.DEAD_MANS_FEATHER_FAN.get());
                         accept(output, Weapons.GREAT_HORN.get());
+                        accept(output, WhiteLandHolySword.ITEM.get());
                         accept(output, Weapons.MELONGUN.get());
                         accept(output, Weapons.PUMPKINGUN.get());
                         accept(output, PhantomShield.ITEM.get());
+                        accept(output, GhastSpyglass.ITEM.get());
                         accept(output, Materials.STRING.get());
                         accept(output, StringFishingRod.ITEM.get());
                         accept(output, Materials.CHEELA.get());
@@ -274,6 +279,7 @@ public final class ModCreativeTabs {
                         accept(output, LivingArmor.SPAWN_EGG.get());
                         accept(output, GoblinKnight.SPAWN_EGG.get());
                         accept(output, Sandman.SPAWN_EGG.get());
+                        accept(output, Mosquito.SPAWN_EGG.get());
                         accept(output, VirtualImage.SPAWN_EGG.get());
                         ModEquipment.CARMINITED_LEATHER_ARMOR.forEach(item -> accept(output, item.get()));
                         ModEquipment.sets()

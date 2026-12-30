@@ -1,6 +1,7 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.equipment.content.WhiteLandHolySword;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageType;
@@ -10,6 +11,9 @@ import net.minecraft.world.damagesource.DamageType;
  * 构建 {@link net.minecraft.world.damagesource.DamageSource} 用到的键
  */
 public final class ModDamageTypes {
+    public static final ResourceKey<DamageType> WHITE_LAND_HOLY_SWORD =
+            ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id(WhiteLandHolySword.ID));
+
     /** 大号角每次粉碎方块时对同一区域内的生物造成伤害。 */
     public static final ResourceKey<DamageType> GREAT_HORN =
             ResourceKey.create(Registries.DAMAGE_TYPE, DawnDuskTerminal.id("great_horn"));

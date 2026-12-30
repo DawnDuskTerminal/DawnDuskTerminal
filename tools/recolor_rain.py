@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""把原版雨丝与水花贴图复制一份，色相改成传送门流体的色相
+"""将原版雨丝、水花与垂钓气泡的色相调整为传送门流体的色相。
 
 雨丝是 `textures/environment/rain.png`（64x256），地面水花是 `textures/particle/splash_0..3.png`（8x8）。
-两者原版都是 224° 的冷蓝。这个维度的雨要与 `portal_fluid` 同一个色相，所以逐像素转一次色相：
+垂钓气泡来自 `textures/particle/bubble.png`（8×8），与雨丝、水花采用相同的逐像素变换。
 
     h := PORTAL_HUE（由 0x7F159E 算出来的 286.4°）
     s, v 原样，alpha 原样
@@ -39,6 +39,7 @@ PORTAL_HUE = colorsys.rgb_to_hsv(*[channel / 255.0 for channel in PORTAL_RGB])[0
 
 # 原版条目 -> 本模组的条目
 RAIN = ("assets/minecraft/textures/environment/rain.png", "chrono_rain.png")
+BUBBLE = ("assets/minecraft/textures/particle/bubble.png", "portal_bubble.png")
 SPLASHES = [
     (f"assets/minecraft/textures/particle/splash_{index}.png", f"chrono_splash_{index}.png")
     for index in range(4)
@@ -115,7 +116,7 @@ def main():
     os.makedirs(ENVIRONMENT_DIR, exist_ok=True)
     os.makedirs(PARTICLE_DIR, exist_ok=True)
     with zipfile.ZipFile(jar_path) as jar:
-        for entry, out_name in [RAIN, *SPLASHES]:
+        for entry, out_name in [RAIN, *SPLASHES, BUBBLE]:
             with jar.open(entry) as stream:
                 source = Image.open(io.BytesIO(stream.read())).convert("RGBA")
             recolored, checked = recolor(source)

@@ -7,7 +7,12 @@ import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -19,6 +24,8 @@ import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,7 +38,6 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.function.Function;
@@ -61,47 +67,48 @@ public final class UpgradeTools {
 
     public static void pullOnMiss(ServerPlayer player) {
         if (player.isSpectator() || !player.isAlive() || rune(player.getMainHandItem()) != TowerRune.GHAST_TRAP) return;
-        Vec3 target = UpgradeCombat.trapEndpoint(player);
-        if (UpgradeCombat.attract(player, target)) pulse(player, target);
+        Vec3 drop = TrapItemPull.capture(player, UpgradeCombat.trapEndpoint(player));
+        if (drop != null) pulse(player, drop);
     }
 
-    /** 挖掘期间每四刻发送一次粒子与声音。方块破坏后立即牵引新产生的掉落物。 */
-    public static void pullAtBlock(ServerPlayer player, BlockPos pos, boolean completed) {
-        if (!remote(player, pos)
+    /** 开始和完成挖掘时立即发送反馈。中间每四刻刷新一次，结束时一并牵引新产生的掉落物。 */
+    public static void pullAtBlock(ServerPlayer player, BlockPos pos, boolean immediate) {
+        if (!player.isAlive()
                 || player.isSpectator()
+                || (!immediate && player.tickCount % 4 != 0)
                 || new AABB(pos).distanceToSqr(player.getEyePosition())
                         > GhastTrapProcess.LENGTH * GhastTrapProcess.LENGTH) return;
         Vec3 target = Vec3.atCenterOf(pos);
-        UpgradeCombat.attract(player, target);
-        if (completed || player.tickCount % 4 == 0) pulse(player, target);
+        Vec3 drop = TrapItemPull.capture(player, target);
+        if (remote(player, pos)) pulse(player, target);
+        else if (drop != null) pulse(player, drop);
     }
 
     private static void pulse(ServerPlayer player, Vec3 target) {
         UpgradeCombat.trapParticles(player, target);
-        if (!player.isSilent()) {
-            PacketDistributor.sendToPlayersNear(
-                    player.serverLevel(),
-                    null,
-                    player.getX(),
-                    player.getY(),
-                    player.getZ(),
-                    20.0D,
-                    new TowerToolPulsePayload(player.getId()));
-        }
+        TowerToolPulsePayload.send(player);
     }
 
     public static boolean mine(ServerPlayer player, BlockPos origin, Function<BlockPos, Boolean> destroy) {
         ItemStack tool = player.getMainHandItem();
-        TowerRune rune = rune(tool);
+        if (!UpgradeSlot.isHandGear(tool)) return destroy.apply(origin);
+        TowerRune rune = UpgradeSlot.get(tool);
         Level level = player.level();
         if (rune == TowerRune.EXPERIMENT_069) {
             return Experiment069Field.withoutNeighborUpdates(level, origin, () -> destroy.apply(origin));
         }
-        if (rune != TowerRune.REAPPEARING_BLOCK && rune != TowerRune.GHAST_TRAP) return destroy.apply(origin);
+        // 剑与工具均可在挖掘时引爆 052，其余挖掘强化仅限工具。
+        boolean enhancedTool =
+                UpgradeSlot.isTool(tool) && (rune == TowerRune.REAPPEARING_BLOCK || rune == TowerRune.GHAST_TRAP);
+        if (rune != TowerRune.EXPERIMENT_052 && !enhancedTool) return destroy.apply(origin);
         if (rune == TowerRune.GHAST_TRAP && !player.canInteractWithBlock(origin, 0)) return false;
         BlockState before = level.getBlockState(origin);
         boolean result = destroy.apply(origin);
         if (!result || before.isAir() || level.getBlockState(origin) == before) return result;
+        if (rune == TowerRune.EXPERIMENT_052) {
+            UpgradeCombat.detonate(player, tool, Vec3.atCenterOf(origin));
+            return true;
+        }
         if (rune == TowerRune.GHAST_TRAP) {
             pullAtBlock(player, origin, true);
             return true;
@@ -129,6 +136,9 @@ public final class UpgradeTools {
             if (state.isAir() || state.getBlock() instanceof LiquidBlock) continue;
             if (state.getDestroySpeed(level, pos) < 0.0F || !destroy.apply(pos) || level.getBlockState(pos) == state)
                 break;
+            // 首格已有客户端预测。后续各格仅在服务端破坏，原版广播会排除操作者。
+            player.connection.send(new ClientboundLevelEventPacket(
+                    LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state), false));
         }
         return true;
     }
@@ -195,7 +205,21 @@ public final class UpgradeTools {
             var event = CommonHooks.onRightClickBlock(player, hand, pos, hit);
             if (event.isCanceled()
                     || event.getUseItem().isFalse()
-                    || !apply.apply(next).consumesAction()) break;
+                    || !apply.apply(next).consumesAction()
+                    || player.level().getBlockState(pos) == state) break;
+            // 原版已向旁人播放音效，仅为操作者补发该格的工具音。
+            var sound = ability == ItemAbilities.AXE_STRIP
+                    ? SoundEvents.AXE_STRIP
+                    : ability == ItemAbilities.HOE_TILL ? SoundEvents.HOE_TILL : SoundEvents.SHOVEL_FLATTEN;
+            player.connection.send(new ClientboundSoundPacket(
+                    BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
+                    SoundSource.BLOCKS,
+                    pos.getX() + 0.5,
+                    pos.getY() + 0.5,
+                    pos.getZ() + 0.5,
+                    1.0F,
+                    1.0F,
+                    player.getRandom().nextLong()));
             pos = pos.relative(direction);
         }
     }

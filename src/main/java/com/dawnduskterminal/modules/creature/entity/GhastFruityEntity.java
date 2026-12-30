@@ -5,6 +5,7 @@ import com.dawnduskterminal.modules.experiment.content.Experiment052;
 import com.dawnduskterminal.modules.experiment.content.Experiment065;
 import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import com.dawnduskterminal.modules.experiment.world.CageWander;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
 import com.dawnduskterminal.modules.machine.content.DroneBuilt;
@@ -1108,7 +1109,10 @@ public class GhastFruityEntity extends Ghast implements YsmPackUser {
                 this.keepDistance(target, HOLD_DISTANCE + 2.0D);
             }
 
-            if (distance <= range && this.processCooldown <= 0 && this.ghast.hasLineOfSight(target)) {
+            if (distance <= range
+                    && this.processCooldown <= 0
+                    && !SilenceEffect.blocksLaunch(this.ghast)
+                    && this.ghast.hasLineOfSight(target)) {
                 if (this.ghast.level() instanceof ServerLevel level) {
                     if (this.ghast.getHeldBlock() == HeldBlock.ENCASED_FIRE_JET) {
                         FireJetProcess.start(level, this.ghast);

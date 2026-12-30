@@ -906,6 +906,7 @@ def main() -> int:
             written += 1
 
         settings = rewrite(overworld_settings, df_set, noise_set)
+        settings["noise_router"]["temperature"] = {"type": f"{MOD_ID}:temperature_detail"}
         settings = apply_palette(settings)
         # 地表规则直接点名群系，所以必须点名我们的副本
         settings = retarget_biome_ids(settings, overworld_biome_names(vanilla_tag_root))

@@ -9,58 +9,48 @@ final class TowerArmorPattern {
     static void draw(TowerPixels art, TowerRune rune) {
         switch (rune) {
             case REAPPEARING_BLOCK -> {
-                art.draw(8, 8, ".rr..rr.", ".R....R.", "..RRRR..", "..R..R..", "r.r..r.r");
-                art.draw(24, 8, "..rRRr..", "..R..R..", "..rRRr..", ".r....r.", ".R....R.");
-                art.draw(0, 8, "rR....Rr", ".R....R.", "...rR...", "...r....", "........");
-                art.draw(16, 8, "rR....Rr", ".R....R.", "...Rr...", "....r...", "........");
+                // 面甲保留正中的方孔，胸背以两道完整方框围住木芯。
+                art.draw(8, 8, "..rRRr..", "rrR..Rrr", "..R..R..", "..rRRr..");
+                art.draw(0, 9, "rrRRRRrr");
+                art.draw(16, 9, "rrRRRRrr");
+                art.draw(24, 8, ".rRRRRr.", "rR....Rr", ".R.RR.R.", ".R....R.", ".rRRRRr.");
                 art.draw(
                         20,
-                        20,
-                        "........",
-                        "Rr....rR",
-                        "........",
-                        ".RR..RR.",
-                        ".R....R.",
-                        "...RR...",
-                        "...Rr...",
-                        ".r....r.",
-                        ".rR..Rr.",
-                        "........",
-                        "...RR...",
-                        "........");
+                        22,
+                        "rRrRrRrR",
+                        "R......r",
+                        "r.RRRR.R",
+                        "R.R..R.r",
+                        "r.R..R.R",
+                        "R.RRRR.r",
+                        "r......R",
+                        "RrRrRrRr");
                 art.draw(
                         32,
-                        20,
-                        "...R....",
-                        ".rR..Rr.",
-                        ".R....R.",
-                        "...rr...",
-                        "..r..R..",
-                        "..R..r..",
-                        "...rr...",
-                        ".R....R.",
-                        ".rr..rr.",
-                        "........",
-                        "..R..R..",
-                        "........");
-                art.draw(16, 23, ".r..", ".R.r", "...R", "..Rr");
-                art.draw(28, 23, "..r.", "r.R.", "R...", "rR..");
-                art.draw(44, 20, ".rR.", "r..R", "r..r", ".Rr.");
-                art.draw(40, 20, ".Rr.", "R..r", "r..r", ".rR.");
-                art.draw(52, 20, ".Rr.", "R..r", "r..r", ".rR.");
-                art.draw(40, 32, "rR.r", "R..R", "....", "..r.", "...R", ".r.R", "R..r", ".Rr.");
-                art.draw(44, 32, "R..r", "...R", "r...", "RR.r", "....", ".r..", "Rr..", "....");
-                art.draw(52, 32, "r..R", "R...", "...r", "r.RR", "....", "..r.", "..rR", "....");
-                art.draw(4, 27, "RR..", "r..r", "....", ".rR.", ".R..", "....", "R..R", "r..r", "....");
-                art.draw(0, 28, "R..r", "...R", "r...", "RR.r", "....", ".r..", "Rr..", "....");
-                art.draw(12, 27, "..RR", "r..r", "....", ".Rr.", "..R.", "....", "R..R", "r..r", "....");
-                art.draw(32, 13, "rR.Rr", "R...R", "rR.Rr");
-                art.draw(37, 13, "rrR", "R..", "rR.");
-                art.draw(45, 13, "Rrr", "..R", ".Rr");
-                art.draw(40, 13, "rR.Rr", "R...R", "rR.Rr");
-                art.draw(4, 20, "r..R", "R..r", ".rr.");
-                art.draw(0, 20, "R..r", "r..R", ".rr.");
-                art.draw(12, 20, "R..r", "r..R", ".rr.");
+                        22,
+                        "RrRrRrRr",
+                        "r......R",
+                        "R.RRRR.r",
+                        "r.R..R.R",
+                        "R.R..R.r",
+                        "r.RRRR.R",
+                        "R......r",
+                        "rRrRrRrR");
+                art.draw(16, 24, ".rr.", ".RR.", ".RR.", ".rr.");
+                art.draw(28, 24, ".rr.", ".RR.", ".RR.", ".rr.");
+                // 肩甲、护腕与护膝共用空心方环。
+                art.draw(44, 20, "RRRR", "R..R", "R..R", "rrrr");
+                art.draw(52, 20, "RRRR", "R..R", "R..R", "rrrr");
+                art.draw(32, 13, ".RRR.", ".R.R.", ".rrr.");
+                art.draw(37, 13, "rRr", "R.R", "rRr");
+                art.draw(45, 13, "rRr", "R.R", "rRr");
+                art.draw(40, 13, ".RRR.", ".R.R.", ".rrr.");
+                art.draw(40, 35, "rrrrRRRRrrrrRRRR", "....R..R....R..R", "....R..R....R..R", "rrrrRRRRrrrrRRRR");
+                art.draw(0, 28, "rrRRrrRRrrRRrrRR");
+                art.draw(4, 30, "RRRR", "R..R", "R..R", "rrrr");
+                art.draw(0, 30, "rrrr", "....", "....", "rrrr");
+                art.draw(12, 30, "rrrr", "....", "....", "rrrr");
+                art.draw(0, 22, "rrrrRRRRrrrrRRRR");
             }
             case TOWERDEV_BUILDER_TYPE2 -> {
                 art.draw(8, 8, "R.r..r.R", ".r.RR.r.", "..R..R..", ".R....R.", "r......r");
@@ -117,112 +107,108 @@ final class TowerArmorPattern {
                 art.draw(12, 20, ".Rr.", "R..R", ".rr.");
             }
             case ANTIBUILDER -> {
-                art.draw(8, 8, "rR....Gg", "..R..G..", ".Gr..gR.", "g......r");
-                art.draw(24, 8, ".GG..RR.", ".G....R.", "..g..r..", "r..gg..g");
-                art.draw(0, 8, "gG....Rr", ".G....R.", "..g..r..", "..R.....", ".r......");
-                art.draw(16, 8, "rR....Gg", ".R....G.", "..r..g..", ".....R..", "......r.");
+                // 反建的两块实心方片与两枚方环在胸前交错排列，外缘的双色边带绕过两肋。
+                art.draw(8, 8, "rrr..ggg", "rGr..gRg", "rrr..ggg");
+                art.draw(0, 9, "GG....rr");
+                art.draw(16, 9, "gg....RR");
+                art.draw(24, 8, ".GG..rrr", ".GG..rGr", ".....rrr", "ggg.....", "gRg..RR.", "ggg..RR.");
                 art.draw(
                         20,
-                        20,
+                        21,
+                        "RGRGRGRG",
                         "........",
-                        "rR....Gg",
-                        ".R....G.",
-                        ".rR..Gg.",
-                        "..R..G..",
-                        "..rkag..",
-                        ".Gg..rR.",
-                        ".G....R.",
-                        "gG....Rr",
+                        "rrr..GG.",
+                        "rGr..GG.",
+                        "rrr.....",
+                        ".....ggg",
+                        ".RR..gRg",
+                        ".RR..ggg",
                         "........",
-                        "........",
-                        "........");
+                        "GRGRGRGR");
                 art.draw(
                         32,
-                        20,
+                        21,
+                        "GRGRGRGR",
                         "........",
-                        "...Rr...",
-                        "..r..R..",
-                        "gg....Rr",
-                        ".G....r.",
-                        "..G..R..",
-                        "...gg...",
+                        ".GG..rrr",
+                        ".GG..rGr",
+                        ".....rrr",
+                        "ggg.....",
+                        "gRg..RR.",
+                        "ggg..RR.",
                         "........",
-                        "..r..g..",
-                        ".Rr..gG.",
-                        "........",
-                        "........");
-                art.draw(16, 23, "..Gg", "..G.", ".R..", "rR..");
-                art.draw(28, 23, "gG..", ".G..", "..R.", "..Rr");
-                art.draw(44, 20, "rR..", ".R..", "..G.", "..Gg");
-                art.draw(40, 20, "..Rr", "..R.", ".G..", "gG..");
-                art.draw(52, 20, "..Rr", "..R.", ".G..", "gG..");
-                art.draw(40, 32, "Gg..", "g...", "..Rr", "..R.", "....", "..g.", ".G..", ".g..");
-                art.draw(44, 32, ".RR.", ".R..", "..r.", "..g.", "...G", "...g", ".gG.", "....");
-                art.draw(52, 32, ".RR.", "..R.", ".r..", ".g..", "G...", "g...", ".Gg.", "....");
-                art.draw(4, 27, "Rr..", ".r..", "....", "...g", "..GG", "..g.", "r...", "R..g", "..gG");
-                art.draw(0, 28, ".RR.", ".R..", "..r.", "..g.", "...G", "...g", ".gG.", "....");
-                art.draw(12, 27, "..rR", "..r.", "....", "g...", "GG..", ".g..", "...r", "g..R", "Gg..");
-                art.draw(32, 13, "rR.Gg", ".R.G.", "..k..");
-                art.draw(37, 13, "r.G", "R.G", ".g.");
-                art.draw(45, 13, "G.r", "G.R", ".g.");
-                art.draw(40, 13, "gG.Rr", ".G.R.", "..k..");
-                art.draw(4, 20, "Rr..", "..gG", "..g.");
-                art.draw(0, 20, "..rR", "Gg..", ".g..");
-                art.draw(12, 20, "..rR", "Gg..", ".g..");
+                        "RGRGRGRG");
+                art.draw(16, 21, "GRGR", "....", "....", "....", ".RR.", ".RR.", "....", "....", "....", "RGRG");
+                art.draw(28, 21, "RGRG", "....", "....", "....", ".GG.", ".GG.", "....", "....", "....", "GRGR");
+                art.draw(44, 20, "rrr.", "rGr.", "rrr.", "....");
+                art.draw(52, 20, "ggg.", "gRg.", "ggg.", "....");
+                art.draw(32, 13, ".GG..", ".GG..", ".....");
+                art.draw(37, 13, "...", ".GG", ".GG");
+                art.draw(45, 13, "...", "RR.", "RR.");
+                art.draw(40, 13, "..RR.", "..RR.", ".....");
+                art.draw(40, 33, "RRRR........rrrr", "RggR.GG......RR.", "RggR.GG......RR.", "rrrr........rrrr");
+                art.draw(40, 38, "GGGGGGGGGGGGGGGG");
+                art.draw(0, 29, "rrrr........rrrr");
+                art.draw(4, 31, ".ggg", ".gRg", ".ggg");
+                art.draw(0, 31, "....", ".RR.", ".RR.");
+                art.draw(12, 30, ".rrr", ".rGr", ".rrr");
+                art.draw(0, 35, "gggg.GG.....gggg");
+                art.draw(0, 22, "GGRRGGRRGGRRGGRR");
             }
             case ANTIBUILDER_TYPE2 -> {
-                art.draw(8, 8, ".r.gg.r.", "R.G..G.R", ".G.RR.G.", "r......r", "R......R");
-                art.draw(24, 8, "g..rr..g", ".G.rr.G.", "..G..G..", "r..GG..r", ".R....R.");
-                art.draw(0, 8, "..g..r..", ".G.RR.G.", "G.R..R.G", ".R....R.");
-                art.draw(16, 8, "..r..g..", ".G.RR.G.", "G.R..R.G", ".R....R.");
+                // 二型的四枚方环均有异色内芯。上下两对方环的大小与颜色相反。
+                art.draw(8, 8, "RRRRGGGG", "RggRGrrG", "RggRGrrG", "rrrrgggg");
+                art.draw(0, 9, "RR..gggg", "GG..rrrr");
+                art.draw(16, 9, "rrrr..GG", "gggg..RR");
+                art.draw(24, 8, "ggggrrrr", "GrrGRggR", "GrrGRggR", "GGGGRRRR");
                 art.draw(
                         20,
-                        20,
-                        "...gg...",
-                        "..g..g..",
-                        ".G.RR.G.",
-                        "r.G..G.r",
-                        "R..gg..R",
-                        ".R....R.",
-                        "..R..R..",
-                        "G..rr..G",
-                        ".G....G.",
-                        "..G..G..",
-                        "...gg...",
-                        "........");
+                        21,
+                        "RGRGRGRG",
+                        "........",
+                        "rrrr.ggg",
+                        "RGGR.gRg",
+                        "rGGr.GGG",
+                        "RRRR....",
+                        "....gggg",
+                        "rrr.GrrG",
+                        "RgR.gRRg",
+                        "RRR.GGGG",
+                        "GRGRGRGR");
                 art.draw(
                         32,
-                        20,
-                        "...rr...",
-                        "..R..R..",
-                        ".R.gg.R.",
-                        "r.G..G.r",
-                        ".G....G.",
-                        "g..RR..g",
-                        "..R..R..",
-                        ".G.rr.G.",
-                        ".G....G.",
-                        "..g..g..",
-                        ".R....R.",
-                        "........");
-                art.draw(16, 23, "r..G", ".Rg.", ".GR.", "g..r");
-                art.draw(28, 23, "G..r", ".gR.", ".RG.", "r..g");
-                art.draw(44, 20, ".GG.", "R..R", "r..r", ".GR.");
-                art.draw(40, 20, ".GG.", "R..R", "r..r", ".RG.");
-                art.draw(52, 20, ".GG.", "R..R", "r..r", ".RG.");
-                art.draw(40, 32, "r..G", ".Rg.", ".GR.", "g..r", "....", "g..R", ".GR.", ".RG.");
-                art.draw(44, 32, "..G.", ".G..", "g..R", "..r.", ".R..", "R..G", "..G.", ".g..");
-                art.draw(52, 32, ".G..", "..G.", "R..g", ".r..", "..R.", "G..R", ".G..", "..g.");
-                art.draw(4, 27, ".G.R", "g.R.", ".r.g", "R.G.", ".g..", "G..R", "..R.", ".r.G", "..G.");
-                art.draw(0, 28, "..G.", ".G..", "g..R", "..r.", ".R..", "R..G", "..G.", ".g..");
-                art.draw(12, 27, "R.G.", ".R.g", "g.r.", ".G.R", "..g.", "R..G", ".R..", "G.r.", ".G..");
-                art.draw(32, 13, "G.r.G", ".gRg.", "r.G.r");
-                art.draw(37, 13, "G.R", ".r.", "R.G");
-                art.draw(45, 13, "R.G", ".r.", "G.R");
-                art.draw(40, 13, "G.r.G", ".gRg.", "r.G.r");
-                art.draw(4, 20, "G..R", ".rg.", "R..G");
-                art.draw(0, 20, "R..G", ".gr.", "G..R");
-                art.draw(12, 20, "R..G", ".gr.", "G..R");
+                        21,
+                        "GRGRGRGR",
+                        "........",
+                        "ggg.rrrr",
+                        "gRg.RGGR",
+                        "GGG.rGGr",
+                        "....RRRR",
+                        "gggg....",
+                        "GrrG.rrr",
+                        "gRRg.RgR",
+                        "GGGG.RRR",
+                        "RGRGRGRG");
+                art.draw(
+                        16, 21, "GRGR", "....", "RRRR", "R..R", "RRRR", "....", "....", "GGGG", "G..G", "GGGG", "RGRG");
+                art.draw(
+                        28, 21, "RGRG", "....", "GGGG", "G..G", "GGGG", "....", "....", "RRRR", "R..R", "RRRR", "GRGR");
+                art.draw(44, 20, "RRRR", "RGGR", "RGGR", "rrrr");
+                art.draw(52, 20, "GGGG", "GRRG", "GRRG", "gggg");
+                art.draw(32, 13, ".rrr.", ".rGr.", ".RRR.");
+                art.draw(37, 13, "ggg", "gRg", "GGG");
+                art.draw(45, 13, "rrr", "rGr", "RRR");
+                art.draw(40, 13, ".ggg.", ".gRg.", ".GGG.");
+                art.draw(40, 34, "RRRR", "RGGR", "RGGR", "rrrr");
+                art.draw(44, 34, "....", ".GG.", ".GG.", "....");
+                art.draw(52, 34, "....", ".RR.", ".RR.", "....");
+                art.draw(40, 38, "rrrrggggRRRRgggg");
+                art.draw(0, 28, "....rrrr....rrrr");
+                art.draw(4, 30, "RRR.", "RGR.", "rrr.");
+                art.draw(0, 30, "GGGG", "GRRG", "GRRG", "gggg");
+                art.draw(12, 30, ".GGG", ".GRG", ".ggg");
+                art.draw(0, 35, "GGRR........RRGG");
+                art.draw(0, 22, "RGRGRGRGRGRGRGRG");
             }
             case E_115_REGENERATOR -> {
                 art.draw(8, 8, ".R....R.", "..rPPr..", "..rWWr..", "r..rr..r", "P......P");
@@ -333,58 +319,52 @@ final class TowerArmorPattern {
                 art.draw(12, 20, "r..r", "RGGR", ".gg.");
             }
             case EXPERIMENT_052 -> {
-                art.draw(8, 8, ".Ya..aY.", "...rr...", "..rPRr..", "r..kk..r", "R......R");
-                art.draw(24, 8, "...F....", ".r.aa.r.", "..rPRr..", "..krrk..", ".R....R.");
-                art.draw(0, 8, ".R....Y.", "..r..a..", "R..R....", ".r...R..", ".....k..");
-                art.draw(16, 8, ".Y....R.", "..a..r..", "....R..R", "..R...r.", "..k.....");
+                // 052 的实心晶体沿用方雷的明暗分区，深色底框将其与重现符文的空心方框区分开来。
+                art.draw(8, 8, "..kkkk..", "kkVRrrkk", "aaVRrraa", "kkRRRrkk");
+                art.draw(0, 9, "kkkkkkkk", "rrRRRRrr", "aaaaaaaa");
+                art.draw(16, 9, "kkkkkkkk", "rrRRRRrr", "aaaaaaaa");
+                art.draw(24, 8, "..kkkk..", "kkrrRRkk", "aaRRRVaa", "kkrrRRkk", "..kkkk..");
                 art.draw(
                         20,
-                        20,
-                        "....Y...",
-                        "...Fr...",
-                        "...aa...",
-                        "..kRRk..",
-                        ".rRPRRr.",
-                        ".rRRRrr.",
-                        "..krrk..",
-                        ".r....r.",
-                        "R......R",
-                        "...aa...",
-                        "........",
-                        "........");
+                        21,
+                        "RrRrRrRr",
+                        "r......R",
+                        "R......r",
+                        "rkrrrrkR",
+                        "RkVRRrkr",
+                        "rkVRRrkR",
+                        "RkRRRRkr",
+                        "r......R",
+                        "R......r",
+                        "rRrRrRrR");
                 art.draw(
                         32,
-                        20,
-                        "........",
-                        ".R....R.",
-                        "r.r..r.r",
-                        "..kkkk..",
-                        "..rPrr..",
-                        "..rRRk..",
-                        "..kkkk..",
-                        "r.r..r.r",
-                        ".R....R.",
-                        "...YY...",
-                        "........",
-                        "........");
-                art.draw(16, 23, "aY..", "..r.", ".rR.", "R..r");
-                art.draw(28, 23, "..Ya", ".r..", ".Rr.", "r..R");
-                art.draw(44, 20, "aYaY", ".r..", ".Rr.", "..k.");
-                art.draw(40, 20, "YaYa", "..r.", ".rR.", ".k..");
-                art.draw(52, 20, "YaYa", "..r.", ".rR.", ".k..");
-                art.draw(40, 32, "aYaY", "....", "r..r", ".RR.", ".rk.", "....", "Y..a", ".R..");
-                art.draw(44, 32, ".R..", "..r.", "....", "Y...", "..r.", ".R..", "aYaY", "....");
-                art.draw(52, 32, "..R.", ".r..", "....", "...Y", ".r..", "..R.", "YaYa", "....");
-                art.draw(4, 27, "aYaY", "....", "...r", "..R.", "....", ".r..", "R..r", "rPRk", ".rr.");
-                art.draw(0, 28, ".R..", "..r.", "....", "Y...", "..r.", ".R..", "aYaY", "....");
-                art.draw(12, 27, "YaYa", "....", "r...", ".R..", "....", "..r.", "r..R", "kRPr", ".rr.");
-                art.draw(32, 13, ".rkr.", ".RPR.", "..r..");
-                art.draw(37, 13, ".ra", ".R.", "ra.");
-                art.draw(45, 13, "ar.", ".R.", ".ar");
-                art.draw(40, 13, ".rkr.", ".RPR.", "..r..");
-                art.draw(4, 20, "aYaY", ".rr.", ".R..");
-                art.draw(0, 20, "YaYa", ".rr.", "..R.");
-                art.draw(12, 20, "YaYa", ".rr.", "..R.");
+                        21,
+                        "rRrRrRrR",
+                        "R......r",
+                        "r......R",
+                        "R.rrrr.r",
+                        "r.rRRV.R",
+                        "R.rRRV.r",
+                        "r.RRRR.R",
+                        "R......r",
+                        "r......R",
+                        "RrRrRrRr");
+                art.draw(16, 23, "aaaa", "....", ".Rr.", ".RR.", "....", "aaaa");
+                art.draw(28, 23, "aaaa", "....", ".rR.", ".RR.", "....", "aaaa");
+                art.draw(44, 20, "kkkk", "kVRk", "kRrk", "kkkk");
+                art.draw(52, 20, "kkkk", "kRVk", "krRk", "kkkk");
+                art.draw(32, 13, "kkkkk", "kVRrk", "kkkkk");
+                art.draw(37, 13, "kkk", "rRR", "kkk");
+                art.draw(45, 13, "kkk", "RRr", "kkk");
+                art.draw(40, 13, "kkkkk", "krRVk", "kkkkk");
+                art.draw(40, 34, "aaaaaaaaaaaaaaaa", "rrRRkRRkRRrrkRRk", "rrrrkRRkrrrrkRRk", "kkkkkkkkkkkkkkkk");
+                art.draw(0, 28, "aaaaaaaaaaaaaaaa");
+                art.draw(4, 30, "kkkk", "kVRk", "kRrk", "kkkk");
+                art.draw(0, 30, "aaaa", "RRrr", "RRrr", "aaaa");
+                art.draw(12, 30, "aaaa", "rrRR", "rrRR", "aaaa");
+                art.draw(0, 35, "rrrr........rrrr");
+                art.draw(0, 22, "aaaRRaRRaRRaRRaa");
             }
             case CARMINITE_BUILDER -> {
                 art.draw(32, 13, ".r.R.", "R.R.R", ".r.r.");

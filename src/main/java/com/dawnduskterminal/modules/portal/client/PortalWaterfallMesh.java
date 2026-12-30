@@ -217,7 +217,12 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
             this.cells = cells;
         }
 
-        public boolean usesPortalWaterfallSprite(BlockPos pos) {
+        /** 真实传送门流体按世界中的邻格绘制侧面与液面，装饰段之间仍按连续流体选面。 */
+        public BlockAndTintGetter neighborsFor(BlockPos pos, FluidState fluid) {
+            return WaterfallFluid.PORTAL.flowing().isSame(fluid.getType()) && !isPortalWaterfallAt(pos) ? region : this;
+        }
+
+        public boolean isPortalWaterfallAt(BlockPos pos) {
             long cell = cells.get(pos.asLong());
             return cell != ABSENT
                     && (int) (cell >> FLUID_SHIFT & FLUID_MASK) == WaterfallFluid.PORTAL.ordinal()

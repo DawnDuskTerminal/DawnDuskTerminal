@@ -1,0 +1,25 @@
+{
+  "parent": "dawnduskterminal:canopy_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:stability_potion",
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "dawnduskterminal:stability"
+        }
+      }
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.stability.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.stability.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

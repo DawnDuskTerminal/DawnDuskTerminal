@@ -3,6 +3,7 @@ package com.dawnduskterminal.modules.experiment.item;
 import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelRingEntity;
+import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -47,6 +48,7 @@ public final class ExpowheelRingItem extends EnchantableWeaponItem {
         if (hand == null) return;
         var ring = ExpowheelRingEntity.active(player);
         if (ring == null) {
+            if (SilenceEffect.blocksLaunch(player)) return;
             ring = ExpowheelRingEntity.launch(player, hand);
             if (!level.addFreshEntity(ring)) return;
             player.awardStat(Stats.ITEM_USED.get(ExpowheelFleshbook.RING.get()));

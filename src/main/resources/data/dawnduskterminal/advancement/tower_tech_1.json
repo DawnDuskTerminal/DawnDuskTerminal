@@ -1,0 +1,91 @@
+{
+  "parent": "dawnduskterminal:carminite_ingot",
+  "display": {
+    "icon": {
+      "id": "twilightforest:dark_tower_miniature_structure"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.tower_tech_1.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.tower_tech_1.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "vanishing_block": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "twilightforest:vanishing_block"
+      }
+    },
+    "reappearing_block": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "twilightforest:reappearing_block"
+      }
+    },
+    "locked_vanishing_block": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "dawnduskterminal:locked_vanishing_block"
+      }
+    },
+    "locked_tower_block": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "dawnduskterminal:locked_tower_block"
+      }
+    },
+    "carminite_builder": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "twilightforest:carminite_builder"
+      }
+    },
+    "carminite_reactor": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "twilightforest:carminite_reactor"
+      }
+    },
+    "ghast_trap": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "dawnduskterminal:ghast_trap"
+      }
+    },
+    "encased_fire_jet": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "twilightforest:encased_fire_jet"
+      }
+    },
+    "encased_smoker": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "twilightforest:encased_smoker"
+      }
+    },
+    "e_115_regenerator": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "dawnduskterminal:e_115_regenerator"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "vanishing_block",
+      "reappearing_block",
+      "locked_vanishing_block",
+      "locked_tower_block",
+      "carminite_builder",
+      "carminite_reactor",
+      "ghast_trap",
+      "encased_fire_jet",
+      "encased_smoker",
+      "e_115_regenerator"
+    ]
+  ]
+}

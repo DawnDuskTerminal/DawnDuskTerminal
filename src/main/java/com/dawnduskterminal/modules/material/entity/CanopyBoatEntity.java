@@ -2,6 +2,9 @@ package com.dawnduskterminal.modules.material.entity;
 
 import com.dawnduskterminal.modules.material.content.CanopyBoat;
 import com.dawnduskterminal.world.BoatFloatingFluid;
+import com.dawnduskterminal.world.HazardousFluid;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.Item;
@@ -47,5 +50,23 @@ public class CanopyBoatEntity extends Boat {
     @Override
     public boolean canBoatInFluid(FluidState fluid) {
         return BoatFloatingFluid.floatsBoat(fluid);
+    }
+
+    /** 按船底的完整水平范围检查实际液面，已被液体淹没的船不算浮在海面上。 */
+    public boolean isFloatingOnPortalFluid() {
+        if (isUnderWater()) return false;
+        var hull = getBoundingBox();
+        for (BlockPos pos : BlockPos.betweenClosed(
+                Mth.floor(hull.minX),
+                Mth.floor(hull.minY),
+                Mth.floor(hull.minZ),
+                Mth.ceil(hull.maxX) - 1,
+                Mth.ceil(hull.minY + 0.001) - 1,
+                Mth.ceil(hull.maxZ) - 1)) {
+            FluidState fluid = level().getFluidState(pos);
+            if (HazardousFluid.isPortalFluid(fluid) && pos.getY() + fluid.getHeight(level(), pos) > hull.minY)
+                return true;
+        }
+        return false;
     }
 }

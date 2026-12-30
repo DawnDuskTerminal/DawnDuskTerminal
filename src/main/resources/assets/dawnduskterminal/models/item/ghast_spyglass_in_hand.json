@@ -1,0 +1,62 @@
+{
+  "parent": "minecraft:item/spyglass_in_hand",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "spyglass": "dawnduskterminal:item/ghast_spyglass_model",
+    "particle": "#spyglass"
+  },
+  "display": {
+    "firstperson_righthand": {
+      "rotation": [10, 0, 12],
+      "translation": [1.75, 3, -2.75],
+      "scale": [0.9, 0.9, 0.9]
+    }
+  },
+  "elements": [
+    {
+      "from": [7, 8.5, 7],
+      "to": [9, 13.5, 9],
+      "faces": {
+        "north": { "uv": [0, 0, 4, 10], "texture": "#spyglass" },
+        "east":  { "uv": [0, 0, 4, 10], "texture": "#spyglass" },
+        "south": { "uv": [0, 0, 4, 10], "texture": "#spyglass" },
+        "west":  { "uv": [0, 0, 4, 10], "texture": "#spyglass" },
+        "up":    { "uv": [0, 10, 4, 14], "texture": "#spyglass" }
+      }
+    },
+    {
+      "from": [6.9, 2.4, 6.9],
+      "to": [9.1, 8.6, 9.1],
+      "faces": {
+        "north": { "uv": [4, 0, 8, 10], "texture": "#spyglass" },
+        "east":  { "uv": [4, 0, 8, 10], "texture": "#spyglass" },
+        "south": { "uv": [4, 0, 8, 10], "texture": "#spyglass" },
+        "west":  { "uv": [4, 0, 8, 10], "texture": "#spyglass" },
+        "up":    { "uv": [4, 14, 6, 16], "texture": "#spyglass" },
+        "down":  { "uv": [4, 10, 8, 14], "texture": "#spyglass" }
+      }
+    },
+    {
+      "from": [6.75, 8.65, 6.75],
+      "to": [9.25, 13, 9.25],
+      "faces": {
+        "north": { "uv": [8, 0, 12, 8], "texture": "#spyglass" },
+        "east":  { "uv": [12, 0, 16, 8], "texture": "#spyglass" },
+        "south": { "uv": [8, 0, 12, 8], "texture": "#spyglass" },
+        "west":  { "uv": [12, 0, 16, 8], "texture": "#spyglass" },
+        "up":    { "uv": [0, 14, 2, 16], "texture": "#spyglass" }
+      }
+    },
+    {
+      "from": [6.65, 3.35, 6.65],
+      "to": [9.35, 8, 9.35],
+      "faces": {
+        "north": { "uv": [8, 8, 12, 16], "texture": "#spyglass" },
+        "east":  { "uv": [12, 8, 16, 16], "texture": "#spyglass" },
+        "south": { "uv": [8, 8, 12, 16], "texture": "#spyglass" },
+        "west":  { "uv": [12, 8, 16, 16], "texture": "#spyglass" },
+        "up":    { "uv": [2, 14, 4, 16], "texture": "#spyglass" }
+      }
+    }
+  ]
+}

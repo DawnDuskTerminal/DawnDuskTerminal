@@ -20,9 +20,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.GrindstoneMenu;
@@ -41,13 +44,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.block.TranslucentBuiltBlock;
 import twilightforest.init.TFBlocks;
+import twilightforest.init.TFSounds;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 @GameTestHolder(DawnDuskTerminal.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -74,7 +81,7 @@ public final class UpgradeSlotTests {
                 menu.getCarried().getCount() == 2 && UpgradeSlot.get(sword) == TowerRune.GHAST_TRAP, "一次右键应当仅安装一枚符文。");
         menu.clicked(index, 1, ClickType.PICKUP, player);
         helper.assertTrue(
-                menu.getCarried().getCount() == 2 && menu.getSlot(index).getItem() == sword, "槽位已满时不应交换、覆盖或消耗符文。");
+                menu.getCarried().getCount() == 2 && menu.getSlot(index).getItem() == sword, "重复安装完全相同的符文不应消耗物品。");
         var registry = helper.getLevel().registryAccess();
         var loaded = ItemStack.parse(registry, sword.save(registry)).orElseThrow();
         menu.getSlot(index).set(loaded);
@@ -96,6 +103,136 @@ public final class UpgradeSlotTests {
     }
 
     @GameTest(template = "ddt_empty")
+    public static void towerInventoryExchangesEquippedRunes(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = player.inventoryMenu;
+        int index = InventoryMenu.ARMOR_SLOT_END - 1;
+        var boots = Experiment050.ITEM.toStack();
+        boots.setDamageValue(13);
+        menu.getSlot(index).set(boots);
+        var first = rune(TowerRune.CARMINITE_BUILDER);
+        first.set(DataComponents.CUSTOM_NAME, Component.literal("北塔"));
+        var second = rune(TowerRune.REAPPEARING_BLOCK);
+        second.set(DataComponents.CUSTOM_NAME, Component.literal("南塔"));
+        UpgradeSlot.install(boots, first.copy());
+        menu.setCarried(second.copy());
+        menu.clicked(index, 1, ClickType.PICKUP, player);
+        helper.assertTrue(
+                menu.getSlot(index).getItem() == boots
+                        && boots.getDamageValue() == 13
+                        && ItemStack.matches(menu.getCarried(), first)
+                        && ItemStack.matches(UpgradeSlot.ingredient(boots), second),
+                "右键替换穿戴中的符文应将原符文交还鼠标，并保留装备和两枚符文的数据。");
+        menu.clicked(index, 1, ClickType.PICKUP, player);
+        helper.assertTrue(
+                ItemStack.matches(menu.getCarried(), second) && ItemStack.matches(UpgradeSlot.ingredient(boots), first),
+                "再次右键应能换回原符文。");
+        menu.setCarried(rune(TowerRune.CARMINITE_BUILDER));
+        menu.clicked(index, 1, ClickType.PICKUP, player);
+        helper.assertTrue(
+                ItemStack.matches(menu.getCarried(), first)
+                        && ItemStack.matches(UpgradeSlot.ingredient(boots), rune(TowerRune.CARMINITE_BUILDER)),
+                "同类但名称不同的两枚符文也应能交换。");
+        menu.setCarried(rune(TowerRune.GHAST_TRAP));
+        menu.clicked(index, 1, ClickType.PICKUP, player);
+        helper.assertTrue(
+                ItemStack.matches(menu.getCarried(), rune(TowerRune.GHAST_TRAP))
+                        && ItemStack.matches(UpgradeSlot.ingredient(boots), rune(TowerRune.CARMINITE_BUILDER)),
+                "不兼容的符文不得替换已安装的符文。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void towerInventoryExchangesStackedRunesWithoutLoss(GameTestHelper helper) {
+        for (var mode : List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
+            var player = helper.makeMockPlayer(mode);
+            player.getAbilities().instabuild = mode.isCreative();
+            var inventory = player.getInventory();
+            for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+            var menu = player.inventoryMenu;
+            int index = InventoryMenu.INV_SLOT_START;
+            var pick = Experiment037.ITEM.toStack();
+            menu.getSlot(index).set(pick);
+            var oldRune = rune(TowerRune.GHAST_TRAP);
+            oldRune.set(DataComponents.CUSTOM_NAME, Component.literal("北塔"));
+            var newRune = rune(TowerRune.EXPERIMENT_069);
+            UpgradeSlot.install(pick, oldRune.copy());
+            menu.setCarried(newRune.copyWithCount(3));
+            menu.clicked(index, 1, ClickType.PICKUP, player);
+            helper.assertTrue(
+                    ItemStack.matches(menu.getCarried(), newRune.copyWithCount(3))
+                            && ItemStack.matches(UpgradeSlot.ingredient(pick), oldRune),
+                    "背包没有位置接收原符文时，应保留鼠标上的整叠符文和装备中的符文。");
+            inventory.setItem(0, oldRune.copyWithCount(63));
+            menu.clicked(index, 1, ClickType.PICKUP, player);
+            helper.assertTrue(
+                    ItemStack.matches(inventory.getItem(0), oldRune.copyWithCount(64))
+                            && ItemStack.matches(menu.getCarried(), newRune.copyWithCount(2))
+                            && ItemStack.matches(UpgradeSlot.ingredient(pick), newRune),
+                    "手持多枚符文替换时，应仅安装一枚并将原符文并入背包中的同类物品栈。");
+            menu.setCarried(oldRune.copy());
+            menu.clicked(index, 1, ClickType.PICKUP, player);
+            helper.assertTrue(
+                    ItemStack.matches(menu.getCarried(), newRune)
+                            && ItemStack.matches(UpgradeSlot.ingredient(pick), oldRune),
+                    "背包已满时，鼠标上的单枚符文仍应能与槽内符文直接交换。");
+            inventory.setItem(1, ItemStack.EMPTY);
+            menu.setCarried(newRune.copyWithCount(2));
+            menu.clicked(index, 1, ClickType.PICKUP, player);
+            helper.assertTrue(
+                    ItemStack.matches(inventory.getItem(1), oldRune)
+                            && ItemStack.matches(menu.getCarried(), newRune)
+                            && ItemStack.matches(UpgradeSlot.ingredient(pick), newRune),
+                    "原符文无法合并时，应完整放入背包空格。");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void towerInventorySoundsFollowSuccessfulClicks(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = player.inventoryMenu;
+        int index = InventoryMenu.INV_SLOT_START;
+        menu.getSlot(index).set(Experiment036.ITEM.toStack());
+        menu.setCarried(rune(TowerRune.GHAST_TRAP).copyWithCount(2));
+        var played = new ArrayList<PlayLevelSoundEvent.AtPosition>();
+        Consumer<PlayLevelSoundEvent.AtPosition> listener = played::add;
+        NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtPosition.class, listener);
+        try {
+            menu.clicked(index, 1, ClickType.PICKUP, player);
+            menu.clicked(index, 1, ClickType.PICKUP, player);
+            menu.setCarried(rune(TowerRune.REAPPEARING_BLOCK));
+            menu.clicked(index, 1, ClickType.PICKUP, player);
+            menu.setCarried(ItemStack.EMPTY);
+            menu.clicked(index, 1, ClickType.PICKUP, player);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
+        helper.assertTrue(played.size() == 6, "安装、替换与卸下时应各播放两种声音，重复安装不应发声。");
+        for (int i : new int[] {0, 2, 4}) {
+            boolean installing = i != 4;
+            var equip = played.get(i);
+            var change = played.get(i + 1);
+            helper.assertTrue(
+                    equip.getSound() != null
+                            && equip.getSound().value() == SoundEvents.ARMOR_EQUIP_IRON.value()
+                            && equip.getSource() == SoundSource.PLAYERS
+                            && equip.getNewVolume() == 0.7F
+                            && equip.getNewPitch() == (installing ? 1.0F : 0.9F),
+                    "装卸时应播放盔甲音效。");
+            helper.assertTrue(
+                    change.getSound() != null
+                            && change.getSound().value()
+                                    == (installing ? TFSounds.REAPPEAR_BLOCK.get() : TFSounds.REAPPEAR_POOF.get())
+                            && change.getSource() == SoundSource.BLOCKS
+                            && change.getNewVolume() == 0.3F
+                            && change.getNewPitch() == (installing ? 0.3F : 0.5F),
+                    "装卸时应同时播放对应的重现方块音效。");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
     public static void towerUpgradeCompatibilityAndTooltips(GameTestHelper helper) {
         var items = List.of(
                 Experiment036.ITEM,
@@ -112,9 +249,11 @@ public final class UpgradeSlotTests {
             var lines = new ArrayList<Component>();
             stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, lines, TooltipFlag.NORMAL);
             helper.assertTrue(
-                    lines.getLast().getContents() instanceof TranslatableContents key
+                    UpgradeSlot.hasSlot(stack)
+                            && lines.getLast().equals(UpgradeSlot.title(stack))
+                            && lines.getLast().getContents() instanceof TranslatableContents key
                             && key.getKey().equals(UpgradeSlot.PREFIX + "empty"),
-                    "空槽必须显示未安装提示。");
+                    "空槽必须显示未安装强化槽的提示。");
             int accepted = 0;
             for (var rune : TowerRune.VALUES) {
                 var input = rune(rune);
@@ -134,7 +273,9 @@ public final class UpgradeSlotTests {
                         "强化说明必须对应槽内的符文。");
                 helper.assertTrue(ItemStack.matches(UpgradeSlot.remove(stack), rune(rune)), "卸下的符文类型或数量不正确。");
             }
-            helper.assertTrue(accepted == (stack.is(Experiment050.ITEM) ? 8 : 7), "每件装备可用的符文数量不正确。");
+            boolean eight = stack.is(Experiment036.ITEM) || UpgradeSlot.isTool(stack) || stack.is(Experiment050.ITEM);
+            helper.assertTrue(accepted == (eight ? 8 : 7), "每件装备可用的符文数量不正确。");
+            helper.assertTrue(UpgradeSlot.accepts(stack, TowerRune.EXPERIMENT_052), "九件高塔装备均应接受 052 符文。");
         }
         helper.assertFalse(
                 UpgradeSlot.install(new ItemStack(Items.DIAMOND_SWORD), rune(TowerRune.GHAST_TRAP)), "普通装备不得安装高塔符文。");

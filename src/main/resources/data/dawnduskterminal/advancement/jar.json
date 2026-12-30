@@ -1,0 +1,27 @@
+{
+  "parent": "dawnduskterminal:canopy_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:portal_bucket"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.jar.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.jar.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:portal_bucket"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "parent": "dawnduskterminal:carminite_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:experiment_028"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.second_phase.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.second_phase.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_028"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "parent": "dawnduskterminal:polar_dusk",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:canopy_frost_ball"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.polar_snow.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.polar_snow.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

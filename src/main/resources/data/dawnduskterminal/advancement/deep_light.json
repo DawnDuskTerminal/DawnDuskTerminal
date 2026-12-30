@@ -1,0 +1,46 @@
+{
+  "parent": "dawnduskterminal:wild_void",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:reserved_01",
+      "components": {
+        "minecraft:custom_model_data": 2
+      }
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.deep_light.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.deep_light.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:location_check",
+            "predicate": {
+              "dimension": "dawnduskterminal:chrono"
+            }
+          },
+          {
+            "condition": "minecraft:inverted",
+            "term": {
+              "condition": "minecraft:location_check",
+              "predicate": {
+                "position": {
+                  "y": {
+                    "min": -10
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

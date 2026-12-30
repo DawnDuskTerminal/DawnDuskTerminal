@@ -1,6 +1,8 @@
 package com.dawnduskterminal.server;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.advancement.ChronoAdvancements;
+import com.dawnduskterminal.advancement.ExplorationAdvancements;
 import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalySpawner;
 import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
@@ -288,6 +290,7 @@ public final class DdtServerEvents {
 
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            ChronoAdvancements.restoreBossProgress(player);
             ensureLine(player.server);
             PacketDistributor.sendToPlayer(player, new ChronoLinePayload(ChronoLineState.serverLine()));
         }
@@ -319,7 +322,8 @@ public final class DdtServerEvents {
             scanFuelItems(player);
         }
         if (PortalTrigger.isChrono(player)) {
-            // 首次到访以脚下所在群系为准，独立于按投影距离判定的极昼进度。
+            ExplorationAdvancements.tick(player);
+            // 首次到访音乐与玩家的进度授予分别记录。
             if (!Boolean.TRUE.equals(player.getExistingDataOrNull(ModAttachments.VISITED_POLAR_DAWN))
                     && ChronoMusicRegion.biomeAt(player.level(), player.blockPosition())
                             == ChronoMusicRegion.POLAR_DAWN) {

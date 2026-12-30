@@ -8,6 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -129,6 +131,24 @@ public class Experiment052Block extends Block {
             @javax.annotation.Nullable net.minecraft.world.entity.LivingEntity owner) {
         CarminiteBlast.large(level, x, y, z, owner);
         launchShrapnel(level, x, y, z, owner);
+    }
+
+    /** 近战与符文爆炸分别结算。仅主爆炸期间暂时解除本次直接命中目标的受击冷却。 */
+    public static void detonateOnMeleeHit(ServerLevel level, Player owner, LivingEntity target) {
+        var center = target.getBoundingBox().getCenter();
+        // 原版先计算爆心指向眼位的方向。零向量会使伤害和击退一并跳过。
+        // 眼位与身体中心重合时将爆心略微下移，保留原版伤害计算与爆炸保护。
+        if (center.distanceToSqr(target.getEyePosition()) < 1.0E-10) {
+            center = center.add(0.0, -1.0E-5, 0.0);
+        }
+        int cooldown = target.invulnerableTime;
+        target.invulnerableTime = 0;
+        try {
+            CarminiteBlast.large(level, center.x, center.y, center.z, owner);
+        } finally {
+            target.invulnerableTime = Math.max(cooldown, target.invulnerableTime);
+        }
+        launchShrapnel(level, center.x, center.y, center.z, owner);
     }
 
     /** 0~15 个射弹，初速方向与快慢都由实体自己摇 */

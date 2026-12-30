@@ -60,8 +60,9 @@ abstract class TowerToolMiningMixin {
         original.call(pos, action, face, height, sequence);
         if (action == Action.START_DESTROY_BLOCK && isDestroyingBlock && pos.equals(destroyPos)) {
             ItemStack held = player.getMainHandItem();
-            ddt$trapTool =
-                    UpgradeTools.rune(held) == TowerRune.GHAST_TRAP && UpgradeTools.remote(player, pos) ? held : null;
+            boolean trap = UpgradeTools.rune(held) == TowerRune.GHAST_TRAP;
+            ddt$trapTool = trap && UpgradeTools.remote(player, pos) ? held : null;
+            if (trap) UpgradeTools.pullAtBlock(player, pos, true);
         }
         if (!pending && hasDelayedDestroy) ddt$delayedTrapTool = ddt$trapTool;
     }

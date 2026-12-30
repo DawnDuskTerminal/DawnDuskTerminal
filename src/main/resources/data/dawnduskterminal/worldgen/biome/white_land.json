@@ -67,7 +67,9 @@
       "dawnduskterminal:disk_clay",
       "dawnduskterminal:disk_gravel"
     ],
-    [],
+    [
+      "dawnduskterminal:white_land_holy_sword"
+    ],
     [
       "dawnduskterminal:spring_water",
       "dawnduskterminal:spring_lava"

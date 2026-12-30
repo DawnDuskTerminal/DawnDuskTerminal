@@ -1,0 +1,27 @@
+{
+  "parent": "dawnduskterminal:root",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:encased_dust"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.obtain_dust.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.obtain_dust.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:encased_dust"
+          }
+        ]
+      }
+    }
+  }
+}

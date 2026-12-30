@@ -1,10 +1,10 @@
 package com.dawnduskterminal.modules.experiment.client;
 
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeSlot;
-import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -20,12 +20,14 @@ public record UpgradeTooltip(ItemStack rune, Component title) implements Tooltip
 
     public static void gather(RenderTooltipEvent.GatherComponents event) {
         var gear = event.getItemStack();
-        if (UpgradeSlot.get(gear) == TowerRune.NONE) return;
+        if (!UpgradeSlot.hasSlot(gear)) return;
         var title = UpgradeSlot.title(gear);
         var lines = event.getTooltipElements();
         for (int i = 1; i < lines.size(); i++) {
             if (title.equals(lines.get(i).left().orElse(null))) {
-                lines.set(i, Either.right(new UpgradeTooltip(UpgradeSlot.ingredient(gear), title)));
+                var rune = UpgradeSlot.ingredient(gear);
+                lines.set(i, Either.right(new UpgradeTooltip(rune, title)));
+                if (rune.isEmpty()) return;
                 if (i + 1 < lines.size() && lines.get(i + 1).left().orElse(null) instanceof Component text) {
                     var parts = text.getString().split("\n");
                     if (parts.length > 1) {
@@ -45,17 +47,22 @@ public record UpgradeTooltip(ItemStack rune, Component title) implements Tooltip
 
     @Override
     public int getHeight() {
-        return 19;
+        return 20;
     }
 
     @Override
     public int getWidth(Font font) {
-        return 19 + font.width(title);
+        return 21 + font.width(title);
     }
 
     @Override
     public void renderImage(Font font, int x, int y, GuiGraphics graphics) {
-        graphics.renderFakeItem(rune, x, y);
-        graphics.drawString(font, title, x + 19, y + 4, -1);
+        if (rune.isEmpty()) {
+            // 原版物品栏第一格的内容起点为 (8, 84)，四周各有一像素的边框。
+            graphics.blit(AbstractContainerScreen.INVENTORY_LOCATION, x, y, 7, 83, 18, 18);
+        } else {
+            graphics.renderFakeItem(rune, x + 1, y + 1);
+        }
+        graphics.drawString(font, title, x + 21, y + 5, -1);
     }
 }

@@ -19,6 +19,7 @@
 | `living_armor` | `modules/creature/content/LivingArmor` | 活盔甲，本体不可见，可继承盔甲雕像的装备 |
 | `goblin_knight` | `modules/creature/content/GoblinKnight` | 测试哥布林593，四种配色与两种护甲组合 |
 | `sandman` | `modules/creature/content/Sandman` | 沙人，蓝色沙漠的地面近战生物 |
+| `mosquito` | `modules/creature/content/Mosquito` | 蚊子，在两种沼泽低空飞行，叮咬可造成饥饿效果 |
 | `virtual_image` | `modules/creature/content/VirtualImage` | 虚像，河海类群系的地面近战生物，可录制与重放玩家动作 |
 | `surface_anomaly` | `modules/creature/content/SurfaceAnomaly` | 液面异常，贴在液面裂缝上的不可见标记实体 |
 | `anomaly_surface` | `modules/creature/content/AnomalySurface` | 液面异常排开表层液体用的临时方块 |

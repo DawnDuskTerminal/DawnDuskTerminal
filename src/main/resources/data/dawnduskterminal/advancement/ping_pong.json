@@ -1,0 +1,20 @@
+{
+  "parent": "dawnduskterminal:hui_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:carminite_ball"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.ping_pong.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.ping_pong.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

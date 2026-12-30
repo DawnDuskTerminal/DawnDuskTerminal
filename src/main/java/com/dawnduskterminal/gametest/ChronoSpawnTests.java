@@ -2,6 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.config.DdtConfig;
+import com.dawnduskterminal.modules.creature.content.Mosquito;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
@@ -204,14 +205,14 @@ public final class ChronoSpawnTests {
     /**
      * 沼泽与冰川：项目里只有中心群系，中心与外围的刷怪表要合在一起
      *
-     * <p>沼泽是 {@code swamp}（外围，僵尸与蚊群）加 {@code fire_swamp}（中心，空表）；
+     * <p>沼泽保留外围群系的僵尸，并以本模组的蚊子替换暮色蚊群。
      * 冰川是 {@code glacier}（中心，企鹅）加 {@code snowy_forest}（外围，冬狼与雪怪）
      */
     @GameTest(template = "ddt_empty")
     public static void swampAndGlacierCarryCenterAndOuterTables(GameTestHelper helper) {
         Map<String, Integer> swamp = new LinkedHashMap<>();
         swamp.put("minecraft:zombie", 10);
-        swamp.put("twilightforest:mosquito_swarm", 10);
+        swamp.put(DawnDuskTerminal.id(Mosquito.ID).toString(), 10);
         helper.assertTrue(
                 monsters(helper, "swamp").equals(swamp),
                 "swamp monsters must be " + swamp + ", got " + monsters(helper, "swamp"));
@@ -227,6 +228,29 @@ public final class ChronoSpawnTests {
         helper.assertTrue(
                 monsters(helper, "snowy_plains").equals(glacier),
                 "snowy_plains monsters must be the snowy forest table, got " + monsters(helper, "snowy_plains"));
+        helper.succeed();
+    }
+
+    /** 两种沼泽沿用原版蜘蛛和僵尸的生成组大小，每组尝试生成四只蚊子。 */
+    @GameTest(template = "ddt_empty")
+    public static void mosquitoesSpawnInMonsterPacksInBothSwamps(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        for (var entry : biomes.entrySet()) {
+            var id = entry.getKey().location();
+            boolean isSwamp =
+                    id.equals(DawnDuskTerminal.id("swamp")) || id.equals(DawnDuskTerminal.id("mangrove_swamp"));
+            var mosquitoes = entry.getValue().getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
+                    .filter(spawn -> spawn.type == Mosquito.ENTITY.get())
+                    .toList();
+            helper.assertTrue(mosquitoes.size() == (isSwamp ? 1 : 0), "unexpected mosquito entries in " + id);
+            for (var spawn : mosquitoes) {
+                helper.assertTrue(
+                        spawn.minCount == 4
+                                && spawn.maxCount == 4
+                                && spawn.getWeight().asInt() == 10,
+                        id + " must attempt a pack of four mosquitoes with weight 10");
+            }
+        }
         helper.succeed();
     }
 

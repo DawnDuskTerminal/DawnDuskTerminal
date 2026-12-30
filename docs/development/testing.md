@@ -13,7 +13,7 @@
 | `dawnduskterminal057` | 057 飞刃 | 默认启用，也可单独指定 |
 | `dawnduskterminalexpo` | 博览轮舞、博览之环及书籍与符文配方 | 独立进程，避免其他场地干扰索敌 |
 | `dawnduskterminalnative` | native 故障注入 | 独立进程，避免熔断影响其他测试 |
-| `dawnduskterminalworldgensurvey` | 地下含水层抽样 | 独立进程，避免抽样阻塞其他场地准备 |
+| `dawnduskterminalworldgensurvey` | 地下含水层与极带距离抽样 | 独立进程，避免抽样阻塞其他场地准备 |
 
 ```bash
 ./gradlew runGameTestServer -Pgametest_namespaces=dawnduskterminal057
@@ -24,7 +24,7 @@
 
 指定批次通过后仍须运行默认套件，但默认套件不代表已覆盖 expo、native 或客户端验收。
 新增命名空间须同步 `@GameTestHolder`、模板副本及运行参数。
-四个命名空间的 `ddt_empty` 均为 16×16×16。
+各命名空间的 `ddt_empty` 均为 16×16×16。
 主命名空间另有 32×32×32 的 `ddt_large`，用于大实体或长距离建造。
 模板 `size` 必须是三个整数的 NBT 列表，不能是会被误读为零尺寸的整数数组。
 `GameTestInfrastructureTests` 检查原始标签、运行时尺寸与真实测试边界。

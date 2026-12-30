@@ -89,18 +89,7 @@
         { "type": "minecraft:item", "name": "minecraft:bone_meal" },
         {
           "type": "minecraft:item",
-          "name": "minecraft:gold_nugget",
-          "weight": 30,
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": { "type": "minecraft:uniform", "min": 1, "max": 9 }
-            }
-          ]
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:potato",
+          "name": "minecraft:iron_ingot",
           "weight": 30,
           "functions": [
             {
@@ -111,7 +100,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:cod",
+          "name": "minecraft:wheat",
           "weight": 30,
           "functions": [
             {
@@ -122,15 +111,16 @@
         },
         {
           "type": "minecraft:item",
-          "name": "twilightforest:torchberries",
+          "name": "minecraft:string",
           "weight": 30,
           "functions": [
             {
               "function": "minecraft:set_count",
-              "count": { "type": "minecraft:uniform", "min": 1, "max": 5 }
+              "count": { "type": "minecraft:uniform", "min": 1, "max": 4 }
             }
           ]
-        }
+        },
+        { "type": "minecraft:item", "name": "minecraft:bucket", "weight": 30 }
       ]
     },
     {
@@ -166,17 +156,7 @@
             }
           ]
         },
-        {
-          "type": "minecraft:item",
-          "name": "twilightforest:steeleaf_ingot",
-          "functions": [
-            {
-              "function": "minecraft:set_count",
-              "count": { "type": "minecraft:uniform", "min": 1, "max": 4 }
-            }
-          ]
-        },
-        { "type": "minecraft:item", "name": "minecraft:pumpkin_pie" },
+        { "type": "minecraft:item", "name": "minecraft:bread" },
         { "type": "minecraft:item", "name": "twilightforest:ore_magnet" }
       ]
     },
@@ -185,8 +165,33 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "twilightforest:transformation_powder",
+          "name": "twilightforest:liveroot",
           "weight": 75,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 1, "max": 3 }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "weight": 75,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": { "type": "minecraft:uniform", "min": 1, "max": 3 }
+            }
+          ]
+        },
+        { "type": "minecraft:item", "name": "minecraft:iron_pickaxe", "weight": 75 },
+        { "type": "minecraft:item", "name": "minecraft:diamond", "weight": 25 },
+        { "type": "minecraft:item", "name": "twilightforest:ore_meter", "weight": 25 },
+        {
+          "type": "minecraft:item",
+          "name": "twilightforest:transformation_powder",
+          "weight": 25,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -196,32 +201,16 @@
         },
         {
           "type": "minecraft:item",
-          "name": "twilightforest:ironwood_pickaxe",
-          "weight": 75,
-          "functions": [
-            {
-              "function": "minecraft:set_enchantments",
-              "enchantments": { "minecraft:efficiency": 1, "minecraft:fortune": 1 }
-            }
-          ]
-        },
-        { "type": "minecraft:item", "name": "twilightforest:magic_map", "weight": 75 },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:diamond",
+          "name": "twilightforest:steeleaf_ingot",
           "weight": 25,
           "functions": [
             {
               "function": "minecraft:set_count",
-              "count": { "type": "minecraft:uniform", "min": 1, "max": 2 }
+              "count": { "type": "minecraft:uniform", "min": 1, "max": 3 }
             }
           ]
         },
-        { "type": "minecraft:item", "name": "twilightforest:moonworm_queen", "weight": 25 },
-        { "type": "minecraft:item", "name": "twilightforest:charm_of_life_1", "weight": 25 },
-        { "type": "minecraft:item", "name": "twilightforest:charm_of_keeping_1", "weight": 25 },
-        { "type": "minecraft:item", "name": "twilightforest:ironwood_block", "weight": 25 },
-        { "type": "minecraft:item", "name": "twilightforest:music_disc_maker", "weight": 20 }
+        { "type": "minecraft:item", "name": "twilightforest:music_disc_findings", "weight": 25 }
       ]
     }
   ]

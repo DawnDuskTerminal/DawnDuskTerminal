@@ -1,5 +1,7 @@
 {
   "sources": [
-    { "type": "dawnduskterminal:tower_runes" }
+    { "type": "dawnduskterminal:tower_runes" },
+    { "type": "minecraft:single", "resource": "minecraft:environment/sun" },
+    { "type": "minecraft:single", "resource": "minecraft:environment/moon_phases" }
   ]
 }

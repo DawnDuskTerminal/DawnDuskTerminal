@@ -25,7 +25,6 @@ import net.neoforged.neoforge.event.EventHooks;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.function.ToDoubleFunction;
 
 /**
  * 试验物品 043 的那一整段喷火过程
@@ -168,7 +167,8 @@ public final class FireJetProcess {
                 this.age++;
                 if (this.age <= POP_TICKS) {
                     if (this.age < POP_TICKS && this.age % POP_INTERVAL == 0) {
-                        this.pop();
+                        this.pops++;
+                        pop(this.level, this.muzzle);
                         this.reactDuringWarmup();
                     }
                 } else {
@@ -249,19 +249,17 @@ public final class FireJetProcess {
         this.up = this.right.cross(direction).normalize();
     }
 
-    private void pop() {
-        this.pops++;
-        this.level.sendParticles(
-                ParticleTypes.LAVA, this.muzzle.x, this.muzzle.y, this.muzzle.z, 8, 0.0, 0.0, 0.0, 0.0);
-        this.level.playSound(
+    private static void pop(ServerLevel level, Vec3 muzzle) {
+        level.sendParticles(ParticleTypes.LAVA, muzzle.x, muzzle.y, muzzle.z, 8, 0.0, 0.0, 0.0, 0.0);
+        level.playSound(
                 null,
-                this.muzzle.x,
-                this.muzzle.y,
-                this.muzzle.z,
+                muzzle.x,
+                muzzle.y,
+                muzzle.z,
                 SoundEvents.LAVA_POP,
                 SoundSource.BLOCKS,
-                0.2F + this.level.getRandom().nextFloat() * 0.2F,
-                0.9F + this.level.getRandom().nextFloat() * 0.15F);
+                0.2F + level.getRandom().nextFloat() * 0.2F,
+                0.9F + level.getRandom().nextFloat() * 0.15F);
     }
 
     private void spawnFlameParticles() {
@@ -281,15 +279,9 @@ public final class FireJetProcess {
                 new JetFlameParticleOptions(velocity), point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0);
     }
 
+    /** 043 的炽焰反制仅对敌怪造成附魔等级决定的火焰伤害。 */
     private void reactDuringWarmup() {
-        if (this.fireReact == 0 || !(this.owner instanceof Player player)) {
-            return;
-        }
-        fireReactRing(this.level, player, target -> 2.0F * this.fireReact);
-    }
-
-    /** 预热与射焰符文共用一次炽焰反制，仅伤害数值的来源不同。持续点燃属于后续喷射阶段。 */
-    public static void fireReactRing(ServerLevel level, Player player, ToDoubleFunction<LivingEntity> damage) {
+        if (this.fireReact == 0 || !(this.owner instanceof Player player)) return;
         spawnFireReactRing(level, player);
         double reach = player.entityInteractionRange();
         DamageSource source = level.damageSources().source(ModDamageTypes.FIRE_REACT, player);
@@ -301,9 +293,24 @@ public final class FireJetProcess {
                         && !GhastKin.isKin(player, candidate)
                         && !player.isAlliedTo(candidate)
                         && player.canInteractWithEntity(candidate, 0.0D))) {
-            float amount = (float) damage.applyAsDouble(target);
-            if (amount > 0) target.hurt(source, amount);
+            target.hurt(source, 2.0F * this.fireReact);
         }
+    }
+
+    /** 射焰符文在预热的熔岩声上叠加一次 043 的喷射声，以免短促的气泡声被近战音效掩盖。 */
+    public static void playRuneRing(ServerLevel level, Player player) {
+        Vec3 muzzle = player.getEyePosition().add(player.getLookAngle().scale(MUZZLE_OFFSET));
+        pop(level, muzzle);
+        level.playSound(
+                null,
+                muzzle.x,
+                muzzle.y,
+                muzzle.z,
+                SoundEvents.GHAST_SHOOT,
+                SoundSource.PLAYERS,
+                0.55F,
+                0.9F + level.getRandom().nextFloat() * 0.1F);
+        spawnFireReactRing(level, player);
     }
 
     private static void spawnFireReactRing(ServerLevel level, Player player) {

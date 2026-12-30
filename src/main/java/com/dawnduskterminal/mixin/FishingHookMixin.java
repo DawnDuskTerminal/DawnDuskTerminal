@@ -3,16 +3,21 @@ package com.dawnduskterminal.mixin;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
 import com.dawnduskterminal.modules.equipment.entity.StringFishingHook;
+import com.dawnduskterminal.registry.ModParticles;
 import com.dawnduskterminal.world.HazardousFluid;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
@@ -28,6 +33,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import javax.annotation.Nullable;
@@ -107,6 +113,36 @@ public abstract class FishingHookMixin implements StringFishingHook {
     private boolean ddt$fishTrail(BlockState state, Block block, Operation<Boolean> original) {
         return original.call(state, block)
                 || (ddt$portalFishing && block == Blocks.WATER && HazardousFluid.isPortalFluid(state.getFluidState()));
+    }
+
+    /** 等待、鱼群接近及咬钩时仅替换粒子类型，保留两侧尾流的方向和咬钩时的扩散速度。 */
+    @ModifyArg(
+            method = "catchingFish",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/server/level/ServerLevel;sendParticles(Lnet/minecraft/core/particles/ParticleOptions;DDDIDDDD)I"),
+            index = 0,
+            require = 6)
+    private ParticleOptions ddt$fishingParticle(ParticleOptions original) {
+        if (!ddt$portalFishing) return original;
+        if (original == ParticleTypes.SPLASH) return ModParticles.PORTAL_RAIN.get();
+        if (original == ParticleTypes.FISHING) return ModParticles.PORTAL_FISHING.get();
+        if (original == ParticleTypes.BUBBLE) return ModParticles.PORTAL_BUBBLE.get();
+        return original;
+    }
+
+    /** 仅替换不稳定液体中的咬钩音效，保留原有的音量和随机音高。 */
+    @ModifyExpressionValue(
+            method = "catchingFish",
+            at =
+                    @At(
+                            value = "FIELD",
+                            target =
+                                    "Lnet/minecraft/sounds/SoundEvents;FISHING_BOBBER_SPLASH:Lnet/minecraft/sounds/SoundEvent;"))
+    private SoundEvent ddt$biteSound(SoundEvent original) {
+        return ddt$portalFishing ? SoundEvents.ENDERMAN_TELEPORT : original;
     }
 
     /** 咬钩后换用普通钓鱼竿收线时，不得取得不稳定液体中的渔获。 */

@@ -10,13 +10,18 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -40,6 +45,38 @@ public final class SandmanTests {
                 .toList();
         helper.assertTrue(habitats.equals(List.of(DawnDuskTerminal.id("blue_desert"))), "沙人只应在蓝色沙漠自然生成。");
         helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", skyAccess = true)
+    public static void onlySurfaceRoadSandPassesNaturalPositionCheck(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var type = Sandman.ENTITY.get();
+        var mob = type.create(level);
+        var cave = helper.absolutePos(new BlockPos(8, 4, 8));
+        var surface = cave.above(3);
+        for (var pos : BlockPos.betweenClosed(cave.offset(-1, -1, -1), cave.offset(1, 2, 1))) {
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(cave, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(cave.above(), Blocks.AIR.defaultBlockState());
+        for (var pos : List.of(cave, surface)) {
+            level.setBlockAndUpdate(pos.below(), Sands.ROAD_SAND.get().defaultBlockState());
+            helper.assertTrue(SpawnPlacements.isSpawnPositionOk(type, level, pos), "两层路之沙均应满足地面与空间要求。");
+        }
+        helper.succeedWhen(() -> {
+            helper.assertTrue(level.getMaxLocalRawBrightness(cave) == 0, "下层洞室应完全遮光。");
+            var previous = level.getBiome(surface).unwrapKey().orElseThrow();
+            helper.setBiome(ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("blue_desert")));
+            try {
+                mob.setPos(Vec3.atBottomCenterOf(cave));
+                helper.assertFalse(EventHooks.checkSpawnPosition(mob, level, MobSpawnType.NATURAL), "地下路之沙应拒绝自然生成。");
+                helper.assertTrue(mob.checkSpawnRules(level, MobSpawnType.SPAWNER), "刷怪笼应沿用原有的落点规则。");
+                mob.setPos(Vec3.atBottomCenterOf(surface));
+                helper.assertTrue(EventHooks.checkSpawnPosition(mob, level, MobSpawnType.NATURAL), "地表路之沙应通过最终落点检查。");
+            } finally {
+                helper.setBiome(previous);
+            }
+        });
     }
 
     @GameTest(template = "ddt_empty", batch = "sandman_population")

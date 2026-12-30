@@ -1,0 +1,20 @@
+{
+  "parent": "dawnduskterminal:carminite_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:campcarminitefire"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.campfire_diet.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.campfire_diet.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

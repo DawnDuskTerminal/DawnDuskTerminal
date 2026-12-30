@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LSL",
+    " E ",
+    " I "
+  ],
+  "key": {
+    "L": {
+      "tag": "dawnduskterminal:ghast_leathers"
+    },
+    "S": {
+      "item": "minecraft:spyglass"
+    },
+    "E": {
+      "item": "dawnduskterminal:experiment_088"
+    },
+    "I": {
+      "item": "dawnduskterminal:carminite_ingot"
+    }
+  },
+  "result": {
+    "id": "dawnduskterminal:ghast_spyglass",
+    "count": 1
+  }
+}

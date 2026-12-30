@@ -1,0 +1,20 @@
+{
+  "parent": "dawnduskterminal:enter_chrono",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:steeleaf_fragment"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.trade.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.trade.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,1170 @@
+{
+  "parent": "dawnduskterminal:hui_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:reserved_01",
+      "components": {
+        "minecraft:custom_model_data": 5
+      }
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.all_experiments.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.all_experiments.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "number_001": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_001"
+          }
+        ]
+      }
+    },
+    "number_002": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_002"
+          }
+        ]
+      }
+    },
+    "number_003": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_003"
+          }
+        ]
+      }
+    },
+    "number_004": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_004"
+          }
+        ]
+      }
+    },
+    "number_005": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_005"
+          }
+        ]
+      }
+    },
+    "number_006": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_006"
+          }
+        ]
+      }
+    },
+    "number_007": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_007"
+          }
+        ]
+      }
+    },
+    "number_008": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_008"
+          }
+        ]
+      }
+    },
+    "number_009": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_009"
+          }
+        ]
+      }
+    },
+    "number_010": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_010"
+          }
+        ]
+      }
+    },
+    "number_011": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_011"
+          }
+        ]
+      }
+    },
+    "number_012": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_012"
+          }
+        ]
+      }
+    },
+    "number_013": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_013"
+          }
+        ]
+      }
+    },
+    "number_014": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_014"
+          }
+        ]
+      }
+    },
+    "number_015": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_015"
+          }
+        ]
+      }
+    },
+    "number_016": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_016"
+          }
+        ]
+      }
+    },
+    "number_017": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_017"
+          }
+        ]
+      }
+    },
+    "number_018": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_018"
+          }
+        ]
+      }
+    },
+    "number_019": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_019"
+          }
+        ]
+      }
+    },
+    "number_020": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_020"
+          }
+        ]
+      }
+    },
+    "number_021": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_021"
+          }
+        ]
+      }
+    },
+    "number_022": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_022"
+          }
+        ]
+      }
+    },
+    "number_023": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_023"
+          }
+        ]
+      }
+    },
+    "number_024": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_024"
+          }
+        ]
+      }
+    },
+    "number_025": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_025"
+          }
+        ]
+      }
+    },
+    "number_026": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_026"
+          }
+        ]
+      }
+    },
+    "number_027": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_027"
+          }
+        ]
+      }
+    },
+    "number_028": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_028"
+          }
+        ]
+      }
+    },
+    "number_029": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_029"
+          }
+        ]
+      }
+    },
+    "number_030": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_030"
+          }
+        ]
+      }
+    },
+    "number_031": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_031"
+          }
+        ]
+      }
+    },
+    "number_032": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_032"
+          }
+        ]
+      }
+    },
+    "number_033": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_033"
+          }
+        ]
+      }
+    },
+    "number_034": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_034"
+          }
+        ]
+      }
+    },
+    "number_035": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_035"
+          }
+        ]
+      }
+    },
+    "number_036": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_036"
+          }
+        ]
+      }
+    },
+    "number_037": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_037"
+          }
+        ]
+      }
+    },
+    "number_038": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_038"
+          }
+        ]
+      }
+    },
+    "number_039": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_039"
+          }
+        ]
+      }
+    },
+    "number_040": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_040"
+          }
+        ]
+      }
+    },
+    "number_041": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_041"
+          }
+        ]
+      }
+    },
+    "number_042": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_042"
+          }
+        ]
+      }
+    },
+    "number_043": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_043"
+          }
+        ]
+      }
+    },
+    "number_044": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_044"
+          }
+        ]
+      }
+    },
+    "number_045": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_045"
+          }
+        ]
+      }
+    },
+    "number_046": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:carminite_molybdenum_reactor_staff"
+          }
+        ]
+      }
+    },
+    "number_047": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_047"
+          }
+        ]
+      }
+    },
+    "number_048": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_048"
+          }
+        ]
+      }
+    },
+    "number_049": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_049"
+          }
+        ]
+      }
+    },
+    "number_050": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_050"
+          }
+        ]
+      }
+    },
+    "number_051": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_051"
+          }
+        ]
+      }
+    },
+    "number_052": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_052"
+          }
+        ]
+      }
+    },
+    "number_053": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_053"
+          }
+        ]
+      }
+    },
+    "number_054": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_054"
+          }
+        ]
+      }
+    },
+    "number_055": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_055"
+          }
+        ]
+      }
+    },
+    "number_056": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_056"
+          }
+        ]
+      }
+    },
+    "number_057": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_057"
+          }
+        ]
+      }
+    },
+    "number_058": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_058"
+          }
+        ]
+      }
+    },
+    "number_059": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_059"
+          }
+        ]
+      }
+    },
+    "number_060": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_060"
+          }
+        ]
+      }
+    },
+    "number_061": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_061"
+          }
+        ]
+      }
+    },
+    "number_062": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_062"
+          }
+        ]
+      }
+    },
+    "number_063": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_063"
+          }
+        ]
+      }
+    },
+    "number_064": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_064"
+          }
+        ]
+      }
+    },
+    "number_065": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_065"
+          }
+        ]
+      }
+    },
+    "number_066": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_066"
+          }
+        ]
+      }
+    },
+    "number_067": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_067"
+          }
+        ]
+      }
+    },
+    "number_068": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_068"
+          }
+        ]
+      }
+    },
+    "number_069": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_069"
+          }
+        ]
+      }
+    },
+    "number_070": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_070"
+          }
+        ]
+      }
+    },
+    "number_071": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_071"
+          }
+        ]
+      }
+    },
+    "number_072": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_072"
+          }
+        ]
+      }
+    },
+    "number_073": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_073"
+          }
+        ]
+      }
+    },
+    "number_074": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_074"
+          }
+        ]
+      }
+    },
+    "number_075": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_075"
+          }
+        ]
+      }
+    },
+    "number_076": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_076"
+          }
+        ]
+      }
+    },
+    "number_077": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_077"
+          }
+        ]
+      }
+    },
+    "number_078": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_078"
+          }
+        ]
+      }
+    },
+    "number_079": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_079"
+          }
+        ]
+      }
+    },
+    "number_080": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_080"
+          }
+        ]
+      }
+    },
+    "number_081": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_081"
+          }
+        ]
+      }
+    },
+    "number_082": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_082"
+          }
+        ]
+      }
+    },
+    "number_083": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_083"
+          }
+        ]
+      }
+    },
+    "number_084": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_084"
+          }
+        ]
+      }
+    },
+    "number_085": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_085"
+          }
+        ]
+      }
+    },
+    "number_086": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_086"
+          }
+        ]
+      }
+    },
+    "number_087": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_087"
+          }
+        ]
+      }
+    },
+    "number_088": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_088"
+          }
+        ]
+      }
+    },
+    "number_089": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_089"
+          }
+        ]
+      }
+    },
+    "number_090": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_090"
+          }
+        ]
+      }
+    },
+    "number_091": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_091"
+          }
+        ]
+      }
+    },
+    "number_092": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_092"
+          }
+        ]
+      }
+    },
+    "number_093": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_093"
+          }
+        ]
+      }
+    },
+    "number_094": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_094"
+          }
+        ]
+      }
+    },
+    "number_095": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_095"
+          }
+        ]
+      }
+    },
+    "number_096": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_096"
+          }
+        ]
+      }
+    },
+    "number_097": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_097"
+          }
+        ]
+      }
+    },
+    "number_098": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_098"
+          }
+        ]
+      }
+    },
+    "number_099": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_099"
+          }
+        ]
+      }
+    },
+    "number_100": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_100"
+          }
+        ]
+      }
+    },
+    "number_101": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_101"
+          }
+        ]
+      }
+    },
+    "number_102": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_102"
+          }
+        ]
+      }
+    },
+    "number_103": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_103"
+          }
+        ]
+      }
+    },
+    "number_104": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_104"
+          }
+        ]
+      }
+    },
+    "number_105": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_105"
+          }
+        ]
+      }
+    },
+    "number_106": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_106"
+          }
+        ]
+      }
+    },
+    "number_107": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_107"
+          }
+        ]
+      }
+    },
+    "number_108": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_108"
+          }
+        ]
+      }
+    },
+    "number_109": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_109"
+          }
+        ]
+      }
+    },
+    "number_110": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_110"
+          }
+        ]
+      }
+    },
+    "number_111": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_111"
+          }
+        ]
+      }
+    },
+    "number_112": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_112"
+          }
+        ]
+      }
+    },
+    "number_113": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_113"
+          }
+        ]
+      }
+    },
+    "number_114": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:experiment_114"
+          }
+        ]
+      }
+    },
+    "number_115": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "twilightforest:experiment_115"
+          }
+        ]
+      }
+    }
+  }
+}

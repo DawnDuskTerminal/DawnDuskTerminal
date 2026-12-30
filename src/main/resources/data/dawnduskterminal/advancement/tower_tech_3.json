@@ -1,0 +1,28 @@
+{
+  "parent": "dawnduskterminal:hui_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:experiment_065"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.tower_tech_3.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.tower_tech_3.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "antibuilder_type2": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "dawnduskterminal:antibuilder_type2"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "antibuilder_type2"
+    ]
+  ]
+}

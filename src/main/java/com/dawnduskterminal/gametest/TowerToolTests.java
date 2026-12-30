@@ -11,17 +11,28 @@ import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import com.dawnduskterminal.modules.terrain.content.TowerRunes;
 import com.mojang.authlib.GameProfile;
+import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -31,7 +42,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -109,7 +122,20 @@ public final class TowerToolTests {
         var first = helper.absolutePos(new BlockPos(7, 5, 6));
         for (int i = 0; i < 4; i++) level.setBlockAndUpdate(first.south(i), Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(first.east(), Blocks.STONE.defaultBlockState());
-        player.gameMode.destroyBlock(first);
+        var breaks = UpgradePacketProbe.capture(player, () -> player.gameMode.destroyBlock(first)).stream()
+                .filter(ClientboundLevelEventPacket.class::isInstance)
+                .map(ClientboundLevelEventPacket.class::cast)
+                .filter(packet -> packet.getType() == LevelEvent.PARTICLES_DESTROY_BLOCK)
+                .toList();
+        helper.assertTrue(
+                breaks.stream()
+                                .map(ClientboundLevelEventPacket::getPos)
+                                .toList()
+                                .equals(List.of(first.south(), first.south(2)))
+                        && breaks.stream()
+                                .allMatch(packet ->
+                                        Block.stateById(packet.getData()).is(Blocks.STONE)),
+                "操作者应仅收到两个连带挖掘位置的石头破坏音与粒子。");
         helper.assertTrue(
                 level.isEmptyBlock(first) && level.isEmptyBlock(first.south()) && level.isEmptyBlock(first.south(2)),
                 "一次挖掘应破坏视线穿过的所有可及方块。");
@@ -123,7 +149,12 @@ public final class TowerToolTests {
         };
         NeoForge.EVENT_BUS.addListener(BlockEvent.BreakEvent.class, protect);
         try {
-            player.gameMode.destroyBlock(first);
+            var canceled = UpgradePacketProbe.capture(player, () -> player.gameMode.destroyBlock(first));
+            helper.assertFalse(
+                    canceled.stream()
+                            .anyMatch(packet -> packet instanceof ClientboundLevelEventPacket event
+                                    && event.getType() == LevelEvent.PARTICLES_DESTROY_BLOCK),
+                    "受保护方块不得发出破坏音或粒子。");
             helper.assertTrue(
                     tool.getDamageValue() == 4
                             && !level.isEmptyBlock(first.south())
@@ -143,7 +174,8 @@ public final class TowerToolTests {
             var player = equip(helper, tool, TowerRune.REAPPEARING_BLOCK);
             player.setXRot(60);
             for (int i = 0; i < 4; i++) level.setBlockAndUpdate(first.south(i), Blocks.DIRT.defaultBlockState());
-            use(helper, player, first);
+            var sound = tool.is(Experiment038.ITEM) ? SoundEvents.HOE_TILL : SoundEvents.SHOVEL_FLATTEN;
+            checkRowSounds(helper, player, first, sound, first.south(), first.south(2));
             var expected = tool.is(Experiment038.ITEM) ? Blocks.FARMLAND : Blocks.DIRT_PATH;
             helper.assertTrue(
                     tool.getDamageValue() == 3
@@ -158,13 +190,72 @@ public final class TowerToolTests {
         var log = Blocks.OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
         for (int x = -1; x <= 1; x++) level.setBlockAndUpdate(trunk.east(x), log);
         level.setBlockAndUpdate(trunk.east(2), Blocks.OAK_LOG.defaultBlockState());
-        use(helper, player, trunk);
+        checkRowSounds(helper, player, trunk, SoundEvents.AXE_STRIP, trunk.east(), trunk.west());
         helper.assertTrue(
                 axe.getDamageValue() == 3
                         && level.getBlockState(trunk.west()).is(Blocks.STRIPPED_OAK_LOG)
                         && level.getBlockState(trunk.east()).is(Blocks.STRIPPED_OAK_LOG)
                         && level.getBlockState(trunk.east(2)).is(Blocks.OAK_LOG),
                 "去皮操作应沿原木轴线向两侧延伸，并在原木方向改变时停止。");
+        helper.succeed();
+    }
+
+    private static void checkRowSounds(
+            GameTestHelper helper, FakePlayer player, BlockPos origin, SoundEvent sound, BlockPos next, BlockPos last) {
+        var positions = UpgradePacketProbe.capture(player, () -> use(helper, player, origin)).stream()
+                .filter(ClientboundSoundPacket.class::isInstance)
+                .map(ClientboundSoundPacket.class::cast)
+                .filter(packet -> packet.getSound().value() == sound && packet.getSource() == SoundSource.BLOCKS)
+                .map(packet -> soundPosition(helper, packet))
+                .toList();
+        helper.assertTrue(
+                positions.equals(List.of(Vec3.atCenterOf(next), Vec3.atCenterOf(last))),
+                "操作者应在两个连带操作位置各听到一次工具音，首格不得重复。实际位置为 " + positions);
+    }
+
+    /** 原版坐标访问器以单精度除以八，远处会丢失半格偏移。直接检查封包中八分之一格的定点坐标。 */
+    private static Vec3 soundPosition(GameTestHelper helper, ClientboundSoundPacket packet) {
+        var buffer = RegistryFriendlyByteBuf.decorator(helper.getLevel().registryAccess(), ConnectionType.OTHER)
+                .apply(Unpooled.buffer());
+        try {
+            ClientboundSoundPacket.STREAM_CODEC.encode(buffer, packet);
+            SoundEvent.STREAM_CODEC.decode(buffer);
+            buffer.readEnum(SoundSource.class);
+            return new Vec3(buffer.readInt() / 8.0, buffer.readInt() / 8.0, buffer.readInt() / 8.0);
+        } finally {
+            buffer.release();
+        }
+    }
+
+    @GameTest(template = "ddt_large")
+    public static void explosivePickRequiresActualBlockRemoval(GameTestHelper helper) {
+        var tool = Experiment037.ITEM.toStack();
+        var player = equip(helper, tool, TowerRune.EXPERIMENT_052);
+        var target = helper.absolutePos(new BlockPos(16, 16, 16));
+        player.moveTo(Vec3.atBottomCenterOf(target.north(3).below()), 0, 0);
+        player.gameMode.destroyBlock(target);
+        helper.assertTrue(UpgradeSlot.get(tool) == TowerRune.EXPERIMENT_052, "挖掘空格不得消耗符文。");
+        helper.setBlock(16, 16, 16, Blocks.STONE);
+        Consumer<BlockEvent.BreakEvent> protect = event -> {
+            if (event.getPlayer() == player) event.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(BlockEvent.BreakEvent.class, protect);
+        try {
+            player.gameMode.destroyBlock(target);
+            helper.assertBlockPresent(Blocks.STONE, 16, 16, 16);
+            helper.assertTrue(UpgradeSlot.get(tool) == TowerRune.EXPERIMENT_052, "挖掘被取消时不得消耗符文。");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(protect);
+        }
+        var nearby = helper.spawn(EntityType.PIG, 17, 16, 16);
+        player.gameMode.destroyBlock(target);
+        var damage = nearby.getLastDamageSource();
+        helper.assertTrue(
+                UpgradeSlot.ingredient(tool).isEmpty()
+                        && damage != null
+                        && damage.is(DamageTypeTags.IS_EXPLOSION)
+                        && damage.getEntity() == player,
+                "成功挖掘后应立即消耗符文引爆，并保留挖掘者作为伤害来源。");
         helper.succeed();
     }
 

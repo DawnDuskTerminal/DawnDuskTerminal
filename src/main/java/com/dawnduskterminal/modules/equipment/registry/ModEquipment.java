@@ -1,10 +1,12 @@
 package com.dawnduskterminal.modules.equipment.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.equipment.content.GhastSpyglass;
 import com.dawnduskterminal.modules.equipment.content.PhantomShield;
 import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
 import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
+import com.dawnduskterminal.modules.equipment.content.WhiteLandHolySword;
 import com.dawnduskterminal.modules.equipment.item.ScarletMolybdArmorItem;
 import com.dawnduskterminal.modules.material.content.CarminitedLeather;
 import net.minecraft.core.Holder;
@@ -44,6 +46,7 @@ import java.util.Map;
  * <p>T2 与 T3 沿用地钽石的攻速与攻击力底数，档差由 {@link ModTiers} 的攻击加成给
  */
 public final class ModEquipment {
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DawnDuskTerminal.MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DawnDuskTerminal.MOD_ID);
 
     /** 工具顺序：剑 镐 斧 锹 锄 */
@@ -242,8 +245,11 @@ public final class ModEquipment {
     public static void register(IEventBus bus) {
         Weapons.touch();
         PhantomShield.touch();
+        GhastSpyglass.touch();
+        WhiteLandHolySword.touch();
         StringFishingRod.touch();
         ScarletMolybdArmor.touch();
+        BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         bus.addListener(Weapons::attributes);

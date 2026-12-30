@@ -1,0 +1,27 @@
+{
+  "parent": "dawnduskterminal:scarlet_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:white_land_holy_sword"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.white_calibur.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.white_calibur.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:white_land_holy_sword"
+          }
+        ]
+      }
+    }
+  }
+}

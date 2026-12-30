@@ -1,5 +1,6 @@
 package com.dawnduskterminal.gametest;
 
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.portal.block.NetherGateBlock;
 import com.dawnduskterminal.modules.portal.block.PortalBlock;
@@ -24,7 +25,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.progress.LoggerChunkProgressListener;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.RelativeMovement;
@@ -61,6 +64,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
@@ -530,21 +534,20 @@ public final class PortalTeleporterTests {
                 server.markWorldsDirty();
                 try {
                     var pool = new BlockPos(-64, 64, -64);
+                    var builder = new ServerPlayer(
+                            server,
+                            twilight,
+                            new GameProfile(UUID.randomUUID(), "gate-builder"),
+                            ClientInformation.createDefault());
+                    var routes = server.getAdvancements().get(DawnDuskTerminal.id("routes"));
+                    helper.assertTrue(routes != null, "应加载维度交通进度。");
+                    var progress = builder.getAdvancements().getOrStartProgress(routes);
                     for (var side : List.of(twilight, chrono)) {
                         var catalyst = side == twilight ? Materials.ENCASED_DUST.get() : Items.DIAMOND;
-                        for (int x = -1; x <= 2; x++) {
-                            for (int z = -1; z <= 2; z++) {
-                                var p = pool.offset(x, 0, z);
-                                side.setBlockAndUpdate(p.below(), Blocks.STONE.defaultBlockState());
-                                if (x >= 0 && x < 2 && z >= 0 && z < 2)
-                                    side.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
-                                else {
-                                    side.setBlockAndUpdate(p, Blocks.GRASS_BLOCK.defaultBlockState());
-                                    side.setBlockAndUpdate(p.above(), Blocks.POPPY.defaultBlockState());
-                                }
-                            }
-                        }
+                        buildFlowerPool(side, pool);
                         var item = new ItemEntity(side, pool.getX(), pool.getY(), pool.getZ(), new ItemStack(catalyst));
+                        builder.setServerLevel(side);
+                        item.setThrower(builder);
                         if (side == chrono) {
                             helper.assertFalse(
                                     TFBlocks.TWILIGHT_PORTAL
@@ -556,6 +559,11 @@ public final class PortalTeleporterTests {
                         helper.assertTrue(
                                 item.isRemoved() && side.getBlockState(pool).is(TwilightPoolPortal.BLOCK.get()),
                                 "The local catalyst must open the twilight pool");
+                        helper.assertTrue(
+                                side == chrono
+                                        ? progress.getCriterion("twilight").isDone()
+                                        : !progress.hasProgress(),
+                                "只有在晨昏线一侧亲自开通线路才计入进度。");
                     }
                     var traveler = touchGate(helper, twilight, pool, chrono);
                     helper.assertTrue(
@@ -569,6 +577,18 @@ public final class PortalTeleporterTests {
                                     natural.offset(x, 0, z),
                                     PortalFluidBlock.BLOCK.get().defaultBlockState());
                     touchGate(helper, chrono, natural, overworld);
+                    var homePool = pool.north(8);
+                    buildFlowerPool(chrono, homePool);
+                    var dust = new ItemEntity(
+                            chrono,
+                            homePool.getX(),
+                            homePool.getY(),
+                            homePool.getZ(),
+                            new ItemStack(Materials.ENCASED_DUST.get()));
+                    dust.setThrower(builder);
+                    PortalBlock.tryIgnite(chrono, homePool, dust);
+                    helper.assertTrue(
+                            progress.getCriterion("overworld").isDone() && !progress.isDone(), "开通两条水池线路后仍须开通下界线路。");
 
                     var remotePool = pool.offset(64, 100, 0);
                     for (int x = -6; x <= 6; x++) {
@@ -629,8 +649,9 @@ public final class PortalTeleporterTests {
 
                     var frame = new BlockPos(80, 64, 80);
                     helper.assertTrue(
-                            igniteFrame(chrono, frame, Blocks.OBSIDIAN, ChaosStone.CHAOS_STONE.get()),
+                            igniteFrame(chrono, frame, Blocks.OBSIDIAN, ChaosStone.CHAOS_STONE.get(), builder),
                             "Flint and steel must ignite the frame in DDT");
+                    helper.assertTrue(progress.isDone(), "亲自开通全部三条线路后应完成维度交通进度。");
                     var vanilla = new BlockPos(10, 64, 10);
                     helper.assertFalse(
                             igniteFrame(nether, vanilla, Blocks.OBSIDIAN, Blocks.OBSIDIAN),
@@ -698,6 +719,26 @@ public final class PortalTeleporterTests {
     }
 
     private static boolean igniteFrame(ServerLevel level, BlockPos origin, Block primary, Block alternate) {
+        return igniteFrame(level, origin, primary, alternate, new TestPlayer(level));
+    }
+
+    private static void buildFlowerPool(ServerLevel level, BlockPos pool) {
+        for (int x = -1; x <= 2; x++) {
+            for (int z = -1; z <= 2; z++) {
+                var p = pool.offset(x, 0, z);
+                level.setBlockAndUpdate(p.below(), Blocks.STONE.defaultBlockState());
+                if (x >= 0 && x < 2 && z >= 0 && z < 2) {
+                    level.setBlockAndUpdate(p, Blocks.WATER.defaultBlockState());
+                } else {
+                    level.setBlockAndUpdate(p, Blocks.GRASS_BLOCK.defaultBlockState());
+                    level.setBlockAndUpdate(p.above(), Blocks.POPPY.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    private static boolean igniteFrame(
+            ServerLevel level, BlockPos origin, Block primary, Block alternate, ServerPlayer player) {
         for (int x = -1; x <= 2; x++)
             for (int y = -1; y <= 3; y++) {
                 if (x == -1 || x == 2 || y == -1 || y == 3)
@@ -705,7 +746,6 @@ public final class PortalTeleporterTests {
                             origin.offset(x, y, 0), ((x + y) % 2 == 0 ? primary : alternate).defaultBlockState());
             }
         level.setBlockAndUpdate(origin.south().below(), Blocks.STONE.defaultBlockState());
-        var player = new TestPlayer(level);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FLINT_AND_STEEL));
         var hit = new BlockHitResult(Vec3.atCenterOf(origin.below()), Direction.UP, origin.below(), false);
         var event = new PlayerInteractEvent.RightClickBlock(player, InteractionHand.MAIN_HAND, origin.below(), hit);
@@ -890,6 +930,10 @@ public final class PortalTeleporterTests {
         helper.assertTrue(
                 level.requestedChunks.equals(Set.of(new ChunkPos(feet).toLong())),
                 "Only the final landing chunk may be accessed");
+    }
+
+    static void withChronoLevel(GameTestHelper helper, Consumer<ServerLevel> test) {
+        withWorlds(helper, (overworld, chrono) -> test.accept(chrono));
     }
 
     @SuppressWarnings("deprecation")

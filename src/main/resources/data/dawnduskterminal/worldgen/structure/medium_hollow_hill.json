@@ -1,0 +1,73 @@
+{
+  "type": "dawnduskterminal:medium_hollow_hill",
+  "biomes": "#dawnduskterminal:has_structure/medium_hollow_hill",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": [
+        {
+          "type": "twilightforest:redcap",
+          "maxCount": 2,
+          "minCount": 1,
+          "weight": 10
+        },
+        {
+          "type": "twilightforest:redcap_sapper",
+          "maxCount": 2,
+          "minCount": 1,
+          "weight": 2
+        },
+        {
+          "type": "twilightforest:kobold",
+          "maxCount": 4,
+          "minCount": 2,
+          "weight": 10
+        },
+        {
+          "type": "minecraft:skeleton",
+          "maxCount": 3,
+          "minCount": 2,
+          "weight": 10
+        },
+        {
+          "type": "twilightforest:swarm_spider",
+          "maxCount": 4,
+          "minCount": 2,
+          "weight": 10
+        },
+        {
+          "type": "minecraft:spider",
+          "maxCount": 3,
+          "minCount": 1,
+          "weight": 10
+        },
+        {
+          "type": "minecraft:creeper",
+          "maxCount": 2,
+          "minCount": 1,
+          "weight": 5
+        },
+        {
+          "type": "twilightforest:fire_beetle",
+          "maxCount": 1,
+          "minCount": 1,
+          "weight": 5
+        },
+        {
+          "type": "twilightforest:slime_beetle",
+          "maxCount": 1,
+          "minCount": 1,
+          "weight": 5
+        },
+        {
+          "type": "minecraft:witch",
+          "maxCount": 1,
+          "minCount": 1,
+          "weight": 1
+        }
+      ]
+    }
+  },
+  "step": "underground_structures",
+  "terrain_adaptation": "none"
+}

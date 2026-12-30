@@ -23,7 +23,7 @@ public final class PortalFluidBlock {
     /**
      * 晨昏线维度的 {@code default_fluid}，也是各维度水池灌门时的门内方块
      *
-     * <p>属性与液体方块一致：可替换、无碰撞、随机刻、摧毁式推动、无掉落表，亮度 15。
+     * <p>方块沿用水的遮光量，实际发光量由 {@link PortalBlock} 根据相邻方块决定。
      */
     public static final DeferredBlock<PortalBlock> BLOCK = BLOCKS.registerBlock(
             ID,
@@ -34,7 +34,6 @@ public final class PortalFluidBlock {
                     .noCollission()
                     .randomTicks()
                     .strength(100.0F)
-                    .lightLevel(state -> 15)
                     .pushReaction(PushReaction.DESTROY)
                     .noLootTable()
                     .liquid()

@@ -104,9 +104,9 @@
         "weight": 10
       },
       {
-        "type": "twilightforest:mosquito_swarm",
-        "maxCount": 1,
-        "minCount": 1,
+        "type": "dawnduskterminal:mosquito",
+        "maxCount": 4,
+        "minCount": 4,
         "weight": 10
       }
     ],

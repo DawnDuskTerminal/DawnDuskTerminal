@@ -2,5 +2,37 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "dawnduskterminal:item/reserved_01"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "dawnduskterminal:item/advancement/routes"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "dawnduskterminal:item/advancement/deep_light"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "dawnduskterminal:item/advancement/tidal_night"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 4
+      },
+      "model": "dawnduskterminal:item/advancement/tidal_day"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 5
+      },
+      "model": "dawnduskterminal:item/advancement/all_experiments"
+    }
+  ]
 }

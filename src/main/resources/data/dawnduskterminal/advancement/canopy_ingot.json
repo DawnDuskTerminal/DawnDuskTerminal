@@ -1,0 +1,27 @@
+{
+  "parent": "dawnduskterminal:sky_gate",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:canopy_ingot"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.canopy_ingot.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.canopy_ingot.description"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dawnduskterminal:canopy_ingot"
+          }
+        ]
+      }
+    }
+  }
+}

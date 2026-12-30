@@ -1,0 +1,20 @@
+{
+  "parent": "dawnduskterminal:hire",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:sus_bloodorange_cake"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.ally.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.ally.description"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

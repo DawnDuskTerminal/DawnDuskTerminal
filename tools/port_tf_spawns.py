@@ -16,6 +16,8 @@
    通用动物表铺给十片林地、草地与丘陵，
    雪地一族（冰川 + 雪林）铺给最冷的两个雪地群系。
    共享表不是映射，同一个暮色森林群系仍只出现在一条映射里。
+5. 沼泽与红树林沼泽均生成本模组的蚊子，沿用原版沼泽蜘蛛的生成组大小。
+   沼泽移植表中的暮色蚊群由该条目替代。
 
 对应关系
 --------
@@ -64,6 +66,9 @@ PAIRS = {
 
 # 原版条目里唯一保留的一项
 KEPT_VANILLA = {"minecraft:bat"}
+
+MOSQUITO_BIOMES = {"swamp", "mangrove_swamp"}
+MOSQUITO_SPAWN = {"type": "dawnduskterminal:mosquito", "maxCount": 4, "minCount": 4, "weight": 10}
 
 # 共享表：不是群系映射，而是同一份刷怪表铺到同类的几个群系上。
 # 映射是一对一，所以这里不写成 PAIRS 的条目；这两份表各自有自己的适用对象。
@@ -174,13 +179,18 @@ def transform(biome: str, doc: dict, tf_tables: dict[str, dict[str, list[dict]]]
     sources = PAIRS.get(biome, []) + shared_sources(biome)
     spawners = doc.get("spawners")
     if spawners is None:
-        if not sources:
+        if not sources and biome not in MOSQUITO_BIOMES:
             return doc
         spawners = {}
     out = dict(doc)
     stripped = strip_vanilla(spawners)
     tables = [tf_tables[name] for name in sources]
-    out["spawners"] = merge_tf(stripped, tables)
+    merged = merge_tf(stripped, tables)
+    if biome in MOSQUITO_BIOMES:
+        replaced_types = {"twilightforest:mosquito_swarm", MOSQUITO_SPAWN["type"]}
+        monsters = [entry for entry in merged.get("monster", []) if entry["type"] not in replaced_types]
+        merged["monster"] = [*monsters, dict(MOSQUITO_SPAWN)]
+    out["spawners"] = merged
     return out
 
 

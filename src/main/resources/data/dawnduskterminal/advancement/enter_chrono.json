@@ -1,8 +1,8 @@
 {
-  "parent": "dawnduskterminal:build_gate",
+  "parent": "dawnduskterminal:obtain_dust",
   "display": {
     "icon": {
-      "id": "dawnduskterminal:rosy_grass"
+      "id": "twilightforest:twilight_portal_miniature_structure"
     },
     "title": {
       "translate": "advancements.dawnduskterminal.enter_chrono.title"
@@ -10,10 +10,7 @@
     "description": {
       "translate": "advancements.dawnduskterminal.enter_chrono.description"
     },
-    "frame": "goal",
-    "show_toast": true,
-    "announce_to_chat": true,
-    "hidden": false
+    "frame": "task"
   },
   "criteria": {
     "entered": {

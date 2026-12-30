@@ -1,0 +1,20 @@
+{
+  "parent": "dawnduskterminal:canopy_ingot",
+  "display": {
+    "icon": {
+      "id": "dawnduskterminal:canopy_boat"
+    },
+    "title": {
+      "translate": "advancements.dawnduskterminal.sail_sea.title"
+    },
+    "description": {
+      "translate": "advancements.dawnduskterminal.sail_sea.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -23,7 +23,7 @@ public abstract class PortalWaterfallSurfaceMixin {
     private TextureAtlasSprite[] ddt$waterfallFlowingSprite(
             BlockAndTintGetter level, BlockPos pos, FluidState fluid, Operation<TextureAtlasSprite[]> original) {
         TextureAtlasSprite[] sprites = original.call(level, pos, fluid);
-        if (level instanceof PortalWaterfallMesh.RenderView view && view.usesPortalWaterfallSprite(pos)) {
+        if (level instanceof PortalWaterfallMesh.RenderView view && view.isPortalWaterfallAt(pos)) {
             return PortalWaterfallMesh.waterfallSprites(sprites);
         }
         return sprites;

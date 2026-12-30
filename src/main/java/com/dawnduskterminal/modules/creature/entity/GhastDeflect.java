@@ -47,11 +47,13 @@ public final class GhastDeflect {
                                 .distanceTo(shot.getBoundingBox().getMaxPosition())
                         + .1;
         Vec3 center = mob.getBoundingBox().getCenter().add(direction.scale(clearance));
+        var previousOwner = shot.getOwner();
         shot.setOwner(mob);
         GhastKin.markShot(shot);
         shot.setPos(center.add(shot.position().subtract(shot.getBoundingBox().getCenter())));
         shot.setDeltaMovement(direction.scale(Math.max(incoming.length(), MIN_SPEED)));
         shot.hasImpulse = true;
+        GhastVolley.onGhastReturn(shot, mob, previousOwner);
         GhastVoice.playVoice(mob, ModSounds.GHAST_UNIVERSAL_DEFLECT.get());
     }
 

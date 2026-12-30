@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.experiment.item;
 
+import com.dawnduskterminal.modules.experiment.world.ExperimentSlimes;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -55,6 +56,7 @@ public class Experiment060Item extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel server && player instanceof ServerPlayer serverPlayer) {
+            if (ExperimentSlimes.hasSet(serverPlayer)) ExperimentSlimes.spawn(serverPlayer);
             Optional<BlockPos> found = probe(server, player.blockPosition());
             if (found.isPresent()) {
                 BlockState state = server.getBlockState(found.get());

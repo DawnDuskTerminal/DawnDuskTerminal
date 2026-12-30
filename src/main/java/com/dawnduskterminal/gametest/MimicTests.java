@@ -5,6 +5,7 @@ import com.dawnduskterminal.modules.terrain.block.MimicBlock;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.ore.content.OverworldOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -50,6 +52,28 @@ public final class MimicTests {
                 ore != MimicBlock.disguise(level, shallowState, absolute), "the tiers must use distinct ore pools");
         helper.assertTrue(
                 deepState.getLightEmission(helper.getLevel(), absolute) == 0, "the mimic must not emit light");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void mimicsShareTheirDisguiseWithinEightBlockRegions(GameTestHelper helper) {
+        BlockState shallow = placeMimic(helper, new BlockPos(3, 3, 3), TerrainStones.CANOPY_STONE.get());
+        BlockState deep = placeMimic(helper, new BlockPos(10, 3, 10), TerrainStones.CHARNOCKITE.get());
+        var ores = ModChronoOres.canopyStoneOres();
+        // 使用无矿石的视图检查原点两侧的绝对坐标，避免读取测试模板以外的区块。
+        var level = EmptyBlockGetter.INSTANCE;
+        for (BlockPos region : BlockPos.betweenClosed(-1, -1, -1, 1, 1, 1)) {
+            BlockPos start = region.multiply(8);
+            int index = Math.floorMod(shallow.getSeed(region), ores.size());
+            Block shallowOre = ores.get(index).get();
+            Block deepOre = MimicBlock.disguise(level, deep, start);
+            for (BlockPos pos : BlockPos.betweenClosed(start, start.offset(7, 7, 7))) {
+                if (MimicBlock.disguise(level, shallow, pos) != shallowOre
+                        || MimicBlock.disguise(level, deep, pos) != deepOre) {
+                    helper.fail("模仿者在 " + pos + " 的伪装与所在区域的同层矿石不符。");
+                }
+            }
+        }
         helper.succeed();
     }
 

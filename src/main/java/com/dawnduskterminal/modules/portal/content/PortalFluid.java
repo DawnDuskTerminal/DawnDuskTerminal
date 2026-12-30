@@ -3,8 +3,12 @@ package com.dawnduskterminal.modules.portal.content;
 import static com.dawnduskterminal.modules.portal.registry.ModPortal.FLUIDS;
 import static com.dawnduskterminal.modules.portal.registry.ModPortal.FLUID_TYPES;
 
+import com.dawnduskterminal.modules.portal.logic.PortalFluidLight;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -32,20 +36,26 @@ public final class PortalFluid {
 
     public static final DeferredHolder<FluidType, FluidType> TYPE = FLUID_TYPES.register(
             ID,
-            () -> new FluidType(FluidType.Properties.create()
-                    .density(1600)
-                    .viscosity(1200)
-                    .lightLevel(15)
-                    .canSwim(true)
-                    .canDrown(false)
-                    .canPushEntity(true)
-                    .canConvertToSource(false)
-                    .canHydrate(false)
-                    .motionScale(0.014D)
-                    .supportsBoating(false)
-                    .rarity(Rarity.UNCOMMON)
-                    .sound(SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
-                    .sound(SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)));
+            () ->
+                    new FluidType(FluidType.Properties.create()
+                            .density(1600)
+                            .viscosity(1200)
+                            .lightLevel(PortalFluidLight.SURFACE_LIGHT)
+                            .canSwim(true)
+                            .canDrown(false)
+                            .canPushEntity(true)
+                            .canConvertToSource(false)
+                            .canHydrate(false)
+                            .motionScale(0.014D)
+                            .supportsBoating(false)
+                            .rarity(Rarity.UNCOMMON)
+                            .sound(SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
+                            .sound(SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)) {
+                        @Override
+                        public int getLightLevel(FluidState state, BlockAndTintGetter level, BlockPos pos) {
+                            return PortalFluidLight.emission(state, level, pos);
+                        }
+                    });
 
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> FLUID =
             FLUIDS.register(ID, () -> new BaseFlowingFluid.Source(properties()));

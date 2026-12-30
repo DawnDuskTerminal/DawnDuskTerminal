@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1926138992,
+    "spacing": 34,
+    "separation": 8
+  },
+  "structures": [
+    {
+      "structure": "dawnduskterminal:medium_hollow_hill",
+      "weight": 1
+    }
+  ]
+}
