@@ -1,0 +1,22 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 8417220,
+    "spacing": 32,
+    "separation": 8
+  },
+  "structures": [
+    {
+      "structure": "dawnduskterminal:canopy_mining_hut",
+      "weight": 1
+    },
+    {
+      "structure": "dawnduskterminal:snowy_mining_hut",
+      "weight": 1
+    },
+    {
+      "structure": "dawnduskterminal:ice_plains_mining_hut",
+      "weight": 1
+    }
+  ]
+}
