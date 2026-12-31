@@ -211,6 +211,7 @@ public class RangerFigurineEntity extends Entity {
             return;
         }
         // 目标下方可能已失去支撑。水平行程结束后继续竖直下落。
+        // 归零时仅停止水平运动，之后以负值记录继续下落的刻数，用于判定飞行超时。
         if (--this.remainingTicks == 0) {
             this.setDeltaMovement(0.0D, this.getDeltaMovement().y, 0.0D);
             this.hasImpulse = true;

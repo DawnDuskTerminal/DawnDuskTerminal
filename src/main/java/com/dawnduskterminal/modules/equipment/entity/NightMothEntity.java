@@ -57,11 +57,13 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
     private final TargetingConditions nearbyEnemies =
             enemies.copy().ignoreLineOfSight().ignoreInvisibilityTesting();
     private boolean combatFlight;
+    // 贴近目标时实体速度会归零，此处保留停下前的飞行速度，供恢复追击时转向。
     private Vec3 flightVelocity = Vec3.ZERO;
 
     @Nullable
     private NightMothDefenseGoal defense;
 
+    // 下次允许攻击的时刻以本实体的存活刻数为准，切换目标不会重置攻击间隔。
     private int nextAttack;
 
     public NightMothEntity(EntityType<? extends NightMothEntity> type, Level level) {

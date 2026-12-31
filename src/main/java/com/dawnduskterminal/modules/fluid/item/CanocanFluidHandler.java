@@ -12,6 +12,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 /** 手持容器与方块掉落共用同一套物品转换规则。 */
 public final class CanocanFluidHandler extends FluidTank implements IFluidHandlerItem {
+    // 装卸流体可能改变物品种类，因此内容变化后须返回新物品栈，不能仅修改原栈的流体组件。
     private ItemStack container;
 
     public CanocanFluidHandler(ItemStack stack) {

@@ -16,9 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * 试验物品 095（镇魂曲）按住右键期间的那一整段
@@ -81,7 +79,6 @@ public final class RequiemProcess {
     private static final List<RequiemProcess> ACTIVE = new ArrayList<>();
 
     private final Player caster;
-    private final UUID casterId;
     private final ServerLevel level;
     private final int track;
     private int age;
@@ -94,12 +91,17 @@ public final class RequiemProcess {
     private RequiemProcess(ServerLevel level, Player caster, int track) {
         this.level = level;
         this.caster = caster;
-        this.casterId = caster.getUUID();
         this.track = track;
     }
 
     /** 物品那一路：摇一支曲子，把「开始放」发下去 */
     public static RequiemProcess start(ServerLevel level, Player caster) {
+        // 同一刻重新使用时，旧过程尚未清理，必须先停止旧音效。
+        for (RequiemProcess previous : ACTIVE) {
+            if (previous.caster == caster) {
+                previous.finish();
+            }
+        }
         int count = SoundRegistry.requiemTrackCount();
         int track = count <= 0 ? -1 : level.getRandom().nextInt(count);
         RequiemProcess process = new RequiemProcess(level, caster, track);
@@ -108,10 +110,10 @@ public final class RequiemProcess {
         return process;
     }
 
-    /** 某个施放者手上有没有一段在跑：防止同一刻起两段（`use` 两边都会走到） */
+    /** 判断该玩家在当前维度是否有尚未结束的过程。 */
     public static boolean isActive(Player caster) {
         for (RequiemProcess process : ACTIVE) {
-            if (process.casterId.equals(caster.getUUID())) {
+            if (!process.done && process.caster == caster && process.level == caster.level()) {
                 return true;
             }
         }
@@ -132,14 +134,11 @@ public final class RequiemProcess {
         if (ACTIVE.isEmpty()) {
             return;
         }
-        Iterator<RequiemProcess> iterator = ACTIVE.iterator();
-        while (iterator.hasNext()) {
-            RequiemProcess process = iterator.next();
-            process.tick();
-            if (process.done) {
-                iterator.remove();
-            }
+        // 伤害回调可能追加新过程，新过程从下一刻开始推进。
+        for (int i = 0, count = ACTIVE.size(); i < count; i++) {
+            ACTIVE.get(i).tick();
         }
+        ACTIVE.removeIf(process -> process.done);
     }
 
     public static void clear() {
@@ -158,11 +157,14 @@ public final class RequiemProcess {
         // 充能期间只出声、只甩音符；伤害要等这一整秒走完，见 CHARGE_TICKS
         if (this.age >= CHARGE_TICKS) {
             this.strike();
+            if (this.done) {
+                return;
+            }
         }
         if (this.age % RING_INTERVAL == 0) {
             this.emitRing();
         }
-        if (this.age % CHARGE_INTERVAL == 0) {
+        if (!this.done && this.age % CHARGE_INTERVAL == 0) {
             this.chargeDurability();
         }
     }
@@ -199,6 +201,9 @@ public final class RequiemProcess {
             this.strikeTries++;
             if (target.hurt(source, damage)) {
                 this.strikesLanded++;
+            }
+            if (this.done) {
+                return;
             }
         }
     }
@@ -264,7 +269,7 @@ public final class RequiemProcess {
         }
         this.charges++;
         stack.hurtAndBreak(1, this.caster, LivingEntity.getSlotForHand(this.caster.getUsedItemHand()));
-        if (stack.isEmpty()) {
+        if (this.done || stack.isEmpty()) {
             this.finish();
             return;
         }
@@ -285,6 +290,9 @@ public final class RequiemProcess {
 
     /** 收场：把停止包发给 64 格内的玩家，之后这一段不再 tick */
     private void finish() {
+        if (this.done) {
+            return;
+        }
         this.done = true;
         PacketDistributor.sendToPlayersNear(
                 this.level,

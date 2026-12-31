@@ -36,6 +36,7 @@ public final class ChronoParityProbe {
     private static final int SAMPLE_CHUNKS = 2; // 2x2 区块，来源待核实
     private static final double SAMPLE_DISTANCE = 2000.0D; // 沿法线 ±2000 格取采样中心，来源待核实
     private static final int[] FLUID_SAMPLE_YS = {-48, 0, 48}; // 三层高度取样，来源待核实
+    // 首次启用探测时即置位，不以采样成功为条件；同一进程内重启服务器也不会重试。
     private static boolean done;
 
     private ChronoParityProbe() {}

@@ -90,14 +90,15 @@ public class Experiment114Block extends SlicedCakeBlock {
         int slices = state.getValue(SLICES);
 
         if (player.isSecondaryUseActive()) {
-            // 只有全满的收得走，吃到一半的收不走
-            if (state.getValue(WAILING) || slices != FULL_SLICES) {
+            if (slices != FULL_SLICES) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }
 
-            level.removeBlock(pos, false);
+            if (!level.removeBlock(pos, false)) {
+                return ItemInteractionResult.FAIL;
+            }
             player.playSound(SoundEvents.ITEM_PICKUP, 0.5F, 1.0F);
-            if (!player.isCreative()) {
+            if (!level.isClientSide() && !player.isCreative()) {
                 ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(Experiment114.ITEM.get()));
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide());

@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.structure.MiningHutTemplateCatalog;
+import com.dawnduskterminal.world.structure.MiningHutTemplateCatalog;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** 目录与诊断缓存随管理器及其资源代次生存，不干预原版模板的读取与保存。 */
 @Mixin(StructureTemplateManager.class)
 public abstract class StructureTemplateManagerMixin implements MiningHutTemplateCatalog.Owner {
+    // 模板变更时替换整个目录而非清空原表，避免仍持有旧目录的生成任务将过期结果写入新目录。
     @Unique
     private volatile MiningHutTemplateCatalog.Resources ddt$templateResources;
 

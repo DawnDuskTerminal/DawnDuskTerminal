@@ -51,6 +51,7 @@ public class CampCarminiteFireBlockEntity extends BlockEntity implements Clearab
     private static final int BURN_COOL_SPEED = 2;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(NUM_SLOTS, ItemStack.EMPTY);
+    // 槽位是否空闲以物品为准。成品取出后计时值可以保留，放入新食材时再重设进度与所需时长。
     private final int[] cookingProgress = new int[NUM_SLOTS];
     private final int[] cookingTime = new int[NUM_SLOTS];
     private final RecipeManager.CachedCheck<SingleRecipeInput, CampfireCookingRecipe> quickCheck =

@@ -13,7 +13,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 试验物品 033 与 034：按住右键架起来的长矛
+ * 试验物品 032 与 033：按住右键架起来的长矛
  *
  * <p>使用动作是 {@link UseAnim#BOW}：第一人称按住期间由原版播拉弓那套物品动画（手臂底位 + 拉满的位移
  * 与拉伸），第三人称由 {@code PlayerRenderer#getArmPose} 摆成 {@code BOW_AND_ARROW}。
@@ -127,7 +127,8 @@ public class ThrustSpearItem extends MeleeWeaponItem {
                                 && other.isAlive()
                                 && !other.isSpectator()
                                 && other.isAttackable()
-                                && player.canAttack(other))) {
+                                && player.canAttack(other)
+                                && (!(other instanceof Player target) || player.canHarmPlayer(target)))) {
             if (candidate.getBoundingBox().distanceToSqr(eye) > reach * reach) {
                 continue;
             }

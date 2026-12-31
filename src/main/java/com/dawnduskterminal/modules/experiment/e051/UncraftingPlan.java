@@ -54,6 +54,12 @@ public record UncraftingPlan(List<ItemStack> products, int inputCount, int cookT
         return Collections.unmodifiableList(Arrays.asList(copy));
     }
 
+    public boolean sameRecipe(UncraftingPlan other) {
+        return this.inputCount == other.inputCount
+                && this.cookTime == other.cookTime
+                && ItemStack.listMatches(this.products, other.products);
+    }
+
     public boolean isNone() {
         return this.inputCount <= 0 || this.cookTime <= 0;
     }

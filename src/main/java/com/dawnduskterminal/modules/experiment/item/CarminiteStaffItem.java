@@ -85,7 +85,9 @@ public class CarminiteStaffItem extends Item {
                     0.0F,
                     VELOCITY + VELOCITY_PER_POWER * power,
                     INACCURACY);
-            level.addFreshEntity(ball);
+            if (!level.addFreshEntity(ball)) {
+                return InteractionResultHolder.fail(stack);
+            }
             level.playSound(
                     null,
                     player.getX(),
@@ -96,10 +98,10 @@ public class CarminiteStaffItem extends Item {
                     1.0F,
                     1.0F);
             player.awardStat(Stats.ITEM_USED.get(this));
+            int quickCharge = Math.min(
+                    MAX_QUICK_CHARGE, EnchantableWeaponItem.enchantmentLevel(stack, Enchantments.QUICK_CHARGE));
+            player.getCooldowns().addCooldown(this, COOLDOWN_TICKS - COOLDOWN_PER_QUICK_CHARGE * quickCharge);
         }
-        int quickCharge =
-                Math.min(MAX_QUICK_CHARGE, EnchantableWeaponItem.enchantmentLevel(stack, Enchantments.QUICK_CHARGE));
-        player.getCooldowns().addCooldown(this, COOLDOWN_TICKS - COOLDOWN_PER_QUICK_CHARGE * quickCharge);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 

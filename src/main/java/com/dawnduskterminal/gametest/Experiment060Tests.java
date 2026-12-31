@@ -1,12 +1,13 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.modules.experiment.item.Experiment060Item;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.Sands;
 import com.dawnduskterminal.modules.terrain.content.ScarletMolybdenumOre;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -21,9 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 /**
@@ -215,15 +213,5 @@ public final class Experiment060Tests {
     }
 
     /** 从 mod 资源里读一份 JSON：路径以 {@code /} 开头，相对于 jar 根 */
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment060Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException problem) {
-            throw new AssertionError("reading " + resource + " failed", problem);
-        }
-    }
-
     private Experiment060Tests() {}
 }

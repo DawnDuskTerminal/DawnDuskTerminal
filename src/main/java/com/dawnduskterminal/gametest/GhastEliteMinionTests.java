@@ -206,16 +206,18 @@ public final class GhastEliteMinionTests {
         orphan.getPersistentData().putBoolean(GhastEliteEntity.MINION_TAG, true);
         orphan.getPersistentData().putUUID(ownerKey, UUID.randomUUID());
         orphan.getPersistentData().putLong(chunkKey, ChunkPos.asLong(orphan.blockPosition()));
-        helper.getLevel().addFreshEntity(orphan);
-        for (int i = 0; i <= 100 && !orphan.isRemoved(); i++) {
+        helper.assertTrue(helper.getLevel().addFreshEntity(orphan), "orphan must enter the level");
+        for (int call = 1; call <= 100; call++) {
             GhastEliteEntity.restoreMinion(orphan);
+            helper.assertTrue(orphan.isAlive(), "orphan must survive restoreMinion call " + call);
         }
-        helper.assertTrue(orphan.isRemoved(), "owner chunk loaded but owner gone must dismiss the minion");
+        GhastEliteEntity.restoreMinion(orphan);
+        helper.assertTrue(orphan.isRemoved(), "restoreMinion call 101 must dismiss the orphan");
         waiting.setPos(origin.add(6.0D, 0.0D, 0.0D));
         waiting.getPersistentData().putBoolean(GhastEliteEntity.MINION_TAG, true);
         waiting.getPersistentData().putUUID(ownerKey, UUID.randomUUID());
         waiting.getPersistentData().putLong(chunkKey, ChunkPos.asLong(9999, 9999));
-        helper.getLevel().addFreshEntity(waiting);
+        helper.assertTrue(helper.getLevel().addFreshEntity(waiting), "waiting minion must enter the level");
         for (int i = 0; i < 150; i++) {
             GhastEliteEntity.restoreMinion(waiting);
         }

@@ -17,9 +17,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -28,16 +31,20 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFItems;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * 苍穹船与两条新材料配方
@@ -58,6 +65,40 @@ import java.util.List;
 public final class CanopyBoatTests {
     /** 池子的内壁边长，船 1.375 格宽，塞得下 */
     private static final int POOL = 5;
+
+    @GameTest(template = "ddt_empty", batch = "canopy_boat")
+    public static void cancelledBoatPlacementPreservesItem(GameTestHelper helper) {
+        BlockPos base = new BlockPos(8, 2, 8);
+        helper.setBlock(base, Blocks.STONE);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        Vec3 target = Vec3.atBottomCenterOf(helper.absolutePos(base).above());
+        player.moveTo(target.x, target.y + 1, target.z, 0, 90);
+        ItemStack stack = new ItemStack(CanopyBoat.CANOPY_BOAT.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        Consumer<EntityJoinLevelEvent> listener = event -> {
+            if (event.getLevel() == helper.getLevel()
+                    && event.getEntity() instanceof CanopyBoatEntity boat
+                    && boat.position().closerThan(target, 0.1)) {
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, listener);
+        try {
+            InteractionResult result = stack.use(helper.getLevel(), player, InteractionHand.MAIN_HAND)
+                    .getResult();
+            helper.assertTrue(result == InteractionResult.FAIL, "cancelled boat placement must fail");
+            helper.assertTrue(stack.getCount() == 1, "cancelled boat placement must preserve the item");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
+        helper.assertTrue(
+                stack.use(helper.getLevel(), player, InteractionHand.MAIN_HAND)
+                        .getResult()
+                        .consumesAction(),
+                "retrying boat placement must succeed");
+        helper.assertTrue(stack.isEmpty(), "successful boat placement must consume the item");
+        helper.succeed();
+    }
 
     @GameTest(template = "ddt_empty", batch = "canopy_boat")
     public static void boatIsRegisteredAsABambooRaft(GameTestHelper helper) {

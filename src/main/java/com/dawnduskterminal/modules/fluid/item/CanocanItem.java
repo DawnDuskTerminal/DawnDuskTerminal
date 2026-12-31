@@ -8,6 +8,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -118,18 +119,29 @@ public class CanocanItem extends BlockItem {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        if (!level.removeBlock(pos, false)) {
+        ItemStack filledCan = new ItemStack(Experiment028.ITEM.get());
+        var inventory = player.getInventory();
+        boolean replaceInHand = !player.hasInfiniteMaterials() && emptyCans.getCount() == 1;
+        ItemEntity drop = null;
+        if (!replaceInHand && inventory.getSlotWithRemainingSpace(filledCan) < 0 && inventory.getFreeSlot() < 0) {
+            drop = player.drop(filledCan, false);
+            if (drop == null || level.getEntity(drop.getId()) != drop || drop.isRemoved()) {
+                return InteractionResult.FAIL;
+            }
+        }
+        if (level.getBlockState(pos) != state || !level.removeBlock(pos, false)) {
+            if (drop != null) {
+                drop.discard();
+            }
             return InteractionResult.FAIL;
         }
         level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
-        ItemStack filledCan = new ItemStack(Experiment028.ITEM.get());
-        emptyCans.shrink(1);
+        emptyCans.consume(1, player);
         if (emptyCans.isEmpty()) {
             player.setItemInHand(context.getHand(), filledCan);
-        } else {
-            player.getInventory().placeItemBackInInventory(filledCan);
+        } else if (drop == null) {
+            inventory.placeItemBackInInventory(filledCan);
         }
-        player.awardStat(Stats.ITEM_USED.get(this));
         level.gameEvent(player, GameEvent.BLOCK_DESTROY, pos);
         return InteractionResult.CONSUME;
     }

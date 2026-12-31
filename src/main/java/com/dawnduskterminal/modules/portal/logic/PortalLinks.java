@@ -78,14 +78,20 @@ final class PortalLinks extends SavedData {
     }
 
     void link(ResourceLocation fromDim, BlockPos from, ResourceLocation toDim, BlockPos to) {
+        unlink(fromDim, from);
+        unlink(toDim, to);
         links.put(new Key(fromDim.toString(), from), new Target(toDim.toString(), to));
         links.put(new Key(toDim.toString(), to), new Target(fromDim.toString(), from));
         setDirty();
     }
 
     void unlink(ResourceLocation fromDim, BlockPos from) {
-        links.remove(new Key(fromDim.toString(), from));
-        setDirty();
+        Target partner = links.remove(new Key(fromDim.toString(), from));
+        if (partner != null) {
+            // 只有对端仍指向当前入口时才删除回程记录，以免误删对端后来建立的连接。
+            links.remove(new Key(partner.dimension(), partner.pos()), new Target(fromDim.toString(), from));
+            setDirty();
+        }
     }
 
     @Override

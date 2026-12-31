@@ -26,59 +26,69 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * 试验物品 043 的那一整段喷火过程
+ * 试验物品 043 与持封装射焰方块的恶果共用一次施放的预热与喷火流程。
  *
- * <p>逐拍照抄暮色森林 {@code twilightforest:encased_fire_jet} 方块：预热 80 tick，计数 20/40/60
- * 各放 8 颗岩浆粒子加一声 {@code block.lava.pop}，到 80 切火焰；火焰跑 61 拍，每 2 tick 一颗大烟加五路
- * 大火焰（中心一路、上下左右各偏 1 格，初速沿轴 0.75），每 4 tick 一声 {@code entity.ghast.shoot}，
- * 每 5 tick 对伤害立方体里的活物造成伤害并点燃，最后自己结束
- *
- * <p>与方块的区别只有朝向：枪口是施放者的眼睛往前 1 格，整个伤害立方体与四路火苗跟着视线转，
- * 每 tick 重新绑到施放者身上（{@code refresh}），施放者下线/死亡/换维度就断掉
- *
- * <p>施放者有两种：玩家（043 物品，{@code itemDriven}，施放期间把点火那只手换成别的东西，剩下的火
- * 改成从脚下朝正上方喷、连玩家自己一起烧），以及生物（持封装射焰方块的恶果变体，
- * 没有手可以换，永远瞄着视线）
- *
- * <p>过程挂在 {@code ServerTickEvent.Post} 上推进（{@code tickAll} / {@code clear}），
- * 不依赖玩家拿着物品，所以单击一次就够，松手与换物品都不打断
+ * <p>服务端在每个游戏刻结束时推进流程。玩家只需触发一次，松开使用键或更换物品均不会中断流程。
+ * 施放者死亡、被移除或离开起始世界时，流程提前结束。
  */
 public final class FireJetProcess {
+    // 预热与喷火时长均以游戏刻计。物品冷却以完整流程的总时长为基础，另加可由快速装填缩短的冷却时间。
     public static final int POP_TICKS = 80;
     public static final int FLAME_TICKS = 61;
     public static final int TOTAL_TICKS = 141;
     public static final int COOLDOWN_TICKS = 60;
+    // 预热点火、喷火粒子、喷火音效与伤害判定的间隔均以游戏刻计，分别从所属阶段开始计时。
     public static final int POP_INTERVAL = 20;
     public static final int FLAME_PARTICLE_INTERVAL = 2;
     public static final int FLAME_SOUND_INTERVAL = 4;
     public static final int DAMAGE_INTERVAL = 5;
+    // 每次喷火判定的基础伤害以生命值点数计，普通火焰的基础燃烧时长以游戏刻计。
     public static final float DAMAGE = 4.0F;
     public static final int FIRE_TICKS = 300;
+    // 射程从喷口起算，正方形截面的半边长与瞄准时喷口相对眼睛的前移距离均与射程一样以格计。
     public static final double LENGTH = 14.0;
     public static final double RADIUS = 2.0;
     public static final double MUZZLE_OFFSET = 1.0;
+    // 火焰粒子的轴向初速与外围四路粒子向轴线收拢的初速均以格每游戏刻计。
     private static final double FLAME_SPEED = 0.75;
     private static final double FLAME_INWARD = 0.05;
+    /** 服务端统一推进此列表中的流程，并在每次推进后移除已结束的流程。测试可在列表外单独推进流程。 */
     private static final List<FireJetProcess> ACTIVE = new ArrayList<>();
+    // 起始世界与施放者在整个流程中保持不变。施放者既是瞄准基准，也是伤害来源。
     private final ServerLevel level;
     private final LivingEntity owner;
+    /** 仅物品触发时检查施放所用的手，另一只手的物品不影响瞄准。 */
     private final InteractionHand hand;
-    /** 玩家那一路：施放者手里必须还拿着 043，换了就改成从脚下喷；生物那一路永远瞄着视线 */
+    /** 此标志在创建时记录是否由物品触发，不随持物变化。生物直接施放时始终沿视线喷射。 */
     private final boolean itemDriven;
 
+    /** 喷口的世界坐标每刻更新，瞄准时位于眼前，否则位于脚下。 */
     private Vec3 muzzle;
+    // 三个正交单位向量随喷口更新。喷射轴决定射程方向，截面的右轴和上轴用于粒子偏移与命中判定。
     private Vec3 direction;
     private Vec3 right;
     private Vec3 up;
+    // 两项附魔加成仅在施放时读取，各自上限为 3，之后更换物品不会改变加成。
+    /** 火矢与火焰附加的等级之和每级增加 1 点喷火伤害，并将普通火焰的燃烧时长下限提高 20 个游戏刻。 */
     private final int flameBonus;
+    /** 每次预热点火时，反应附魔每级对附近符合条件的敌人造成 2 点伤害。 */
     private final int fireReact;
+    /** 每刻重新判断是否沿视线喷射。原手不再持有 043 时，火焰从脚下向上喷射并可伤及自身；重新持有即可恢复瞄准。 */
     private boolean aimed;
+    /** 总刻数包含预热与喷火，仅在施放者仍有效时递增。 */
     private int age;
+    /** 预热点火次数只在第 20、40、60 刻递增，第 80 刻仅结束预热。 */
     private int pops;
+    /** 喷火阶段已执行的游戏刻数包含最后一刻。 */
     private int flameTicks;
+    // 以下统计仅涵盖喷火阶段，不计预热期间的附魔伤害。
+    /** 每轮伤害判定计一次，即使没有目标也计入。 */
     private int damagePulses;
+    /** 各轮通过筛选的目标数量逐轮累加，同一目标可重复计入。 */
     private int targetsHit;
+    /** 仅当目标的受伤方法返回成功时才计一次。 */
     private int hurtLanded;
+    /** 正常结束与提前中止均设置此标志，后续调用不再推进流程。 */
     private boolean done;
 
     private FireJetProcess(ServerLevel level, LivingEntity owner, InteractionHand hand, boolean itemDriven) {
@@ -102,11 +112,7 @@ public final class FireJetProcess {
         process.playStartSound();
     }
 
-    /**
-     * 生物那一路：枪口永远跟着它的视线
-     *
-     * <p>同一个施放者已经有火焰在跑就直接复用，不叠第二道
-     */
+    /** 生物直接施放时，若已有尚未移除的流程，则不再启动新流程。 */
     public static void start(ServerLevel level, LivingEntity owner) {
         if (activeCount(owner) > 0) {
             return;
@@ -116,7 +122,7 @@ public final class FireJetProcess {
         process.playStartSound();
     }
 
-    /** 某个施放者手上还有几道火焰：测试里别的用例同时开着别的，全局计数会串台 */
+    /** 按施放者统计活动流程，避免并行测试中的其他施放者影响计数。 */
     public static int activeCount(LivingEntity owner) {
         int count = 0;
         for (FireJetProcess process : ACTIVE) {
@@ -135,7 +141,7 @@ public final class FireJetProcess {
         return new FireJetProcess(level, owner, hand, true);
     }
 
-    /** 生物那一路的测试入口：不进 ACTIVE，自己 hold 着 tick */
+    /** 创建由测试单独推进的生物喷火流程。 */
     public static FireJetProcess detached(ServerLevel level, LivingEntity owner) {
         return new FireJetProcess(level, owner, InteractionHand.MAIN_HAND, false);
     }
@@ -172,12 +178,12 @@ public final class FireJetProcess {
                     }
                 } else {
                     int flame = this.age - POP_TICKS;
-                    if (flame >= 61) {
-                        flame = 0;
+                    this.flameTicks++;
+                    if (flame >= FLAME_TICKS) {
                         this.done = true;
+                        return;
                     }
 
-                    this.flameTicks++;
                     if (flame == 1) {
                         this.playFlameStartSound();
                     }
@@ -367,6 +373,7 @@ public final class FireJetProcess {
         AABB box = target.getBoundingBox();
         Vec3 center = box.getCenter();
         Vec3 relative = center.subtract(this.muzzle);
+        // 以碰撞箱最长边的一半放宽三个局部轴上的判定范围，近似计入中心在射流外的目标。
         double extent = Math.max(box.getXsize(), Math.max(box.getYsize(), box.getZsize())) * 0.5;
         double along = relative.dot(this.direction);
         return !(along < -extent) && !(along > 14.0 + extent)

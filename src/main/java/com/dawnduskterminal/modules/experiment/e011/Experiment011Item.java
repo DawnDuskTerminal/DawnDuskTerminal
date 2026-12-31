@@ -57,11 +57,10 @@ public class Experiment011Item extends Item {
         BlockPos pos = support.above();
         Experiment011PlateEntity plate = new Experiment011PlateEntity(Experiment011.PLATE.get(), level);
         plate.moveTo(pos.getX() + 0.5D, support.getY() + shape.bounds().maxY, pos.getZ() + 0.5D, 0.0F, 0.0F);
-        if (!level.noCollision(plate)) {
+        if (!level.noCollision(plate) || !level.addFreshEntity(plate)) {
             return InteractionResult.FAIL;
         }
 
-        level.addFreshEntity(plate);
         level.playSound(null, plate.blockPosition(), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.8F, 1.0F);
         Player player = context.getPlayer();
         if (player == null || !player.getAbilities().instabuild) {

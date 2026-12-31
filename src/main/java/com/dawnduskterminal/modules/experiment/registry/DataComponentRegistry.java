@@ -1,7 +1,9 @@
 package com.dawnduskterminal.modules.experiment.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.experiment.e095.RequiemProcess;
 import com.dawnduskterminal.modules.experiment.item.ExperimentBookItem.Origin;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -48,6 +50,12 @@ public final class DataComponentRegistry {
             COMPONENTS.registerComponentType(
                     "requiem_owner",
                     builder -> builder.persistent(UUIDUtil.CODEC).networkSynchronized(UUIDUtil.STREAM_CODEC));
+
+    /** 唱片机累计播放的未结算刻数随物品保存。 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> REQUIEM_PLAYED_TICKS =
+            COMPONENTS.registerComponentType(
+                    "requiem_played_ticks",
+                    builder -> builder.persistent(Codec.intRange(1, RequiemProcess.CHARGE_INTERVAL)));
 
     private DataComponentRegistry() {}
 

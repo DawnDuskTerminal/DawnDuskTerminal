@@ -2,6 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
+import com.dawnduskterminal.world.ChronoDimensionProbe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -19,9 +20,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("dawnduskterminalworldgensurvey")
 @PrefixGameTestTemplate(false)
 public final class UndergroundAquiferTests {
+    private static final ResourceKey<NoiseGeneratorSettings> CHRONO =
+            ResourceKey.create(Registries.NOISE_SETTINGS, DawnDuskTerminal.id("chrono"));
+
     @GameTest(template = "ddt_empty")
     public static void undergroundFluidIsSparserThanOverworld(GameTestHelper helper) {
-        var chrono = survey(helper, ResourceKey.create(Registries.NOISE_SETTINGS, DawnDuskTerminal.id("chrono")));
+        var chrono = survey(helper, CHRONO);
         var overworld = survey(helper, NoiseGeneratorSettings.OVERWORLD);
         DawnDuskTerminal.LOGGER.info("Underground aquifer survey: chrono={}, overworld={}", chrono, overworld);
         helper.assertTrue(
@@ -37,6 +41,7 @@ public final class UndergroundAquiferTests {
     }
 
     private static Survey survey(GameTestHelper helper, ResourceKey<NoiseGeneratorSettings> key) {
+        boolean chrono = CHRONO.equals(key);
         var registries = helper.getLevel().registryAccess();
         var settings = registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(key);
         var generator = new NoiseBasedChunkGenerator(
@@ -59,6 +64,10 @@ public final class UndergroundAquiferTests {
                         var block = column.getBlock(y);
                         var stateAtY = block.getFluidState();
                         if (!stateAtY.isEmpty()) {
+                            if (chrono && (!ChronoDimensionProbe.isChronoFluid(block) || y < -37 || y > -17)) {
+                                helper.fail("Unexpected chrono fluid for seed %d at (%d, %d, %d): %s"
+                                        .formatted(seed, x, y, z, block));
+                            }
                             fluid++;
                         }
                         if (block.is(UnstableLiquid.BLOCK.get()) || stateAtY.is(FluidTags.WATER)) {

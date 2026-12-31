@@ -1,9 +1,11 @@
 package com.dawnduskterminal.modules.terrain.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -19,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 「锻铁玻璃」的竖直连接纹理模型
@@ -72,16 +75,38 @@ public class WroughtIronGlassModel extends BakedModelWrapper<BakedModel> {
     /** 上下两面单独用「顶/底」那一格 */
     private final boolean dedicatedTopBottom;
 
-    /** 锻铁玻璃方块与它的物品图标：上下两面用 {@link #TILE_TOP_BOTTOM} */
+    /**
+     * 锻铁玻璃仅包装空变体，活板门与玻璃板则包装除 {@code #inventory} 外的全部变体。
+     * 三者的物品模型均使用独立贴图，无须裁切九宫图。
+     *
+     * <p>活板门关闭时，两个大面使用顶底纹理；开启时，大面按上下邻接关系连接侧面纹理。
+     * 玻璃板仅使用竖向连接的侧面纹理。两者的薄边均保留原有贴图。
+     */
+    public static void register(Map<ModelResourceLocation, BakedModel> models) {
+        ModelResourceLocation glass = new ModelResourceLocation(WroughtIronGlass.WROUGHT_IRON_GLASS.getId(), "");
+        BakedModel original = models.get(glass);
+        if (original != null) {
+            models.put(glass, new WroughtIronGlassModel(original));
+        }
+        wrapVariants(models, WroughtIronGlass.WROUGHT_IRON_GLASS_TRAPDOOR.getId(), true);
+        wrapVariants(models, WroughtIronGlass.WROUGHT_IRON_GLASS_PANE.getId(), false);
+    }
+
+    private static void wrapVariants(
+            Map<ModelResourceLocation, BakedModel> models, ResourceLocation id, boolean dedicatedTopBottom) {
+        models.replaceAll((location, model) ->
+                location.id().equals(id) && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
+                        ? new WroughtIronGlassModel(model, dedicatedTopBottom)
+                        : model);
+    }
+
+    /** 锻铁玻璃方块与活板门的上下两面使用 {@link #TILE_TOP_BOTTOM}。 */
     public WroughtIronGlassModel(BakedModel original) {
         this(original, true);
     }
 
     /**
-     * @param dedicatedTopBottom 上下两面是否单独用「顶/底」那一格
-     *
-     * <p>锻铁玻璃方块、它的物品图标、锻铁玻璃活板门（关着时两块大面正是顶底面）都是 {@code true}；
-     * 留一个 {@code false} 的口子给「只有侧面连接、没有顶底之分」的模型用
+     * @param dedicatedTopBottom 上下两面是否使用专用的顶底纹理。
      */
     public WroughtIronGlassModel(BakedModel original, boolean dedicatedTopBottom) {
         super(original);
@@ -95,7 +120,7 @@ public class WroughtIronGlassModel extends BakedModelWrapper<BakedModel> {
     /**
      * 六个面各用哪一格
      *
-     * <p>上下两面永远是 {@link #TILE_TOP_BOTTOM}；四个侧面只看本方块上方与下方有没有同种方块：
+     * <p>启用专用顶底纹理时，上下两面使用 {@link #TILE_TOP_BOTTOM}。其余各面仅依据上下邻接关系选择纹理：
      * 上下都有是柱子中段，只有下面是柱子最上段，只有上面是柱子最下段，上下都没有就是孤立的一块
      */
     @Override
@@ -115,14 +140,7 @@ public class WroughtIronGlassModel extends BakedModelWrapper<BakedModel> {
     }
 
     /**
-     * 没有 {@code ModelData} 的那条路兜底
-     *
-     * <p>{@code BakedModelWrapper} 的三参数 {@code getQuads} 直接把调用转给原模型，**不经过**子类覆写的
-     * 五参数版本，所以只覆写五参数的话，任何不带方块上下文的调用（手里、世界里某些预览、别模组借用这个模型）
-     * 都会把整张 48x48 糊在立方体每个面上。这里转回五参数并给空的 {@link ModelData}，落到「单个方块」的兜底格
-     *
-     * <p>物品栏图标也走这条：物品模型 {@code parent} 方块模型、并且被 {@code DdtClient} 一起包上，
-     * 于是图标同样是「上下顶/底那一格 + 四面单块侧面那一格」，不会把整张九宫格糊上去
+     * 父类的三参数方法直接调用原模型，因此此处显式转至五参数方法，在缺少模型数据时仍按单个方块裁切图集。
      */
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand) {
@@ -135,9 +153,7 @@ public class WroughtIronGlassModel extends BakedModelWrapper<BakedModel> {
      * <p>只用九宫图 {@link #SHEET} 的那些面才裁格：活板门的两块 16x16 大面是，四条薄边贴的是单面图
      * （{@code block/wrought_iron_glass_particle}），原样保留
      *
-     * <p>{@code indices} 拿不到时说明这不是世界里画方块的那一次调用（物品栏、手里、别模组借用）：
-     * 那一档按 {@link #defaultTile} 兜底——方块与活板门的「该是哪个面就是哪个面」在这里退化成
-     * 「上下顶/底那一格 + 四面单块侧面那一格」
+     * <p>缺少连接数据时，由 {@link #defaultTile} 选择单个方块的纹理。
      */
     @Override
     public List<BakedQuad> getQuads(

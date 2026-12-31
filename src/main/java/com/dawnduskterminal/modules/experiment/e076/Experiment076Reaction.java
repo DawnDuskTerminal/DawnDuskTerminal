@@ -77,6 +77,9 @@ public final class Experiment076Reaction {
     /** sec / ter 两个团块在每个轴上偏几格 */
     private static final int SATELLITE_OFFSET = 3;
 
+    /** 外侧团块最远延伸至七格，另留一格供相邻方块更新，范围亦涵盖末次爆炸与点火。 */
+    private static final int REQUIRED_RADIUS = SATELLITE_OFFSET + 160 / PHASE_TICKS + 1;
+
     /** 反应堆不动的那批方块：暮色森林自己的保护标签（里头套着 {@code common_protections}） */
     private static final TagKey<Block> IMMUNE =
             BlockTags.create(ResourceLocation.parse("twilightforest:carminite_reactor_immune"));
@@ -162,6 +165,11 @@ public final class Experiment076Reaction {
 
     /** 推一拍，返回是否跑完了 */
     private boolean tick() {
+        int x = origin.getX();
+        int z = origin.getZ();
+        if (!level.hasChunksAt(x - REQUIRED_RADIUS, z - REQUIRED_RADIUS, x + REQUIRED_RADIUS, z + REQUIRED_RADIUS)) {
+            return false;
+        }
         counter++;
         if (counter % STEP_TICKS == 0) {
             if (counter <= AMBIENT_UNTIL) {

@@ -3,16 +3,17 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.registry.StructureRegistry;
-import com.dawnduskterminal.structure.ChronoMineshaftPieces;
-import com.dawnduskterminal.structure.ChronoMineshaftStructure;
-import com.dawnduskterminal.structure.ChronoMineshaftWoods;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.PaletteBiomeSource;
+import com.dawnduskterminal.world.structure.ChronoMineshaftPieces;
+import com.dawnduskterminal.world.structure.ChronoMineshaftStructure;
+import com.dawnduskterminal.world.structure.ChronoMineshaftWoods;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
@@ -21,24 +22,29 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
@@ -57,6 +63,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -120,7 +128,7 @@ public final class ChronoMineshaftTests {
                             + ChronoMineshaftWoods.biomeId(biome));
         }
 
-        // 群系名单必须就是整张调色板。矿井的群系判定看的是结构起点那一格，而起点在 y -64 到 -10，
+        // 群系名单必须就是整张调色板。矿井的群系判定看的是结构起点那一格，而起点在 y -62 到 -10，
         // 那里是洞穴群系；只列一部分群系就等于让地下群系决定矿井生不生
         Registry<Biome> biomeRegistry = access.registryOrThrow(Registries.BIOME);
         Set<ResourceLocation> missing = ids(biomeRegistry.getTag(PALETTE).orElseThrow());
@@ -277,6 +285,8 @@ public final class ChronoMineshaftTests {
         PaletteBiomeSource source =
                 new PaletteBiomeSource(preset, biomes.getTag(PALETTE).orElseThrow());
         NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(source, settings);
+        int writableMinY = generator.getMinY() + 1;
+        helper.assertTrue(ChronoMineshaftStructure.BAND_MIN_Y - 1 == writableMinY, "reserve one writable floor layer");
         RandomState randomState = RandomState.create(settings.value(), access.lookupOrThrow(Registries.NOISE), SEED);
         ChronoMineshaftStructure mineshaft = new ChronoMineshaftStructure(
                 new Structure.StructureSettings(biomes.getTag(MINESHAFT_BIOMES).orElseThrow()));
@@ -332,8 +342,7 @@ public final class ChronoMineshaftTests {
 
                 var box = container.calculateBoundingBox();
                 helper.assertTrue(
-                        box.minY() >= ChronoMineshaftStructure.BAND_MIN_Y
-                                && box.maxY() <= ChronoMineshaftStructure.BAND_MAX_Y,
+                        box.minY() - 1 >= writableMinY && box.maxY() <= -10,
                         "the mineshaft at " + chunk + " must stay inside y " + ChronoMineshaftStructure.BAND_MIN_Y
                                 + ".." + ChronoMineshaftStructure.BAND_MAX_Y + ", got " + box);
 
@@ -364,6 +373,88 @@ public final class ChronoMineshaftTests {
         }
         helper.assertTrue(
                 chosen.size() > 1, "three far apart shafts must not all end up on the same wood set, got " + chosen);
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void corridorFloorSupportsMinecartsAtWritableLimit(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(3, 3, 3));
+        level.setBlock(pos.above(3), Blocks.STONE.defaultBlockState(), 2);
+        Heightmap.primeHeightmaps(level.getChunkAt(pos), EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG));
+        var bounds = BoundingBox.fromCorners(pos, pos.offset(2, 2, 4));
+        class Corridor extends ChronoMineshaftPieces.MineShaftCorridor {
+            Corridor() {
+                super(0, RandomSource.create(SEED), bounds, Direction.SOUTH, ChronoMineshaftWoods.TWILIGHT_OAK);
+            }
+
+            void checkFloor() {
+                setPlanksBlock(level, bounds, woods().planks(), 0, -1, 0);
+                helper.assertTrue(level.isEmptyBlock(pos.below()), "floor written below the writable box");
+                var writable = BoundingBox.fromCorners(pos.below(), pos.offset(2, 2, 4));
+                setPlanksBlock(level, writable, woods().planks(), 0, -1, 0);
+                helper.assertTrue(level.getBlockState(pos.below()).equals(woods().planks()), "missing corridor floor");
+                helper.assertTrue(
+                        createChest(level, writable, RandomSource.create(SEED), 0, 0, 0, ChronoMineshaftPieces.LOOT),
+                        "minecart rejected at the lowest writable floor");
+            }
+        }
+        new Corridor().checkFloor();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_large")
+    public static void spiderCorridorIsIndependentOfChunkOrder(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var context = StructurePieceSerializationContext.fromLevel(level);
+        BlockPos start = helper.absolutePos(new BlockPos(3, 3, 3));
+        BlockPos end = start.offset(19, 2, 2);
+        BoundingBox box = BoundingBox.fromCorners(start, end);
+        CompoundTag saved = new ChronoMineshaftPieces.MineShaftCorridor(
+                        0, RandomSource.create(SEED), box, Direction.WEST, ChronoMineshaftWoods.TWILIGHT_OAK)
+                .createTag(context);
+        saved.putBoolean("sc", true);
+        saved.putBoolean("hr", false);
+        var chunks =
+                ChunkPos.rangeClosed(new ChunkPos(start), new ChunkPos(end)).toList();
+        var tails = new HashMap<ChunkPos, Long>();
+        List<BlockPos> expected = null;
+        for (var order : List.of(chunks, chunks.reversed())) {
+            for (BlockPos pos : BlockPos.betweenClosed(start.below(2), end.above())) {
+                boolean boundary = pos.getY() == start.getY() - 2 || pos.getY() == end.getY() + 1;
+                level.setBlock(pos, (boundary ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2);
+            }
+            var corridor = new ChronoMineshaftPieces.MineShaftCorridor(saved);
+            for (ChunkPos chunk : order) {
+                Heightmap.primeHeightmaps(level.getChunk(chunk.x, chunk.z), EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG));
+                var random = RandomSource.create(SEED ^ chunk.toLong());
+                var writable = new BoundingBox(
+                        chunk.getMinBlockX(),
+                        start.getY() - 1,
+                        chunk.getMinBlockZ(),
+                        chunk.getMaxBlockX(),
+                        end.getY() + 1,
+                        chunk.getMaxBlockZ());
+                corridor.postProcess(
+                        level,
+                        level.structureManager(),
+                        level.getChunkSource().getGenerator(),
+                        random,
+                        writable,
+                        chunk,
+                        start);
+                long tail = random.nextLong();
+                helper.assertTrue(tails.computeIfAbsent(chunk, key -> tail) == tail, "chunk random stream changed");
+                corridor = new ChronoMineshaftPieces.MineShaftCorridor(corridor.createTag(context));
+            }
+            var spawners = BlockPos.betweenClosedStream(box)
+                    .filter(pos -> level.getBlockState(pos).is(Blocks.SPAWNER))
+                    .map(BlockPos::immutable)
+                    .toList();
+            helper.assertTrue(spawners.size() == 1, "expected one spawner, got " + spawners);
+            helper.assertTrue(expected == null || expected.equals(spawners), "spawner moved after reversing chunks");
+            expected = spawners;
+        }
         helper.succeed();
     }
 

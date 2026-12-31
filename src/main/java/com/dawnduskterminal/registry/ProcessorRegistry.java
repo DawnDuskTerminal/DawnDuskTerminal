@@ -1,11 +1,11 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.structure.BandProcessor;
-import com.dawnduskterminal.structure.HospitalProcessor;
-import com.dawnduskterminal.structure.WarehouseCargoProcessor;
-import com.dawnduskterminal.structure.WatchtowerProcessor;
+import com.dawnduskterminal.world.structure.BandProcessor;
+import com.dawnduskterminal.world.structure.HospitalProcessor;
 import com.dawnduskterminal.world.structure.TwilightOakTreehouseProcessor;
+import com.dawnduskterminal.world.structure.WarehouseCargoProcessor;
+import com.dawnduskterminal.world.structure.WatchtowerProcessor;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.neoforged.bus.api.IEventBus;

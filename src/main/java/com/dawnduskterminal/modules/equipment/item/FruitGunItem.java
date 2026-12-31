@@ -81,6 +81,7 @@ public class FruitGunItem extends EnchantableWeaponItem {
 
     private static final List<PendingShot> PENDING_SHOTS = new ArrayList<>();
 
+    // 触发连射时即确定每发的散射方向与力量等级，后续转身或换手不会改变这些参数。
     private record PendingShot(
             FruitGunItem gun, ServerLevel level, Player shooter, long tick, Vec3 direction, int power) {}
 

@@ -171,14 +171,17 @@ public class PrismStaffItem extends EnchantableWeaponItem {
 
         List<PrismBeamPayload.Ray> splits =
                 connected ? split(level, player, hit.end(), hit.entity(), power) : List.of();
-        PacketDistributor.sendToPlayersNear(
-                level,
-                null,
-                player.getX(),
-                player.getY(),
-                player.getZ(),
-                PARTICLE_RADIUS,
-                new PrismBeamPayload(from, main, splits));
+        sendBeam(level, player.position(), new PrismBeamPayload(from, main, splits));
+    }
+
+    private static void sendBeam(ServerLevel level, Vec3 center, PrismBeamPayload beam) {
+        PrismBeamPayload.Precise precise = new PrismBeamPayload.Precise(beam);
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(center) < PARTICLE_RADIUS * PARTICLE_RADIUS) {
+                PacketDistributor.sendToPlayer(
+                        player, player.connection.hasChannel(PrismBeamPayload.Precise.TYPE) ? precise : beam);
+            }
+        }
     }
 
     /**

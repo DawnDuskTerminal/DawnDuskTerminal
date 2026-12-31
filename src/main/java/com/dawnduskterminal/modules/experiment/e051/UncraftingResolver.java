@@ -3,8 +3,12 @@ package com.dawnduskterminal.modules.experiment.e051;
 import com.dawnduskterminal.compat.TwilightUncrafting;
 import com.dawnduskterminal.modules.machine.crafting.TowerKeyShapedRecipe;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -16,6 +20,7 @@ import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -42,13 +47,24 @@ public final class UncraftingResolver {
     private static final int GRID = 3;
 
     /**
-     * 算这一次加工。原料为空、没有任何配方可走时给 {@link UncraftingPlan#none()}
+     * 原料为空、原料含有内容物或没有可用配方时，返回 {@link UncraftingPlan#none()}。
      *
      * <p>这是「全部配方 × 条件」的一次扫描，比熔炉那套 {@code CachedCheck} 贵得多，调用方必须自己缓存
      * （见 {@code Experiment051BlockEntity}），别每 tick 都调
      */
     public static UncraftingPlan resolve(Level level, ItemStack input) {
         if (input.isEmpty()) {
+            return UncraftingPlan.none();
+        }
+        ItemContainerContents contents = input.get(DataComponents.CONTAINER);
+        if (contents != null && contents.nonEmptyItems().iterator().hasNext()) {
+            return UncraftingPlan.none();
+        }
+        if (!input.getOrDefault(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY)
+                        .isEmpty()
+                || !input.getOrDefault(DataComponents.BEES, List.of()).isEmpty()
+                || !input.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)
+                        .isEmpty()) {
             return UncraftingPlan.none();
         }
         TwilightUncrafting.Config config = TwilightUncrafting.config();

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.portal.logic;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
+import com.dawnduskterminal.modules.machine.world.AntibuilderType2Field;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,7 +16,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
 import twilightforest.data.tags.BlockTagGenerator;
 
 import java.util.ArrayDeque;
@@ -66,7 +69,8 @@ final class ArrivalGate {
         BlockPos existing = findPortal(
                 level, loc, pos -> !rejected.contains(pos) && isUsablePool(level, pos, rejected), false, false);
         if (existing != null) {
-            return new BuildResult(boundaryLanding(level, entity, existing), existing);
+            Vec3 landing = landingAt(level, entity, existing);
+            if (landing != null) return new BuildResult(landing, existing);
         }
         BlockPos spot = findPortal(level, loc, pos -> isIdealForPortal(level, pos));
         if (spot == null) {
@@ -78,15 +82,12 @@ final class ArrivalGate {
         if (spot == null) {
             spot = findLandFallback(level, clamped);
         }
-        if (spot == null) {
-            spot = buildFallbackPlatform(level, clamped);
-        }
-        makePortalAt(level, spot);
-        return new BuildResult(boundaryLanding(level, entity, spot), spot);
-    }
-
-    static Vec3 landingAt(ServerLevel level, LivingEntity entity, BlockPos portal) {
-        return boundaryLanding(level, entity, portal);
+        boolean platform = spot == null;
+        if (platform) spot = findFallbackPlatform(level, clamped);
+        if (spot == null || !canBuild(level, spot, entity, platform)) return null;
+        makePortalAt(level, spot, platform);
+        Vec3 landing = landingAt(level, entity, spot);
+        return landing == null ? null : new BuildResult(landing, spot);
     }
 
     private static BlockPos findPortal(ServerLevel level, Vec3 loc, Predicate<BlockPos> predicate) {
@@ -115,6 +116,7 @@ final class ArrivalGate {
         for (int rx = originX - RANGE; rx <= originX + RANGE; rx++) {
             double xWeight = rx + 0.5D - loc.x;
             for (int rz = originZ - RANGE; rz <= originZ + RANGE; rz++) {
+                if (skipSea && !fitsPortalFootprint(level, rx, rz)) continue;
                 double zWeight = rz + 0.5D - loc.z;
                 // 先取区块再读高度图：未加载区块的 getHeight 会直接返回 minBuildHeight
                 int scan = scanHeight(level, rx, rz);
@@ -158,9 +160,17 @@ final class ArrivalGate {
         return spot;
     }
 
+    private static boolean fitsPortalFootprint(ServerLevel level, int x, int z) {
+        var border = level.getWorldBorder();
+        return x - 1 >= border.getMinX()
+                && x + 3 <= border.getMaxX()
+                && z - 1 >= border.getMinZ()
+                && z + 3 <= border.getMaxZ();
+    }
+
     /**
      * 三档选点都失败时，在较大范围内按高度图寻找一块可用的陆地。
-     * 找不到陆地时返回 {@code null}，由 {@link #buildFallbackPlatform} 铺实心地基兜底。
+     * 找不到陆地时返回 {@code null}，由 {@link #findFallbackPlatform} 铺实心地基兜底。
      */
     private static BlockPos findLandFallback(ServerLevel level, BlockPos origin) {
         int step = 4;
@@ -172,6 +182,7 @@ final class ArrivalGate {
                     }
                     int x = origin.getX() + dx;
                     int z = origin.getZ() + dz;
+                    if (!fitsPortalFootprint(level, x, z)) continue;
                     level.getChunk(x >> 4, z >> 4);
                     int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     if (surface <= level.getMinBuildHeight() || surface >= level.getMaxBuildHeight()) {
@@ -193,20 +204,15 @@ final class ArrivalGate {
 
     /**
      * 找不到陆地时的保底位置：取来源列的地表高度，在 4 乘 4 门座下铺一层实心地基。
-     * 与 {@code PortalForcer.createPortal} 的兜底平台同一思路，任何情况下都返回可用门位。
+     * 地基、门座或净空范围内有受保护方块时，放弃建门。
      */
-    private static BlockPos buildFallbackPlatform(ServerLevel level, BlockPos origin) {
+    private static BlockPos findFallbackPlatform(ServerLevel level, BlockPos origin) {
         level.getChunk(origin.getX() >> 4, origin.getZ() >> 4);
         BlockPos height = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, origin);
         int targetY = height.getY() <= level.getMinBuildHeight() ? origin.getY() : height.getY();
         int y = Mth.clamp(targetY, level.getMinBuildHeight() + 2, level.getMaxBuildHeight() - 6);
         BlockPos base = new BlockPos(origin.getX(), y, origin.getZ());
-        BlockState foundation = RosyGround.ROSY_DIRT.get().defaultBlockState();
-        for (int dz = -1; dz <= 2; dz++) {
-            for (int dx = -1; dx <= 2; dx++) {
-                level.setBlockAndUpdate(base.offset(dx, -1, dz), foundation);
-            }
-        }
+        if (!PortalShape.canWriteBox(level, base.offset(-1, -1, -1), base.offset(2, 5, 2))) return null;
         return base;
     }
 
@@ -223,55 +229,64 @@ final class ArrivalGate {
 
     /** 照 TFTeleporter.isIdealForPortal：4 乘 4 的地面全是土类方块，上方全是可替换方块，且不含流体 */
     private static boolean isIdealForPortal(ServerLevel level, BlockPos pos) {
-        for (int dz = -1; dz <= 2; dz++) {
-            for (int dx = -1; dx <= 2; dx++) {
-                for (int dy = 0; dy <= 5; dy++) {
-                    BlockState state = level.getBlockState(pos.offset(dx, dy, dz));
-                    if (state.is(BlockTags.FEATURES_CANNOT_REPLACE)
-                            || !state.getFluidState().isEmpty()
-                            || (dy == 0 && !state.is(BlockTags.DIRT))
-                            || (dy >= 1 && !state.canBeReplaced())) {
-                        return false;
-                    }
-                }
-            }
-        }
-        return true;
+        return fitsPortal(level, pos, state -> state.is(BlockTags.DIRT));
     }
 
     /** 与暮色森林的 isOkayForPortal 相同，但入口只落在地表：地面必须是固体，不能是海面或水下 */
     private static boolean isOkayForPortal(ServerLevel level, BlockPos pos) {
+        return fitsPortal(level, pos, BlockState::isSolid);
+    }
+
+    /** 回退选点只在空气格上建门，因此 4 乘 4 乘 6 的范围内不得有流体或不可替换方块 */
+    private static boolean isOkayForFallbackPortal(ServerLevel level, BlockPos pos) {
+        return fitsPortal(level, pos, BlockState::canBeReplaced);
+    }
+
+    private static boolean fitsPortal(ServerLevel level, BlockPos pos, Predicate<BlockState> ground) {
         for (int dz = -1; dz <= 2; dz++) {
             for (int dx = -1; dx <= 2; dx++) {
                 for (int dy = 0; dy <= 5; dy++) {
-                    BlockState state = level.getBlockState(pos.offset(dx, dy, dz));
-                    if (state.is(BlockTags.FEATURES_CANNOT_REPLACE)
-                            || !state.getFluidState().isEmpty()
-                            || (dy == 0 && !state.isSolid())
-                            || (dy >= 1 && !state.canBeReplaced())) {
+                    BlockPos cell = pos.offset(dx, dy, dz);
+                    BlockState state = level.getBlockState(cell);
+                    if (!state.getFluidState().isEmpty()
+                            || !(dy == 0 ? ground.test(state) : state.canBeReplaced())
+                            || !PortalShape.canWrite(level, cell, state)) {
                         return false;
                     }
+                }
+                BlockPos below = pos.offset(dx, -1, dz);
+                BlockState state = level.getBlockState(below);
+                if (needsDirt(level, below, state, inPool(dx, dz)) && !PortalShape.canWrite(level, below, state)) {
+                    return false;
                 }
             }
         }
         return true;
     }
 
-    /** 回退选点只在空气格上建门，因此 4 乘 4 乘 6 的范围内不得有流体或不可替换方块 */
-    private static boolean isOkayForFallbackPortal(ServerLevel level, BlockPos pos) {
+    /** 在首次写入前检查反建场，并确认建门后四圈内至少有一处安全落点。 */
+    private static boolean canBuild(ServerLevel level, BlockPos pos, LivingEntity entity, boolean platform) {
+        BlockState dirt = RosyGround.ROSY_DIRT.get().defaultBlockState();
+        BlockState grass = RosyGround.ROSY_GRASS.get().defaultBlockState();
+        BlockState portal = PortalRoute.OVERWORLD.block().defaultBlockState();
         for (int dz = -1; dz <= 2; dz++) {
             for (int dx = -1; dx <= 2; dx++) {
-                for (int dy = 0; dy <= 5; dy++) {
-                    BlockState state = level.getBlockState(pos.offset(dx, dy, dz));
-                    if (state.is(BlockTags.FEATURES_CANNOT_REPLACE)
-                            || !state.getFluidState().isEmpty()
-                            || !state.canBeReplaced()) {
-                        return false;
-                    }
+                boolean pool = inPool(dx, dz);
+                BlockPos cell = pos.offset(dx, 0, dz);
+                BlockPos below = cell.below();
+                BlockState floor = level.getBlockState(below);
+                if ((platform || needsDirt(level, below, floor, pool))
+                        && AntibuilderType2Field.preventsChange(level, below, floor, dirt)) return false;
+                BlockState target = pool ? portal : grass;
+                if (AntibuilderType2Field.preventsChange(level, cell, level.getBlockState(cell), target)) return false;
+                for (int dy = 1; dy <= 5; dy++) {
+                    BlockPos clear = cell.above(dy);
+                    if (AntibuilderType2Field.preventsChange(
+                            level, clear, level.getBlockState(clear), Blocks.AIR.defaultBlockState())) return false;
                 }
             }
         }
-        return true;
+        return landingAt(level, entity, pos, true) != null;
     }
 
     /**
@@ -279,7 +294,7 @@ final class ArrivalGate {
      * 门池正下方只在原方块为土类、可替换方块或空气时补土，上方清出 4 乘 4 乘 5 的净空，
      * 草圈顶面补植自然装饰
      */
-    private static void makePortalAt(ServerLevel level, BlockPos pos) {
+    private static void makePortalAt(ServerLevel level, BlockPos pos, boolean platform) {
         BlockState grass = RosyGround.ROSY_GRASS.get().defaultBlockState();
         for (int dz = -1; dz <= 2; dz++) {
             for (int dx = -1; dx <= 2; dx++) {
@@ -290,39 +305,15 @@ final class ArrivalGate {
             }
         }
         BlockState dirt = RosyGround.ROSY_DIRT.get().defaultBlockState();
-        for (int dz = 0; dz <= 1; dz++) {
-            for (int dx = 0; dx <= 1; dx++) {
-                BlockPos below = pos.offset(dx, -1, dz);
-                if (below.getY() < level.getMinBuildHeight()) {
-                    continue;
-                }
-                BlockState state = level.getBlockState(below);
-                if (state.is(BlockTags.DIRT)
-                        || state.is(BlockTags.REPLACEABLE)
-                        || state.isAir()
-                        || !state.getFluidState().isEmpty()) {
-                    level.setBlockAndUpdate(below, dirt);
-                }
-            }
-        }
-        // 池边与池底一样不得直接压在流体上；缺支撑或下方是流体时补一层霞土
         for (int dz = -1; dz <= 2; dz++) {
             for (int dx = -1; dx <= 2; dx++) {
-                if (inPool(dx, dz)) {
-                    continue;
-                }
                 BlockPos below = pos.offset(dx, -1, dz);
-                if (below.getY() < level.getMinBuildHeight()) {
-                    continue;
-                }
-                BlockState state = level.getBlockState(below);
-                if (!state.isFaceSturdy(level, below, Direction.UP)
-                        || !state.getFluidState().isEmpty()) {
+                if (platform || needsDirt(level, below, level.getBlockState(below), inPool(dx, dz))) {
                     level.setBlockAndUpdate(below, dirt);
                 }
             }
         }
-        BlockState portal = UnstableLiquid.BLOCK.get().defaultBlockState();
+        BlockState portal = PortalRoute.OVERWORLD.block().defaultBlockState();
         for (int dz = 0; dz <= 1; dz++) {
             for (int dx = 0; dx <= 1; dx++) {
                 level.setBlock(pos.offset(dx, 0, dz), portal, Block.UPDATE_CLIENTS);
@@ -347,6 +338,13 @@ final class ArrivalGate {
                 "DawnDuskTerminal arrival portal built at {} {} {}", pos.getX(), pos.getY(), pos.getZ());
     }
 
+    private static boolean needsDirt(ServerLevel level, BlockPos below, BlockState state, boolean interior) {
+        if (!state.getFluidState().isEmpty()) return true;
+        return interior
+                ? state.is(BlockTags.DIRT) || state.is(BlockTags.REPLACEABLE) || state.isAir()
+                : !state.isFaceSturdy(level, below, Direction.UP);
+    }
+
     private static boolean inPool(int dx, int dz) {
         return dx >= 0 && dx <= 1 && dz >= 0 && dz <= 1;
     }
@@ -367,7 +365,7 @@ final class ArrivalGate {
      * {@code rejected}，避免整片海洋被逐格重复搜索。
      */
     private static boolean isUsablePool(ServerLevel level, BlockPos start, Set<BlockPos> rejected) {
-        if (rejected.contains(start) || !level.getBlockState(start).is(UnstableLiquid.BLOCK.get())) {
+        if (rejected.contains(start) || !PortalShape.isUnstableLiquid(level.getBlockState(start))) {
             return false;
         }
         Set<BlockPos> cells = new LinkedHashSet<>();
@@ -386,7 +384,7 @@ final class ArrivalGate {
                 if (cells.contains(side)) {
                     continue;
                 }
-                if (level.getBlockState(side).is(UnstableLiquid.BLOCK.get())) {
+                if (PortalShape.isUnstableLiquid(level.getBlockState(side))) {
                     if (cells.size() >= PortalShape.MAX_WATER) {
                         rejected.addAll(cells);
                         return false;
@@ -407,45 +405,87 @@ final class ArrivalGate {
         return cells.stream().anyMatch(pos -> PortalShape.isCompletePortalPart(level, pos));
     }
 
-    /**
-     * 照 TFTeleporter.getBoundaryPositions 与 placeInExistingPortal：在门池四周找出
-     * 顶面完整、上方无碰撞的边框格，随机取一格作为落脚点；与实体碰撞则改用该列的地表高度
-     */
-    private static Vec3 boundaryLanding(ServerLevel level, LivingEntity entity, BlockPos start) {
-        List<BlockPos> border = boundaryPositions(level, start);
-        BlockPos cell = border.isEmpty() ? start : border.get(level.getRandom().nextInt(border.size()));
-        Vec3 landing = Vec3.atBottomCenterOf(cell.above());
-        if (!level.noCollision(entity, entity.getDimensions(entity.getPose()).makeBoundingBox(landing))) {
-            landing = landing.with(
-                    Direction.Axis.Y,
-                    level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cell.getX(), cell.getZ()));
-        }
-        return landing;
+    /** 优先选择门池边框，边框受阻时逐圈向外搜索，不得退回池内。 */
+    static Vec3 landingAt(ServerLevel level, LivingEntity entity, BlockPos start) {
+        return landingAt(level, entity, start, false);
     }
 
-    private static List<BlockPos> boundaryPositions(ServerLevel level, BlockPos start) {
-        List<BlockPos> result = new ArrayList<>();
+    private static Vec3 landingAt(ServerLevel level, LivingEntity entity, BlockPos start, boolean preview) {
+        List<BlockPos> ring = new ArrayList<>();
         Set<BlockPos> checked = new HashSet<>();
+        Deque<BlockPos> queue = new ArrayDeque<>();
         checked.add(start);
-        checkAdjacent(level, start, checked, result);
-        return result;
-    }
-
-    private static void checkAdjacent(ServerLevel level, BlockPos pos, Set<BlockPos> checked, List<BlockPos> result) {
-        for (Direction facing : Direction.Plane.HORIZONTAL) {
-            BlockPos offset = pos.relative(facing);
-            if (!checked.add(offset)) {
-                continue;
-            }
-            BlockState state = level.getBlockState(offset);
-            if (state.is(UnstableLiquid.BLOCK.get())) {
-                checkAdjacent(level, offset, checked, result);
-            } else if (Block.isFaceFull(state.getCollisionShape(level, offset), Direction.UP)
-                    && level.getBlockState(offset.above())
-                            .getCollisionShape(level, offset.above())
-                            .isEmpty()) {
-                result.add(offset);
+        queue.add(start);
+        int water = 1;
+        while (!queue.isEmpty()) {
+            BlockPos pos = queue.remove();
+            for (Direction facing : Direction.Plane.HORIZONTAL) {
+                BlockPos offset = pos.relative(facing);
+                if (!checked.add(offset)) continue;
+                if (preview
+                        ? inPool(offset.getX() - start.getX(), offset.getZ() - start.getZ())
+                        : PortalShape.isUnstableLiquid(level.getBlockState(offset))) {
+                    if (++water > PortalShape.MAX_WATER) return null;
+                    queue.add(offset);
+                } else {
+                    ring.add(offset);
+                }
             }
         }
+        var dimensions = entity.getDimensions(entity.getPose());
+        AABB cleared = AABB.encapsulatingFullBlocks(start.offset(-1, 1, -1), start.offset(2, 5, 2));
+        for (int distance = 1; distance <= 4; distance++) {
+            List<Vec3> safe = new ArrayList<>();
+            List<BlockPos> next = new ArrayList<>();
+            for (BlockPos cell : ring) {
+                BlockState ground = preview && cleared.contains(Vec3.atCenterOf(cell.above()))
+                        ? RosyGround.ROSY_GRASS.get().defaultBlockState()
+                        : level.getBlockState(cell);
+                if (RouteExit.safeFloorMaterial(ground)
+                        && Block.isFaceFull(ground.getCollisionShape(level, cell), Direction.UP)) {
+                    Vec3 landing = Vec3.atBottomCenterOf(cell.above());
+                    var box = dimensions.makeBoundingBox(landing);
+                    if (preview) {
+                        if (hasPlannedClearance(level, entity, box, cleared)) return landing;
+                    } else if (hasClearance(level, entity, box)) {
+                        safe.add(landing);
+                    }
+                }
+                for (Direction facing : Direction.Plane.HORIZONTAL) {
+                    BlockPos neighbor = cell.relative(facing);
+                    if (checked.add(neighbor)) next.add(neighbor);
+                }
+            }
+            if (!safe.isEmpty()) return safe.get(level.getRandom().nextInt(safe.size()));
+            ring = next;
+        }
+        return null;
+    }
+
+    private static boolean hasPlannedClearance(ServerLevel level, LivingEntity entity, AABB box, AABB cleared) {
+        if (!withinBounds(level, box) || !level.getEntityCollisions(entity, box).isEmpty()) return false;
+        // 门座上方五格将被清空，实体伸出该范围的部分仍须按原地形检查。
+        var outside = Shapes.join(Shapes.create(box), Shapes.create(cleared), BooleanOp.ONLY_FIRST);
+        return outside.toAabbs().stream().allMatch(part -> hasClearance(level, entity, part));
+    }
+
+    private static boolean withinBounds(ServerLevel level, AABB box) {
+        var border = level.getWorldBorder();
+        return box.minY >= level.getMinBuildHeight()
+                && box.maxY <= level.getMaxBuildHeight()
+                && box.minX >= border.getMinX()
+                && box.maxX <= border.getMaxX()
+                && box.minZ >= border.getMinZ()
+                && box.maxZ <= border.getMaxZ();
+    }
+
+    static boolean hasClearance(ServerLevel level, LivingEntity entity, AABB box) {
+        return withinBounds(level, box)
+                && level.noCollision(entity, box)
+                && !level.containsAnyLiquid(box)
+                && BlockPos.betweenClosedStream(box.deflate(1.0E-7D))
+                        .noneMatch(p -> PortalRoute.from(level.getBlockState(p)) != null
+                                || level.getBlockState(p).is(BlockTags.PORTALS)
+                                || level.getBlockState(p).is(BlockTags.FIRE));
     }
 }

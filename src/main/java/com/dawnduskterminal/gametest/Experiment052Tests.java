@@ -1,5 +1,7 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.e052.CarminiteShrapnelEntity;
 import com.dawnduskterminal.modules.experiment.e052.Experiment052Block;
@@ -10,12 +12,12 @@ import com.dawnduskterminal.modules.machine.content.CarminiteFire;
 import com.dawnduskterminal.world.CarminiteBlast;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -29,14 +31,21 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.ticks.LevelChunkTicks;
+import net.minecraft.world.ticks.SavedTick;
+import net.minecraft.world.ticks.ScheduledTick;
+import net.minecraft.world.ticks.TickPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
  * 试验物品 052 的规格
@@ -199,6 +208,126 @@ public final class Experiment052Tests {
                     "a block inside the blast radius must chain-detonate instead of being destroyed");
             helper.succeed();
         });
+    }
+
+    private static ScheduledTick<Block> scheduledBlock(ServerLevel level, BlockPos pos, Block block) {
+        LevelChunkTicks<Block> ticks =
+                (LevelChunkTicks<Block>) level.getChunkAt(pos).getBlockTicks();
+        return ticks.getAll()
+                .filter(tick -> tick.type() == block && tick.pos().equals(pos))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("missing tick for " + block + " at " + pos));
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void mixedChainKeepsTheEarliestFiveFuses(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Experiment052Block block = Experiment052.BLOCK.get();
+        BlockPos centre = helper.absolutePos(CENTRE);
+        BlockPos longFuse = centre.west();
+        BlockPos shortFuse = centre.east();
+        BlockPos sixth = centre.south().east();
+        List<BlockPos> nearest = List.of(longFuse, shortFuse, centre.north(), centre.south(), centre.above());
+        for (BlockPos pos : nearest) {
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+        }
+        level.setBlockAndUpdate(sixth, block.defaultBlockState());
+        level.setBlockAndUpdate(longFuse.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        level.removeBlock(longFuse.west(), false);
+        long now = level.getGameTime();
+        helper.assertTrue(scheduledBlock(level, longFuse, block).triggerTick() == now + 60, "expected redstone fuse");
+        block.chainIgnite(level, shortFuse, 1);
+        ScheduledTick<Block> first = scheduledBlock(level, shortFuse, block);
+        level.scheduleTick(longFuse, Blocks.STONE, 27);
+        level.scheduleTick(longFuse, Fluids.WATER, 28);
+        ScheduledTick<Block> unrelated = scheduledBlock(level, longFuse, Blocks.STONE);
+
+        CarminiteBlast.large(level, centre.getX() + 0.5D, centre.getY() + 0.5D, centre.getZ() + 0.5D);
+
+        for (BlockPos pos : nearest) {
+            helper.assertTrue(level.getBlockState(pos).getValue(Experiment052Block.ACTIVE), "not armed at " + pos);
+            long delay = scheduledBlock(level, pos, block).triggerTick() - now;
+            helper.assertTrue(delay >= 1 && delay <= 10, "invalid chain delay " + delay + " at " + pos);
+        }
+        helper.assertTrue(level.getBlockState(sixth).equals(block.defaultBlockState()), "sixth must remain intact");
+        helper.assertFalse(level.getBlockTicks().hasScheduledTick(sixth, block), "must not chain a sixth block");
+        helper.assertTrue(scheduledBlock(level, shortFuse, block) == first, "must retain the original short fuse");
+        block.chainIgnite(level, longFuse, 1);
+        ScheduledTick<Block> shortened = scheduledBlock(level, longFuse, block);
+        block.chainIgnite(level, longFuse, 10);
+        helper.assertTrue(shortened.triggerTick() == now + 1, "repeated chain must shorten a longer fuse");
+        helper.assertTrue(scheduledBlock(level, longFuse, block) == shortened, "repeated chain must not postpone");
+        helper.assertTrue(scheduledBlock(level, longFuse, Blocks.STONE) == unrelated, "other block tick changed");
+        helper.assertTrue(level.getFluidTicks().hasScheduledTick(longFuse, Fluids.WATER), "fluid tick removed");
+        for (BlockPos pos : nearest) {
+            level.removeBlock(pos, false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void simultaneousFusesBothDetonateOnTime(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Experiment052Block block = Experiment052.BLOCK.get();
+        BlockPos first = helper.absolutePos(CENTRE);
+        BlockPos second = (first.getX() & 15) == 15 ? first.west() : first.east();
+        // 两枚方雷位于同一区块，第一枚引爆时第二枚已进入本刻的执行队列。
+        for (BlockPos pos : List.of(first, second)) {
+            level.setBlockAndUpdate(pos, block.defaultBlockState());
+            block.chainIgnite(level, pos, 4);
+        }
+        helper.runAfterDelay(4, () -> {
+            for (BlockPos pos : List.of(first, second)) {
+                helper.assertFalse(level.getBlockState(pos).is(block), "a due fuse was postponed at " + pos);
+                helper.assertFalse(
+                        level.getBlockTicks().hasScheduledTick(pos, block), "unexpected extra fuse at " + pos);
+            }
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void replacedBlockIgnoresOldFuse(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Experiment052Block block = Experiment052.BLOCK.get();
+        BlockPos pos = helper.absolutePos(CENTRE);
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        block.chainIgnite(level, pos, 1);
+        level.removeBlock(pos, false);
+        level.setBlockAndUpdate(pos.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        long deadline = level.getGameTime() + 60;
+        helper.assertTrue(scheduledBlock(level, pos, block).triggerTick() == deadline, "old fuse survived replacement");
+        // 模拟已从队列取出、无法撤回的旧刻。
+        level.getBlockState(pos).tick(level, pos, level.getRandom());
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(level.getBlockState(pos).is(block), "old tick detonated the replacement");
+            helper.assertTrue(scheduledBlock(level, pos, block).triggerTick() == deadline, "new fuse changed");
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void pendingFusePreservesSavedTickOrderAndPriority(GameTestHelper helper) {
+        Experiment052Block block = Experiment052.BLOCK.get();
+        BlockPos pos = helper.absolutePos(CENTRE);
+        SavedTick<Block> other = new SavedTick<>(Blocks.STONE, pos, 17, TickPriority.LOW);
+        SavedTick<Block> fuse = new SavedTick<>(block, pos, 60, TickPriority.HIGH);
+        SavedTick<Block> neighbour = new SavedTick<>(block, pos.east(), 21, TickPriority.NORMAL);
+        LevelChunkTicks<Block> ticks = new LevelChunkTicks<>(List.of(other, fuse, neighbour));
+        helper.assertTrue(block.updatePendingFuse(ticks, pos, 3, true), "pending fuse was not shortened");
+        helper.assertFalse(block.updatePendingFuse(ticks, pos, 9, true), "pending fuse was postponed");
+        helper.assertTrue(ticks.peek() == null && ticks.hasScheduledTick(pos, block), "pending index changed");
+        ListTag expected = new ListTag();
+        expected.add(other.save(Block::toString));
+        expected.add(new SavedTick<Block>(block, pos, 3, TickPriority.HIGH).save(Block::toString));
+        expected.add(neighbour.save(Block::toString));
+        helper.assertTrue(ticks.save(100, Block::toString).equals(expected), "saved ticks differ after chain");
+        helper.assertTrue(block.updatePendingFuse(ticks, pos, 60, false), "new ignition retained stale delay");
+        expected.set(1, fuse.save(Block::toString));
+        helper.assertTrue(ticks.save(100, Block::toString).equals(expected), "replacement did not reset delay");
+        helper.succeed();
     }
 
     /**
@@ -374,6 +503,36 @@ public final class Experiment052Tests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void shrapnelDetonatesOncePerLivingTarget(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Pig first = helper.spawn(EntityType.PIG, 5, 4, 5);
+        Pig second = helper.spawn(EntityType.PIG, 9, 4, 5);
+        var shrapnel = new CarminiteShrapnelEntity(Experiment052.CARMINITE_SHRAPNEL.get(), level) {
+            void hit(Pig target) {
+                onHitEntity(new EntityHitResult(target));
+            }
+        };
+        AtomicInteger blasts = new AtomicInteger();
+        Consumer<ExplosionEvent.Detonate> count = event -> {
+            if (event.getLevel() == level) {
+                blasts.incrementAndGet();
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(ExplosionEvent.Detonate.class, count);
+        try {
+            shrapnel.hit(first);
+            helper.assertTrue(blasts.get() == 1, "the first hit must detonate once");
+            shrapnel.hit(first);
+            helper.assertTrue(blasts.get() == 1, "repeated contact must not detonate again");
+            shrapnel.hit(second);
+            helper.assertTrue(blasts.get() == 2, "the next living target must trigger its own detonation");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(count);
+        }
+        helper.succeed();
+    }
+
     /**
      * 碎片落地：砸在实心顶面上就消失，并在附近地面补几团砷铅铁火焰
      *
@@ -502,17 +661,6 @@ public final class Experiment052Tests {
     }
 
     /** 读一个资源（路径以 / 开头），失败时直接把断言打红 */
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment052Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException e) {
-            helper.assertTrue(false, "failed to read " + resource + ": " + e);
-            return new JsonObject();
-        }
-    }
-
     private static void assertCubeAll(GameTestHelper helper, String modelPath, String texture) {
         JsonObject model = readJson(helper, "/assets/dawnduskterminal/models/" + modelPath + ".json");
         helper.assertTrue(

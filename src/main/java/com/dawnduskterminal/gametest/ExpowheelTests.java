@@ -1,12 +1,13 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelEntity;
 import com.dawnduskterminal.modules.experiment.item.ExpowheelFleshbookItem;
 import com.dawnduskterminal.registry.SoundRegistry;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -23,15 +24,15 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -489,6 +490,71 @@ public final class ExpowheelTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void wheelProtectsPlayersOnlyWhenItsPlayerOwnerIsMissing(GameTestHelper helper) {
+        var wheel = new ExpowheelEntity(ExpowheelFleshbook.EXPOWHEEL.get(), helper.getLevel()) {
+            void hit(Player target) {
+                this.onHitEntity(new EntityHitResult(target));
+            }
+        };
+        Player unownedTarget = plainPlayer(helper);
+        wheel.hit(unownedTarget);
+        helper.assertTrue(unownedTarget.getHealth() < unownedTarget.getMaxHealth(), "无主飞轮应能伤害玩家。");
+        Player shooter = plainPlayer(helper);
+        wheel.setOwner(shooter);
+        shooter.discard();
+        Player target = plainPlayer(helper);
+        wheel.hit(target);
+        helper.assertTrue(target.getHealth() == target.getMaxHealth(), "发射者离线后，飞轮不得误伤玩家。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", skyAccess = true)
+    public static void wheelTracksOnlyLocalEnemiesAfterDimensionChange(GameTestHelper helper) {
+        clearEnemies(helper);
+        ServerLevel level = helper.getLevel();
+        Player player = plainPlayer(helper);
+        FakePlayer shooter = new FakePlayer(level, player.getGameProfile());
+        shooter.moveTo(player.position(), 0.0F, 0.0F);
+        shooter.setOldPosAndRot();
+        Vec3 eye = shooter.getEyePosition();
+        spawnedZombie(helper, eye.x, eye.y - 1.0D, eye.z + 2.0D);
+        spawnedZombie(helper, eye.x + 9.0D, eye.y - 1.0D, eye.z + 5.0D);
+        ExpowheelEntity wheel = new ExpowheelEntity(ExpowheelFleshbook.EXPOWHEEL.get(), level);
+        wheel.setOwner(shooter);
+        Vec3 start = eye.add(6.0D, 0.0D, 5.0D);
+        wheel.setPos(start);
+        wheel.setDeltaMovement(0.0D, TEST_SPEED, 0.0D);
+        wheel.tick();
+        helper.assertTrue(wheel.getDeltaMovement().x < 0.0D, "同维度时，飞轮应优先追踪发射者视线内的敌怪。");
+        shooter.setServerLevel(level.getServer().getLevel(Level.NETHER));
+        wheel.setPos(start);
+        wheel.setDeltaMovement(0.0D, TEST_SPEED, 0.0D);
+        wheel.tick();
+        helper.assertTrue(wheel.getDeltaMovement().x > 0.0D, "发射者切换维度后，飞轮应改为追踪距自身最近的敌怪。");
+        clearEnemies(helper);
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", skyAccess = true)
+    public static void wheelIgnoresSightLineAfterDimensionChange(GameTestHelper helper) {
+        clearEnemies(helper);
+        ServerLevel level = helper.getLevel();
+        Player player = plainPlayer(helper);
+        FakePlayer shooter = new FakePlayer(level, player.getGameProfile());
+        shooter.setPos(player.position());
+        shooter.setXRot(-90.0F);
+        shooter.setOldPosAndRot();
+        ExpowheelEntity wheel = new ExpowheelEntity(ExpowheelFleshbook.EXPOWHEEL.get(), level);
+        wheel.setOwner(shooter);
+        wheel.setPos(shooter.getEyePosition().add(3.0D, 6.0D, 0.0D));
+        wheel.setDeltaMovement(0.0D, TEST_SPEED, 0.0D);
+        shooter.setServerLevel(level.getServer().getLevel(Level.NETHER));
+        wheel.tick();
+        helper.assertTrue(Math.abs(wheel.getDeltaMovement().x) < 1.0E-6D, "发射者切换维度后，飞轮仍受其视线引导。");
+        helper.succeed();
+    }
+
     /**
      * 几何、动画、贴图、物品模型、语言键与两条音效：缺一件客户端那边就是一个紫黑格或原始键
      *
@@ -510,7 +576,7 @@ public final class ExpowheelTests {
                     resource + " must ship inside the mod resources");
         }
 
-        JsonObject model = readJson("/assets/dawnduskterminal/models/item/expowheel_fleshbook.json");
+        JsonObject model = readJson(helper, "/assets/dawnduskterminal/models/item/expowheel_fleshbook.json");
         helper.assertTrue(
                 model.get("parent").getAsString().equals("minecraft:item/generated"),
                 "item/expowheel_fleshbook must stay on minecraft:item/generated, got " + model.get("parent"));
@@ -521,7 +587,7 @@ public final class ExpowheelTests {
                         .equals("dawnduskterminal:item/expowheel_fleshbook"),
                 "item/expowheel_fleshbook must read its own texture, got " + model.getAsJsonObject("textures"));
 
-        JsonObject geometry = readJson("/assets/dawnduskterminal/ysm/expowheel/models/main.json");
+        JsonObject geometry = readJson(helper, "/assets/dawnduskterminal/ysm/expowheel/models/main.json");
         JsonObject description = geometry.getAsJsonArray("minecraft:geometry")
                 .get(0)
                 .getAsJsonObject()
@@ -532,7 +598,8 @@ public final class ExpowheelTests {
                 "the source geometry is laid out for a 256x256 sheet like the tower ghast one, got "
                         + description.get("texture_width") + "x" + description.get("texture_height"));
 
-        JsonObject animation = readJson("/assets/dawnduskterminal/ysm/expowheel/animations/main.animation.json");
+        JsonObject animation =
+                readJson(helper, "/assets/dawnduskterminal/ysm/expowheel/animations/main.animation.json");
         JsonObject bones = animation
                 .getAsJsonObject("animations")
                 .getAsJsonObject("parallel0")
@@ -541,7 +608,7 @@ public final class ExpowheelTests {
                 bones.has("RightMagic") && bones.has("ysmGlowIn") && bones.has("ysmGlowQ"),
                 "the source clip parallel0 must drive the magic bone and the glow rims, got " + bones.keySet());
 
-        JsonObject soundEvents = readJson("/assets/dawnduskterminal/sounds.json");
+        JsonObject soundEvents = readJson(helper, "/assets/dawnduskterminal/sounds.json");
         helper.assertTrue(
                 soundEvents.has("expowheel_shoot") && soundEvents.has("expowheel_ambient"),
                 "sounds.json must declare both events, got its keys " + soundEvents.keySet());
@@ -553,7 +620,7 @@ public final class ExpowheelTests {
                 "the ambient event must be registered as dawnduskterminal:expowheel_ambient");
 
         for (String lang : new String[] {"en_us", "zh_cn"}) {
-            JsonObject words = readJson("/assets/dawnduskterminal/lang/" + lang + ".json");
+            JsonObject words = readJson(helper, "/assets/dawnduskterminal/lang/" + lang + ".json");
             helper.assertTrue(words.has("item.dawnduskterminal.expowheel_fleshbook"), lang + " must name the item");
             helper.assertTrue(
                     words.has("subtitles.dawnduskterminal.expowheel_shoot"), lang + " must carry the shoot subtitle");
@@ -651,19 +718,6 @@ public final class ExpowheelTests {
         player.setYBodyRot(0.0F);
         player.setOldPosAndRot();
         return player;
-    }
-
-    /** 从 mod 资源里读一份 JSON：路径以 {@code /} 开头，相对于 jar 根 */
-    private static JsonObject readJson(String resource) {
-        try (InputStream stream = ExpowheelTests.class.getResourceAsStream(resource)) {
-            if (stream == null) {
-                throw new AssertionError(resource + " must ship inside the mod resources");
-            }
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException problem) {
-            throw new AssertionError("reading " + resource + " failed", problem);
-        }
     }
 
     private ExpowheelTests() {}

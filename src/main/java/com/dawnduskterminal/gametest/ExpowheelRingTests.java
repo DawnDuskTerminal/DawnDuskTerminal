@@ -94,9 +94,13 @@ public final class ExpowheelRingTests {
         target.setPos(player.position().add(0, 3.6, 0));
         float health = target.getHealth();
         for (int age = 1; age <= 8 && target.getHealth() == health; age++) ring.tick();
-        helper.assertTrue(target.getHealth() == health - 5 && target.isOnFire(), "仰投换手后仍应使用投出时的锋利与火焰附加。");
-        helper.assertTrue(
-                target.getLastDamageSource().getWeaponItem().is(ExpowheelFleshbook.RING.get()), "近战来源应当保留投出的环。");
+        helper.assertTrue(target.getHealth() == health - 5, "副手仰投后换手，锋利一级应使飞环造成五点伤害。");
+        var source = target.getLastDamageSource();
+        helper.assertTrue(source.getDirectEntity() == ring, "飞环应为直接伤害实体。");
+        helper.assertTrue(source.getEntity() == player, "投掷者应为伤害责任方。");
+        var weapon = source.getWeaponItem();
+        helper.assertTrue(weapon != stack && ItemStack.isSameItemSameComponents(weapon, stack), "近战来源应当保留投出时的附魔飞环副本。");
+        helper.assertTrue(target.isOnFire(), "副手仰投后换手，火焰附加仍应点燃目标。");
         target.discard();
         ring.discard();
         helper.succeed();

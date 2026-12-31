@@ -262,6 +262,59 @@ public final class Experiment004Tests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void timerChangesMarkChunkUnsaved(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Experiment004BlockEntity machine = placeMachine(level, pos);
+        var chunk = level.getChunkAt(pos);
+        var data = machine.dataAccess();
+        try {
+            chunk.setUnsaved(false);
+            runTicks(level, pos, machine, 1);
+            helper.assertFalse(chunk.isUnsaved(), "空闲时不应将区块标记为待保存。");
+
+            machine.setItem(Experiment004BlockEntity.INPUT_SLOT, new ItemStack(Items.POTATO));
+            machine.setItem(Experiment004BlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+            runTicks(level, pos, machine, 10);
+            chunk.setUnsaved(false);
+            runTicks(level, pos, machine, 1);
+            helper.assertTrue(data.get(Experiment004BlockEntity.DATA_COOK_PROGRESS) == 11, "加工进度应增加一刻。");
+            helper.assertTrue(chunk.isUnsaved(), "持续加工时应将区块标记为待保存。");
+
+            var restored = new Experiment004BlockEntity(pos, level.getBlockState(pos));
+            restored.loadWithComponents(machine.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            for (int i = 0; i < Experiment004BlockEntity.DATA_COUNT; i++) {
+                helper.assertTrue(restored.dataAccess().get(i) == data.get(i), "重新加载后计时数据应保持一致。");
+            }
+
+            machine.setItem(Experiment004BlockEntity.RESULT_SLOT, new ItemStack(Items.STONE));
+            chunk.setUnsaved(false);
+            runTicks(level, pos, machine, 1);
+            helper.assertTrue(data.get(Experiment004BlockEntity.DATA_COOK_PROGRESS) == 0, "产物格受阻时应重置进度。");
+            helper.assertTrue(chunk.isUnsaved(), "重置进度时应将区块标记为待保存。");
+
+            machine.setItem(Experiment004BlockEntity.INPUT_SLOT, ItemStack.EMPTY);
+            int remaining = data.get(Experiment004BlockEntity.DATA_LIT_TIME);
+            chunk.setUnsaved(false);
+            runTicks(level, pos, machine, 1);
+            helper.assertTrue(data.get(Experiment004BlockEntity.DATA_LIT_TIME) == remaining - 1, "余火时间应减少一刻。");
+            helper.assertTrue(chunk.isUnsaved(), "仅有余火时应将区块标记为待保存。");
+
+            machine.setItem(Experiment004BlockEntity.RESULT_SLOT, ItemStack.EMPTY);
+            machine.setItem(Experiment004BlockEntity.INPUT_SLOT, new ItemStack(Items.POTATO));
+            data.set(Experiment004BlockEntity.DATA_LIT_TIME, 11);
+            runTicks(level, pos, machine, 11);
+            chunk.setUnsaved(false);
+            runTicks(level, pos, machine, 1);
+            helper.assertTrue(data.get(Experiment004BlockEntity.DATA_COOK_PROGRESS) == 6, "冷却两刻后进度应减少四刻。");
+            helper.assertTrue(chunk.isUnsaved(), "持续冷却时应将区块标记为待保存。");
+        } finally {
+            chunk.setUnsaved(true);
+        }
+        helper.succeed();
+    }
+
     private static Experiment004BlockEntity placeMachine(ServerLevel level, BlockPos pos) {
         level.setBlockAndUpdate(pos, Experiment004.BLOCK.get().defaultBlockState());
         Experiment004BlockEntity machine = (Experiment004BlockEntity) level.getBlockEntity(pos);

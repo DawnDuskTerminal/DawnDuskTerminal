@@ -1,12 +1,15 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.ExperimentFixtures.aim;
+import static com.dawnduskterminal.gametest.ExperimentFixtures.tickProcess;
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.content.Experiment066;
 import com.dawnduskterminal.modules.experiment.item.Experiment066Item;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -31,9 +34,6 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFEntities;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -136,7 +136,7 @@ public final class Experiment066Tests {
         Player player = aimPlayer(helper);
         Mob golem = stillMob(helper.spawn(EntityType.IRON_GOLEM, 10, 1, 2));
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), player);
-        tickTogether(process, GhastTrapProcess.TOTAL_TICKS, golem);
+        tickProcess(process::tick, GhastTrapProcess.TOTAL_TICKS, golem);
         helper.assertTrue(
                 process.age() == GhastTrapProcess.TOTAL_TICKS,
                 "the field must last exactly " + GhastTrapProcess.TOTAL_TICKS + " ticks, got " + process.age());
@@ -167,7 +167,7 @@ public final class Experiment066Tests {
         helper.assertTrue(
                 Math.abs(golem.getHealth() - expected) < 1.0E-4F,
                 "the golem must take " + PULSE + " per landed hit, expected " + expected + " got " + golem.getHealth());
-        tickTogether(process, 20, golem);
+        tickProcess(process::tick, 20, golem);
         helper.assertTrue(
                 Math.abs(golem.getHealth() - expected) < 1.0E-4F,
                 "a finished field must not hurt anything anymore, got " + golem.getHealth());
@@ -182,17 +182,17 @@ public final class Experiment066Tests {
         bystander.setPos(origin.getX() + 10.5D, origin.getY(), origin.getZ() + 2.5D);
         helper.getLevel().addFreshEntity(bystander);
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), caster);
-        tickTogether(process, 1, bystander);
+        tickProcess(process::tick, 1, bystander);
         helper.assertTrue(
                 Math.abs(bystander.getHealth() - (PLAYER_HEALTH - PULSE)) < 1.0E-4F,
                 "a player standing in the corridor must be hurt on the first tick, expected " + (PLAYER_HEALTH - PULSE)
                         + " got " + bystander.getHealth());
-        tickTogether(process, 9, bystander);
+        tickProcess(process::tick, 9, bystander);
         helper.assertTrue(
                 process.hurtLanded() == 1,
                 "the player's own invulnerability window must swallow the nine ticks after the hit, landed "
                         + process.hurtLanded() + " hits");
-        tickTogether(process, 1, bystander);
+        tickProcess(process::tick, 1, bystander);
         helper.assertTrue(
                 process.hurtLanded() == 2,
                 "the next half second must land another hit, landed " + process.hurtLanded() + " hits");
@@ -211,7 +211,7 @@ public final class Experiment066Tests {
         Mob aside = stillMob(helper.spawn(EntityType.IRON_GOLEM, 14, 1, 2));
         Mob corner = stillMob(helper.spawn(EntityType.IRON_GOLEM, 2, 1, 8));
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), player);
-        tickTogether(process, GhastTrapProcess.TOTAL_TICKS, aside, corner);
+        tickProcess(process::tick, GhastTrapProcess.TOTAL_TICKS, aside, corner);
         helper.assertTrue(
                 process.hurtLanded() == 0,
                 "nothing outside the corridor may be hurt, got " + process.hurtLanded() + " landed hits");
@@ -263,14 +263,14 @@ public final class Experiment066Tests {
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), player);
         Vec3 trap = process.trapCenter();
         double before = zombie.position().distanceTo(trap);
-        tickTogether(process, 1, zombie);
+        tickProcess(process::tick, 1, zombie);
         Vec3 velocity = zombie.getDeltaMovement();
         Vec3 toTrap = trap.subtract(zombie.position()).normalize();
         helper.assertTrue(velocity.length() > 0.0D, "the field must drag its targets, got velocity " + velocity);
         helper.assertTrue(
                 velocity.dot(toTrap) > 0.0D,
                 "the pull must point at the caster's trap point, velocity " + velocity + " toTrap " + toTrap);
-        tickTogether(process, 9, zombie);
+        tickProcess(process::tick, 9, zombie);
         double after = zombie.position().distanceTo(process.trapCenter());
         helper.assertTrue(
                 after < before - 0.5D,
@@ -304,7 +304,7 @@ public final class Experiment066Tests {
         Vec3 trap = process.trapCenter();
         double beforeNear = near.position().distanceTo(trap);
         double beforeAside = horizontalRange(aside, player);
-        tickTogether(process, 1, near, aside);
+        tickProcess(process::tick, 1, near, aside);
         Vec3 velocity = near.getDeltaMovement();
         Vec3 toTrap = trap.subtract(near.position()).normalize();
         helper.assertTrue(
@@ -313,7 +313,7 @@ public final class Experiment066Tests {
         helper.assertTrue(
                 aside.getDeltaMovement().horizontalDistance() < 1.0E-6D,
                 "an item outside the corridor must not be dragged at all, got velocity " + aside.getDeltaMovement());
-        tickTogether(process, 9, near, aside);
+        tickProcess(process::tick, 9, near, aside);
         helper.assertTrue(
                 process.itemsDragged() > 0, "the field must count the items it drags, got " + process.itemsDragged());
         helper.assertTrue(
@@ -400,7 +400,7 @@ public final class Experiment066Tests {
         boss.moveTo(origin.getX() + 8.5D, origin.getY() + 6.0D, origin.getZ() + 2.5D, 0.0F, 0.0F);
         helper.getLevel().addFreshEntity(boss);
         GhastTrapProcess process = GhastTrapProcess.detached(helper.getLevel(), player);
-        tickTogether(process, 40, boss);
+        tickProcess(process::tick, 40, boss);
         float lost = boss.getMaxHealth() - boss.getHealth();
         helper.assertTrue(
                 process.hurtLanded() >= 4,
@@ -454,33 +454,10 @@ public final class Experiment066Tests {
         helper.succeed();
     }
 
-    /** 实体自己那一拍 + 场那一拍，与服务器里「实体先 tick、场在 ServerTickEvent.Post 里跑」同序 */
-    private static void tickTogether(GhastTrapProcess process, int ticks, Entity... entities) {
-        for (int i = 0; i < ticks; i++) {
-            for (Entity entity : entities) {
-                if (entity.isAlive()) {
-                    entity.tick();
-                }
-            }
-            process.tick();
-        }
-    }
-
     /** AI 关掉的木桩：没被拽住的目标得老实待在原地，不然自己溜进走廊 */
     private static Mob stillMob(Mob mob) {
         mob.setNoAi(true);
         return mob;
-    }
-
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment066Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException problem) {
-            helper.assertTrue(false, "failed to read " + resource + ": " + problem);
-            throw new IllegalStateException(problem);
-        }
     }
 
     private static Player aimPlayer(GameTestHelper helper) {
@@ -494,14 +471,6 @@ public final class Experiment066Tests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment066.ITEM.get()));
         aim(player, 0.0F, -90.0F);
         return player;
-    }
-
-    private static void aim(Player player, float yaw, float pitch) {
-        player.setYRot(yaw);
-        player.setXRot(pitch);
-        player.setYHeadRot(yaw);
-        player.setYBodyRot(yaw);
-        player.setOldPosAndRot();
     }
 
     private Experiment066Tests() {}

@@ -1,7 +1,6 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.registry.DimensionRegistry;
-import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoSkyLight;
 import net.minecraft.core.BlockPos;
@@ -66,8 +65,13 @@ public abstract class LightEngineSkyLightMixin {
             return;
         }
         int value = cir.getReturnValue();
-        ChronoLine line = level.isClientSide() ? ChronoLineState.clientLine() : ChronoLineState.serverLine();
-        int max = ChronoSkyLight.maxSkyLight(line, pos.getX(), pos.getZ());
+        int max;
+        if (level.isClientSide()) {
+            var view = ChronoLineState.CLIENT.view();
+            max = ChronoSkyLight.maxSkyLight(view.line(), pos.getX(), pos.getZ(), view.config());
+        } else {
+            max = ChronoSkyLight.maxSkyLight(ChronoLineState.serverLine(), pos.getX(), pos.getZ());
+        }
         if (value > max) {
             cir.setReturnValue(max);
         }

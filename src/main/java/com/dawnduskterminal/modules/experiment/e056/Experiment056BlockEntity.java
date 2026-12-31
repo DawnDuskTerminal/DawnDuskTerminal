@@ -42,17 +42,20 @@ public final class Experiment056BlockEntity extends BlockEntity {
     @Nullable
     private BlockState previousSupport;
 
+    // 起奏前保留已选乐句，供预定在同一刻起奏的邻近方块比较相似度。
     @Nullable
     private OpeningPhrase pendingOpening;
 
     private boolean initialized;
     private boolean powerChecked;
     private boolean powered;
+    // 读档后首次启用时重新对齐公共小节，不从存档中的小节中段续奏。
     private boolean restorePublicBar;
     private boolean playing;
     private long poweredMelodySeed;
     private long nextNoteAt;
     private int motorQuarterTurn;
+    // 客户端以版本号使旧音符失效，即使下一音符仍由同一方块发出。
     private int soundRevision;
 
     public Experiment056BlockEntity(BlockPos pos, BlockState state) {

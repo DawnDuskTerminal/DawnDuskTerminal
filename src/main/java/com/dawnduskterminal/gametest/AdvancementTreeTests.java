@@ -22,6 +22,7 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFEntities;
@@ -38,9 +39,13 @@ public final class AdvancementTreeTests {
     private AdvancementTreeTests() {}
 
     @GameTest(template = "ddt_empty")
-    public static void loginRestoresVisitsButNotRootFromKills(GameTestHelper helper) {
+    public static void loginRestoresVisitsButNotRootFromKills(GameTestHelper helper)
+            throws ReflectiveOperationException {
         var level = helper.getLevel();
-        var player = player(level);
+        UUID id = UUID.randomUUID();
+        var online = BossProgressTests.onlineIndex(helper, id);
+        var player = player(level, id);
+        helper.assertTrue(online.putIfAbsent(id, player) == null, "测试玩家的在线索引不应发生冲突。");
         player.setPos(0, -11, 0);
         ChronoAdvancements.restoreProgress(player);
         ExplorationAdvancements.tick(player);
@@ -49,11 +54,16 @@ public final class AdvancementTreeTests {
         ChronoAdvancements.restoreProgress(player);
         helper.assertTrue(done(player, "enter_chrono") && done(player, "polar_dawn"), "极昼首访记录应当补发两项到访进度。");
         helper.assertFalse(done(player, "root") || done(player, "polar_dusk"), "极昼首访记录不能代替奖杯或极夜记录。");
-        BossProgressTracker.onBossKilled(TFEntities.SNOW_QUEEN.get().create(level), player);
-        helper.assertFalse(done(player, "root"), "仅击杀首领不应完成根进度。");
-        ChronoAdvancements.restoreProgress(player);
-        helper.assertFalse(done(player, "root"), "登录时不应依据击杀记录补发根进度。");
-        helper.succeed();
+        var queen = TFEntities.SNOW_QUEEN.get().create(level);
+        BossProgressTracker.onBossKilled(
+                new LivingDeathEvent(queen, level.damageSources().playerAttack(player)), player);
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(BossProgressTracker.unlocked(player), "服务器刻结束后应当记录首领击杀。");
+            helper.assertFalse(done(player, "root"), "仅击杀首领不应完成根进度。");
+            ChronoAdvancements.restoreProgress(player);
+            helper.assertFalse(done(player, "root"), "登录时不应依据击杀记录补发根进度。");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "ddt_empty")
@@ -86,11 +96,12 @@ public final class AdvancementTreeTests {
     }
 
     private static ServerPlayer player(ServerLevel level) {
+        return player(level, UUID.randomUUID());
+    }
+
+    private static ServerPlayer player(ServerLevel level, UUID id) {
         return new ServerPlayer(
-                level.getServer(),
-                level,
-                new GameProfile(UUID.randomUUID(), "explorer"),
-                ClientInformation.createDefault()) {
+                level.getServer(), level, new GameProfile(id, "explorer"), ClientInformation.createDefault()) {
             @Override
             public void displayClientMessage(Component message, boolean overlay) {}
         };

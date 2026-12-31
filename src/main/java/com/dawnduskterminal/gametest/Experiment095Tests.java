@@ -1,33 +1,36 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.ExperimentFixtures.clearAround;
+import static com.dawnduskterminal.gametest.ExperimentFixtures.stillMob;
+import static com.dawnduskterminal.gametest.ExperimentFixtures.tickProcess;
+import static com.dawnduskterminal.gametest.GameTestResources.readBytes;
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.modules.experiment.e095.Experiment095Item;
 import com.dawnduskterminal.modules.experiment.e095.RequiemProcess;
 import com.dawnduskterminal.modules.experiment.e095.content.Experiment095;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.registry.SoundRegistry;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * 试验物品 095（镇魂曲）的规格
@@ -48,6 +51,66 @@ import java.util.Set;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class Experiment095Tests {
+
+    @GameTest(template = "ddt_empty", batch = "experiment_095")
+    public static void sameTickRestartResetsDurabilityInterval(GameTestHelper helper) {
+        Player caster = helper.makeMockPlayer(GameType.SURVIVAL);
+        caster.setPos(helper.absoluteVec(new Vec3(8.5D, 48.0D, 8.5D)));
+        InteractionHand hand = InteractionHand.MAIN_HAND;
+        ItemStack first = new ItemStack(Experiment095.ITEM.get());
+        ItemStack replacement = first.copy();
+        caster.setItemInHand(hand, first);
+        first.use(helper.getLevel(), caster, hand);
+        helper.runAfterDelay(19, () -> {
+            helper.assertTrue(RequiemProcess.isActive(caster), "The first use must start a server process");
+            caster.stopUsingItem();
+            caster.setItemInHand(hand, replacement);
+            replacement.use(helper.getLevel(), caster, hand);
+        });
+        helper.runAfterDelay(20, () -> {
+            if (replacement.isDamaged()) {
+                caster.stopUsingItem();
+                helper.fail("The replacement inherited the previous 19 ticks");
+            }
+            replacement.use(helper.getLevel(), caster, hand);
+        });
+        helper.runAfterDelay(39, () -> {
+            caster.stopUsingItem();
+            helper.assertTrue(replacement.getDamageValue() == 1, "Repeated use must not reset the 20-tick interval");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "ddt_empty", batch = "experiment_095")
+    public static void restartingDuringHitStopsRequiem(GameTestHelper helper) {
+        Player caster = usingPlayer(helper);
+        caster.setPos(helper.absoluteVec(new Vec3(8.5D, 96.0D, 8.5D)));
+        RequiemProcess process = RequiemProcess.start(helper.getLevel(), caster);
+        tickProcess(process::tick, RequiemProcess.CHARGE_TICKS - 1);
+        Mob left = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(6.5D, 96.0D, 8.5D)));
+        Mob right = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(10.5D, 96.0D, 8.5D)));
+        Consumer<LivingIncomingDamageEvent> restart = event -> {
+            if (event.getSource().getEntity() == caster && !process.finished()) {
+                caster.stopUsingItem();
+                caster.getMainHandItem().use(helper.getLevel(), caster, InteractionHand.MAIN_HAND);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(LivingIncomingDamageEvent.class, restart);
+        try {
+            process.tick();
+            helper.assertTrue(
+                    process.finished() && RequiemProcess.isActive(caster), "The hit must restart the requiem");
+            helper.assertTrue(process.strikeTries() == 1, "The old requiem must stop after the first target");
+            helper.assertTrue(process.charges() == 0, "The old requiem must not charge the first second");
+            helper.assertTrue(process.rings() == 1, "The old requiem must not emit its second ring");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(restart);
+            caster.stopUsingItem();
+            left.discard();
+            right.discard();
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "ddt_empty", batch = "experiment_095")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
@@ -107,7 +170,7 @@ public final class Experiment095Tests {
 
         // 起手那 1 秒是充能：一点伤害都不出，连点右键因此白不了打。这 19 tick 只推过程、不推木桩——
         // 木桩是「同一个批次里并排跑的其它用例」的活靶子（32 格内什么都有），多 tick 十几下就会吃到外来伤害
-        tickOnly(process, RequiemProcess.CHARGE_TICKS - 1);
+        tickProcess(process::tick, RequiemProcess.CHARGE_TICKS - 1);
         helper.assertTrue(
                 Math.abs(golem.getHealth() - beforeCharge) < 1.0E-4F,
                 "the " + RequiemProcess.CHARGE_TICKS + " tick charge must deal no damage, the golem went from "
@@ -116,7 +179,7 @@ public final class Experiment095Tests {
         helper.assertTrue(
                 process.strikeTries() == 0,
                 "nothing may even try to hurt during the charge, tried " + process.strikeTries() + " times");
-        tickTogether(process, 1, golem);
+        tickProcess(process::tick, 1, golem);
         float expected = beforeCharge - pulse;
         helper.assertTrue(
                 Math.abs(golem.getHealth() - expected) < 1.0E-4F,
@@ -131,7 +194,7 @@ public final class Experiment095Tests {
         // 判据取「掉了半发以上」而不是「掉了一点」：并排跑的其它用例可能给木桩留两点外来伤害
         int secondPulseAt = -1;
         for (int tick = 1; tick <= 20 && secondPulseAt < 0; tick++) {
-            tickTogether(process, 1, golem);
+            tickProcess(process::tick, 1, golem);
             if (golem.getHealth() <= expected - pulse * 0.5F) {
                 secondPulseAt = tick;
             }
@@ -154,14 +217,14 @@ public final class Experiment095Tests {
     public static void lettingGoEndsTheRequiem(GameTestHelper helper) {
         Player caster = usingPlayer(helper);
         RequiemProcess process = RequiemProcess.detached(helper.getLevel(), caster, 0);
-        tickOnly(process, 1);
+        tickProcess(process::tick, 1);
         helper.assertFalse(process.finished(), "the requiem must still be running while the button is held");
         caster.stopUsingItem();
-        tickOnly(process, 1);
+        tickProcess(process::tick, 1);
         helper.assertTrue(
                 process.finished(),
                 "letting go of the button must end the requiem, otherwise the loop never gets its stop packet");
-        tickOnly(process, 5);
+        tickProcess(process::tick, 5);
         helper.assertTrue(process.age() == 1, "a finished requiem must not tick any more, got " + process.age());
         helper.succeed();
     }
@@ -172,14 +235,14 @@ public final class Experiment095Tests {
         ItemStack stack = caster.getUseItem();
         RequiemProcess process = RequiemProcess.detached(helper.getLevel(), caster, 0);
         // 前 19 tick 一点不扣：第一次扣费在整整 1 秒那一刻
-        tickOnly(process, 19);
+        tickProcess(process::tick, 19);
         helper.assertTrue(
                 stack.getDamageValue() == 0, "the first second must not be charged yet, got " + stack.getDamageValue());
-        tickOnly(process, 1);
+        tickProcess(process::tick, 1);
         helper.assertTrue(
                 stack.getDamageValue() == 1,
                 "one second of playing must cost exactly one durability, got " + stack.getDamageValue());
-        tickOnly(process, 20);
+        tickProcess(process::tick, 20);
         helper.assertTrue(
                 stack.getDamageValue() == 2,
                 "two seconds of playing must cost two durability, got " + stack.getDamageValue());
@@ -287,65 +350,6 @@ public final class Experiment095Tests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment095.ITEM.get()));
         player.startUsingItem(InteractionHand.MAIN_HAND);
         return player;
-    }
-
-    /**
-     * 只清自己这座结构里的活物
-     *
-     * <p><b>不能按半径清</b>：同一批次里并排跑的用例只隔十几格，按 32 格清会把隔壁用例的木桩、羊一起清掉
-     * （{@code EquipmentTests#carminiteFieldIsCylindrical} 隔着十几格摆羊，清掉之后它等满 20 tick 也看不到伤害）。
-     * 自己的木桩都在结构里，所以结构范围就是该清的边界
-     */
-    private static void clearAround(GameTestHelper helper, Player caster) {
-        for (LivingEntity stray : helper.getLevel()
-                .getEntitiesOfClass(LivingEntity.class, helper.getBounds().deflate(0.5D), other -> other != caster)) {
-            stray.discard();
-        }
-    }
-
-    /** 只走过程那一拍，不碰实体：扣耐久与数圈数用得上 */
-    private static void tickOnly(RequiemProcess process, int ticks) {
-        for (int i = 0; i < ticks; i++) {
-            process.tick();
-        }
-    }
-
-    /** 实体自己那一拍 + 过程那一拍，与服务器里「实体先 tick、过程在 ServerTickEvent.Post 里跑」同序 */
-    private static void tickTogether(RequiemProcess process, int ticks, Entity... entities) {
-        for (int i = 0; i < ticks; i++) {
-            for (Entity entity : entities) {
-                if (entity.isAlive()) {
-                    entity.tick();
-                }
-            }
-            process.tick();
-        }
-    }
-
-    /** 不会自己挪窝的木桩：关掉 AI 与重力，距离才不会变 */
-    private static Mob stillMob(Mob mob) {
-        mob.setNoAi(true);
-        mob.setNoGravity(true);
-        mob.setDeltaMovement(Vec3.ZERO);
-        return mob;
-    }
-
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try {
-            return JsonParser.parseString(new String(readBytes(helper, resource), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (RuntimeException problem) {
-            throw new AssertionError("parsing " + resource + " failed", problem);
-        }
-    }
-
-    private static byte[] readBytes(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment095Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return stream.readAllBytes();
-        } catch (IOException problem) {
-            throw new AssertionError("reading " + resource + " failed", problem);
-        }
     }
 
     private Experiment095Tests() {}

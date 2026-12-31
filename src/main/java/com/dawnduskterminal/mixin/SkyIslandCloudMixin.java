@@ -6,7 +6,6 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -26,8 +25,7 @@ public abstract class SkyIslandCloudMixin {
     @Inject(method = "applyBiomeDecoration", at = @At("TAIL"))
     private void ddt$cloudSkyIslands(
             WorldGenLevel level, ChunkAccess chunk, StructureManager structures, CallbackInfo ci) {
-        if ((Object) this instanceof NoiseBasedChunkGenerator generator
-                && ChronoDimensionProbe.isChrono(generator.generatorSettings().value())) {
+        if (ChronoDimensionProbe.isChrono((ChunkGenerator) (Object) this)) {
             SkyIslandClouds.process(level, chunk);
         }
     }

@@ -33,6 +33,7 @@ public final class Experiment056Melody {
     private int[] barMidi = new int[0];
     private int[] barTicks = new int[0];
     private int[] barIntensity = new int[0];
+    // 游标按音符事件推进，小节内的时间则按事件时长累计，休止也占用时间。
     private int cursor;
     private int consumed;
     private int previousMidi = REST;

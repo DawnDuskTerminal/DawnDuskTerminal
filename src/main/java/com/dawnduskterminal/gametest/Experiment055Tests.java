@@ -1,5 +1,11 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.ExperimentFixtures.clearAround;
+import static com.dawnduskterminal.gametest.ExperimentFixtures.stillMob;
+import static com.dawnduskterminal.gametest.ExperimentFixtures.tickProcess;
+import static com.dawnduskterminal.gametest.GameTestResources.readBytes;
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.e055.BeetrootProcess;
 import com.dawnduskterminal.modules.experiment.e055.Experiment055Item;
@@ -7,25 +13,32 @@ import com.dawnduskterminal.modules.experiment.e055.content.Experiment055;
 import com.dawnduskterminal.modules.experiment.e055.network.Experiment055SoundPayload;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * 试验物品 055 的规格
@@ -45,6 +58,67 @@ public final class Experiment055Tests {
     private static final float GOLEM_HEALTH = 100.0F;
     /** 满半径的场要在空中跑，免得扫到邻座结构里的实体 */
     private static final int LIFTED = 48;
+
+    @GameTest(template = "ddt_empty", batch = "experiment_055")
+    public static void sameTickRestartResetsDurabilityInterval(GameTestHelper helper) {
+        Player caster = helper.makeMockPlayer(GameType.SURVIVAL);
+        caster.setPos(helper.absoluteVec(new Vec3(8.5D, LIFTED, 8.5D)));
+        InteractionHand hand = InteractionHand.MAIN_HAND;
+        ItemStack first = new ItemStack(Experiment055.ITEM.get());
+        ItemStack replacement = first.copy();
+        caster.setItemInHand(hand, first);
+        first.use(helper.getLevel(), caster, hand);
+        helper.runAfterDelay(19, () -> {
+            helper.assertTrue(BeetrootProcess.isActive(caster), "The first use must start a server process");
+            caster.stopUsingItem();
+            caster.setItemInHand(hand, replacement);
+            replacement.use(helper.getLevel(), caster, hand);
+        });
+        helper.runAfterDelay(20, () -> {
+            if (replacement.isDamaged()) {
+                caster.stopUsingItem();
+                helper.fail("The replacement inherited the previous 19 ticks");
+            }
+            replacement.use(helper.getLevel(), caster, hand);
+        });
+        helper.runAfterDelay(39, () -> {
+            caster.stopUsingItem();
+            helper.assertTrue(replacement.getDamageValue() == 1, "Repeated use must not reset the 20-tick interval");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "ddt_empty", batch = "experiment_055")
+    public static void restartingDuringHitStopsChargedField(GameTestHelper helper) {
+        Player caster = usingPlayer(helper, 96);
+        BeetrootProcess field = BeetrootProcess.start(helper.getLevel(), caster);
+        tickProcess(field::tick, BeetrootProcess.CHARGE_TICKS - 1);
+        Mob left = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(6.5D, 96.0D, 8.5D)));
+        Mob right = stillMob(helper.spawn(EntityType.IRON_GOLEM, new Vec3(10.5D, 96.0D, 8.5D)));
+        Consumer<LivingIncomingDamageEvent> restart = event -> {
+            if (event.getSource().getEntity() == caster && !field.finished()) {
+                caster.stopUsingItem();
+                caster.getMainHandItem().use(helper.getLevel(), caster, InteractionHand.MAIN_HAND);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(LivingIncomingDamageEvent.class, restart);
+        try {
+            field.tick();
+            helper.assertTrue(field.finished() && BeetrootProcess.isActive(caster), "The hit must restart the field");
+            helper.assertTrue(field.damageTries() == 1, "The old field must stop after the first target");
+            helper.assertTrue(field.charges() == 4, "The old field must not charge the fifth second");
+            helper.assertTrue(
+                    field.soundMode() == Experiment055SoundPayload.MODE_FULL,
+                    "The old field must not restart its loop");
+            helper.assertTrue(caster.getHealth() == caster.getMaxHealth(), "The old field must not hurt the caster");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(restart);
+            caster.stopUsingItem();
+            left.discard();
+            right.discard();
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "ddt_empty", batch = "experiment_055")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
@@ -78,7 +152,7 @@ public final class Experiment055Tests {
         helper.assertTrue(process.radius() == 0.0D, "a fresh field must have no radius");
         helper.assertFalse(process.charged(), "a fresh field is not charged yet");
 
-        tickOnly(process, 50);
+        tickProcess(process::tick, 50);
         assertClose(helper, "radius at 2.5 s", process.radius(), 12.0D);
         assertClose(helper, "factor at 2.5 s", process.damageFactor(), 0.15D);
         helper.assertFalse(process.charged(), "half way through is not charged yet");
@@ -86,7 +160,7 @@ public final class Experiment055Tests {
                 process.soundMode() == Experiment055SoundPayload.MODE_CHARGE,
                 "the charge loop must be the one playing while charging, got mode " + process.soundMode());
 
-        tickOnly(process, 50);
+        tickProcess(process::tick, 50);
         assertClose(helper, "radius at 5 s", process.radius(), BeetrootProcess.MAX_RADIUS);
         assertClose(helper, "factor at 5 s", process.damageFactor(), BeetrootProcess.MAX_DAMAGE_FACTOR);
         helper.assertTrue(process.charged(), "the field must be charged after " + BeetrootProcess.CHARGE_TICKS);
@@ -94,7 +168,7 @@ public final class Experiment055Tests {
                 process.soundMode() == Experiment055SoundPayload.MODE_GEIGER,
                 "the full cue must hand over to the geiger loop, got mode " + process.soundMode());
 
-        tickOnly(process, 100);
+        tickProcess(process::tick, 100);
         assertClose(helper, "radius stays capped", process.radius(), BeetrootProcess.MAX_RADIUS);
         assertClose(helper, "factor stays capped", process.damageFactor(), BeetrootProcess.MAX_DAMAGE_FACTOR);
 
@@ -117,13 +191,13 @@ public final class Experiment055Tests {
         Player caster = usingPlayer(helper, LIFTED);
         BeetrootProcess process = BeetrootProcess.detached(helper.getLevel(), caster);
         // 先把场充满，木桩之后再摆：充能过程中砸下去的伤害会干扰下面那一拍的读数
-        tickOnly(process, BeetrootProcess.CHARGE_TICKS - 1);
+        tickProcess(process::tick, BeetrootProcess.CHARGE_TICKS - 1);
         helper.assertFalse(process.charged(), "the field is not charged one tick before its time");
         helper.assertTrue(
                 caster.getHealth() == 20.0F,
                 "the caster must not lose health while charging, got " + caster.getHealth());
         // 充满那一拍起，使用者自己开始掉同类型的血
-        tickOnly(process, 1);
+        tickProcess(process::tick, 1);
         helper.assertTrue(process.charged(), "the field must be charged before anything is measured");
         helper.assertTrue(
                 caster.getHealth() < 20.0F, "a charged field must hurt its own caster, got " + caster.getHealth());
@@ -136,7 +210,7 @@ public final class Experiment055Tests {
         float expected = GOLEM_HEALTH
                 - BeetrootProcess.damageAt(BeetrootProcess.MAX_DAMAGE_FACTOR, BeetrootProcess.MAX_RADIUS, distance);
 
-        tickTogether(process, 1, golem);
+        tickProcess(process::tick, 1, golem);
         helper.assertTrue(
                 Math.abs(golem.getHealth() - expected) < 1.0E-4F,
                 "4 blocks out must take " + (GOLEM_HEALTH - expected) + " once charged, expected " + expected + " got "
@@ -151,24 +225,79 @@ public final class Experiment055Tests {
     }
 
     @GameTest(template = "ddt_empty", batch = "experiment_055")
+    public static void chargedCasterPaysRegardlessOfPvp(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        boolean previous = server.isPvpAllowed();
+        Vec3 center = Vec3.atCenterOf(helper.absolutePos(new BlockPos(8, 144, 8)));
+        ServerPlayer caster = serverPlayer(level, center);
+        ServerPlayer target = serverPlayer(level, center.add(4, 0, 0));
+        try {
+            for (ServerPlayer player : new ServerPlayer[] {caster, target}) {
+                level.addNewPlayer(player);
+                player.setGameMode(GameType.SURVIVAL);
+                // 出生保护独立于受伤后的无敌时间，须先等待其结束。
+                for (int i = 0; i < 60; i++) {
+                    player.tick();
+                }
+            }
+            caster.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment055.ITEM.get()));
+            caster.startUsingItem(InteractionHand.MAIN_HAND);
+            BeetrootProcess process = BeetrootProcess.detached(level, caster);
+            server.setPvpAllowed(false);
+            tickProcess(process::tick, BeetrootProcess.CHARGE_TICKS - 1);
+            helper.assertTrue(caster.getHealth() == 20, "充能完成前，施放者不应受伤。");
+            process.tick();
+            helper.assertTrue(caster.getHealth() == 19, "关闭 PvP 时，满充能的施放者仍应受到 1 点伤害。");
+            helper.assertTrue(target.getHealth() == 20, "关闭 PvP 时，其他玩家不应受伤。");
+            process.tick();
+            helper.assertTrue(caster.getHealth() == 19, "自伤不得绕过无敌时间。");
+            caster.invulnerableTime = 0;
+            server.setPvpAllowed(true);
+            process.tick();
+            helper.assertTrue(caster.getHealth() == 18, "开启 PvP 时，满充能的施放者仍应受到 1 点伤害。");
+            helper.assertTrue(target.getHealth() < 20, "开启 PvP 时，范围内的其他玩家应当受伤。");
+        } finally {
+            server.setPvpAllowed(previous);
+            level.removePlayerImmediately(target, Entity.RemovalReason.DISCARDED);
+            level.removePlayerImmediately(caster, Entity.RemovalReason.DISCARDED);
+        }
+        helper.succeed();
+    }
+
+    private static ServerPlayer serverPlayer(ServerLevel level, Vec3 position) {
+        UUID id = UUID.randomUUID();
+        var profile = new GameProfile(id, id.toString().substring(0, 12));
+        var cookie = CommonListenerCookie.createInitial(profile, false);
+        var server = level.getServer();
+        var player = new ServerPlayer(server, level, profile, cookie.clientInformation());
+        new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), player, cookie) {
+            @Override
+            public void send(Packet<?> packet) {}
+        };
+        player.moveTo(position.x, position.y, position.z, 0, 0);
+        return player;
+    }
+
+    @GameTest(template = "ddt_empty", batch = "experiment_055")
     public static void chargingIsFreeForTheCaster(GameTestHelper helper) {
         Player caster = usingPlayer(helper);
         BeetrootProcess process = BeetrootProcess.detached(helper.getLevel(), caster);
-        tickOnly(process, 19);
+        tickProcess(process::tick, 19);
         helper.assertTrue(
                 caster.getHealth() == 20.0F,
                 "the caster must not take the field's damage before it is charged, got " + caster.getHealth());
         ItemStack stack = caster.getUseItem();
         helper.assertTrue(
                 stack.getDamageValue() == 0, "the first second must not be charged yet, got " + stack.getDamageValue());
-        tickOnly(process, 1);
+        tickProcess(process::tick, 1);
         helper.assertTrue(
                 stack.getDamageValue() == 1,
                 "one second of playing must cost exactly one durability, got " + stack.getDamageValue());
         helper.assertTrue(
                 caster.getHealth() == 20.0F,
                 "the caster must still be untouched one tick before full charge, got " + caster.getHealth());
-        tickOnly(process, 20);
+        tickProcess(process::tick, 20);
         helper.assertTrue(
                 stack.getDamageValue() == 2,
                 "two seconds of playing must cost two durability, got " + stack.getDamageValue());
@@ -193,7 +322,7 @@ public final class Experiment055Tests {
         String cornerBefore = biomeName(helper, corner);
         BeetrootProcess process = BeetrootProcess.detached(helper.getLevel(), caster);
         // 40 tick：影响半径 9.6、填充半径 6.72，刚好扫不到邻座结构
-        tickOnly(process, 40);
+        tickProcess(process::tick, 40);
         assertClose(
                 helper,
                 "the fill radius at 2 s",
@@ -231,13 +360,13 @@ public final class Experiment055Tests {
     public static void lettingGoEndsTheField(GameTestHelper helper) {
         Player caster = usingPlayer(helper);
         BeetrootProcess process = BeetrootProcess.detached(helper.getLevel(), caster);
-        tickOnly(process, 1);
+        tickProcess(process::tick, 1);
         helper.assertFalse(process.finished(), "the field must still run while the button is held");
         caster.stopUsingItem();
-        tickOnly(process, 1);
+        tickProcess(process::tick, 1);
         helper.assertTrue(
                 process.finished(), "letting go must end the field, otherwise the loop never gets its stop packet");
-        tickOnly(process, 5);
+        tickProcess(process::tick, 5);
         helper.assertTrue(process.age() == 1, "a finished field must not tick any more, got " + process.age());
         helper.succeed();
     }
@@ -338,58 +467,6 @@ public final class Experiment055Tests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment055.ITEM.get()));
         player.startUsingItem(InteractionHand.MAIN_HAND);
         return player;
-    }
-
-    /**
-     * 只清自己这座结构里的活物
-     *
-     * <p>不能按半径清：同一批次里并排跑的用例只隔十几格，按场半径清会把隔壁用例的木桩一起清掉。
-     * 自己的木桩都在结构里，所以结构范围就是该清的边界
-     */
-    private static void clearAround(GameTestHelper helper, Player caster) {
-        for (LivingEntity stray : helper.getLevel()
-                .getEntitiesOfClass(LivingEntity.class, helper.getBounds().deflate(0.5D), other -> other != caster)) {
-            stray.discard();
-        }
-    }
-
-    private static void tickOnly(BeetrootProcess process, int ticks) {
-        for (int i = 0; i < ticks; i++) {
-            process.tick();
-        }
-    }
-
-    /** 实体自己那一拍 + 场那一拍，与服务器里「实体先 tick、场在 ServerTickEvent.Post 里跑」同序 */
-    private static void tickTogether(BeetrootProcess process, int ticks, Entity... entities) {
-        for (int i = 0; i < ticks; i++) {
-            for (Entity entity : entities) {
-                if (entity.isAlive()) {
-                    entity.tick();
-                }
-            }
-            process.tick();
-        }
-    }
-
-    private static Mob stillMob(Mob mob) {
-        mob.setNoAi(true);
-        mob.setNoGravity(true);
-        mob.setDeltaMovement(Vec3.ZERO);
-        return mob;
-    }
-
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        return JsonParser.parseString(new String(readBytes(helper, resource), StandardCharsets.UTF_8))
-                .getAsJsonObject();
-    }
-
-    private static byte[] readBytes(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment055Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return stream.readAllBytes();
-        } catch (IOException problem) {
-            throw new AssertionError("reading " + resource + " failed", problem);
-        }
     }
 
     private Experiment055Tests() {}

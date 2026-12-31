@@ -35,6 +35,20 @@ public final class RequiemSoundInstance extends EntityBoundSoundInstance {
     public static final double CUTOFF = 64.0D;
 
     private final Entity caster;
+    private boolean queued = true;
+
+    /** 首次客户端刻结束时，声音可能仍在等待引擎处理。 */
+    boolean lostChannel() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.isPaused()) {
+            return false;
+        }
+        if (this.queued) {
+            this.queued = false;
+            return false;
+        }
+        return !minecraft.getSoundManager().isActive(this);
+    }
 
     RequiemSoundInstance(SoundEvent event, Entity caster) {
         super(event, SoundSource.RECORDS, VOLUME, 1.0F, caster, caster.getId());
@@ -48,17 +62,22 @@ public final class RequiemSoundInstance extends EntityBoundSoundInstance {
         this.stop();
     }
 
+    boolean shouldStop() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return this.isStopped()
+                || minecraft.player == null
+                || minecraft.level == null
+                || this.caster.isRemoved()
+                || minecraft.level.getEntity(this.caster.getId()) != this.caster
+                || minecraft.player.distanceToSqr(this.caster) > CUTOFF * CUTOFF;
+    }
+
     @Override
     public void tick() {
         super.tick();
-        if (this.isStopped()) {
-            return;
-        }
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null
-                || this.caster.isRemoved()
-                || minecraft.player.distanceToSqr(this.caster) > CUTOFF * CUTOFF) {
+        if (shouldStop()) {
             this.stop();
+            RequiemSounds.stopped(this.caster.getId(), this);
         }
     }
 }

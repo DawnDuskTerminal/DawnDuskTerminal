@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.experiment.e052;
 
+import com.dawnduskterminal.modules.experiment.mixin.Experiment052TicksAccessor;
 import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.CarminiteBlast;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.ticks.LevelChunkTicks;
+import net.minecraft.world.ticks.SavedTick;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 试验物品 052 摆下来的样子：照砷铅铁反应堆做的那颗方雷
@@ -91,12 +98,68 @@ public class Experiment052Block extends Block {
         }
         level.setBlockAndUpdate(pos, state.setValue(ACTIVE, true));
         level.playSound(null, pos, SoundRegistry.EXPERIMENT_052_IGNITE.get(), SoundSource.BLOCKS, 2.0F, 1.0F);
-        level.scheduleTick(pos, this, FUSE_TICKS);
+        scheduleFuse(level, pos, FUSE_TICKS, false);
+    }
+
+    public void chainIgnite(ServerLevel level, BlockPos pos, int delay) {
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(this)) {
+            return;
+        }
+        boolean active = state.getValue(ACTIVE);
+        if (!active) {
+            level.setBlock(pos, state.setValue(ACTIVE, true), Block.UPDATE_CLIENTS);
+        }
+        scheduleFuse(level, pos, delay, active);
+    }
+
+    private void scheduleFuse(Level level, BlockPos pos, int delay, boolean active) {
+        LevelChunk chunk = level.getChunkAt(pos);
+        LevelChunkTicks<Block> ticks = (LevelChunkTicks<Block>) chunk.getBlockTicks();
+        if (ticks.hasScheduledTick(pos, this)) {
+            // 新点火须替换拆除前的计划，已点亮的引信则只可缩短。
+            long deadline = level.getGameTime() + delay;
+            ticks.removeIf(tick ->
+                    tick.type() == this && tick.pos().equals(pos) && (!active || tick.triggerTick() > deadline));
+            if (ticks.hasScheduledTick(pos, this)) {
+                if (updatePendingFuse(ticks, pos, delay, active)) {
+                    chunk.setUnsaved(true);
+                }
+                return;
+            }
+        } else if (active && level.getBlockTicks().willTickThisTick(pos, this)) {
+            return;
+        }
+        level.scheduleTick(pos, this, delay);
+        chunk.setUnsaved(true);
+    }
+
+    /** 未解包的计划刻以相对延迟保存。原位替换不改变去重索引及解包顺序。 */
+    public boolean updatePendingFuse(LevelChunkTicks<Block> ticks, BlockPos pos, int delay, boolean active) {
+        Experiment052TicksAccessor accessor = (Experiment052TicksAccessor) ticks;
+        List<SavedTick<Block>> pending = accessor.ddt$getPendingTicks();
+        if (pending == null) {
+            return false;
+        }
+        for (int i = 0; i < pending.size(); i++) {
+            SavedTick<Block> tick = pending.get(i);
+            if (tick.type() == this && tick.pos().equals(pos)) {
+                if (tick.delay() == delay || (active && tick.delay() < delay)) {
+                    return false;
+                }
+                List<SavedTick<Block>> copy = new ArrayList<>(pending);
+                copy.set(i, new SavedTick<>(this, tick.pos(), delay, tick.priority()));
+                accessor.ddt$setPendingTicks(List.copyOf(copy));
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (!state.getValue(ACTIVE)) {
+        // 本轮已出队的旧刻无法撤回；同址存在新计划时应由新计划引爆。
+        if (!state.getValue(ACTIVE) || level.getBlockTicks().hasScheduledTick(pos, this)) {
             return;
         }
         detonate(level, pos);

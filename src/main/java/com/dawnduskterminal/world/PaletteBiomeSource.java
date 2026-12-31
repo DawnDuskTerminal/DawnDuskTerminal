@@ -17,9 +17,7 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -55,7 +53,10 @@ public final class PaletteBiomeSource extends BiomeSource {
 
     private final Holder<MultiNoiseBiomeSourceParameterList> preset;
     private final HolderSet<Biome> palette;
+    // 搜索会改写当前候选和剪枝上界，并行采样时各线程须独立维护搜索状态。
+    private final ThreadLocal<BiomeSearch> searches = ThreadLocal.withInitial(BiomeSearch::new);
     private volatile Map<ResourceLocation, Holder<Biome>> replacements;
+    // 将按标识建立的映射转换为按引用身份查询的表，采样时可直接使用气候树返回的群系引用。
     private volatile Map<Holder<Biome>, Holder<Biome>> holderReplacements;
     public static final ResourceKey<Biome> WILD_VOID =
             ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("wild_void"));
@@ -71,19 +72,6 @@ public final class PaletteBiomeSource extends BiomeSource {
     private volatile Holder<Biome> floatrees;
 
     private record PolarTables(Climate.ParameterList<Holder<Biome>> hot, Climate.ParameterList<Holder<Biome>> cold) {}
-
-    /**
-     * 每线程一份的晨昏线温度缓存
-     *
-     * <p>{@code LevelChunkSection#fillBiomesFromNoise} 的循环是 x 外层 y 中层 z 内层，同一个
-     * {@code (x, z)} 在一节里被问四次、跨二十四节被问九十六次。晨昏线维度的温度只由 x/z 决定，
-     * 因此按列缓存法向距离与二维噪声合成的温度，一个区块的十六个水平采样位置各占一个槽位。
-     *
-     * <p>缓存按采样器身份分代：换区块时采样器跟着换，整张表清空。这样既不会把上一个区块的值带过来，
-     * 也不会长期持有 {@code NoiseChunk} 的函数图（采样器用弱引用比较）
-     */
-    private static final ThreadLocal<ShiftedTemperatureCache> SHIFTED_TEMPERATURES =
-            ThreadLocal.withInitial(ShiftedTemperatureCache::new);
 
     public PaletteBiomeSource(Holder<MultiNoiseBiomeSourceParameterList> preset, HolderSet<Biome> palette) {
         this.preset = preset;
@@ -265,7 +253,8 @@ public final class PaletteBiomeSource extends BiomeSource {
     public static int polarBandAt(Climate.Sampler sampler, int quartX, int quartY, int quartZ) {
         var context = new DensityFunction.SinglePointContext(
                 QuartPos.toBlock(quartX), QuartPos.toBlock(quartY), QuartPos.toBlock(quartZ));
-        double temperature = SHIFTED_TEMPERATURES.get().shifted(sampler, quartX, quartZ, context);
+        double temperature =
+                ChronoTemperature.shift(sampler.temperature().compute(context), context.blockX(), context.blockZ());
         return polarBand(temperature, sampler.weirdness().compute(context));
     }
 
@@ -300,7 +289,8 @@ public final class PaletteBiomeSource extends BiomeSource {
         if (floatreesHolder != null && isSkyBiomeDepth(depth)) {
             return floatreesHolder;
         }
-        double temperature = SHIFTED_TEMPERATURES.get().shifted(sampler, quartX, quartZ, context);
+        double temperature =
+                ChronoTemperature.shift(sampler.temperature().compute(context), context.blockX(), context.blockZ());
         double weirdness = sampler.weirdness().compute(context);
         int band = polarBand(temperature, weirdness);
         // 极温表中各格的温度区间相同。普通表只接收原来温区内的值，避免飞地改变相邻群系的选格。
@@ -321,46 +311,80 @@ public final class PaletteBiomeSource extends BiomeSource {
             case PolarBandLayout.DUSK -> polarTables().cold();
             default -> this.preset.value().parameters();
         };
-        Holder<Biome> base = parameters.findValue(target);
+        Holder<Biome> base = searches.get().find(parameters, target);
         Holder<Biome> replacement = holderReplacements().get(base);
         return replacement != null ? replacement : base;
     }
 
-    /**
-     * {@code (x, z)} 到已偏移温度的直映射缓存，共十六个槽位。
-     *
-     * <p>水平坐标的低两位各索引一个维度。采样器或晨昏线变化时，整个缓存失效。
-     */
-    private static final class ShiftedTemperatureCache {
-        private static final int SLOTS = 16;
+    /** 按原版气候树的固定顺序选取首个最近项。上次命中只提供剪枝上界，不参与并列判定。 */
+    private static final class BiomeSearch {
+        // 优先按深度、怪异度和大陆度排除子树，不改变七个轴的距离平方和。
+        private static final int[] AXES = {4, 5, 2, 3, 0, 1, 6};
+        // 气候表端点的绝对值不超过 20 000，七项距离平方和与上界加一均可用 long 表示。
+        private static final long SAFE_COORD = 1_000_000_000L;
 
-        private final boolean[] valid = new boolean[SLOTS];
-        private final int[] xs = new int[SLOTS];
-        private final int[] zs = new int[SLOTS];
-        private final double[] values = new double[SLOTS];
-        private WeakReference<Climate.Sampler> sampler;
-        private ChronoLine line;
+        private Climate.Parameter[] rootBounds;
+        private Climate.Parameter[] lastBounds;
+        private long limit;
+        private boolean safeSum;
+        private Holder<Biome> bestBiome;
 
-        double shifted(Climate.Sampler current, int quartX, int quartZ, DensityFunction.SinglePointContext context) {
-            ChronoLine currentLine = ChronoLineState.serverLine();
-            // key = 采样器弱引用 + 当前 ChronoLine，任一变化整表作废；serverLine 尚未设置时每次返回新
-            // record，于是 serverStartedEvent 之前每次取样都会清空一次（见 ChronoLineState#serverLine）
-            if (this.sampler == null || this.sampler.get() != current || this.line != currentLine) {
-                this.sampler = new WeakReference<>(current);
-                this.line = currentLine;
-                Arrays.fill(this.valid, false);
+        private Holder<Biome> find(Climate.ParameterList<Holder<Biome>> parameters, Climate.TargetPoint target) {
+            Climate.RTree.Node<Holder<Biome>> root = parameters.index.root;
+            if (root instanceof Climate.RTree.Leaf<Holder<Biome>> leaf) {
+                return leaf.value;
             }
-            int slot = (quartX & 3) * 4 + (quartZ & 3);
-            if (this.valid[slot] && this.xs[slot] == quartX && this.zs[slot] == quartZ) {
-                return this.values[slot];
+            long[] values = target.toParameterArray();
+            // 自定义密度可能令平方和溢出。此时只按原版完整距离剪枝，不使用部分和或历史上界。
+            safeSum = true;
+            for (long value : values) {
+                if (value < -SAFE_COORD || value > SAFE_COORD) {
+                    safeSum = false;
+                    break;
+                }
             }
-            double noise = current.temperature().compute(context);
-            double shifted = ChronoTemperature.shift(noise, context.blockX(), context.blockZ());
-            this.valid[slot] = true;
-            this.xs[slot] = quartX;
-            this.zs[slot] = quartZ;
-            this.values[slot] = shifted;
-            return shifted;
+            limit = Long.MAX_VALUE;
+            if (safeSum && rootBounds == root.parameterSpace) {
+                // 上界不含端点。首次命中前，必须允许与上次叶节点等距的候选进入搜索。
+                limit = distance(lastBounds, values) + 1;
+            }
+            rootBounds = root.parameterSpace;
+            visit((Climate.RTree.SubTree<Holder<Biome>>) root, values);
+            // 工作线程只保留参数范围，不持有群系注册表或整棵树。
+            Holder<Biome> result = bestBiome;
+            bestBiome = null;
+            return result;
+        }
+
+        private long distance(Climate.Parameter[] bounds, long[] values) {
+            long sum = 0;
+            for (int axis : AXES) {
+                long delta = bounds[axis].distance(values[axis]);
+                sum += delta * delta;
+                if (sum >= limit && safeSum) {
+                    break;
+                }
+            }
+            return sum;
+        }
+
+        private void visit(Climate.RTree.SubTree<Holder<Biome>> tree, long[] values) {
+            for (Climate.RTree.Node<Holder<Biome>> child : tree.children) {
+                long distance = distance(child.parameterSpace, values);
+                if (distance >= limit) {
+                    continue;
+                }
+                if (child instanceof Climate.RTree.Leaf<Holder<Biome>> leaf) {
+                    limit = distance;
+                    bestBiome = leaf.value;
+                    lastBounds = leaf.parameterSpace;
+                } else {
+                    visit((Climate.RTree.SubTree<Holder<Biome>>) child, values);
+                }
+                if (limit == 0 && safeSum) {
+                    return;
+                }
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ package com.dawnduskterminal.mixin;
 import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoLineState;
+import com.dawnduskterminal.world.ChronoSkyLight;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -33,7 +34,9 @@ public abstract class ClientLevelTimeOfDayMixin {
         if (player == null) {
             return 0.25F;
         }
-        float param = (float) ChronoLineState.clientLine().param(player.getX(), player.getZ());
-        return 0.25F - param * (float) DdtConfig.sunAngleMax() / 360.0F;
+        var view = ChronoLineState.CLIENT.view();
+        DdtConfig.ChronoConfig config = view.config();
+        double param = view.line().param(player.getX(), player.getZ(), config);
+        return ChronoSkyLight.timeOfDay(param, config);
     }
 }

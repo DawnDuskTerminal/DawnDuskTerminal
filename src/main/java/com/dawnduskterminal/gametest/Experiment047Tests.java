@@ -1,5 +1,7 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry;
 import com.dawnduskterminal.modules.experiment.content.Experiment047;
@@ -10,7 +12,6 @@ import com.dawnduskterminal.modules.experiment.item.ExperimentArmorItem;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +27,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -196,22 +196,6 @@ public final class Experiment047Tests {
         }
 
         helper.succeed();
-    }
-
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try {
-            JsonObject var3;
-            try (InputStream stream = Experiment047Tests.class.getResourceAsStream(resource)) {
-                helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-                var3 = JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                        .getAsJsonObject();
-            }
-
-            return var3;
-        } catch (IOException var7) {
-            helper.assertTrue(false, "failed to read " + resource + ": " + var7);
-            return new JsonObject();
-        }
     }
 
     private Experiment047Tests() {}

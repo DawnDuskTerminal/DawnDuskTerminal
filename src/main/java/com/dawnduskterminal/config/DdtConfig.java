@@ -45,18 +45,39 @@ public final class DdtConfig {
      * {@code ModConfigSpec} 都是白花。这几个值在配置加载与重载时刷一次，平时只读字段。初值就是默认值，
      * 所以配置还没加载时读到的与 {@link #safe} 的兜底一致
      */
-    private static volatile double maxDistanceCache = MAX_DISTANCE_DEFAULT;
+    private static volatile ChronoConfig chronoConfig = new ChronoConfig(
+            MAX_DISTANCE_DEFAULT,
+            SUN_ANGLE_MAX_DEFAULT,
+            new SkyLightConfig(
+                    SKY_LIGHT_BY_DISTANCE_DEFAULT, SKY_LIGHT_DAY_DEFAULT,
+                    SKY_LIGHT_CENTER_DEFAULT, SKY_LIGHT_NIGHT_DEFAULT));
 
-    private static volatile SkyLightConfig skyLightCache = new SkyLightConfig(
-            SKY_LIGHT_BY_DISTANCE_DEFAULT, SKY_LIGHT_DAY_DEFAULT,
-            SKY_LIGHT_CENTER_DEFAULT, SKY_LIGHT_NIGHT_DEFAULT);
+    public record ChronoConfig(double maxDistance, double sunAngleMax, SkyLightConfig skyLight) {
+        public ChronoConfig {
+            if (!Double.isFinite(maxDistance)
+                    || maxDistance < 16
+                    || maxDistance > 1_000_000
+                    || !Double.isFinite(sunAngleMax)
+                    || sunAngleMax < 0
+                    || sunAngleMax > 90
+                    || skyLight == null) {
+                throw new IllegalArgumentException("Invalid chrono line configuration");
+            }
+        }
+    }
 
     /**
      * 天光参数的一次性快照
      *
      * <p>{@code LightEngine.getLightValue} 每次都会读一遍，一次取四个 volatile 不如取一个快照
      */
-    public record SkyLightConfig(boolean byDistance, int day, int center, int night) {}
+    public record SkyLightConfig(boolean byDistance, int day, int center, int night) {
+        public SkyLightConfig {
+            if (day < 0 || day > 15 || center < 0 || center > 15 || night < 0 || night > 15) {
+                throw new IllegalArgumentException("Sky light must be between 0 and 15");
+            }
+        }
+    }
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -125,32 +146,36 @@ public final class DdtConfig {
         }
     }
 
+    public static ChronoConfig chronoConfig() {
+        return chronoConfig;
+    }
+
     public static double sunAngleMax() {
-        return safe(SUN_ANGLE_MAX, SUN_ANGLE_MAX_DEFAULT);
+        return chronoConfig.sunAngleMax();
     }
 
     public static SkyLightConfig skyLightConfig() {
-        return skyLightCache;
+        return chronoConfig.skyLight();
     }
 
     public static boolean skyLightByDistance() {
-        return skyLightCache.byDistance();
+        return skyLightConfig().byDistance();
     }
 
     public static int skyLightDay() {
-        return skyLightCache.day();
+        return skyLightConfig().day();
     }
 
     public static int skyLightCenter() {
-        return skyLightCache.center();
+        return skyLightConfig().center();
     }
 
     public static int skyLightNight() {
-        return skyLightCache.night();
+        return skyLightConfig().night();
     }
 
     public static double maxDistance() {
-        return maxDistanceCache;
+        return chronoConfig.maxDistance();
     }
 
     /**
@@ -159,13 +184,19 @@ public final class DdtConfig {
      * <p>挂的是 {@code ModConfigEvent.Loading} 与 {@code ModConfigEvent.Reloading}，两件都要：前者在进程
      * 启动时调一次，后者在玩家改完配置重载时调
      */
-    public static void refreshCache() {
-        skyLightCache = new SkyLightConfig(
+    public static boolean refreshCache() {
+        SkyLightConfig skyLight = new SkyLightConfig(
                 safe(SKY_LIGHT_BY_DISTANCE, SKY_LIGHT_BY_DISTANCE_DEFAULT),
                 safe(SKY_LIGHT_DAY, SKY_LIGHT_DAY_DEFAULT),
                 safe(SKY_LIGHT_CENTER, SKY_LIGHT_CENTER_DEFAULT),
                 safe(SKY_LIGHT_NIGHT, SKY_LIGHT_NIGHT_DEFAULT));
-        maxDistanceCache = safe(MAX_DISTANCE, MAX_DISTANCE_DEFAULT);
+        ChronoConfig next = new ChronoConfig(
+                safe(MAX_DISTANCE, MAX_DISTANCE_DEFAULT), safe(SUN_ANGLE_MAX, SUN_ANGLE_MAX_DEFAULT), skyLight);
+        if (next.equals(chronoConfig)) {
+            return false;
+        }
+        chronoConfig = next;
+        return true;
     }
 
     public static String lineNormalOverride() {

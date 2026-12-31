@@ -121,7 +121,10 @@ public class CarminiteShrapnelEntity extends ThrowableProjectile {
             return;
         }
         Entity target = result.getEntity();
-        if (target instanceof LivingEntity living && this.hurtEntities.add(living.getId())) {
+        if (target instanceof LivingEntity living) {
+            if (!this.hurtEntities.add(living.getId())) {
+                return;
+            }
             float damage = Mth.nextInt(this.random, MIN_DAMAGE, MAX_DAMAGE);
             if (living instanceof Player && living == getOwner()) {
                 damage *= CarminiteBlast.WEARER_DAMAGE_MULTIPLIER;

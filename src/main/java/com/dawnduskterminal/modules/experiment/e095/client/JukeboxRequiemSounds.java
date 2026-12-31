@@ -1,17 +1,27 @@
 package com.dawnduskterminal.modules.experiment.e095.client;
 
+import com.dawnduskterminal.modules.experiment.e095.network.JukeboxRequiemPayload;
+import com.dawnduskterminal.modules.experiment.registry.JukeboxSongRegistry;
 import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * 唱片机那边「哪台机器在放哪一支」的那张表：一台机器一支
@@ -25,7 +35,52 @@ import java.util.Map;
  * 以及 3 格内鹦鹉跟着起舞。换曲子的时候不再重发标题——标题由 1010 那一次定下
  */
 public final class JukeboxRequiemSounds {
-    private static final Map<BlockPos, JukeboxRequiemSound> ACTIVE = new HashMap<>();
+    private static final int TIMEOUT_TICKS = 60;
+    private static final Map<BlockPos, Playback> ACTIVE = new HashMap<>();
+
+    private static final class Playback {
+        final ClientLevel level;
+        final int initialTrack;
+        JukeboxRequiemSound sound;
+        int remainingTicks;
+
+        Playback(ClientLevel level, int initialTrack, JukeboxRequiemSound sound, boolean expectsSnapshots) {
+            this.level = level;
+            this.initialTrack = initialTrack;
+            this.sound = sound;
+            this.remainingTicks = expectsSnapshots ? TIMEOUT_TICKS : -1;
+        }
+    }
+
+    public static void refresh(JukeboxRequiemPayload payload, Connection source) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientLevel level = minecraft.level;
+        var connection = minecraft.getConnection();
+        BlockPos pos = payload.pos();
+        int track = payload.track();
+        if (level == null
+                || connection == null
+                || connection.getConnection() != source
+                || !connection.hasChannel(JukeboxRequiemPayload.TYPE)
+                || !level.dimension().equals(payload.dimension())
+                || track < 0
+                || track >= JukeboxSongRegistry.TRACK_NAMES.size()
+                || !level.isLoaded(pos)
+                || !level.getBlockState(pos).is(Blocks.JUKEBOX)
+                || level.registryAccess()
+                        .registryOrThrow(Registries.JUKEBOX_SONG)
+                        .getHolder(JukeboxSongRegistry.key(track))
+                        .isEmpty()) {
+            return;
+        }
+        Playback playback = ACTIVE.get(pos);
+        if (playback != null && playback.level == level && playback.initialTrack == track) {
+            playback.remainingTicks = TIMEOUT_TICKS;
+            playback.sound = playback.sound.resumeIfSilent(minecraft);
+            return;
+        }
+        play(pos, track, null);
+    }
 
     private JukeboxRequiemSounds() {}
 
@@ -49,7 +104,9 @@ public final class JukeboxRequiemSounds {
             nearby.setRecordPlayingNearby(key, true);
         }
         JukeboxRequiemSound instance = new JukeboxRequiemSound(key, track, event);
-        ACTIVE.put(key, instance);
+        var connection = minecraft.getConnection();
+        boolean expectsSnapshots = connection != null && connection.hasChannel(JukeboxRequiemPayload.TYPE);
+        ACTIVE.put(key, new Playback(level, track, instance, expectsSnapshots));
         // 走 queueTickingSound：换曲发生在引擎遍历 tickingSounds 的那一拍里，
         // 直接 play 会把新的一支加进同一个 List，当场 ConcurrentModificationException
         minecraft.getSoundManager().queueTickingSound(instance);
@@ -57,30 +114,72 @@ public final class JukeboxRequiemSounds {
 
     /** 这一支放满两遍之后换下一支；由 {@link JukeboxRequiemSound#tick()} 调 */
     static void advance(BlockPos pos, int current) {
-        JukeboxRequiemSound existing = ACTIVE.get(pos);
-        if (existing == null || existing.isStopped()) {
+        Playback existing = ACTIVE.get(pos);
+        if (existing == null || existing.sound.isStopped()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        if (level == null) {
+        if (level != existing.level) {
             stop(pos);
             return;
         }
-        play(pos, SoundRegistry.nextRequiemTrack(current, level.getRandom()), null);
+        int next = SoundRegistry.nextRequiemTrack(current, level.getRandom());
+        SoundEvent event = SoundRegistry.requiemTrack(next);
+        if (event == null) {
+            stop(pos);
+            return;
+        }
+        existing.sound.end();
+        existing.sound = new JukeboxRequiemSound(pos, next, event);
+        minecraft.getSoundManager().queueTickingSound(existing.sound);
     }
 
     /** 收掉某台机器那一支 */
     public static void stop(BlockPos pos) {
-        JukeboxRequiemSound instance = ACTIVE.remove(pos.immutable());
-        if (instance != null) {
-            instance.end();
+        Playback playback = ACTIVE.remove(pos);
+        if (playback != null) {
+            playback.sound.end();
         }
+    }
+
+    /** 由客户端计时，避免静音或声道不可用时循环音无法到期。 */
+    public static void onTick(ClientTickEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.isPaused()) {
+            return;
+        }
+        stopIf(playback -> playback.level != minecraft.level
+                || !playback.level.isLoaded(playback.sound.pos())
+                || (playback.remainingTicks > 0 && --playback.remainingTicks == 0));
+    }
+
+    public static void onUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ClientLevel level) {
+            stopIf(playback -> playback.level == level);
+        }
+    }
+
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (event.getLevel() instanceof ClientLevel level) {
+            long chunk = event.getChunk().getPos().toLong();
+            stopIf(playback -> playback.level == level && ChunkPos.asLong(playback.sound.pos()) == chunk);
+        }
+    }
+
+    private static void stopIf(Predicate<Playback> condition) {
+        ACTIVE.values().removeIf(playback -> {
+            if (!condition.test(playback)) {
+                return false;
+            }
+            playback.sound.end();
+            return true;
+        });
     }
 
     /** 断开连接时整批清掉：换存档之后不会再有哪一方来发 1011 */
     public static void clear() {
-        ACTIVE.values().forEach(JukeboxRequiemSound::end);
+        ACTIVE.values().forEach(playback -> playback.sound.end());
         ACTIVE.clear();
     }
 }

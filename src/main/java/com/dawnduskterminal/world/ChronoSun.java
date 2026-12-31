@@ -64,8 +64,12 @@ public final class ChronoSun {
      * {@link #HEAD_TILT_DEGREES}。两侧的仰角因此在同一高度上，花盘不会一头朝地面。
      */
     public static Vec3 headDirection(ChronoLine line, double x, double z) {
-        double param = line.param(x, z);
-        double radians = Math.toRadians(Math.abs(param) * DdtConfig.sunAngleMax() + HEAD_TILT_DEGREES);
+        return headDirection(line, x, z, ChronoLineState.CLIENT.view().config());
+    }
+
+    static Vec3 headDirection(ChronoLine line, double x, double z, DdtConfig.ChronoConfig config) {
+        double param = line.param(x, z, config);
+        double radians = Math.toRadians(Math.abs(param) * config.sunAngleMax() + HEAD_TILT_DEGREES);
         double horizontal = Math.cos(radians);
         double sign = param < 0.0D ? -1.0D : 1.0D;
         return new Vec3(sign * line.normalX() * horizontal, Math.sin(radians), sign * line.normalZ() * horizontal);

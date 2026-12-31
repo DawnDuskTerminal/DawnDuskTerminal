@@ -1,10 +1,11 @@
 package com.dawnduskterminal.modules.portal.logic;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -64,8 +65,27 @@ public final class PortalShape {
         return this.onlyLiliesOfTheValley;
     }
 
+    static boolean canWrite(ServerLevel level, BlockPos pos, BlockState state) {
+        var border = level.getWorldBorder();
+        return !level.isOutsideBuildHeight(pos)
+                && pos.getX() >= border.getMinX()
+                && pos.getX() + 1 <= border.getMaxX()
+                && pos.getZ() >= border.getMinZ()
+                && pos.getZ() + 1 <= border.getMaxZ()
+                && !state.hasBlockEntity()
+                && !state.is(BlockTags.FEATURES_CANNOT_REPLACE)
+                && state.getDestroySpeed(level, pos) >= 0;
+    }
+
+    static boolean canWriteBox(ServerLevel level, BlockPos from, BlockPos to) {
+        for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+            if (!canWrite(level, pos, level.getBlockState(pos))) return false;
+        }
+        return true;
+    }
+
     public static boolean isUnstableLiquid(BlockState state) {
-        return state.is(UnstableLiquid.BLOCK.get());
+        return state.is(PortalRoute.OVERWORLD.block());
     }
 
     public static int countNeighbors(net.minecraft.world.level.LevelReader level, BlockPos pos) {

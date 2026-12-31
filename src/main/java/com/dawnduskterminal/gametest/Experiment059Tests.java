@@ -1,9 +1,11 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readBytes;
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.modules.experiment.block.Experiment059Block;
 import com.dawnduskterminal.modules.experiment.content.Experiment059;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -17,9 +19,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -309,20 +308,6 @@ public final class Experiment059Tests {
             height = height << 8 | (bytes[20 + i] & 0xFFL);
         }
         return new int[] {(int) width, (int) height};
-    }
-
-    private static byte[] readBytes(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment059Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return stream.readAllBytes();
-        } catch (IOException problem) {
-            throw new AssertionError("reading " + resource + " failed", problem);
-        }
-    }
-
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        return JsonParser.parseString(new String(readBytes(helper, resource), StandardCharsets.UTF_8))
-                .getAsJsonObject();
     }
 
     private Experiment059Tests() {}

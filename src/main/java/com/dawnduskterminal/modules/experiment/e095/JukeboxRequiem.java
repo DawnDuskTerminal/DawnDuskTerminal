@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.experiment.e095;
 
+import com.dawnduskterminal.modules.experiment.e095.network.JukeboxRequiemPayload;
 import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
 import com.dawnduskterminal.modules.experiment.registry.JukeboxSongRegistry;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
@@ -13,10 +14,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.JukeboxSongPlayer;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -35,8 +36,7 @@ import java.util.UUID;
  * 每 {@value RequiemProcess#CHARGE_INTERVAL} tick 扣 1 点耐久。扣法与手持版一样是每秒 1 点，
  * 于是 {@value Experiment095Item#DURABILITY} 点耐久正好 5 分钟，与 {@code jukebox_song} 的 300 秒对得上
  *
- * <p>场从放入那一刻就开始，没有手持版开头那 1 秒充能：那一秒是用来堵「连点右键白打」的，
- * 唱片机没有连点可言
+ * <p>放入后立即造成伤害，未结算的播放时间随物品保存。
  *
  * <p>耐久扣到 0 就在原地把物品毁掉（不掉落）：原版唱片机里没有会对着物品调用
  * {@code hurtAndBreak} 的东西，这一处必须自己来，碎掉之后还要把曲子停掉、把 {@code HAS_RECORD}
@@ -52,22 +52,40 @@ public final class JukeboxRequiem {
      * <p>先认物品再认曲子：组件可以被数据包改掉，物品本身仍是 095，就按 095 的规格走
      */
     public static void tick(ServerLevel level, BlockPos pos, JukeboxBlockEntity jukebox) {
+        if (!jukebox.getSongPlayer().isPlaying()) {
+            return;
+        }
+        long ticks = jukebox.getSongPlayer().getTicksSinceSongStarted();
         ItemStack stack = jukebox.getTheItem();
-        if (!(stack.getItem() instanceof Experiment095Item)) {
+        if (stack.getItem() instanceof Experiment095Item) {
+            Vec3 centre = Vec3.atCenterOf(pos);
+            strike(level, pos, centre, ownerOf(stack));
+            if (ticks % RequiemProcess.RING_INTERVAL == 0L) {
+                RequiemProcess.emitRing(level, centre.x, centre.y, centre.z);
+            }
+            // 在下一刻开始时结算上一周期。只更新物品组件并标记区块待保存，不逐刻通知比较器。
+            int played = stack.getOrDefault(DataComponentRegistry.REQUIEM_PLAYED_TICKS, 0);
+            boolean due = played == RequiemProcess.CHARGE_INTERVAL;
+            stack.set(DataComponentRegistry.REQUIEM_PLAYED_TICKS, due ? 1 : played + 1);
+            level.getChunkAt(pos).setUnsaved(true);
+            if (due) {
+                charge(level, pos, jukebox, stack);
+            }
+        }
+        // 客户端按曲目接管播放，其他物品也可通过数据组件选用镇魂曲。
+        if (ticks % 20L != 0L) {
             return;
         }
-        JukeboxSongPlayer song = jukebox.getSongPlayer();
-        if (!song.isPlaying()) {
+        JukeboxRequiemPayload snapshot = JukeboxRequiemPayload.snapshot(jukebox);
+        if (snapshot == null) {
             return;
         }
-        long ticks = song.getTicksSinceSongStarted();
         Vec3 centre = Vec3.atCenterOf(pos);
-        strike(level, pos, centre, ownerOf(stack));
-        if (ticks % RequiemProcess.RING_INTERVAL == 0L) {
-            RequiemProcess.emitRing(level, centre.x, centre.y, centre.z);
-        }
-        if (ticks > 0L && ticks % RequiemProcess.CHARGE_INTERVAL == 0L) {
-            charge(level, pos, jukebox, stack);
+        for (var player : level.players()) {
+            if (player.distanceToSqr(centre) <= 64.0D * 64.0D
+                    && player.connection.hasChannel(JukeboxRequiemPayload.TYPE)) {
+                PacketDistributor.sendToPlayer(player, snapshot);
+            }
         }
     }
 

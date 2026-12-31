@@ -1,19 +1,23 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readBytes;
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.machine.block.CampCarminiteFireBlock;
 import com.dawnduskterminal.modules.machine.block.entity.CampCarminiteFireBlockEntity;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
+import com.dawnduskterminal.modules.machine.world.AntibuilderType2Field;
 import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +30,7 @@ import net.minecraft.world.food.FoodData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -39,9 +44,10 @@ import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -102,6 +108,50 @@ public final class CampCarminiteFireTests {
             player.getFoodData().setExhaustion(0);
             CampCarminiteFireAura.tick(player);
         }
+    }
+
+    @GameTest(template = "ddt_empty", batch = "ddt_machine_field_indices")
+    public static void machineFieldIndicesAreIndependent(GameTestHelper helper) throws ReflectiveOperationException {
+        ServerLevel level = helper.getLevel();
+        ServerLevel other = level.getServer().getLevel(Level.NETHER);
+        var fires = centres(CampCarminiteFireAura.class);
+        var machines = centres(AntibuilderType2Field.class);
+        var savedFires = new HashMap<>(fires);
+        var savedMachines = new HashMap<>(machines);
+        try {
+            fires.clear();
+            machines.clear();
+            BlockPos pos = new BlockPos(-17, 64, -1);
+            var cursor = pos.mutable();
+            CampCarminiteFireAura.track(level, cursor);
+            AntibuilderType2Field.track(level, cursor);
+            AntibuilderType2Field.track(other, cursor);
+            cursor.set(0, 0, 0);
+            long key = ChunkPos.asLong(-2, -1);
+            helper.assertTrue(Set.of(pos).equals(fires.get(level.dimension()).get(key)), "篝火索引未保存负坐标快照。");
+            AntibuilderType2Field.untrack(level, pos);
+            helper.assertTrue(!machines.containsKey(level.dimension()), "反建器索引未释放空维度。");
+            helper.assertTrue(fires.containsKey(level.dimension()), "移除反建器不应影响同位置的篝火。");
+            CampCarminiteFireAura.clear();
+            helper.assertTrue(fires.isEmpty(), "篝火索引未清空。");
+            helper.assertTrue(Set.of(pos).equals(machines.get(other.dimension()).get(key)), "另一维度的反建器登记有误。");
+            AntibuilderType2Field.clear();
+            helper.assertTrue(machines.isEmpty(), "反建器索引未清空。");
+        } finally {
+            fires.clear();
+            fires.putAll(savedFires);
+            machines.clear();
+            machines.putAll(savedMachines);
+        }
+        helper.succeed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<ResourceKey<Level>, Map<Long, Set<BlockPos>>> centres(Class<?> owner)
+            throws ReflectiveOperationException {
+        var field = owner.getDeclaredField("CENTRES");
+        field.setAccessible(true);
+        return (Map<ResourceKey<Level>, Map<Long, Set<BlockPos>>>) field.get(null);
     }
 
     /** 独立测量篝火查询，不以立方场的测量结果代替。 */
@@ -411,6 +461,17 @@ public final class CampCarminiteFireTests {
                 "with hunger full the refill must raise saturation, saturation is "
                         + full.getFoodData().getSaturationLevel());
 
+        FoodData fullFood = full.getFoodData();
+        for (float saturation : new float[] {19.0F, 19.5F, 20.0F}) {
+            fullFood.setSaturation(saturation);
+            fullFood.setExhaustion(0.1F);
+            full.causeFoodExhaustion(0.5F);
+            helper.assertTrue(
+                    fullFood.getSaturationLevel() == 20.0F,
+                    "refill from " + saturation + " must stop at 20, got " + fullFood.getSaturationLevel());
+            helper.assertTrue(fullFood.getExhaustionLevel() == 4.0F, "exhaustion must refill even at full saturation");
+        }
+
         // 走过来的时候消耗度本来就是 0：每 tick 那一下也要补
         Player walker =
                 playerAt(helper, Vec3.atCenterOf(helper.absolutePos(CENTRE)).add(2.0D, 0.0D, 0.0D));
@@ -537,13 +598,9 @@ public final class CampCarminiteFireTests {
             "campcarminitefire_log_lit.png",
             "campcarminitefire_log_lit.png.mcmeta"
         }) {
-            helper.assertTrue(
-                    resourceAt("/assets/dawnduskterminal/textures/block/" + texture) != null,
-                    "textures/block/" + texture + " must ship inside the mod resources");
+            readBytes(helper, "/assets/dawnduskterminal/textures/block/" + texture);
         }
-        helper.assertTrue(
-                resourceAt("/assets/dawnduskterminal/textures/item/campcarminitefire.png") != null,
-                "textures/item/campcarminitefire.png must ship inside the mod resources");
+        readBytes(helper, "/assets/dawnduskterminal/textures/item/campcarminitefire.png");
         helper.succeed();
     }
 
@@ -552,21 +609,6 @@ public final class CampCarminiteFireTests {
         helper.assertTrue(
                 textures.get(key).getAsString().equals(expected),
                 "the " + key + " texture must be " + expected + ", got " + textures.get(key));
-    }
-
-    private static java.io.InputStream resourceAt(String resource) {
-        return CampCarminiteFireTests.class.getResourceAsStream(resource);
-    }
-
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (java.io.InputStream stream = resourceAt(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException e) {
-            helper.assertTrue(false, "failed to read " + resource + ": " + e);
-            return new JsonObject();
-        }
     }
 
     private static Player playerAt(GameTestHelper helper, Vec3 at) {

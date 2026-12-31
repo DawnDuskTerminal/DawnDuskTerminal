@@ -688,6 +688,7 @@ public class FruitProjectileEntity extends ThrowableProjectile {
                 .define(DATA_SPIN_SPEED, 0.0F);
     }
 
+    // 此处保存发射时的力量附魔等级，南瓜将其计入直击伤害，西瓜则将其计入范围伤害。
     private int power;
 
     @Override

@@ -1,15 +1,17 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.modules.experiment.e076.Experiment076Reaction;
 import com.dawnduskterminal.modules.experiment.e076.content.Experiment076;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -19,13 +21,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
+import twilightforest.init.TFEntities;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * 试验物品 076 的规格：占位号让出、物品是那个方块的 {@link BlockItem}、方块挂了一个空方块实体当渲染落点、
@@ -229,6 +235,107 @@ public final class Experiment076Tests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_large", batch = "experiment_076_pause")
+    public static void reactionWaitsAtUnloadedBoundary(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos anchor = helper.absolutePos(new BlockPos(16, 16, 16));
+        helper.assertTrue(level.hasChunksAt(anchor.offset(-8, -8, -8), anchor.offset(8, 8, 8)), "中心区域应已加载。");
+        for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-8, -8, -8), anchor.offset(8, 8, 8))) {
+            helper.assertTrue(level.getBlockState(pos).is(Blocks.AIR), "反应区域必须为空。");
+        }
+        AABB site = new AABB(anchor).inflate(10);
+        helper.assertTrue(level.getEntities(null, site).isEmpty(), "爆炸范围内不得有其他实体。");
+        int x = anchor.getX() >> 4;
+        int z = anchor.getZ() >> 4;
+        int limit = x + 64;
+        while (x < limit && level.getChunkSource().getChunkNow(x + 1, z) != null) {
+            x++;
+        }
+        helper.assertTrue(x < limit, "测试区域以东的 64 个区块内应有未加载的区块。");
+        BlockPos edge = new BlockPos(x * 16 + 15, anchor.getY(), z * 16 + 8);
+        helper.assertTrue(level.getChunkSource().getChunkNow(x, z) != null, "反应起点所在区块应已加载。");
+        helper.assertTrue(Experiment076Reaction.activeCount() == 0, "测试开始前不应有其他反应。");
+        BlockPos distant = edge.east(512);
+        helper.assertFalse(anySiteChunkLoaded(level, distant), "远处场地应完全位于未加载区块内。");
+        List<Entity> spawned = new ArrayList<>();
+        Consumer<EntityJoinLevelEvent> listener = event -> {
+            Entity entity = event.getEntity();
+            if (event.getLevel() == level && !event.loadedFromDisk() && site.contains(entity.position())) {
+                spawned.add(entity);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, listener);
+        try {
+            // 仅切换测试坐标。即使暂停失效，前三刻也不会触发第五刻的首次写入。
+            class TestOrigin extends BlockPos {
+                TestOrigin() {
+                    super(anchor.getX(), anchor.getY(), anchor.getZ());
+                }
+
+                void moveTo(BlockPos pos) {
+                    setX(pos.getX());
+                    setZ(pos.getZ());
+                }
+            }
+            TestOrigin origin = new TestOrigin();
+            Experiment076Reaction.start(level, origin);
+            Experiment076Reaction.tickAll();
+            origin.moveTo(edge);
+            Experiment076Reaction.tickAll();
+            helper.assertTrue(level.getChunkSource().getChunkNow(x + 1, z) == null, "反应不得加载相邻区块。");
+            origin.moveTo(distant);
+            Experiment076Reaction.tickAll();
+            helper.assertFalse(anySiteChunkLoaded(level, distant), "反应不得加载远处区块。");
+            origin.moveTo(anchor);
+            verifyResumedReaction(helper, anchor, spawned);
+        } finally {
+            Experiment076Reaction.clear();
+            NeoForge.EVENT_BUS.unregister(listener);
+            spawned.forEach(Entity::discard);
+            clearLoadedSite(level, anchor);
+        }
+        helper.succeed();
+    }
+
+    private static void verifyResumedReaction(GameTestHelper helper, BlockPos anchor, List<Entity> spawned) {
+        ServerLevel level = helper.getLevel();
+        for (int tick = 2; tick < 120; tick++) {
+            Experiment076Reaction.tickAll();
+        }
+        helper.assertTrue(count(level, anchor, 1, TFBlocks.REACTOR_DEBRIS.get()) == 0, "第 119 个有效刻不应有碎片。");
+        Experiment076Reaction.tickAll();
+        helper.assertTrue(level.getBlockState(anchor.east()).is(TFBlocks.REACTOR_DEBRIS.get()), "第 120 个有效刻应生成碎片。");
+        for (int tick = 121; tick <= 349; tick++) {
+            Experiment076Reaction.tickAll();
+        }
+        helper.assertTrue(Experiment076Reaction.activeCount() == 1, "第 349 个有效刻反应仍应运行。");
+        Experiment076Reaction.tickAll();
+        helper.assertTrue(Experiment076Reaction.activeCount() == 0, "第 350 个有效刻反应应结束。");
+        long ghastlings = spawned.stream()
+                .filter(entity -> entity.getType() == TFEntities.CARMINITE_GHASTLING.get())
+                .count();
+        helper.assertTrue(ghastlings == 6, "反应结束时应生成六只砷铅铁恶魂幼体。");
+    }
+
+    private static boolean anySiteChunkLoaded(ServerLevel level, BlockPos edge) {
+        for (int dx : new int[] {-8, 8}) {
+            for (int dz : new int[] {-8, 8}) {
+                if (level.getChunkSource().getChunkNow((edge.getX() + dx) >> 4, (edge.getZ() + dz) >> 4) != null) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void clearLoadedSite(ServerLevel level, BlockPos anchor) {
+        for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-8, -8, -8), anchor.offset(8, 8, 8))) {
+            if (!level.isEmptyBlock(pos)) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+    }
+
     /** 数一数以 {@code centre} 为心、半径 {@code radius} 的立方里，方块是 {@code blocks} 之一的几个 */
     private static int count(ServerLevel level, BlockPos centre, int radius, Block... blocks) {
         int found = 0;
@@ -254,16 +361,5 @@ public final class Experiment076Tests {
     }
 
     /** 读一个资源（路径以 / 开头），失败时直接把断言打红 */
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment076Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException e) {
-            helper.assertTrue(false, "failed to read " + resource + ": " + e);
-            return new JsonObject();
-        }
-    }
-
     private Experiment076Tests() {}
 }

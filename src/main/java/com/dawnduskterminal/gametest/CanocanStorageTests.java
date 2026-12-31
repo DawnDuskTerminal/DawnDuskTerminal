@@ -86,7 +86,11 @@ public final class CanocanStorageTests {
         helper.assertTrue(FluidStack.matches(copy.tank().getFluidInTank(0), expected), "Save lost contents");
         var drop = mine(helper);
         helper.assertTrue(drop.is(Canocan.FILLED.get()), "Partial tank must not be a recipe ingredient");
-        place(helper, player, drop);
+        var registries = level.registryAccess();
+        var loaded = ItemStack.parse(registries, drop.save(registries)).orElseThrow();
+        helper.assertTrue(
+                loaded.is(Canocan.FILLED.get()) && loaded.getCount() == 1, "Expected one filled can after reload");
+        place(helper, player, loaded);
         helper.assertTrue(
                 FluidStack.matches(handler(helper, Direction.DOWN).drain(1000, EXECUTE), expected),
                 "Drop lost contents");

@@ -16,6 +16,7 @@ public final class LunarTree {
         RELATIVE_TO_TRUNK
     }
 
+    // 树冠与根系依次从同一随机序列取值。重建已保存的结构时，改变树冠的取值次数也会改变根系。
     private final Random random;
     private final List<Segment> segments = new ArrayList<>();
 

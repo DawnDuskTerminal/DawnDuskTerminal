@@ -64,12 +64,14 @@ public class GhastPaintingItem extends Item {
         }
 
         if (!level.isClientSide) {
+            if (!level.addFreshEntity(painting)) {
+                return InteractionResult.FAIL;
+            }
             painting.playPlacementSound();
             level.gameEvent(player, GameEvent.ENTITY_PLACE, painting.position());
-            level.addFreshEntity(painting);
+            stack.shrink(1);
         }
 
-        stack.shrink(1);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

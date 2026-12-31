@@ -104,7 +104,7 @@ public class TowerdevBuilderType2BlockEntity extends BlockEntity {
         // 产物不会消失：上一次开机造过的那一段可能正好挡在前面，于是就沿着这个方向把它走到底，
         // 从末端接着造。一格一格把游标往前推，长线也是每 tick 走一段，不会一口气扫到底
         int skipped = 0;
-        while (skipped < SCAN_PER_TICK && isBuilt(level, next)) {
+        while (skipped < SCAN_PER_TICK && level.isLoaded(next) && isBuilt(level, next)) {
             builder.cursor = next;
             next = next.relative(direction);
             skipped++;
@@ -114,7 +114,10 @@ public class TowerdevBuilderType2BlockEntity extends BlockEntity {
             return;
         }
 
-        level.setBlock(next, TowerdevBuiltType2.BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+        if (!level.setBlock(next, TowerdevBuiltType2.BLOCK.get().defaultBlockState(), Block.UPDATE_ALL)
+                || !isBuilt(level, next)) {
+            return;
+        }
         level.playSound(null, pos, TFSounds.BUILDER_CREATE.get(), SoundSource.BLOCKS, 0.75F, 1.2F);
         builder.cursor = next;
     }

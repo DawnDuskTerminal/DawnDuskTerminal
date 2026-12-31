@@ -1,17 +1,17 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.structure.CampPlacement;
-import com.dawnduskterminal.structure.ChronoHollowHillStructure;
-import com.dawnduskterminal.structure.ChronoMineshaftPieces;
-import com.dawnduskterminal.structure.ChronoMineshaftStructure;
-import com.dawnduskterminal.structure.LunarTreeStructure;
-import com.dawnduskterminal.structure.MiningHutStructure;
-import com.dawnduskterminal.structure.TowerwoodDecoGateStructure;
-import com.dawnduskterminal.structure.TowerwoodHospitalStructure;
-import com.dawnduskterminal.structure.TowerwoodWarehouseStructure;
-import com.dawnduskterminal.structure.TowerwoodWatchtowerStructure;
+import com.dawnduskterminal.world.structure.CampPlacement;
+import com.dawnduskterminal.world.structure.ChronoHollowHillStructure;
+import com.dawnduskterminal.world.structure.ChronoMineshaftPieces;
+import com.dawnduskterminal.world.structure.ChronoMineshaftStructure;
 import com.dawnduskterminal.world.structure.HollowTreeShaftPiece;
+import com.dawnduskterminal.world.structure.LunarTreeStructure;
+import com.dawnduskterminal.world.structure.MiningHutStructure;
+import com.dawnduskterminal.world.structure.TowerwoodDecoGateStructure;
+import com.dawnduskterminal.world.structure.TowerwoodHospitalStructure;
+import com.dawnduskterminal.world.structure.TowerwoodWarehouseStructure;
+import com.dawnduskterminal.world.structure.TowerwoodWatchtowerStructure;
 import com.dawnduskterminal.world.structure.TwilightOakTreehousePiece;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.StructureType;

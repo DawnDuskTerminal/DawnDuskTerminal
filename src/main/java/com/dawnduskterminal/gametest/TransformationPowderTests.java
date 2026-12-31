@@ -27,9 +27,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.monster.ZombifiedPiglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -38,11 +44,15 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFEntities;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 /**
  * 两瓶转换粉：对照表、落地那一下与投掷物
@@ -237,6 +247,111 @@ public final class TransformationPowderTests {
                                 Entity.class, box, entity -> entity.getType() == TFEntities.BIGHORN_SHEEP.get())
                         .isEmpty(),
                 "the bighorn sheep itself must be gone, only its vanilla replacement stays");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void reversedBlastKeepsSaddlesLeashesAndPets(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        Pig plain = helper.spawn(EntityType.PIG, CENTRE);
+        Pig saddled = helper.spawn(EntityType.PIG, CENTRE.east());
+        saddled.equipSaddle(new ItemStack(Items.SADDLE), null);
+        Pig leashed = helper.spawn(EntityType.PIG, CENTRE.west());
+        leashed.setLeashedTo(owner, false);
+        Wolf pet = helper.spawn(EntityType.WOLF, CENTRE.north());
+        pet.tame(owner);
+        Wolf armored = helper.spawn(EntityType.WOLF, CENTRE.south());
+        armored.setBodyArmorItem(new ItemStack(Items.WOLF_ARMOR));
+        Wolf companion = helper.spawn(EntityType.WOLF, CENTRE.south(2));
+        companion.tame(owner);
+        companion.setBodyArmorItem(new ItemStack(Items.WOLF_ARMOR));
+
+        TransformationBlast.detonate(level, plain.position(), true);
+
+        helper.assertTrue(saddled.isAlive() && saddled.isSaddled(), "the saddled pig must keep its saddle");
+        helper.assertTrue(leashed.isAlive() && leashed.getLeashHolder() == owner, "the pig must remain leashed");
+        helper.assertTrue(pet.isAlive() && owner.getUUID().equals(pet.getOwnerUUID()), "the pet must keep its owner");
+        helper.assertTrue(
+                armored.isAlive()
+                        && !armored.isTame()
+                        && armored.getBodyArmorItem().is(Items.WOLF_ARMOR),
+                "body armor must be protected independently of taming");
+        helper.assertTrue(
+                companion.isAlive()
+                        && owner.getUUID().equals(companion.getOwnerUUID())
+                        && companion.getBodyArmorItem().is(Items.WOLF_ARMOR),
+                "the armored pet must keep its owner and armor");
+        helper.assertTrue(plain.isRemoved(), "the plain pig must become a boar");
+        helper.assertEntitiesPresent(TFEntities.BOAR.get(), 1);
+        helper.assertEntityNotPresent(TFEntities.HOSTILE_WOLF.get());
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void reversedBlastKeepsPickedUpEquipmentButConvertsNaturalWeapons(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = helper.absolutePos(CENTRE);
+        ZombifiedPiglin armed = EntityType.ZOMBIFIED_PIGLIN.spawn(level, centre, MobSpawnType.COMMAND);
+        ZombifiedPiglin equipped = EntityType.ZOMBIFIED_PIGLIN.spawn(level, centre.east(), MobSpawnType.COMMAND);
+        ZombifiedPiglin armored = EntityType.ZOMBIFIED_PIGLIN.spawn(level, centre.west(), MobSpawnType.COMMAND);
+        ZombifiedPiglin guaranteed = EntityType.ZOMBIFIED_PIGLIN.spawn(level, centre.north(), MobSpawnType.COMMAND);
+        helper.assertTrue(armed != null && armed.getMainHandItem().is(Items.GOLDEN_SWORD), "expected a native sword");
+        armed.setPersistenceRequired();
+        helper.assertTrue(equipped != null && armored != null && !armored.isPersistenceRequired(), "expected two mobs");
+        equipped.equipItemIfPossible(new ItemStack(Items.DIAMOND_SWORD));
+        armored.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        helper.assertTrue(guaranteed != null && !guaranteed.isPersistenceRequired(), "expected a nonpersistent mob");
+        guaranteed.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+
+        TransformationBlast.detonate(level, Vec3.atCenterOf(centre), true);
+
+        helper.assertTrue(
+                equipped.isAlive() && equipped.getMainHandItem().is(Items.DIAMOND_SWORD),
+                "the piglin must keep its picked-up sword");
+        helper.assertTrue(
+                armored.isAlive() && armored.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE),
+                "nonpersistent mobs must keep their armor");
+        helper.assertTrue(
+                guaranteed.isAlive() && guaranteed.getMainHandItem().is(Items.GOLDEN_SWORD),
+                "a guaranteed drop must be protected even without persistence");
+        helper.assertTrue(armed.isRemoved(), "a native sword must not prevent conversion");
+        helper.assertEntitiesPresent(TFEntities.MINOTAUR.get(), 1);
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void cancelledReplacementKeepsOriginalEntity(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var original = helper.spawn(TFEntities.BIGHORN_SHEEP.get(), CENTRE.above());
+        ItemStack equipment = new ItemStack(Items.GOLDEN_SWORD);
+        original.setItemSlot(EquipmentSlot.MAINHAND, equipment);
+        Vec3 position = original.position();
+        AtomicBoolean cancelled = new AtomicBoolean();
+        Consumer<EntityJoinLevelEvent> listener = event -> {
+            Entity entity = event.getEntity();
+            if (event.getLevel() == level
+                    && entity.getType() == EntityType.SHEEP
+                    && entity.position().equals(position)) {
+                event.setCanceled(true);
+                cancelled.set(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, listener);
+        try {
+            TransformationBlast.detonate(level, position, false);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
+        helper.assertTrue(cancelled.get(), "the replacement sheep must have been denied entry");
+        helper.assertTrue(
+                original.isAlive()
+                        && level.getEntity(original.getUUID()) == original
+                        && original.position().equals(position),
+                "the original bighorn sheep must remain alive in place after cancellation");
+        helper.assertTrue(original.getMainHandItem() == equipment, "cancellation must leave equipment in place");
+        helper.assertEntityNotPresent(EntityType.SHEEP);
+        helper.assertEntityNotPresent(EntityType.ITEM);
         helper.succeed();
     }
 

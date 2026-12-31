@@ -16,6 +16,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -30,6 +31,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 import twilightforest.block.VanishingBlock;
 import twilightforest.init.TFBlocks;
 import twilightforest.init.TFItems;
@@ -91,6 +93,25 @@ public final class LockedTowerBlock extends Block implements EntityBlock {
     }
 
     @Override
+    public void setPlacedBy(
+            Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof LockedTowerBlockEntity lock) {
+            UUID id = lockId(stack);
+            if (id != null) {
+                lock.bind(id);
+            }
+        }
+    }
+
+    @Nullable
+    private static UUID lockId(ItemStack stack) {
+        CompoundTag data =
+                stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        return data.hasUUID(LockedTowerBlockEntity.LOCK_ID) ? data.getUUID(LockedTowerBlockEntity.LOCK_ID) : null;
+    }
+
+    @Override
     protected ItemInteractionResult useItemOn(
             ItemStack stack,
             BlockState state,
@@ -108,11 +129,7 @@ public final class LockedTowerBlock extends Block implements EntityBlock {
         if (!(level.getBlockEntity(pos) instanceof LockedTowerBlockEntity lock)) {
             return ItemInteractionResult.FAIL;
         }
-        CompoundTag keyData =
-                stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        UUID keyId = keyData.hasUUID(LockedTowerBlockEntity.LOCK_ID)
-                ? keyData.getUUID(LockedTowerBlockEntity.LOCK_ID)
-                : null;
+        UUID keyId = lockId(stack);
         if (lock.lockId() == null && keyId == null) {
             UUID newId = UUID.randomUUID();
             ItemStack boundKey = stack.split(1);

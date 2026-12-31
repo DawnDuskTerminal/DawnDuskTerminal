@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.experiment.e055.client;
 
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.e055.network.Experiment055SoundPayload;
 import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
@@ -8,6 +9,10 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,6 +35,7 @@ import java.util.Map;
  * <p>两支持续音的实测长度写成了常量（{@link #CHARGE_TICKS} / {@link #GEIGER_TICKS}，按 ogg 的
  * granule 位置量出来的秒数乘 20）；换素材时这两个数要跟着改，否则重叠点会偏
  */
+@EventBusSubscriber(modid = DawnDuskTerminal.MOD_ID, value = Dist.CLIENT)
 public final class Experiment055Sounds {
     /**
      * 充能音 {@code experiment_055_charge.ogg} 的实测长度：4.91 秒
@@ -43,6 +49,26 @@ public final class Experiment055Sounds {
     private static final Map<Integer, Track> LOOPS = new HashMap<>();
 
     private Experiment055Sounds() {}
+
+    /** 充能音播完后不再更新，仍须在施放者离开接收范围时清除本轮记录。 */
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        LOOPS.entrySet().removeIf(entry -> {
+            Track track = entry.getValue();
+            if (track.caster == caster(entry.getKey()) && Experiment055SoundInstance.inRange(track.caster)) {
+                track.instances.removeIf(instance -> {
+                    if (!instance.lostChannel()) {
+                        return false;
+                    }
+                    instance.end();
+                    return true;
+                });
+                return !track.onceDone && track.instances.isEmpty();
+            }
+            track.stopAll();
+            return true;
+        });
+    }
 
     /** 收到一档；{@code mode} 见 {@link Experiment055SoundPayload} */
     public static void handle(int casterId, int mode) {
@@ -69,7 +95,9 @@ public final class Experiment055Sounds {
         Track track = LOOPS.get(casterId);
         if (track != null) {
             track.pruneStopped();
-            if (track.event == event && (!track.instances.isEmpty() || track.onceDone)) {
+            if (track.event == event
+                    && track.caster == caster(casterId)
+                    && (!track.instances.isEmpty() || track.onceDone)) {
                 return;
             }
             stop(casterId);
@@ -104,7 +132,7 @@ public final class Experiment055Sounds {
         }
         Track track = LOOPS.get(casterId);
         if (track == null || track.event != event) {
-            track = new Track(event);
+            track = new Track(event, caster);
             LOOPS.put(casterId, track);
         }
         if (!repeat) {
@@ -164,12 +192,14 @@ public final class Experiment055Sounds {
     /** 一位施放者名下的持续音：同一支的若干遍（正常情况下只有一支在放、一支在收尾） */
     private static final class Track {
         private final SoundEvent event;
+        private final Entity caster;
         private final List<Experiment055SoundInstance> instances = new ArrayList<>(2);
         /** 只放一遍的那一支（充能音）已经放过；服务端每秒重发时靠它把重复的起播挡掉 */
         private boolean onceDone;
 
-        private Track(SoundEvent event) {
+        private Track(SoundEvent event, Entity caster) {
             this.event = event;
+            this.caster = caster;
         }
 
         /** 把已经自己收声的实例摘掉，别越攒越多 */

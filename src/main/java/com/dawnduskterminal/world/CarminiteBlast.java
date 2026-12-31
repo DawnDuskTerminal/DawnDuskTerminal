@@ -27,8 +27,6 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import org.jetbrains.annotations.Nullable;
@@ -154,8 +152,7 @@ public final class CarminiteBlast {
 
     public static void large(
             ServerLevel level, double x, double y, double z, @Nullable net.minecraft.world.entity.LivingEntity owner) {
-        // 这一圈还得管住附近的同类方块：把「正在连锁」的旗子立起来，Detonate 事件里把它们
-        // 从破坏名单里摘出来、直接排到下一 tick 引爆（见 protectArmedBlocks）
+        // 主爆炸期间，豁免同类方块并按距离触发连锁。
         chainingNeighbours = true;
         try {
             explode(
@@ -217,8 +214,8 @@ public final class CarminiteBlast {
      *   <li>这一类方块全都从这次爆炸的破坏名单里摘掉——<b>处在范围内、暂时没被连锁到的那些也不会被炸毁</b>，
      *       它们就原样立在那里，等后续的连锁或别的爆炸来处理
      *   <li>其中离爆心最近的 {@value #MAX_CHAINED_NEIGHBOURS} 个被连锁引爆：它们不走进点火那套
-     *       （不放音效、不等 3 秒引信），状态直接点亮，排一个
-     *       {@value #MIN_CHAIN_DELAY}~{@value #MAX_CHAIN_DELAY} tick 的随机计划刻，到点自己炸
+     *       （不放音效、不等 3 秒引信），状态直接点亮，并在随机延迟
+     *       {@value #MIN_CHAIN_DELAY}~{@value #MAX_CHAIN_DELAY} 刻与原有引信之间取较早的期限。
      * </ol>
      *
      * <p>{@code ExplosionEvent.Detonate#getAffectedBlocks()} 返回的就是 {@code Explosion#getToBlow()}，
@@ -228,11 +225,10 @@ public final class CarminiteBlast {
      * 也就不需要排除谁
      */
     public static void protectArmedBlocks(ExplosionEvent.Detonate event) {
-        if (!chainingNeighbours) {
+        if (!chainingNeighbours || !(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        Level level = event.getLevel();
-        Block armed = Experiment052.BLOCK.get();
+        Experiment052Block armed = Experiment052.BLOCK.get();
         List<BlockPos> neighbours = new ArrayList<>();
         for (BlockPos pos : event.getAffectedBlocks()) {
             if (level.getBlockState(pos).is(armed)) {
@@ -244,16 +240,13 @@ public final class CarminiteBlast {
         }
         // 先整类豁免：范围内的同类方块一颗都不许被这次爆炸拆掉
         event.getAffectedBlocks().removeAll(neighbours);
-        // 再挑最近的几个连锁引爆，其余保持未点亮地留在原地
+        // 已点亮的方块同样占用名额，其余方块保持原状。
         Vec3 center = event.getExplosion().center();
         neighbours.sort(Comparator.comparingDouble(pos -> center.distanceToSqr(Vec3.atCenterOf(pos))));
         int chained = Math.min(MAX_CHAINED_NEIGHBOURS, neighbours.size());
         for (int i = 0; i < chained; i++) {
             BlockPos pos = neighbours.get(i);
-            // 跳过点火：不播音效、不排 3 秒引信，只把状态点亮（到点的 tick 认这个状态）
-            BlockState state = level.getBlockState(pos);
-            level.setBlock(pos, state.setValue(Experiment052Block.ACTIVE, true), Block.UPDATE_CLIENTS);
-            level.scheduleTick(pos, armed, Mth.nextInt(level.getRandom(), MIN_CHAIN_DELAY, MAX_CHAIN_DELAY));
+            armed.chainIgnite(level, pos, Mth.nextInt(level.getRandom(), MIN_CHAIN_DELAY, MAX_CHAIN_DELAY));
         }
     }
 

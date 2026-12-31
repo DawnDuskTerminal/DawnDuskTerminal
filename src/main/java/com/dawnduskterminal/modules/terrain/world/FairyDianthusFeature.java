@@ -3,6 +3,7 @@ package com.dawnduskterminal.modules.terrain.world;
 import com.dawnduskterminal.modules.terrain.block.FairyDianthusBlock;
 import com.dawnduskterminal.modules.terrain.block.FairyDianthusSmallBlock;
 import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
+import com.dawnduskterminal.world.UnderIslandSurface;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -33,8 +34,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
  *       两段连接柱在格子边界上对齐，于是分支从主柱「拐」上来</li>
  * </ul>
  *
- * <p>一簇里的每根柱子要挑各列自己的地表高度：维度的地表高低不平，用 {@code WORLD_SURFACE_WG}
- * 逐列取比拿 {@code context.origin()} 那一格更准。
+ * <p>每根柱子按所在列的地形起伏调整高度，空岛下方的候选点只在本层寻找地表。
  */
 public class FairyDianthusFeature extends Feature<FairyDianthusFeature.Configuration> {
     public FairyDianthusFeature() {
@@ -70,14 +70,15 @@ public class FairyDianthusFeature extends Feature<FairyDianthusFeature.Configura
         RandomSource random = context.random();
         Configuration config = context.config();
         int radius = config.radius();
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, origin.getX(), origin.getZ());
+        boolean layered = top >= UnderIslandSurface.MIN_TOP_Y
+                && (top > origin.getY() || lowerSurface(level, origin, top) != UnderIslandSurface.NONE);
         boolean placed = false;
-
-        for (int i = 0; i < config.smallCount(); i++) {
-            placed |= placeSmall(level, random, patchColumn(origin, random, radius));
-        }
-        // 高的这根与矮的那片共用同一个圆心与半径，所以它的分布必然落在矮的那片之内
-        for (int i = 0; i < config.largeCount(); i++) {
-            placed |= placeLarge(level, random, patchColumn(origin, random, radius));
+        for (int i = 0; i < config.smallCount() + config.largeCount(); i++) {
+            BlockPos base = onSurface(level, patchColumn(origin, random, radius), layered);
+            if (base != null) {
+                placed |= i < config.smallCount() ? placeSmall(level, random, base) : placeLarge(level, random, base);
+            }
         }
         return placed;
     }
@@ -85,15 +86,11 @@ public class FairyDianthusFeature extends Feature<FairyDianthusFeature.Configura
     private static BlockPos patchColumn(BlockPos origin, RandomSource random, int radius) {
         int x = origin.getX() + random.nextInt(radius * 2 + 1) - radius;
         int z = origin.getZ() + random.nextInt(radius * 2 + 1) - radius;
-        return new BlockPos(x, 0, z);
+        return new BlockPos(x, origin.getY(), z);
     }
 
     /** 一根 1~3 格的矮仙灵石竹；脚下不是沙土或空间不够就放弃 */
-    private boolean placeSmall(WorldGenLevel level, RandomSource random, BlockPos column) {
-        BlockPos base = onSurface(level, column);
-        if (base == null) {
-            return false;
-        }
+    private boolean placeSmall(WorldGenLevel level, RandomSource random, BlockPos base) {
         int height = 1 + random.nextInt(3);
         if (!hasRoom(level, base, height)) {
             return false;
@@ -111,11 +108,7 @@ public class FairyDianthusFeature extends Feature<FairyDianthusFeature.Configura
     }
 
     /** 一根高的仙灵石竹：主柱 + 0~2 根分支柱 */
-    private boolean placeLarge(WorldGenLevel level, RandomSource random, BlockPos column) {
-        BlockPos base = onSurface(level, column);
-        if (base == null) {
-            return false;
-        }
+    private boolean placeLarge(WorldGenLevel level, RandomSource random, BlockPos base) {
         int mainHeight = MAIN_MIN_HEIGHT + random.nextInt(MAIN_MAX_HEIGHT - MAIN_MIN_HEIGHT + 1);
         if (!hasRoom(level, base, mainHeight)) {
             return false;
@@ -212,18 +205,42 @@ public class FairyDianthusFeature extends Feature<FairyDianthusFeature.Configura
     }
 
     /** 这一列的地表格（站立的那一格），脚下是沙类或土类才返回非 null */
-    private static BlockPos onSurface(WorldGenLevel level, BlockPos column) {
+    private static BlockPos onSurface(WorldGenLevel level, BlockPos column, boolean layered) {
         int x = column.getX();
         int z = column.getZ();
         // 用 MOTION_BLOCKING 而不是 WORLD_SURFACE_WG：两者在世界生成时都准，但只有前者会随方块更新，
         // 所以同一份代码在游戏测试里对着刚铺好的沙台也能取到正确高度
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        // 仅在原点或目标列确有多层时限制高度，避免将普通的高山坡面误判为另一层。
+        int tolerance = UnderIslandSurface.MIN_GAP / 2;
+        for (int i = 0; i < UnderIslandSurface.MAX_LAYERS && y > column.getY() + tolerance; i++) {
+            int lower = lowerSurface(level, column, y);
+            if (lower == UnderIslandSurface.NONE) {
+                break;
+            }
+            layered = true;
+            y = lower;
+        }
+        if (layered && Math.abs(y - column.getY()) > tolerance) {
+            return null;
+        }
         BlockPos base = new BlockPos(x, y, z);
         BlockState soil = level.getBlockState(base.below());
         if (!soil.is(BlockTags.SAND) && !soil.is(BlockTags.DIRT)) {
             return null;
         }
         return base;
+    }
+
+    private static int lowerSurface(WorldGenLevel level, BlockPos column, int topY) {
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        return UnderIslandSurface.findGround(
+                (x, y, z) -> level.getBlockState(cursor.set(x, y, z)),
+                Heightmap.Types.MOTION_BLOCKING,
+                level.getMinBuildHeight(),
+                column.getX(),
+                column.getZ(),
+                topY);
     }
 
     /** 从 base 往上 height 格都要是空气或可替换（不碰水、不碰别的方块） */

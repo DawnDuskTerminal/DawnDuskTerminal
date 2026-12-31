@@ -2,10 +2,10 @@ package com.dawnduskterminal.modules.experiment.e057;
 
 import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
 import com.dawnduskterminal.modules.experiment.e057.content.Experiment057;
+import com.dawnduskterminal.modules.experiment.entity.BladeFlight;
 import com.dawnduskterminal.modules.ysm.Experiment057BladeYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,7 +33,6 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -313,7 +312,7 @@ public class Experiment057BladeEntity extends ThrowableProjectile implements Ysm
         }
         Vec3 direction = motion.normalize();
         Entity owner = this.getOwner();
-        if (owner != null && owner.isAlive()) {
+        if (owner != null && owner.isAlive() && owner.level() == this.level()) {
             Vec3 line = owner.getViewVector(1.0F);
             if (line.lengthSqr() > 1.0E-8D) {
                 line = line.normalize();
@@ -321,7 +320,7 @@ public class Experiment057BladeEntity extends ThrowableProjectile implements Ysm
                 Vec3 lateral = offset.subtract(line.scale(offset.dot(line)));
                 Vec3 desired = line.scale(LEAD_DISTANCE).subtract(lateral);
                 if (desired.lengthSqr() > 1.0E-8D) {
-                    direction = turnTowards(
+                    direction = BladeFlight.turnTowards(
                             direction,
                             desired.normalize(),
                             Math.toRadians(TURN_DEGREES_PER_TICK * (1.0D + 0.08D * this.power)));
@@ -329,32 +328,6 @@ public class Experiment057BladeEntity extends ThrowableProjectile implements Ysm
             }
         }
         this.setDeltaMovement(direction.scale(speed));
-    }
-
-    /**
-     * 把单位向量 {@code from} 朝单位向量 {@code to} 转过至多 {@code maxRadians}，返回单位向量
-     *
-     * <p>罗德里格斯公式，绕 {@code from × to} 这条轴转：两个单位向量的叉积与 {@code from} 垂直，
-     * 因此第三项恒为 0。夹角本来就小于上限时直接返回 {@code to}，免得每次都留一点残差转不干净。
-     * 两者正好反向时叉积是零向量，随便挑一条垂直于 {@code from} 的轴
-     */
-    private static Vec3 turnTowards(Vec3 from, Vec3 to, double maxRadians) {
-        double angle = Math.acos(Mth.clamp(from.dot(to), -1.0D, 1.0D));
-        if (angle <= maxRadians) {
-            return to;
-        }
-        Vec3 axis = from.cross(to);
-        if (axis.lengthSqr() < 1.0E-12D) {
-            Vec3 fallback = Math.abs(from.y) > 0.9D ? new Vec3(1.0D, 0.0D, 0.0D) : new Vec3(0.0D, 1.0D, 0.0D);
-            axis = from.cross(fallback);
-            if (axis.lengthSqr() < 1.0E-12D) {
-                return to;
-            }
-        }
-        axis = axis.normalize();
-        double cosine = Math.cos(maxRadians);
-        double sine = Math.sin(maxRadians);
-        return from.scale(cosine).add(axis.cross(from).scale(sine)).normalize();
     }
 
     /**
@@ -374,37 +347,16 @@ public class Experiment057BladeEntity extends ThrowableProjectile implements Ysm
         Vec3 motion = this.getDeltaMovement();
         Vec3 reflected = motion.subtract(normal.scale(2.0D * motion.dot(normal)));
         double spread = BOUNCE_SPREAD * Math.max(this.speed, motion.length());
-        Vec3 deflected = reflected.add(new Vec3(centredRandom(), centredRandom(), centredRandom()).scale(spread));
+        Vec3 deflected = reflected.add(BladeFlight.centredRandom(this.random).scale(spread));
         Vec3 bounced = deflected.lengthSqr() < 1.0E-6D ? normal : deflected.normalize();
         this.setDeltaMovement(bounced.scale(this.speed));
         Vec3 surface = result.getLocation().add(normal.scale(SURFACE_ESCAPE));
         this.setPos(surface.x, surface.y, surface.z);
         this.hasImpulse = true;
         if (!this.level().isClientSide) {
-            this.playImpactSound(result.getBlockPos(), surface);
+            BladeFlight.playImpactSound(this, result.getBlockPos(), surface);
             this.spawnRedstoneBurst(surface);
         }
-    }
-
-    /** 命中方块那一下的材质音效：破坏声，音量与音高照该方块自己的 {@link SoundType} */
-    private void playImpactSound(BlockPos pos, Vec3 at) {
-        BlockState state = this.level().getBlockState(pos);
-        SoundType sound = state.getSoundType(this.level(), pos, this);
-        this.level()
-                .playSound(
-                        null,
-                        at.x,
-                        at.y,
-                        at.z,
-                        sound.getBreakSound(),
-                        SoundSource.BLOCKS,
-                        sound.getVolume(),
-                        sound.getPitch());
-    }
-
-    /** [-1, 1) 的随机数，三个轴各来一份就是「少许随机偏转」 */
-    private double centredRandom() {
-        return this.random.nextDouble() * 2.0D - 1.0D;
     }
 
     @Override

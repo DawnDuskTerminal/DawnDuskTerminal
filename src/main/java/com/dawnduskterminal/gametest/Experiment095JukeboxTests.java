@@ -1,14 +1,18 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.ExperimentFixtures.stillMob;
+import static com.dawnduskterminal.gametest.GameTestResources.readBytes;
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.modules.experiment.e095.Experiment095Item;
 import com.dawnduskterminal.modules.experiment.e095.JukeboxRequiem;
 import com.dawnduskterminal.modules.experiment.e095.RequiemProcess;
 import com.dawnduskterminal.modules.experiment.e095.content.Experiment095;
+import com.dawnduskterminal.modules.experiment.e095.network.JukeboxRequiemPayload;
 import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
 import com.dawnduskterminal.modules.experiment.registry.JukeboxSongRegistry;
 import com.dawnduskterminal.registry.SoundRegistry;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +24,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.JukeboxPlayable;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.level.GameType;
@@ -31,9 +36,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -176,6 +178,34 @@ public final class Experiment095JukeboxTests {
         });
     }
 
+    /** 快照须与实际播放的曲目一致。播放停止后，即使唱片仍在机内，也不得继续发送快照。 */
+    @GameTest(template = "ddt_empty", batch = "experiment_095_jukebox")
+    public static void snapshotsFollowPlayback(GameTestHelper helper) {
+        withMachine(helper, jukebox -> {
+            ServerLevel level = helper.getLevel();
+            BlockPos pos = helper.absolutePos(MACHINE);
+            jukebox.setTheItem(new ItemStack(Experiment095.ITEM.get()));
+            JukeboxPlayable playable = jukebox.getTheItem().get(DataComponents.JUKEBOX_PLAYABLE);
+            int track = JukeboxSongRegistry.trackOf(playable.song().key());
+            var expected = new JukeboxRequiemPayload(level.dimension(), pos, track);
+            tickMachine(helper, jukebox, 21);
+            helper.assertTrue(expected.equals(JukeboxRequiemPayload.snapshot(jukebox)), "wrong late listener snapshot");
+            jukebox.getSongPlayer().stop(level, level.getBlockState(pos));
+            helper.assertFalse(jukebox.getTheItem().isEmpty(), "stopping playback must leave the disc in place");
+            helper.assertTrue(JukeboxRequiemPayload.snapshot(jukebox) == null, "stopped jukebox still broadcasts");
+
+            ItemStack disc = new ItemStack(Items.MUSIC_DISC_13);
+            jukebox.setTheItem(disc);
+            helper.assertTrue(JukeboxRequiemPayload.snapshot(jukebox) == null, "vanilla track must not broadcast");
+            disc.set(DataComponents.JUKEBOX_PLAYABLE, playable);
+            jukebox.setTheItem(disc);
+            tickMachine(helper, jukebox, 21);
+            helper.assertTrue(expected.equals(JukeboxRequiemPayload.snapshot(jukebox)), "track on another disc lost");
+            helper.assertFalse(JukeboxRequiem.isRunning(jukebox), "another disc must not activate the damage field");
+            helper.succeed();
+        });
+    }
+
     /** 每秒扣 1 点：第 20 tick 那一拍结算第一次，之后每 20 tick 一次 */
     @GameTest(template = "ddt_empty", batch = "experiment_095_jukebox")
     public static void durabilityIsChargedOncePerSecond(GameTestHelper helper) {
@@ -197,6 +227,32 @@ public final class Experiment095JukeboxTests {
                     jukebox.getTheItem().getDamageValue() == 2,
                     "two seconds must cost two points, got "
                             + jukebox.getTheItem().getDamageValue());
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "ddt_empty", batch = "experiment_095_jukebox")
+    public static void shortPlaysAccumulateAcrossMachinesAndReload(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        ItemStack stack = new ItemStack(Experiment095.ITEM.get());
+        for (int play = 0; play < 3; play++) {
+            int expected = play == 2 ? 1 : 0;
+            withMachine(helper, jukebox -> {
+                jukebox.setTheItem(stack);
+                tickMachine(helper, jukebox, 10);
+                helper.assertTrue(stack.getDamageValue() == expected, "incorrect wear after short playback");
+                jukebox.setTheItem(ItemStack.EMPTY);
+            });
+        }
+        withMachine(helper, jukebox -> {
+            jukebox.setTheItem(stack);
+            tickMachine(helper, jukebox, 5);
+            var saved = jukebox.saveWithoutMetadata(registries);
+            jukebox.loadWithComponents(saved, registries);
+            tickMachine(helper, jukebox, 5);
+            helper.assertTrue(jukebox.getTheItem().getDamageValue() == 1, "reload charged too early");
+            tickMachine(helper, jukebox, 1);
+            helper.assertTrue(jukebox.getTheItem().getDamageValue() == 2, "reload discarded partial playback");
             helper.succeed();
         });
     }
@@ -364,14 +420,6 @@ public final class Experiment095JukeboxTests {
         return level.getBlockState(pos).getValue(JukeboxBlock.HAS_RECORD);
     }
 
-    /** 不会自己挪窝的木桩：关掉 AI 与重力，距离才不会变 */
-    private static Mob stillMob(Mob mob) {
-        mob.setNoAi(true);
-        mob.setNoGravity(true);
-        mob.setDeltaMovement(Vec3.ZERO);
-        return mob;
-    }
-
     /**
      * 从一个 ogg 里量出「放一遍要多少 tick」
      *
@@ -438,24 +486,6 @@ public final class Experiment095JukeboxTests {
             value = (value << 8) | (long) (data[offset + i] & 0xFF);
         }
         return value;
-    }
-
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try {
-            return JsonParser.parseString(new String(readBytes(helper, resource), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (RuntimeException problem) {
-            throw new AssertionError("parsing " + resource + " failed", problem);
-        }
-    }
-
-    private static byte[] readBytes(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment095JukeboxTests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return stream.readAllBytes();
-        } catch (IOException problem) {
-            throw new AssertionError("reading " + resource + " failed", problem);
-        }
     }
 
     private Experiment095JukeboxTests() {}

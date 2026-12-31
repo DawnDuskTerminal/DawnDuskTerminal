@@ -49,6 +49,7 @@ public final class ExpowheelRingEntity extends Projectile implements YsmPackUser
     private int age;
     private int side;
     private float width;
+    // 客户端每四刻确认一次持续按压，服务端允许八刻的有效期；明确松开后不再接受续期。
     private int heldUntil;
     private boolean released;
     private boolean soundStarted;
@@ -251,6 +252,12 @@ public final class ExpowheelRingEntity extends Projectile implements YsmPackUser
     private static final class ContactDamage extends DamageSource {
         ContactDamage(ExpowheelRingEntity ring, Player player) {
             super(ring.registryAccess().holderOrThrow(DamageTypes.PLAYER_ATTACK), ring, player);
+        }
+
+        // 飞环与投掷者是不同实体，但飞环接触仍属于直接近战攻击。
+        @Override
+        public boolean isDirect() {
+            return true;
         }
 
         @Override

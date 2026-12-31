@@ -14,7 +14,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
@@ -75,36 +74,12 @@ public final class CampCarminiteFireAura {
 
     /** 登记一格：方块实体装载、方块刚摆下时各来一次，重复登记没有额外代价（就是个集合） */
     public static void track(Level level, BlockPos pos) {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        BlockPos centre = pos.immutable();
-        CENTRES.computeIfAbsent(level.dimension(), key -> new HashMap<>())
-                .computeIfAbsent(bucketKey(centre), key -> new HashSet<>())
-                .add(centre);
+        MachineFieldCentres.track(CENTRES, level, pos);
     }
 
     /** 撤掉一格：方块实体卸载、方块被挖掉或推走时各来一次，撤不存在的没有代价 */
     public static void untrack(Level level, BlockPos pos) {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        Map<Long, Set<BlockPos>> buckets = CENTRES.get(level.dimension());
-        if (buckets == null) {
-            return;
-        }
-        long key = bucketKey(pos);
-        Set<BlockPos> bucket = buckets.get(key);
-        if (bucket == null) {
-            return;
-        }
-        bucket.remove(pos);
-        if (bucket.isEmpty()) {
-            buckets.remove(key);
-            if (buckets.isEmpty()) {
-                CENTRES.remove(level.dimension());
-            }
-        }
+        MachineFieldCentres.untrack(CENTRES, level, pos);
     }
 
     /** 服务器停下：整张表清干净，别带到下一次启动 */
@@ -172,10 +147,6 @@ public final class CampCarminiteFireAura {
             CENTRES.remove(level.dimension());
         }
         return false;
-    }
-
-    private static long bucketKey(BlockPos pos) {
-        return ChunkPos.asLong(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
     }
 
     /**

@@ -51,7 +51,7 @@ public abstract class SkyIslandDensityMixin implements SkyIslandDensity.Access, 
                 original.fluidLevelFloodednessNoise(),
                 original.fluidLevelSpreadNoise(),
                 original.lavaNoise(),
-                new ChronoTemperature(seed),
+                DensityFunctions.flatCache(new ChronoTemperature(seed)),
                 original.vegetation(),
                 original.continents(),
                 original.erosion(),
@@ -93,6 +93,7 @@ public abstract class SkyIslandDensityMixin implements SkyIslandDensity.Access, 
         return this.ddt$terrain;
     }
 
+    // 空引用表示尚未解析；即使函数树缺少空岛标记，也须缓存解析结果，避免每次查询都遍历函数树。
     @Unique
     private volatile SkyIslandDensity ddt$islandDensity;
 

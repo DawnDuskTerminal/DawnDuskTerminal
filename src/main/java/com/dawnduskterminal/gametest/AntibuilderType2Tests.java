@@ -1,5 +1,7 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.machine.block.AntibuilderType2Block;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
@@ -9,7 +11,6 @@ import com.dawnduskterminal.registry.CreativeTabRegistry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -39,7 +40,6 @@ import twilightforest.init.TFBlocks;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -711,18 +711,6 @@ public final class AntibuilderType2Tests {
             level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         }
         AntibuilderType2Field.untrack(level, pos);
-    }
-
-    /** 读一个资源（路径以 / 开头），失败时直接把断言打红 */
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = AntibuilderType2Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException e) {
-            helper.assertTrue(false, "failed to read " + resource + ": " + e);
-            return new JsonObject();
-        }
     }
 
     @FunctionalInterface

@@ -26,12 +26,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * 十幅画的规格与互不通用
@@ -207,6 +210,23 @@ public final class PaintingTests {
                 stack,
                 new BlockHitResult(Vec3.atCenterOf(clickedAbs), Direction.SOUTH, clickedAbs, false));
 
+        if (spec.kind() == PaintingVariantRegistry.GHAST_1) {
+            Consumer<EntityJoinLevelEvent> listener = event -> {
+                if (event.getLevel() == helper.getLevel()
+                        && event.getEntity() instanceof GhastPaintingEntity painting
+                        && painting.getPos().equals(clickedAbs.south())) {
+                    event.setCanceled(true);
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, listener);
+            try {
+                InteractionResult cancelled = stack.getItem().useOn(context);
+                helper.assertTrue(cancelled == InteractionResult.FAIL, "cancelled painting placement must fail");
+                helper.assertTrue(stack.getCount() == 1, "cancelled painting placement must preserve the item");
+            } finally {
+                NeoForge.EVENT_BUS.unregister(listener);
+            }
+        }
         InteractionResult result = spec.kind().item().get().useOn(context);
         helper.assertTrue(
                 result.consumesAction(), "using " + spec.name() + "'s item on a wall must consume the action");

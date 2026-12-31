@@ -25,10 +25,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * 试验物品 055 按住右键期间的那个场
@@ -77,7 +75,6 @@ public final class BeetrootProcess {
     private static final List<BeetrootProcess> ACTIVE = new ArrayList<>();
 
     private final Player caster;
-    private final UUID casterId;
     private final ServerLevel level;
     private int age;
     private int charges;
@@ -93,20 +90,25 @@ public final class BeetrootProcess {
     private BeetrootProcess(ServerLevel level, Player caster) {
         this.level = level;
         this.caster = caster;
-        this.casterId = caster.getUUID();
     }
 
     public static BeetrootProcess start(ServerLevel level, Player caster) {
+        // 同一刻重新使用时，旧过程尚未清理，必须先停止旧音效。
+        for (BeetrootProcess previous : ACTIVE) {
+            if (previous.caster == caster) {
+                previous.finish();
+            }
+        }
         BeetrootProcess process = new BeetrootProcess(level, caster);
         ACTIVE.add(process);
         process.sendSound(Experiment055SoundPayload.MODE_CHARGE);
         return process;
     }
 
-    /** 某个施放者手上有没有一段在跑：防止同一刻起两段（{@code use} 两端都会走到） */
+    /** 判断该玩家在当前维度是否有尚未结束的过程。 */
     public static boolean isActive(Player caster) {
         for (BeetrootProcess process : ACTIVE) {
-            if (process.casterId.equals(caster.getUUID())) {
+            if (!process.done && process.caster == caster && process.level == caster.level()) {
                 return true;
             }
         }
@@ -125,14 +127,11 @@ public final class BeetrootProcess {
         if (ACTIVE.isEmpty()) {
             return;
         }
-        Iterator<BeetrootProcess> iterator = ACTIVE.iterator();
-        while (iterator.hasNext()) {
-            BeetrootProcess process = iterator.next();
-            process.tick();
-            if (process.done) {
-                iterator.remove();
-            }
+        // 伤害回调可能追加新过程，新过程从下一刻开始推进。
+        for (int i = 0, count = ACTIVE.size(); i < count; i++) {
+            ACTIVE.get(i).tick();
         }
+        ACTIVE.removeIf(process -> process.done);
     }
 
     public static void clear() {
@@ -154,11 +153,14 @@ public final class BeetrootProcess {
             this.sendSound(Experiment055SoundPayload.MODE_FULL);
         }
         this.strike();
+        if (this.done) {
+            return;
+        }
         this.sendRay();
         if (this.charged()) {
             this.hurtCaster();
         }
-        if (this.age % CHARGE_INTERVAL == 0) {
+        if (!this.done && this.age % CHARGE_INTERVAL == 0) {
             this.fillBiome();
             this.chargeDurability();
             if (this.done) {
@@ -220,7 +222,11 @@ public final class BeetrootProcess {
                 continue;
             }
             this.damageTries++;
-            if (target.hurt(source, damage)) {
+            boolean hit = target.hurt(source, damage);
+            if (this.done) {
+                return;
+            }
+            if (hit) {
                 this.hitsLanded++;
                 this.spawnRedstone(target);
             }
@@ -249,7 +255,8 @@ public final class BeetrootProcess {
 
     /** 充满之后，使用者自己每 tick 挨 1 点同类型伤害（节拍同样交给无敌帧） */
     private void hurtCaster() {
-        DamageSource source = this.level.damageSources().source(DamageTypeRegistry.EXPERIMENT_055, this.caster);
+        // 自伤是施放代价，不应被服务器视为玩家之间的攻击。
+        DamageSource source = this.level.damageSources().source(DamageTypeRegistry.EXPERIMENT_055);
         this.caster.hurt(source, CASTER_DAMAGE);
     }
 
@@ -392,6 +399,9 @@ public final class BeetrootProcess {
 
     /** 收场：把停止包发给 64 格内的玩家，之后这一段不再 tick */
     private void finish() {
+        if (this.done) {
+            return;
+        }
         this.done = true;
         PacketDistributor.sendToPlayersNear(
                 this.level,

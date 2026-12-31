@@ -63,9 +63,10 @@ public final class SkyIslandClouds {
     private static final List<VeilOffset> VEIL_OFFSETS = veilOffsets();
 
     private static volatile BlockState cloud;
+    // 区分尚未查询与已确认缺失，避免在缺少薄云方块时为后续区块反复查询注册表并记录警告。
     private static volatile boolean cloudMissing;
-    private static volatile long noiseSeed;
-    private static volatile ImprovedNoise noise;
+    // 各世界共用一个缓存项，种子与噪声须作为整体发布，以免并发读取时二者不匹配。
+    private static volatile NoiseEntry cachedNoise;
 
     private SkyIslandClouds() {}
 
@@ -162,27 +163,31 @@ public final class SkyIslandClouds {
             }
             int x = originX + (index % SIZE);
             int z = originZ + (index / SIZE);
-            if (!probe.isIsland(x, top - 1, z)) {
+            // 相邻区块的薄云可能抬高高度图。仅在列顶为云时向下寻找原地表。
+            BlockState state = reader.getBlockState(cursor.set(x, top, z));
+            if (state.is(cloudState.getBlock())) {
+                while (top > minTopY && (state.isAir() || state.is(cloudState.getBlock()))) {
+                    state = reader.getBlockState(cursor.set(x, --top, z));
+                }
+            }
+            if (state.isAir() || state.is(cloudState.getBlock()) || !probe.isIsland(x, top - 1, z)) {
                 continue;
             }
 
+            // 厚度恰为上限时仍须检查下一格，只有空气或既有薄云才能确认岛底。
             int y = top;
-            int count = 0;
-            while (y >= scanFloorY && count < MAX_THICKNESS) {
-                cursor.set(x, y, z);
-                if (reader.getBlockState(cursor).isAir()) {
+            while (y > scanFloorY && top - y < MAX_THICKNESS) {
+                state = reader.getBlockState(cursor.set(x, --y, z));
+                if (state.isAir() || state.is(cloudState.getBlock())) {
                     break;
                 }
-                count++;
-                y--;
             }
-            // 扫描撞到下限说明这一列一直实心到底，是地面而不是悬空片
-            if (count == 0 || y + 1 <= scanFloorY) {
+            if (!state.isAir() && !state.is(cloudState.getBlock())) {
                 continue;
             }
             island[index] = true;
             bottoms[index] = y + 1;
-            thickness[index] = count;
+            thickness[index] = top - y;
         }
 
         int[] parent = new int[COLUMNS];
@@ -339,15 +344,16 @@ public final class SkyIslandClouds {
         return hash;
     }
 
+    private record NoiseEntry(long seed, ImprovedNoise noise) {}
+
     private static ImprovedNoise noise(long seed) {
-        ImprovedNoise current = noise;
-        if (current != null && noiseSeed == seed) {
-            return current;
+        NoiseEntry current = cachedNoise;
+        if (current != null && current.seed() == seed) {
+            return current.noise();
         }
-        current = new ImprovedNoise(RandomSource.create(seed));
-        noiseSeed = seed;
-        noise = current;
-        return current;
+        ImprovedNoise created = new ImprovedNoise(RandomSource.create(seed));
+        cachedNoise = new NoiseEntry(seed, created);
+        return created;
     }
 
     private static BlockState cloudState() {

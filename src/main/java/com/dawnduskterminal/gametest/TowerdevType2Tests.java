@@ -1,16 +1,19 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.machine.block.AntibuilderType2Block;
 import com.dawnduskterminal.modules.machine.block.TowerdevBuilderType2Block;
 import com.dawnduskterminal.modules.machine.block.TowerdevBuiltType2Block;
 import com.dawnduskterminal.modules.machine.block.entity.TowerdevBuilderType2BlockEntity;
+import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuilderType2;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
 import com.dawnduskterminal.registry.CreativeTabRegistry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -42,7 +45,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +80,24 @@ public final class TowerdevType2Tests {
 
     /** 连成一片那次要找多少格：70 格，故意比 64 格上限多 */
     private static final int CROWD = 70;
+
+    @GameTest(template = "ddt_empty")
+    public static void builderScanDoesNotLoadChunks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        // 直接构造方块实体，避免放置建造器时加载目标区块。
+        BlockPos machine = helper.absolutePos(CENTRE).south(1_000_000);
+        BlockPos target = machine.south();
+        helper.assertFalse(level.isLoaded(target), "the scan target must start unloaded");
+        BlockState state =
+                TowerdevBuilderType2.BLOCK.get().defaultBlockState().setValue(TowerdevBuilderType2Block.ACTIVE, true);
+        TowerdevBuilderType2BlockEntity builder = new TowerdevBuilderType2BlockEntity(machine, state);
+        Player watcher = watcher(helper, Direction.SOUTH, 0.0F);
+        for (int tick = 0; tick < TowerdevBuilderType2BlockEntity.BUILD_INTERVAL; tick++) {
+            TowerdevBuilderType2BlockEntity.tick(level, machine, state, builder, watcher);
+        }
+        helper.assertFalse(level.isLoaded(target), "scanning must not load the target chunk");
+        helper.succeed();
+    }
 
     @GameTest(template = "ddt_empty")
     public static void blockMatchesTheTwilightBuilder(GameTestHelper helper) {
@@ -270,6 +290,40 @@ public final class TowerdevType2Tests {
             helper.succeed();
         } finally {
             clear(level, machine, Direction.SOUTH, 4);
+        }
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void builderRetriesCellRejectedByAntibuilder(GameTestHelper helper) {
+        BlockPos machine = helper.absolutePos(CENTRE);
+        ServerLevel level = helper.getLevel();
+        BlockPos source = machine.north();
+        BlockPos antibuilder = machine.east();
+        BlockPos first = machine.south();
+        BlockPos second = machine.south(2);
+        try {
+            running(level, machine, source);
+            TowerdevBuilderType2BlockEntity builder = (TowerdevBuilderType2BlockEntity) level.getBlockEntity(machine);
+            Player watcher = watcher(helper, Direction.SOUTH, 0.0F);
+            level.setBlockAndUpdate(
+                    antibuilder,
+                    AntibuilderType2.BLOCK.get().defaultBlockState().setValue(AntibuilderType2Block.RANGE, 1));
+
+            tick(level, machine, builder, watcher, TowerdevBuilderType2BlockEntity.BUILD_INTERVAL);
+            helper.assertTrue(level.isEmptyBlock(first), "the antibuilder must reject the first cell");
+            helper.assertTrue(level.isEmptyBlock(second), "the rejected placement must not skip to the second cell");
+
+            set(level, antibuilder, Blocks.AIR);
+            tick(level, machine, builder, watcher, TowerdevBuilderType2BlockEntity.BUILD_INTERVAL);
+            helper.assertTrue(
+                    level.getBlockState(first).is(TowerdevBuiltType2.BLOCK.get()),
+                    "the builder must retry the first cell once the field is removed");
+            helper.assertTrue(level.isEmptyBlock(second), "the second cell must remain empty during the retry");
+            helper.succeed();
+        } finally {
+            set(level, antibuilder, Blocks.AIR);
+            set(level, source, Blocks.AIR);
+            clear(level, machine, Direction.SOUTH, 2);
         }
     }
 
@@ -846,18 +900,6 @@ public final class TowerdevType2Tests {
 
     private static BlockHitResult hitAt(BlockPos pos) {
         return new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-    }
-
-    /** 读一个资源（路径以 / 开头），失败时直接把断言打红 */
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = TowerdevType2Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException e) {
-            helper.assertTrue(false, "failed to read " + resource + ": " + e);
-            return new JsonObject();
-        }
     }
 
     private TowerdevType2Tests() {}

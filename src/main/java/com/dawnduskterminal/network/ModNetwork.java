@@ -7,12 +7,15 @@ import com.dawnduskterminal.modules.equipment.network.WhiteLandHolySwordPayload;
 import com.dawnduskterminal.modules.experiment.e055.network.Experiment055RayPayload;
 import com.dawnduskterminal.modules.experiment.e055.network.Experiment055SoundPayload;
 import com.dawnduskterminal.modules.experiment.e056.network.Experiment056NotePayload;
+import com.dawnduskterminal.modules.experiment.e095.network.JukeboxRequiemPayload;
 import com.dawnduskterminal.modules.experiment.e095.network.RequiemStartPayload;
 import com.dawnduskterminal.modules.experiment.e095.network.RequiemStopPayload;
 import com.dawnduskterminal.modules.experiment.network.ExpowheelBurstPayload;
 import com.dawnduskterminal.modules.experiment.network.ExpowheelInputPayload;
 import com.dawnduskterminal.modules.experiment.network.SwordSwingPayload;
 import com.dawnduskterminal.modules.experiment.network.TowerToolPulsePayload;
+import com.dawnduskterminal.world.ChronoConfigPayload;
+import com.dawnduskterminal.world.ChronoLinePayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -29,11 +32,18 @@ public final class ModNetwork {
         registrar.playToServer(ExpowheelInputPayload.TYPE, ExpowheelInputPayload.CODEC, ExpowheelInputPayload::handle);
         registrar.playToClient(ChronoLinePayload.TYPE, ChronoLinePayload.STREAM_CODEC, ChronoLinePayload::handle);
         registrar.playToClient(FirstSunPayload.TYPE, FirstSunPayload.CODEC, FirstSunPayload::handle);
+        registrar
+                .optional()
+                .playToClient(ChronoConfigPayload.TYPE, ChronoConfigPayload.STREAM_CODEC, ChronoConfigPayload::handle);
         registrar.playToClient(
                 GhastEliteTearPayload.TYPE, GhastEliteTearPayload.STREAM_CODEC, GhastEliteTearPayload::handle);
         // 试验物品 095 那支循环曲的起停：服务端只发包，循环音由客户端自己的 SoundInstance 维持
         registrar.playToClient(RequiemStartPayload.TYPE, RequiemStartPayload.STREAM_CODEC, RequiemStartPayload::handle);
         registrar.playToClient(RequiemStopPayload.TYPE, RequiemStopPayload.STREAM_CODEC, RequiemStopPayload::handle);
+        registrar
+                .optional()
+                .playToClient(
+                        JukeboxRequiemPayload.TYPE, JukeboxRequiemPayload.STREAM_CODEC, JukeboxRequiemPayload::handle);
         // 试验物品 055 的「这一刻该响哪一支」：charge / full / geiger / 收声四档，同样由客户端维持循环
         registrar.playToClient(
                 Experiment055SoundPayload.TYPE,
@@ -53,6 +63,12 @@ public final class ModNetwork {
                 ExpowheelBurstPayload.TYPE, ExpowheelBurstPayload.STREAM_CODEC, ExpowheelBurstPayload::handle);
         // 棱镜权杖那一发：只发起点、主射线终点与各分射线终点，线段上的光点由客户端自己铺
         registrar.playToClient(PrismBeamPayload.TYPE, PrismBeamPayload.STREAM_CODEC, PrismBeamPayload::handle);
+        registrar
+                .optional()
+                .playToClient(
+                        PrismBeamPayload.Precise.TYPE,
+                        PrismBeamPayload.Precise.STREAM_CODEC,
+                        (payload, context) -> PrismBeamPayload.handle(payload.beam(), context));
         registrar.playToClient(
                 GreatHornSmashPayload.TYPE, GreatHornSmashPayload.STREAM_CODEC, GreatHornSmashPayload::handle);
         registrar

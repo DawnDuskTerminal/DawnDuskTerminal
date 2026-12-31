@@ -4,7 +4,9 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
+import com.dawnduskterminal.modules.equipment.item.PrismStaffItem;
 import com.dawnduskterminal.modules.equipment.item.ScarletMolybdArmorItem;
+import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
 import com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry;
 import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
 import com.dawnduskterminal.modules.equipment.registry.TierRegistry;
@@ -19,15 +21,20 @@ import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import com.dawnduskterminal.modules.trophy.content.Trophies;
 import com.mojang.serialization.DynamicOps;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -61,8 +68,10 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import twilightforest.init.TFItems;
 
 import java.io.IOException;
@@ -223,6 +232,89 @@ public final class EquipmentTests {
             toughness += item.getToughness();
         }
         helper.assertTrue(defense == 7 && toughness == 12, "expected 7 armor and 12 toughness");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void prismBeamPayloadPrecision(GameTestHelper helper) {
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(
+                Unpooled.buffer(), helper.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        try {
+            for (double x : new double[] {20_000_000.0, -20_000_000.0}) {
+                Vec3 origin = new Vec3(x, 64.25, -x);
+                var main = new PrismBeamPayload.Ray(origin.add(0.5, 0, 0), 300);
+                var split = new PrismBeamPayload.Ray(main.end().add(0, 0, -0.5), 42);
+                var beam = new PrismBeamPayload(origin, main, Collections.nCopies(PrismStaffItem.MAX_SUB_RAYS, split));
+                var codec = PrismBeamPayload.Precise.STREAM_CODEC;
+                buf.clear();
+                codec.encode(buf, new PrismBeamPayload.Precise(beam));
+                helper.assertTrue(codec.decode(buf).beam().equals(beam) && !buf.isReadable(), "Beam precision lost");
+            }
+
+            var legacy = new PrismBeamPayload(
+                    new Vec3(1, 2, 3),
+                    new PrismBeamPayload.Ray(new Vec3(4, 5, 6), 300),
+                    List.of(new PrismBeamPayload.Ray(new Vec3(7, 8, 9), 42)));
+            buf.clear();
+            PrismBeamPayload.STREAM_CODEC.encode(buf, legacy);
+            String legacyBytes = "3f80000040000000404000004080000040a0000040c00000ac020140e0000041000000411000002a";
+            helper.assertTrue(ByteBufUtil.hexDump(buf).equals(legacyBytes), "Legacy beam layout changed");
+            helper.assertTrue(PrismBeamPayload.STREAM_CODEC.decode(buf).equals(legacy), "Legacy beam unreadable");
+
+            buf.clear();
+            buf.writeVec3(Vec3.ZERO);
+            buf.writeVec3(new Vec3(64, 0, 0));
+            buf.writeVarInt(0);
+            int countIndex = buf.writerIndex();
+            buf.writeByte(0);
+            var decoded = PrismBeamPayload.Precise.STREAM_CODEC.decode(buf).beam();
+            helper.assertTrue(decoded.splits().isEmpty(), "Unexpected splits");
+            buf.setByte(countIndex, PrismStaffItem.MAX_SUB_RAYS + 1);
+            assertInvalidBeam(helper, buf);
+            buf.setByte(countIndex, 0);
+            buf.setDouble(0, Double.NaN);
+            assertInvalidBeam(helper, buf);
+            buf.setDouble(0, Double.POSITIVE_INFINITY);
+            assertInvalidBeam(helper, buf);
+        } finally {
+            buf.release();
+        }
+        helper.succeed();
+    }
+
+    private static void assertInvalidBeam(GameTestHelper helper, RegistryFriendlyByteBuf buf) {
+        buf.readerIndex(0);
+        try {
+            PrismBeamPayload.Precise.STREAM_CODEC.decode(buf);
+            helper.fail("Invalid prism beam accepted");
+        } catch (DecoderException expected) {
+            // 非法消息必须在生成粒子前被拒绝。
+        }
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void armorHasSlotAndDurabilityEnchantments(GameTestHelper helper) {
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!(item instanceof ArmorItem armor) || armor.getType() == ArmorItem.Type.BODY) {
+                continue;
+            }
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            if (!DawnDuskTerminal.MOD_ID.equals(id.getNamespace())) {
+                continue;
+            }
+            var slot = switch (armor.getType()) {
+                case HELMET -> ItemTags.HEAD_ARMOR_ENCHANTABLE;
+                case CHESTPLATE -> ItemTags.CHEST_ARMOR_ENCHANTABLE;
+                case LEGGINGS -> ItemTags.LEG_ARMOR_ENCHANTABLE;
+                case BOOTS -> ItemTags.FOOT_ARMOR_ENCHANTABLE;
+                case BODY -> throw new AssertionError(id);
+            };
+            ItemStack stack = new ItemStack(armor);
+            helper.assertTrue(stack.is(slot), id + " must accept slot enchantments");
+            helper.assertTrue(stack.is(ItemTags.ARMOR_ENCHANTABLE), id + " must accept armor enchantments");
+            helper.assertTrue(stack.is(ItemTags.EQUIPPABLE_ENCHANTABLE), id + " must accept equippable enchantments");
+            helper.assertTrue(stack.is(ItemTags.DURABILITY_ENCHANTABLE), id + " must accept durability enchantments");
+        }
         helper.succeed();
     }
 

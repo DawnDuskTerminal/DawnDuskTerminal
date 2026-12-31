@@ -7,6 +7,7 @@ import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.registry.ParticleRegistry;
 import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -15,6 +16,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +31,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * 砷铅铁反应权杖发射的弹体
@@ -76,6 +79,32 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
 
     public boolean isSplitBall() {
         return splitBall;
+    }
+
+    @Nullable
+    private UUID playerOwner;
+
+    @Override
+    public void setOwner(@Nullable Entity owner) {
+        super.setOwner(owner);
+        // 原版射弹在反射时若未找到发射者，仍会保留原有的发射者 UUID。
+        if (owner != null) {
+            this.playerOwner = owner instanceof Player ? owner.getUUID() : null;
+        }
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (this.playerOwner != null) {
+            tag.putUUID("PlayerOwner", this.playerOwner);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.playerOwner = tag.hasUUID("PlayerOwner") ? tag.getUUID("PlayerOwner") : null;
     }
 
     public CarminiteBallEntity(EntityType<? extends CarminiteBallEntity> type, Level level) {
@@ -138,7 +167,12 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && !this.piercedEntities.contains(target.getId());
+        return super.canHitEntity(target)
+                && !this.piercedEntities.contains(target.getId())
+                && (!(target instanceof Player player)
+                        || (this.getOwner() instanceof Player caster
+                                ? caster.canHarmPlayer(player)
+                                : this.playerOwner == null));
     }
 
     @Override
@@ -153,21 +187,20 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
             }
         }
         // 穿透不销毁弹体，方块命中仍然销毁（源 mod 两条路径就是不一致）
-        this.detonate(hit, this.getPierceLevel() <= 0);
+        this.detonate(this.getPierceLevel() <= 0);
     }
 
     @Override
     protected void onHitBlock(BlockHitResult result) {
-        this.detonate(null, true);
+        this.detonate(true);
     }
 
     /**
      * 命中点上方一格生成反应场，按多重射击甩出分裂弹，然后按需消失
      *
-     * @param hitEntity 被命中的实体，方块命中时是 null。分裂弹的发射者用它，和源 mod 一致
-     * @param discard   是否销毁弹体
+     * @param discard 是否销毁弹体
      */
-    private void detonate(@Nullable Entity hitEntity, boolean discard) {
+    private void detonate(boolean discard) {
         if (this.level().isClientSide || this.isRemoved()) {
             return;
         }
@@ -191,10 +224,11 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
                 this.getY() + 1.0D,
                 this.getZ(),
                 owner,
+                this.playerOwner,
                 this.enchantment(Enchantments.POWER, MAX_POWER),
                 this.enchantment(Enchantments.FLAME, MAX_FLAME),
                 this.enchantment(Enchantments.PUNCH, MAX_PUNCH));
-        this.spawnSplitBalls(hitEntity instanceof LivingEntity living ? living : owner);
+        this.spawnSplitBalls(owner);
         level.playSound(
                 null,
                 this.getX(),

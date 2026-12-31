@@ -7,6 +7,7 @@ import com.dawnduskterminal.modules.experiment.content.Experiment074;
 import com.dawnduskterminal.modules.machine.block.E115RegeneratorBlock;
 import com.dawnduskterminal.modules.machine.block.entity.E115RegeneratorBlockEntity;
 import com.dawnduskterminal.modules.machine.content.E115Regenerator;
+import com.dawnduskterminal.modules.machine.inventory.E115RegeneratorMenu;
 import com.dawnduskterminal.modules.material.content.Materials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,7 +16,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -154,9 +157,7 @@ public final class E115RegeneratorTests {
     /** 侧面通红石、顶上完整的撒粉 115：跑够长一定产，而且产的是 115 物品 */
     @GameTest(template = "ddt_empty")
     public static void producesWhileSidePoweredWithSprinkledSource(GameTestHelper helper) {
-        if (!sourceAvailable(helper)) {
-            return;
-        }
+        assertSource(helper);
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(MACHINE);
         E115RegeneratorBlockEntity machine = placeMachine(level, pos);
@@ -183,9 +184,7 @@ public final class E115RegeneratorTests {
     /** 顶上那块 115 自己发的信号不算侧面信号：一个红石都不给，跑再久也不许产 */
     @GameTest(template = "ddt_empty")
     public static void sourceAboveDoesNotPowerTheMachine(GameTestHelper helper) {
-        if (!sourceAvailable(helper)) {
-            return;
-        }
+        assertSource(helper);
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(MACHINE);
         E115RegeneratorBlockEntity machine = placeMachine(level, pos);
@@ -208,9 +207,7 @@ public final class E115RegeneratorTests {
     /** 顶上少一条都不行：吃到一半的不行，没撒粉的也不行，空的更不行 */
     @GameTest(template = "ddt_empty")
     public static void sourceMustBeFullAndSprinkled(GameTestHelper helper) {
-        if (!sourceAvailable(helper)) {
-            return;
-        }
+        assertSource(helper);
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(MACHINE);
         E115RegeneratorBlockEntity machine = placeMachine(level, pos);
@@ -251,9 +248,7 @@ public final class E115RegeneratorTests {
     /** 产物格满了就停，不会再往里塞 */
     @GameTest(template = "ddt_empty")
     public static void fullOutputStopsTheMachine(GameTestHelper helper) {
-        if (!sourceAvailable(helper)) {
-            return;
-        }
+        assertSource(helper);
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(MACHINE);
         E115RegeneratorBlockEntity machine = placeMachine(level, pos);
@@ -266,6 +261,29 @@ public final class E115RegeneratorTests {
                 machine.getItem(0).getCount() == 64,
                 SUBJECT + " must not overfill its output slot, got "
                         + machine.getItem(0).getCount());
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void fallbackOutputOnlyAllowsExtraction(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        SimpleContainer container = new SimpleContainer(E115RegeneratorMenu.SLOT_COUNT);
+        E115RegeneratorMenu menu = new E115RegeneratorMenu(1, player.getInventory(), container);
+        int index = E115RegeneratorBlockEntity.OUTPUT_SLOT;
+        Slot output = menu.getSlot(index);
+        ItemStack stack = new ItemStack(Items.STONE, 3);
+        helper.assertTrue(!output.mayPlace(stack), "备用容器的产物格不得接受物品。");
+
+        container.setItem(index, stack);
+        ItemStack taken = output.safeTake(1, Integer.MAX_VALUE, player);
+        helper.assertTrue(
+                taken.is(Items.STONE)
+                        && taken.getCount() == 1
+                        && output.getItem().getCount() == 2,
+                "取出一件物品后，产物格应剩余两件物品。");
+        menu.quickMoveStack(player, index);
+        helper.assertTrue(
+                container.isEmpty() && player.getInventory().countItem(Items.STONE) == 2, "快捷转移应将剩余两件物品全部移入玩家背包。");
         helper.succeed();
     }
 
@@ -307,9 +325,7 @@ public final class E115RegeneratorTests {
      */
     @GameTest(template = "ddt_empty")
     public static void sourceItemClickIsLeftToTheItem(GameTestHelper helper) {
-        if (!sourceAvailable(helper)) {
-            return;
-        }
+        assertSource(helper);
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(MACHINE);
         placeMachine(level, pos);
@@ -333,9 +349,7 @@ public final class E115RegeneratorTests {
     /** 产出时放的是顶上那块 115 的放置音效：115 是羊毛音效 */
     @GameTest(template = "ddt_empty")
     public static void productionSoundIsTheSourcePlaceSound(GameTestHelper helper) {
-        if (!sourceAvailable(helper)) {
-            return;
-        }
+        assertSource(helper);
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(MACHINE);
         placeMachine(level, pos);
@@ -380,14 +394,12 @@ public final class E115RegeneratorTests {
         return state;
     }
 
-    /** 没装暮色森林时这几条测不了：判过，别让缺 jar 的运行炸掉整个测试集 */
-    private static boolean sourceAvailable(GameTestHelper helper) {
-        if (E115RegeneratorBlock.sourceBlock() != Blocks.AIR
-                && !E115RegeneratorBlock.newSourceStack().isEmpty()) {
-            return true;
-        }
-        helper.succeed();
-        return false;
+    private static void assertSource(GameTestHelper helper) {
+        var source = E115RegeneratorBlock.sourceBlock();
+        helper.assertTrue(
+                source != Blocks.AIR && source == TFBlocks.EXPERIMENT_115.get(), "再生机的来源方块必须是暮色森林的试验物品 115 方块。");
+        ItemStack stack = E115RegeneratorBlock.newSourceStack();
+        helper.assertTrue(!stack.isEmpty() && stack.is(TFItems.EXPERIMENT_115.get()), "再生机的产物必须是暮色森林的试验物品 115。");
     }
 
     private E115RegeneratorTests() {}

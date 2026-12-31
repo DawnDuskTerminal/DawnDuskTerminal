@@ -27,6 +27,7 @@ import java.util.function.BooleanSupplier;
 /** 局部场的对照测量与索引检查；所有计数和反射均限定在测试中。 */
 final class LocalFieldQueryChecks {
     private static final int QUERIES = 20_000;
+    // 预热时调用方不读取返回值，写入易失字段可使该轮查询结果仍具有可观察的副作用。
     private static volatile int hits;
 
     private LocalFieldQueryChecks() {}
@@ -183,6 +184,7 @@ final class LocalFieldQueryChecks {
         private final CubeField cube = CubeField.of(() -> Blocks.STONE);
         private final Player player;
         private final Map<Object, Object> index;
+        // 测试期间暂时移出原维度索引，待方块还原后再装回，避免还原过程中的登记影响原索引。
         private final Object saved;
         private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
 

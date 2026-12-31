@@ -1,5 +1,7 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.content.Experiment107;
 import com.dawnduskterminal.modules.food.block.SusCakeBlock;
@@ -7,7 +9,6 @@ import com.dawnduskterminal.modules.food.content.SusCakes;
 import com.dawnduskterminal.modules.food.enums.SusCakeFlavor;
 import com.dawnduskterminal.modules.food.item.SusCakeItem;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -40,9 +41,6 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFItems;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -494,17 +492,6 @@ public final class SusCakeTests {
 
     private static BlockHitResult hitOn(BlockPos pos) {
         return new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-    }
-
-    /** 从 mod 资源里读一份 JSON：路径以 {@code /} 开头，相对于 jar 根 */
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = SusCakeTests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException problem) {
-            throw new AssertionError("reading " + resource + " failed", problem);
-        }
     }
 
     private SusCakeTests() {}

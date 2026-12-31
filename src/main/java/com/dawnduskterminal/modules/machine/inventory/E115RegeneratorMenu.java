@@ -22,8 +22,7 @@ import net.minecraft.world.level.Level;
  * {@code textures/gui/e_115_regenerator.png}（256x256 画布，176x166 的面板），
  * 凹槽就是按这几个数画的，改坐标要连图一起改
  *
- * <p>产物格能拿不能放：{@code mayPlace} 直接吃方块实体那份 {@link Container#canPlaceItem(int, ItemStack)}，
- * 于是界面里塞不进去的东西漏斗也塞不进去
+ * <p>产物格只允许取出物品。即使客户端使用备用容器，产物格也拒绝放入物品。
  *
  * <p>开界面靠坐标找方块实体，做法与 051 相同：{@code E115Regenerator.MENU} 注册的工厂是 {@link #fromNetwork}
  */
@@ -59,7 +58,7 @@ public class E115RegeneratorMenu extends AbstractContainerMenu {
         if (inventory.player.level().getBlockEntity(pos) instanceof E115RegeneratorBlockEntity entity) {
             return new E115RegeneratorMenu(containerId, inventory, entity);
         }
-        // 区块没加载之类的情况：给一份假容器，界面照样开得起来，只是没有内容
+        // 客户端无法取得方块实体时，使用备用容器接收服务端同步的物品。
         return new E115RegeneratorMenu(containerId, inventory, new SimpleContainer(SLOT_COUNT));
     }
 
@@ -122,7 +121,6 @@ public class E115RegeneratorMenu extends AbstractContainerMenu {
         return moved;
     }
 
-    /** 产物格：能拿不能放，合法性问容器本身 */
     private static class OutputSlot extends Slot {
         OutputSlot(Container container, int index, int x, int y) {
             super(container, index, x, y);
@@ -130,7 +128,7 @@ public class E115RegeneratorMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return this.container.canPlaceItem(this.getContainerSlot(), stack);
+            return false;
         }
     }
 }

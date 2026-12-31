@@ -10,6 +10,8 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -17,6 +19,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Saddleable;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -245,9 +253,7 @@ public final class TransformationBlast {
      * 球内的活物换成另一侧
      *
      * <p>先把候选收成一张表再替换：{@code level.getEntities} 的返回值是快照，但替换会 discard 旧实体，
-     * 边遍历边改容易把同一只换两次。谁会被换完全由数据图决定——表外的实体（玩家、拴绳上的船、
-     * 打出去的各种飞行物都在表外）没有对应物，因此天然不受影响，这里不额外挑类型；
-     * 替身建不出来（原版 {@code EntityType#create} 可能给 null）就放弃这一只
+     * 边遍历边改容易把同一只换两次。仅替换数据图中有对应物且无需保留驯服关系、拴绳或装备的实体。
      */
     private static void convertEntities(ServerLevel level, Vec3 centre, boolean reversed) {
         AABB box = new AABB(centre, centre).inflate(TransformationConversion.RADIUS);
@@ -259,11 +265,39 @@ public final class TransformationBlast {
             EntityType<?> target = reversed
                     ? TransformationConversion.toTwilightEntity(entity.getType())
                     : TransformationConversion.toOverworldEntity(entity.getType());
-            if (target == null) {
+            if (target == null || mustKeepOriginal(entity)) {
                 continue;
             }
             replace(level, entity, target);
         }
+    }
+
+    private static boolean mustKeepOriginal(Entity entity) {
+        if (entity instanceof Saddleable mount && mount.isSaddled()
+                || entity instanceof TamableAnimal animal && animal.isTame()
+                || entity instanceof Leashable leashable && leashable.mayBeLeashed()) {
+            return true;
+        }
+        if (!(entity instanceof Mob mob)) {
+            return false;
+        }
+        if (mob.isWearingBodyArmor() || !mob.getOffhandItem().isEmpty()) {
+            return true;
+        }
+        for (ItemStack armor : mob.getArmorSlots()) {
+            if (!armor.isEmpty()) {
+                return true;
+            }
+        }
+        if (mob.getMainHandItem().isEmpty()) {
+            return false;
+        }
+        // 仅剩主手物品时，依据原版的必掉标记区分拾取装备和原生武器。持久化本身不能区分二者。
+        CompoundTag data = new CompoundTag();
+        mob.addAdditionalSaveData(data);
+        var chances = data.getList("HandDropChances", Tag.TAG_FLOAT);
+        return chances.isEmpty()
+                || chances.getFloat(EquipmentSlot.MAINHAND.getIndex()) > Mob.PRESERVE_ITEM_DROP_CHANCE_THRESHOLD;
     }
 
     /** 照着一只旧实体摆一只新实体：位置、朝向、动量与自定义名都带过去 */
@@ -277,8 +311,9 @@ public final class TransformationBlast {
         if (from.hasCustomName()) {
             created.setCustomName(from.getCustomName());
         }
-        level.addFreshEntity(created);
-        from.discard();
+        if (level.addFreshEntity(created)) {
+            from.discard();
+        }
     }
 
     /**

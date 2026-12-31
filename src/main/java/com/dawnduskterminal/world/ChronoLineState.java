@@ -1,8 +1,11 @@
 package com.dawnduskterminal.world;
 
+import com.dawnduskterminal.config.DdtConfig;
+import com.dawnduskterminal.config.DdtConfig.ChronoConfig;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.Connection;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -15,9 +18,8 @@ import java.util.Objects;
 
 public final class ChronoLineState extends SavedData {
     private static final String DATA_NAME = "dawnduskterminal_chrono_line";
-    // 这两份快照会被 worldgen 工作线程与渲染线程读取 主线程写入 必须 volatile
     private static volatile ChronoLine serverLine;
-    private static volatile ChronoLine clientLine;
+    public static final ClientSession CLIENT = new ClientSession();
 
     private ChronoLine line;
 
@@ -102,16 +104,63 @@ public final class ChronoLineState extends SavedData {
     }
 
     public static ChronoLine clientLine() {
-        ChronoLine line = clientLine;
-        return line != null ? line : serverLine();
+        return CLIENT.view().line();
     }
 
     public static void setClientLine(ChronoLine line) {
-        clientLine = line;
+        CLIENT.view = new ClientView(line, CLIENT.view.remoteConfig());
     }
 
-    /** 客户端断开连接时清空 否则进新存档头几帧会拿上一档的线算天光与天色 */
     public static void resetClientLine() {
-        clientLine = null;
+        CLIENT.logout(null);
+    }
+
+    /** 光照线程一次读取同一连接的线与配置，避免换服时混用两份数据。 */
+    public record ClientView(ChronoLine remoteLine, ChronoConfig remoteConfig) {
+        private static final ClientView EMPTY = new ClientView(null, null);
+
+        public ChronoLine line() {
+            return remoteLine != null ? remoteLine : serverLine();
+        }
+
+        public ChronoConfig config() {
+            return remoteConfig != null ? remoteConfig : DdtConfig.chronoConfig();
+        }
+    }
+
+    /** 连接身份仅由客户端主线程检查；渲染与光照线程只读取已发布的快照。 */
+    public static final class ClientSession {
+        private Connection connection;
+        private volatile ClientView view = ClientView.EMPTY;
+
+        public void login(Connection connection) {
+            if (this.connection != connection) {
+                this.connection = connection;
+                view = ClientView.EMPTY;
+            }
+        }
+
+        public void logout(Connection connection) {
+            if (connection == null || this.connection == connection) {
+                this.connection = null;
+                view = ClientView.EMPTY;
+            }
+        }
+
+        void acceptLine(Connection source, ChronoLine line) {
+            if (connection != null && connection == source) {
+                view = new ClientView(line, view.remoteConfig());
+            }
+        }
+
+        void acceptConfig(Connection source, ChronoConfig config) {
+            if (connection != null && connection == source) {
+                view = new ClientView(view.remoteLine(), config);
+            }
+        }
+
+        public ClientView view() {
+            return view;
+        }
     }
 }

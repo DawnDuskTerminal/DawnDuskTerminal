@@ -62,11 +62,15 @@ public record ChronoLine(double originX, double originZ, double normalX, double 
     }
 
     public double param(double x, double z) {
-        double max = Math.max(1.0D, DdtConfig.maxDistance());
-        return Mth.clamp(distance(x, z) / max, -1.0D, 1.0D);
+        return param(x, z, DdtConfig.chronoConfig());
+    }
+
+    public double param(double x, double z, DdtConfig.ChronoConfig config) {
+        return Mth.clamp(distance(x, z) / config.maxDistance(), -1.0D, 1.0D);
     }
 
     public float sunAngleDegrees(double x, double z) {
-        return (float) (param(x, z) * DdtConfig.sunAngleMax());
+        DdtConfig.ChronoConfig config = DdtConfig.chronoConfig();
+        return (float) (param(x, z, config) * config.sunAngleMax());
     }
 }

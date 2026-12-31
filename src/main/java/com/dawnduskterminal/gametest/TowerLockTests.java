@@ -8,11 +8,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -90,6 +95,54 @@ public final class TowerLockTests {
                 });
             });
         });
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void minedLockKeepsItsOriginalKey(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertTrue(!player.canUseGameMasterBlocks(), "placement must not require administrator privileges");
+        BlockPos lock = helper.absolutePos(new BlockPos(4, 2, 4));
+        BlockPos other = lock.east(2);
+        BlockPos target = lock.south(2);
+        level.setBlockAndUpdate(lock, LockedTower.BLOCK.get().defaultBlockState());
+        level.setBlockAndUpdate(other, LockedTower.BLOCK.get().defaultBlockState());
+        level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
+        ItemStack key = useKey(player, lock, new ItemStack(TFItems.TOWER_KEY.get()));
+        ItemStack wrongKey = useKey(player, other, new ItemStack(TFItems.TOWER_KEY.get()));
+        useKey(player, lock, key);
+        var state = level.getBlockState(lock);
+        helper.assertTrue(state.getValue(VanishingBlock.ACTIVE), "the original key must activate the new lock");
+        var entity = level.getBlockEntity(lock);
+        level.removeBlock(lock, false);
+        state.getBlock().playerDestroy(level, player, lock, state, entity, new ItemStack(Items.DIAMOND_PICKAXE));
+        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(lock));
+        helper.assertTrue(drops.size() == 1, "mining must drop one lock");
+        ItemStack drop = drops.getFirst().getItem();
+        drops.getFirst().discard();
+        player.setItemInHand(InteractionHand.MAIN_HAND, drop);
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(target), Direction.UP, target.below(), false);
+        helper.assertTrue(
+                drop.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit))
+                        .consumesAction(),
+                "a survival player must be able to place the drop");
+        helper.assertTrue(isClosed(level.getBlockState(target)), "the placed lock must be closed");
+        useKey(player, target, wrongKey);
+        helper.assertTrue(isClosed(level.getBlockState(target)), "another key must not open the lock");
+        ItemStack blank = useKey(player, target, new ItemStack(TFItems.TOWER_KEY.get()));
+        helper.assertTrue(
+                ItemStack.isSameItemSameComponents(blank, new ItemStack(TFItems.TOWER_KEY.get())),
+                "a blank key must not rebind the lock");
+        useKey(player, target, key);
+        helper.assertTrue(level.getBlockState(target).getValue(VanishingBlock.ACTIVE), "the original key must work");
+        helper.succeed();
+    }
+
+    private static ItemStack useKey(Player player, BlockPos pos, ItemStack key) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, key);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        player.level().getBlockState(pos).useItemOn(key, player.level(), player, InteractionHand.MAIN_HAND, hit);
+        return player.getMainHandItem();
     }
 
     private static boolean isClosed(BlockState state) {

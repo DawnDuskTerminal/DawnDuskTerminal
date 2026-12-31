@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import java.util.List;
 import java.util.stream.Stream;
 
 /**
@@ -24,7 +23,7 @@ import java.util.stream.Stream;
  * 所属群系确实铺这条特征，所以这些层就算把候选点平移过去也会被丢弃
  * （本维度 152 个放置特征里有 90 个用高度图，90 个全部带这条过滤器）
  *
- * <p>不写数据、不新增放置类型：把 {@code getPositions} 交出来的那一个位置换成
+ * <p>不写数据、不新增放置类型：把 {@code getPositions} 返回的每个候选位置展开为
  * {@link UnderIslandSurface#resolve} 给出的一串位置，原方法的其余部分（{@code y > minBuildHeight}
  * 的守卫、空流）一概不动。这样 {@code floatrees} 一类直接引用暮色森林 {@code placed_feature}
  * 的群系也一并覆盖，而那些文件我们改不了，重跑 {@code tools/port_overworld_worldgen.py}
@@ -41,11 +40,7 @@ public class HeightmapPlacementMixin {
     @Inject(method = "getPositions", at = @At("RETURN"), cancellable = true)
     private void ddt$layeredSurfaces(
             PlacementContext context, RandomSource random, BlockPos pos, CallbackInfoReturnable<Stream<BlockPos>> cir) {
-        List<BlockPos> resolved = cir.getReturnValue().toList();
-        if (resolved.isEmpty()) {
-            cir.setReturnValue(Stream.empty());
-            return;
-        }
-        cir.setReturnValue(UnderIslandSurface.resolve(context, this.heightmap, resolved.get(0)).stream());
+        cir.setReturnValue(cir.getReturnValue()
+                .flatMap(candidate -> UnderIslandSurface.resolve(context, this.heightmap, candidate).stream()));
     }
 }

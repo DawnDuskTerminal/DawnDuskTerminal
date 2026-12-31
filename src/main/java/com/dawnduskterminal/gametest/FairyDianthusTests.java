@@ -6,6 +6,7 @@ import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import com.dawnduskterminal.modules.terrain.content.Sands;
 import com.dawnduskterminal.modules.terrain.world.FairyDianthusFeature;
 import com.dawnduskterminal.registry.FeatureRegistry;
+import com.dawnduskterminal.world.UnderIslandSurface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -203,6 +204,100 @@ public final class FairyDianthusTests {
                     "only the clicked face may connect, but " + direction + " is connected too");
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void theFeatureFollowsEachSandTerrace(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos lower = terraceOrigin(helper);
+        BlockPos upper = lower.above(20);
+        BlockPos lowerTarget = lower.west().below();
+        BlockPos upperTarget = upper.west().above();
+        for (BlockPos base : List.of(lower, upper, lowerTarget, upperTarget)) {
+            level.setBlockAndUpdate(base.below(), Sands.ROAD_SAND.get().defaultBlockState());
+        }
+
+        helper.assertTrue(placeOneToWest(level, lower, false), "the lower terrace must accept a small plant");
+        helper.assertTrue(
+                level.getBlockState(lowerTarget).is(FairyDianthus.FAIRY_DIANTHUS_SMALL.get()),
+                "the plant must follow the lower terrace down one block");
+        helper.assertTrue(level.getBlockState(upperTarget).isAir(), "the lower attempt must leave the upper sand bare");
+        helper.assertTrue(placeOneToWest(level, upper, true), "the upper terrace must accept a tall plant");
+        helper.assertTrue(
+                level.getBlockState(upperTarget).is(FairyDianthus.FAIRY_DIANTHUS.get()),
+                "the plant must follow the upper terrace up one block");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void theFeatureNeverFallsBackToAnotherTerrace(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos lower = terraceOrigin(helper);
+        BlockPos upper = lower.above(20);
+        BlockState sand = Sands.ROAD_SAND.get().defaultBlockState();
+        level.setBlockAndUpdate(lower.below(), sand);
+        level.setBlockAndUpdate(upper.below(), sand);
+        level.setBlockAndUpdate(lower.west().below(), sand);
+        helper.assertFalse(placeOneToWest(level, upper, false), "a missing upper terrace must not redirect downwards");
+
+        level.setBlockAndUpdate(upper.west().below(), sand);
+        level.setBlockAndUpdate(lower.west(), Blocks.TORCH.defaultBlockState());
+        helper.assertFalse(placeOneToWest(level, lower, true), "an occupied base must prevent placement");
+        helper.assertTrue(level.getBlockState(lower.west()).is(Blocks.TORCH), "the torch must remain intact");
+        level.setBlockAndUpdate(lower.west(), Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(lower.west().below(), Blocks.STONE.defaultBlockState());
+        helper.assertFalse(placeOneToWest(level, lower, true), "stone must not redirect a tall plant to upper sand");
+        level.setBlockAndUpdate(lower.west().below(), Blocks.AIR.defaultBlockState());
+        helper.assertFalse(placeOneToWest(level, lower, false), "a missing lower terrace must not redirect upwards");
+        helper.assertTrue(level.getBlockState(upper.west()).isAir(), "upper sand must remain bare");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void theFeatureKeepsLowGroundSeparateFromTheIsland(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos upper = terraceOrigin(helper);
+        BlockPos lower = upper.below(40);
+        BlockState sand = Sands.ROAD_SAND.get().defaultBlockState();
+        level.setBlockAndUpdate(upper.below(), sand);
+        level.setBlockAndUpdate(lower.below(), sand);
+        level.setBlockAndUpdate(lower.west().above(9), sand);
+        helper.assertFalse(
+                placeOneToWest(level, lower, false), "missing low ground must not redirect to a higher ledge");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void theFeatureFollowsSolidHighSlopes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = terraceOrigin(helper);
+        BlockPos target = origin.west().above(3);
+        for (BlockPos surface : List.of(origin, target)) {
+            for (int y = UnderIslandSurface.BODY_FLOOR_Y; y < surface.getY(); y++) {
+                level.setBlockAndUpdate(surface.atY(y), Sands.ROAD_SAND.get().defaultBlockState());
+            }
+        }
+        helper.assertTrue(placeOneToWest(level, origin, false), "a continuous slope is not a separate terrace");
+        helper.assertTrue(
+                level.getBlockState(target).is(FairyDianthus.FAIRY_DIANTHUS_SMALL.get()), "wrong slope height");
+        helper.succeed();
+    }
+
+    private static BlockPos terraceOrigin(GameTestHelper helper) {
+        BlockPos center = helper.absolutePos(new BlockPos(8, LIFT, 8));
+        return center.atY(Math.max(center.getY(), UnderIslandSurface.MIN_TOP_Y));
+    }
+
+    private static boolean placeOneToWest(ServerLevel level, BlockPos origin, boolean tall) {
+        // 种子为 0 时，半径为 1 的首次采样位于原点以西一格。
+        FairyDianthusFeature feature = FeatureRegistry.FAIRY_DIANTHUS.get();
+        return feature.place(new FeaturePlaceContext<>(
+                Optional.empty(),
+                level,
+                level.getChunkSource().getGenerator(),
+                RandomSource.create(0L),
+                origin,
+                new FairyDianthusFeature.Configuration(1, tall ? 0 : 1, tall ? 1 : 0)));
     }
 
     /**

@@ -1,10 +1,15 @@
 package com.dawnduskterminal.modules.experiment.e095.client;
 
+import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -19,16 +24,32 @@ import java.util.Map;
  *
  * <p>表按实体 id 认人：同一个客户端附近可以有好几个人同时按住 095，互相之间不能串
  */
+@EventBusSubscriber(modid = DawnDuskTerminal.MOD_ID, value = Dist.CLIENT)
 public final class RequiemSounds {
     private static final Map<Integer, RequiemSoundInstance> ACTIVE = new HashMap<>();
 
     private RequiemSounds() {}
 
+    /** 静音或资源重载后，声音引擎可能不再更新实例，因此客户端仍须清理失效记录。 */
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        ACTIVE.values().removeIf(instance -> {
+            if (!instance.shouldStop() && !instance.lostChannel()) {
+                return false;
+            }
+            instance.end();
+            return true;
+        });
+    }
+
     /** 起一支；同一个施放者已经有一支在响就什么都不做 */
     public static void start(int casterId, int track) {
         RequiemSoundInstance existing = ACTIVE.get(casterId);
-        if (existing != null && !existing.isStopped()) {
-            return;
+        if (existing != null) {
+            if (!existing.shouldStop()) {
+                return;
+            }
+            stop(casterId);
         }
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
@@ -43,16 +64,16 @@ public final class RequiemSounds {
         if (event == null) {
             return;
         }
-        if (existing != null) {
-            // 上一支已经自己收声了，先摘掉再换新的，表里不留半死不活的东西
-            existing.end();
-            ACTIVE.remove(casterId);
-        }
         RequiemSoundInstance instance = new RequiemSoundInstance(event, caster);
         ACTIVE.put(casterId, instance);
         // 走 queueTickingSound：万一以后有谁在声引擎遍历 tickingSounds 的那一拍里起音
         // （055 的接下一遍就是这样），play 会把这一支加进同一个 List，直接 ConcurrentModificationException
         minecraft.getSoundManager().queueTickingSound(instance);
+    }
+
+    /** 旧实例的停止通知不得移除同一施放者的新实例。 */
+    static void stopped(int casterId, RequiemSoundInstance instance) {
+        ACTIVE.remove(casterId, instance);
     }
 
     /** 收掉某个施放者那一支 */

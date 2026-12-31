@@ -157,6 +157,7 @@ public class Experiment004BlockEntity extends BaseContainerBlockEntity
      */
     public static void serverTick(Level level, BlockPos pos, BlockState state, Experiment004BlockEntity entity) {
         boolean wasLit = entity.isLit();
+        int previousProgress = entity.cookProgress;
         boolean changed = false;
         if (entity.litTime > 0) {
             entity.litTime--;
@@ -208,6 +209,9 @@ public class Experiment004BlockEntity extends BaseContainerBlockEntity
         }
         if (changed) {
             setChanged(level, pos, state);
+        } else if (wasLit || previousProgress != entity.cookProgress) {
+            // 燃烧期间每刻均消耗余火。仅计时变化时无需更新比较器。
+            level.blockEntityChanged(pos);
         }
     }
 

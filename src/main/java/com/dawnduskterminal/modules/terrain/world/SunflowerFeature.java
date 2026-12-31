@@ -4,6 +4,7 @@ import com.dawnduskterminal.modules.terrain.block.AbstractSunflowerBlock;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoSun;
+import com.dawnduskterminal.world.UnderIslandSurface;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -11,7 +12,6 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -22,7 +22,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfigur
  *
  * <p>原版 {@code patch_sunflower} 为 {@code random_patch} 的 {@code tries 96 / xz_spread 7}。
  *
- * <p>高度图取 {@code MOTION_BLOCKING}。
+ * <p>顶层与单层候选点取邻列的 {@code MOTION_BLOCKING} 顶面，仅下层候选点限制高差以免跨层。
  *
  * <p>每一段用一次 {@code setBlock} 写入完整状态（段号与是否顶段一次给全），
  * 以免中途出现段号或顶段标志错误的中间状态。
@@ -49,22 +49,50 @@ public class SunflowerFeature extends Feature<SunflowerFeature.Configuration> {
         RandomSource random = context.random();
         BlockPos origin = context.origin();
         Configuration config = context.config();
+        if (!level.hasChunkAt(origin)) {
+            return false;
+        }
+        boolean lower = level.getHeight(Heightmap.Types.MOTION_BLOCKING, origin.getX(), origin.getZ()) > origin.getY();
         int diameter = config.radius() * 2 + 1;
         boolean placed = false;
         for (int index = 0; index < config.count(); index++) {
             int x = origin.getX() + random.nextInt(diameter) - config.radius();
             int z = origin.getZ() + random.nextInt(diameter) - config.radius();
-            placed |= placeOne(level, random, x, z);
+            if (level.hasChunkAt(new BlockPos(x, origin.getY(), z))) {
+                placed |= placeOne(level, random, x, origin.getY(), z, lower);
+            }
         }
         return placed;
     }
 
     /** 一株：脚下是土类，上面 1~3 格都能替换 */
-    private static boolean placeOne(WorldGenLevel level, RandomSource random, int x, int z) {
+    private static boolean placeOne(WorldGenLevel level, RandomSource random, int x, int y, int z, boolean lower) {
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        // 两层落点至少相隔 MIN_GAP + 1 格，下层的容差不得使相邻两层的取值范围重叠。
+        int slope = UnderIslandSurface.MIN_GAP / 2;
+        if (lower && surface > y + slope) {
+            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+            // findGround 不检查下界本身，故下界须比最低允许的土壤再低一格。
+            int bottom = Math.max(level.getMinBuildHeight(), y - slope - 2);
+            for (int i = 0; i < UnderIslandSurface.MAX_LAYERS && surface > y + slope; i++) {
+                surface = UnderIslandSurface.findGround(
+                        (cx, cy, cz) -> level.getBlockState(cursor.set(cx, cy, cz)),
+                        Heightmap.Types.MOTION_BLOCKING,
+                        bottom,
+                        x,
+                        z,
+                        surface);
+            }
+        }
+        if (lower && (surface < y - slope || surface > y + slope)) {
+            return false;
+        }
         BlockPos base = new BlockPos(x, surface, z);
-        BlockState soil = level.getBlockState(base.below());
-        if (!soil.is(BlockTags.DIRT)) {
+        return level.getBlockState(base.below()).is(BlockTags.DIRT) && plant(level, random, base);
+    }
+
+    private static boolean plant(WorldGenLevel level, RandomSource random, BlockPos base) {
+        if (level.isOutsideBuildHeight(base)) {
             return false;
         }
         int height = 1 + random.nextInt(AbstractSunflowerBlock.MAX_HEIGHT);
@@ -74,6 +102,9 @@ public class SunflowerFeature extends Feature<SunflowerFeature.Configuration> {
         Block flowerBlock = night ? Sunflowers.MOONFLOWER.get() : Sunflowers.SUNFLOWER.get();
         Block ghostBlock = night ? Sunflowers.LUNAR_GHOFLOWER.get() : Sunflowers.GHOFLOWER.get();
         Block topBlock = random.nextFloat() < GHOFLOWER_CHANCE ? ghostBlock : flowerBlock;
+        if (base.getY() + height > level.getMaxBuildHeight()) {
+            return false;
+        }
         for (int index = 0; index < height; index++) {
             if (!level.getBlockState(base.above(index)).canBeReplaced()) {
                 return false;

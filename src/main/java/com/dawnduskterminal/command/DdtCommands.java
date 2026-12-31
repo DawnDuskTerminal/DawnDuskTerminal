@@ -6,11 +6,11 @@ import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.registry.StructureRegistry;
-import com.dawnduskterminal.structure.MiningHutPlacer;
-import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoSkyLight;
+import com.dawnduskterminal.world.structure.MiningHutPlacer;
+import com.dawnduskterminal.world.structure.MiningHutStructure;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -40,11 +40,8 @@ public final class DdtCommands {
     private DdtCommands() {}
 
     /**
-     * `/ddt pieces` 的公共收尾：摆完把消息发回去
-     *
-     * <p>{@code MiningHutPlacer} 根据消息是否以 {@code catalogue:} 开头区分成功与失败。
-     * 失败消息说明结构不存在、结构类型不是 mining_hut 或目录名无效等原因。
-     * 网格朝玩家面朝的方向铺：执行者不是实体（控制台、命令方块）时按南算。
+     * {@code /ddt pieces} 仅在实际放置至少一个构件时报告成功。
+     * 网格沿执行者的朝向展开，非实体执行者默认朝南。
      */
     private static int catalogue(
             CommandContext<CommandSourceStack> ctx,
@@ -54,12 +51,12 @@ public final class DdtCommands {
             @Nullable String dir) {
         Entity entity = ctx.getSource().getEntity();
         Direction facing = entity == null ? Direction.SOUTH : entity.getDirection();
-        String result = MiningHutPlacer.placeCatalogue(level, origin, structure, dir, facing);
-        if (!result.startsWith("catalogue:")) {
-            ctx.getSource().sendFailure(Component.literal(result));
+        MiningHutPlacer.CatalogueResult result = MiningHutPlacer.placeCatalogue(level, origin, structure, dir, facing);
+        if (!result.succeeded()) {
+            ctx.getSource().sendFailure(Component.literal(result.message()));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.literal(result), false);
+        ctx.getSource().sendSuccess(() -> Component.literal(result.message()), false);
         return 1;
     }
 
@@ -235,7 +232,14 @@ public final class DdtCommands {
                                             double distance = target * DdtConfig.maxDistance();
                                             double x = line.originX() + line.normalX() * distance;
                                             double z = line.originZ() + line.normalZ() * distance;
-                                            Vec3 landing = PortalTeleporter.findSafeLanding(chrono, x, z, 160);
+                                            Vec3 landing = PortalTeleporter.findSafeLanding(
+                                                    chrono, player, new Vec3(x, 160, z), true);
+                                            if (landing == null) {
+                                                ctx.getSource()
+                                                        .sendFailure(Component.translatable(
+                                                                "message.dawnduskterminal.portal.no_safe_exit"));
+                                                return 0;
+                                            }
                                             player.teleportTo(
                                                     chrono,
                                                     landing.x,

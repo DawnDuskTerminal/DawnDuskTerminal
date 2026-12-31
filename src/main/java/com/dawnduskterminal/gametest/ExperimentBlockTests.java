@@ -78,6 +78,12 @@ public final class ExperimentBlockTests {
     }
 
     @GameTest(template = "ddt_empty")
+    public static void craftingMenuPreservesVanillaTable(GameTestHelper helper) {
+        assertCraftingMenuValidity(helper, new BlockPos(1, 1, 1), Blocks.CRAFTING_TABLE, true, "原版工作台应保持有效。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
     public static void craftingMenuRejectsOtherBlocks(GameTestHelper helper) {
         assertCraftingMenuValidity(
                 helper,
@@ -101,6 +107,10 @@ public final class ExperimentBlockTests {
         boolean valid = menu.stillValid(player);
         helper.assertTrue(
                 valid == expected, message + " (stillValid returned " + valid + ", expected " + expected + ")");
+        if (expected) {
+            player.moveTo(pos.getX() + 16.0D, pos.getY(), pos.getZ());
+            helper.assertFalse(menu.stillValid(player), "玩家超出交互距离后，合成台菜单应失效。");
+        }
     }
 
     private ExperimentBlockTests() {}

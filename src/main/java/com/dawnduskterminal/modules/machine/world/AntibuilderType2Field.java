@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
@@ -85,36 +84,12 @@ public final class AntibuilderType2Field {
 
     /** 登记一个场心：方块实体装载、方块刚摆下时各来一次，重复登记没有额外代价（就是个集合） */
     public static void track(Level level, BlockPos pos) {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        BlockPos centre = pos.immutable();
-        CENTRES.computeIfAbsent(level.dimension(), key -> new HashMap<>())
-                .computeIfAbsent(bucketKey(centre), key -> new HashSet<>())
-                .add(centre);
+        MachineFieldCentres.track(CENTRES, level, pos);
     }
 
     /** 撤掉一个场心：方块实体卸载、方块被挖掉或推走时各来一次，撤不存在的没有代价 */
     public static void untrack(Level level, BlockPos pos) {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        Map<Long, Set<BlockPos>> buckets = CENTRES.get(level.dimension());
-        if (buckets == null) {
-            return;
-        }
-        long key = bucketKey(pos);
-        Set<BlockPos> bucket = buckets.get(key);
-        if (bucket == null) {
-            return;
-        }
-        bucket.remove(pos);
-        if (bucket.isEmpty()) {
-            buckets.remove(key);
-            if (buckets.isEmpty()) {
-                CENTRES.remove(level.dimension());
-            }
-        }
+        MachineFieldCentres.untrack(CENTRES, level, pos);
     }
 
     /** 服务器停下：整张表清干净，别带到下一次启动 */
@@ -178,6 +153,11 @@ public final class AntibuilderType2Field {
         return false;
     }
 
+    /** 判断反建场是否会阻止目标状态的写入，不触发方块破坏事件。 */
+    public static boolean preventsChange(Level level, BlockPos pos, BlockState oldState, BlockState newState) {
+        return react(level, pos, oldState, newState, false) != null;
+    }
+
     /**
      * 一次方块变化里该做些什么：返回要写回去的状态，没有反应就是 {@code null}
      *
@@ -189,10 +169,16 @@ public final class AntibuilderType2Field {
      *       新的状态是实心方块——把方块摆进草丛与雪层里同样算一次放置
      * </ul>
      *
-     * <p>返回值与原状态相同时，调用方也按「没有反应」处理
+     * <p>返回原状态表示阻止本次变更。
      */
     @Nullable
     public static BlockState react(Level level, BlockPos pos, BlockState oldState, BlockState newState) {
+        return react(level, pos, oldState, newState, true);
+    }
+
+    @Nullable
+    private static BlockState react(
+            Level level, BlockPos pos, BlockState oldState, BlockState newState, boolean emitDestroyEvent) {
         if (level.isClientSide || oldState == newState) {
             return null;
         }
@@ -244,15 +230,10 @@ public final class AntibuilderType2Field {
                 return null;
             }
         }
-        // 其余一律退回去。退回去之前先按原版挖掉那一套炸出碎片与音效：
-        // 方块凭空消失看着像是没放上去，炸一下才看得出是「被破坏了」
-        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(newState));
+        if (emitDestroyEvent) {
+            level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(newState));
+        }
         return oldState;
-    }
-
-    /** 这一格落在哪个桶里：区块坐标打包成一个 {@code long}，与 {@code ChunkPos#asLong} 是同一套算法 */
-    private static long bucketKey(BlockPos pos) {
-        return ChunkPos.asLong(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
     }
 
     /** 破坏：原来是实心方块，新的状态是空气或者液体 */

@@ -7,8 +7,10 @@
 
 用法：
 
-    python3 tools/check_worldgen_refs.py              # 有问题时退出码 1
-    python3 tools/check_worldgen_refs.py --list-dead  # 同时列出没人引用的副本
+    uv run tools/check_worldgen_refs.py              # 若发现漏改，退出码为 1。
+    uv run tools/check_worldgen_refs.py --list-dead  # 同时列出未发现数据引用的副本。
+
+统计范围为本模组的配置特征、放置特征、群系与群系修改器，不含运行时代码引用。
 
 一条引用指的是哪个注册表，取决于它长什么样：
 
@@ -23,14 +25,10 @@
 """
 
 import json
-import os
 import sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "..", "src", "main")
-WORLDGEN = os.path.join(SRC, "resources", "data", "dawnduskterminal", "worldgen")
-CF_DIR = os.path.join(WORLDGEN, "configured_feature")
-PF_DIR = os.path.join(WORLDGEN, "placed_feature")
+WORLDGEN = Path(__file__).resolve().parents[1] / "src/main/resources/data/dawnduskterminal/worldgen"
 
 
 def load(path):
@@ -39,68 +37,49 @@ def load(path):
 
 
 def names(directory):
-    out = set()
-    for base, _dirs, files in os.walk(directory):
-        for f in files:
-            if f.endswith(".json"):
-                rel = os.path.relpath(os.path.join(base, f), directory)
-                out.add(rel[:-len(".json")].replace(os.sep, "/"))
-    return out
+    return {path.relative_to(directory).with_suffix("").as_posix() for path in directory.rglob("*.json")}
 
 
-def collect(node, key, inside_placed, out_configured, out_placed):
+def collect(node, key, out_configured, out_placed):
     if isinstance(node, dict):
         is_placed = "feature" in node and "placement" in node and isinstance(node["feature"], str)
         for k, v in node.items():
             if k == "feature" and is_placed and isinstance(v, str):
                 out_configured.append(v)
                 continue
-            collect(v, k, is_placed, out_configured, out_placed)
+            collect(v, k, out_configured, out_placed)
     elif isinstance(node, list):
         for v in node:
-            collect(v, key, inside_placed, out_configured, out_placed)
-    elif isinstance(node, str) and key in ("default", "feature") and not inside_placed:
+            collect(v, key, out_configured, out_placed)
+    elif isinstance(node, str) and key in (
+        "default", "feature", "features", "feature_true", "feature_false", "vegetation_feature"
+    ):
         out_placed.append(node)
 
 
-def source_blob():
-    """src/main 下所有文本文件拼起来，用来判断某个副本有没有被人提到"""
-    parts = []
-    for base, _dirs, files in os.walk(SRC):
-        for name in files:
-            try:
-                parts.append(open(os.path.join(base, name), encoding="utf-8-sig", errors="ignore").read())
-            except OSError:
-                continue
-    return "\n".join(parts)
-
-
-def main():
-    configured = names(CF_DIR)
-    placed = names(PF_DIR)
+def main(worldgen=WORLDGEN):
+    cf_dir = worldgen / "configured_feature"
+    pf_dir = worldgen / "placed_feature"
+    configured = names(cf_dir)
+    placed = names(pf_dir)
     missed = []
     referenced_configured = set()
     referenced_placed = set()
 
-    for base, _dirs, files in os.walk(CF_DIR):
-        for name in sorted(files):
-            if not name.endswith(".json"):
-                continue
-            rel = os.path.relpath(os.path.join(base, name), CF_DIR).replace(os.sep, "/")
+    for directory in (cf_dir, pf_dir, worldgen / "biome", worldgen.parent / "neoforge/biome_modifier"):
+        for file in directory.rglob("*.json"):
             refs_configured, refs_placed = [], []
-            collect(load(os.path.join(base, name)), None, False, refs_configured, refs_placed)
-            for ref in refs_configured:
-                namespace, _, path = ref.partition(":")
-                if namespace == "minecraft" and path in configured:
-                    missed.append((rel, path, "configured_feature"))
-                elif namespace == "dawnduskterminal":
-                    referenced_configured.add(path)
-            for ref in refs_placed:
-                namespace, _, path = ref.partition(":")
-                if namespace == "minecraft" and path in placed:
-                    missed.append((rel, path, "placed_feature"))
-                elif namespace == "dawnduskterminal":
-                    referenced_placed.add(path)
+            collect(load(file), None, refs_configured, refs_placed)
+            for registry, refs, copies, referenced in (
+                ("configured_feature", refs_configured, configured, referenced_configured),
+                ("placed_feature", refs_placed, placed, referenced_placed),
+            ):
+                for ref in refs:
+                    namespace, _, path = ref.partition(":")
+                    if namespace == "dawnduskterminal":
+                        referenced.add(path)
+                    elif namespace == "minecraft" and path in copies:
+                        missed.append((file.relative_to(worldgen.parent).as_posix(), path, registry))
 
     status = 0
     if missed:
@@ -111,19 +90,17 @@ def main():
     else:
         print("特征引用检查通过")
 
-    # 没人引用的副本。放这特征由 placed_feature/tree/... 这种多层路径，所以直接搜整棵 src/main
-    blob = source_blob()
-    dead_configured = [n for n in sorted(configured) if f"dawnduskterminal:{n}" not in blob]
-    dead_placed = [n for n in sorted(placed) if f"dawnduskterminal:{n}" not in blob]
+    dead_configured = sorted(configured - referenced_configured)
+    dead_placed = sorted(placed - referenced_placed)
     if "--list-dead" in sys.argv:
-        print(f"\n没有任何引用的配置特征副本：{len(dead_configured)}")
+        print(f"\n未发现数据引用的配置特征副本：{len(dead_configured)}")
         for name in dead_configured:
             print("  " + name)
-        print(f"\n没有任何引用的放置特征副本：{len(dead_placed)}")
+        print(f"\n未发现数据引用的放置特征副本：{len(dead_placed)}")
         for name in dead_placed:
             print("  " + name)
     else:
-        print(f"没有任何引用的副本：配置特征 {len(dead_configured)} 放置特征 {len(dead_placed)}"
+        print(f"未发现数据引用的副本：配置特征 {len(dead_configured)} 放置特征 {len(dead_placed)}"
               "（用 --list-dead 看名字）")
 
     return status

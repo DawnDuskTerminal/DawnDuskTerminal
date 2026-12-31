@@ -5,12 +5,11 @@ import com.dawnduskterminal.modules.experiment.e065.Experiment065Field;
 import com.dawnduskterminal.modules.experiment.e065.content.Experiment065;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.experiment.world.CubeField;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
@@ -22,10 +21,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 
 /**
  * 试验物品 065 的规格：占位号让出、物品是那个方块的 {@link BlockItem}、方块没有状态且常亮 15 级光、
@@ -42,7 +37,7 @@ import java.nio.charset.StandardCharsets;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class Experiment065Tests {
-    private static final String SUBJECT = "dawnduskterminal:experiment_065";
+    private static final ResourceLocation SUBJECT = DawnDuskTerminal.id("experiment_065");
 
     /** 猪的满血：{@code EntityType.PIG} 的 {@code max_health} 是 10 */
     private static final float PIG_HEALTH = 10.0F;
@@ -251,64 +246,9 @@ public final class Experiment065Tests {
         });
     }
 
-    /**
-     * 资源那一套：方块状态一个变体、单层 {@code cube_all} 模型（方块自己发光，不再叠发光层）、
-     * 物品模型指向方块模型、战利品表掉自己，本体贴图在 jar 里
-     *
-     * <p>assets 下的模型服务端不加载，构建也不会因为路径写错而失败，所以这里直接读 classpath 上的文件本身
-     */
     @GameTest(template = "ddt_empty")
     public static void assetsMatchTheBlock(GameTestHelper helper) {
-        JsonObject states = readJson(helper, "/assets/dawnduskterminal/blockstates/experiment_065.json");
-        JsonObject variants = states.getAsJsonObject("variants");
-        helper.assertTrue(
-                variants.size() == 1,
-                SUBJECT + " has no state, its blockstates file must carry exactly one variant, got " + variants.size());
-        helper.assertTrue(
-                variants.getAsJsonObject("").get("model").getAsString().equals("dawnduskterminal:block/experiment_065"),
-                "the only variant must point at block/experiment_065, got " + variants.getAsJsonObject(""));
-
-        JsonObject model = readJson(helper, "/assets/dawnduskterminal/models/block/experiment_065.json");
-        helper.assertTrue(
-                model.get("parent").getAsString().equals("minecraft:block/cube_all"),
-                "block/experiment_065 must stay a plain cube_all model, got " + model.get("parent"));
-        JsonObject textures = model.getAsJsonObject("textures");
-        helper.assertTrue(
-                textures.entrySet().size() == 1
-                        && textures.get("all").getAsString().equals("dawnduskterminal:block/experiment_065"),
-                "the block is a light source, one texture is enough, got " + textures);
-        helper.assertFalse(
-                model.has("elements"),
-                "one texture needs no hand written elements, the cube comes from cube_all, got "
-                        + model.get("elements"));
-
-        JsonObject item = readJson(helper, "/assets/dawnduskterminal/models/item/experiment_065.json");
-        helper.assertTrue(
-                item.get("parent").getAsString().equals("dawnduskterminal:block/experiment_065"),
-                "the item model must point at the block model, got " + item.get("parent"));
-
-        JsonObject loot = readJson(helper, "/data/dawnduskterminal/loot_table/blocks/experiment_065.json");
-        helper.assertTrue(
-                loot.getAsJsonArray("pools")
-                        .get(0)
-                        .getAsJsonObject()
-                        .getAsJsonArray("entries")
-                        .get(0)
-                        .getAsJsonObject()
-                        .get("name")
-                        .getAsString()
-                        .equals(SUBJECT),
-                "the block must drop itself, got "
-                        + loot.getAsJsonArray("pools").get(0));
-
-        for (String texture : new String[] {"experiment_065"}) {
-            String path = "/assets/dawnduskterminal/textures/block/" + texture + ".png";
-            try (InputStream stream = Experiment065Tests.class.getResourceAsStream(path)) {
-                helper.assertTrue(stream != null, path + " must ship inside the mod resources");
-            } catch (IOException e) {
-                helper.assertTrue(false, "failed to read " + path + ": " + e);
-            }
-        }
+        GameTestResources.assertCubeAllBlockAssets(helper, SUBJECT);
 
         // 场的范围由立方框粒子画：服务端一颗都不发，所以服务端那颗 ticker 必须是空的
         BlockState state = Experiment065.BLOCK.get().defaultBlockState();
@@ -383,18 +323,6 @@ public final class Experiment065Tests {
 
     private static Pig spawn(GameTestHelper helper, BlockPos pos) {
         return helper.spawn(EntityType.PIG, pos);
-    }
-
-    /** 读一个资源（路径以 / 开头），失败时直接把断言打红 */
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment065Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException e) {
-            helper.assertTrue(false, "failed to read " + resource + ": " + e);
-            return new JsonObject();
-        }
     }
 
     private Experiment065Tests() {}

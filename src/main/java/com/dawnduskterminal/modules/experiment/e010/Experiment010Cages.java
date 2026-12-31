@@ -36,6 +36,7 @@ public final class Experiment010Cages {
     private final Long2ObjectOpenHashMap<List<Cage>> nearby = new Long2ObjectOpenHashMap<>();
     private static final Direction[] FACES = Direction.values();
     private static final VoxelShape[] BARRIERS = barriers();
+    // 索引重建与模型同步分别记录，区块暂不可用时只需重试同步。
     private boolean dirty;
     private boolean updateModels;
 

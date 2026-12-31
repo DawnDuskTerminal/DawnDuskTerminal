@@ -28,6 +28,7 @@ public record WildVoidDensity(NoiseHolder noise, DensityFunction edgeNoise) impl
     /** 群系带的外沿：洞壁外这一圈仍算壁，与净空判定的 signOnly 一致 */
     private static final double BIOME_OUTSIDE = 8;
 
+    // 同一工作线程可能切换噪声实例，因此只有噪声实例与网格坐标均未改变时才能复用邻域。
     private static final ThreadLocal<Neighborhood> NEIGHBORHOOD = ThreadLocal.withInitial(Neighborhood::new);
 
     @Override
@@ -69,7 +70,7 @@ public record WildVoidDensity(NoiseHolder noise, DensityFunction edgeNoise) impl
      * <p>壳的外沿沿用净空判定的外沿（壁外 8 格），内沿往洞里退 {@link #BIOME_SHELL} 格。再往里的洞腔
      * 不再返回野生空置域，交给普通气候群系，这样空置域只在壁附近发黑，洞内保持正常的天光与降水。
      *
-     * <p>早退与 {@link #computeAt} 同构：外沿之外与内沿之内的点都不用算岩肩位移。
+     * <p>重叠洞腔按最小壁距判定。若该点深入任一洞腔，其他洞腔的壁面在此处便不再构成洞壁。
      */
     boolean inBiomeBand(FunctionContext context) {
         int y = context.blockY();
@@ -80,6 +81,7 @@ public record WildVoidDensity(NoiseHolder noise, DensityFunction edgeNoise) impl
         int z = context.blockZ();
         double height = Math.max(0, Math.abs(y) - 4);
         List<Region> regions = neighborhoodAt(x, z).regions;
+        boolean inBand = false;
         for (int i = 0, size = regions.size(); i < size; i++) {
             Region region = regions.get(i);
             double outer = region.radius - Math.max(0, y - 105) * 3.4 + WALL_DISPLACEMENT + BIOME_OUTSIDE;
@@ -92,11 +94,12 @@ public record WildVoidDensity(NoiseHolder noise, DensityFunction edgeNoise) impl
                 continue;
             }
             double wall = withLedge(region, x, y, z, outerWall(region, x, y, z));
-            if (wall <= BIOME_OUTSIDE && wall > -BIOME_SHELL) {
-                return true;
+            if (wall <= -BIOME_SHELL) {
+                return false;
             }
+            inBand |= wall <= BIOME_OUTSIDE;
         }
-        return false;
+        return inBand;
     }
 
     /** 洞壁的有符号距离，不含岩肩位移；正为外 */

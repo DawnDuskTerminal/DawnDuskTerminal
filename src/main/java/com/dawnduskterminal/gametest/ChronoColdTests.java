@@ -1,11 +1,12 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.registry.EffectRegistry;
 import com.dawnduskterminal.world.ChronoCold;
 import com.dawnduskterminal.world.ChronoSnowPalette;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -26,8 +27,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -207,19 +206,5 @@ public final class ChronoColdTests {
 
     private static ResourceKey<Biome> key(String path) {
         return ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("dawnduskterminal", path));
-    }
-
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = ChronoColdTests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, "资源不存在：" + resource);
-            if (stream == null) {
-                return new JsonObject();
-            }
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (Exception exception) {
-            helper.assertTrue(false, resource + " 解析失败：" + exception);
-            return new JsonObject();
-        }
     }
 }

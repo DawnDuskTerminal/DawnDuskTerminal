@@ -1,7 +1,9 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.crafting.PoisonPotionIngredient;
+import com.dawnduskterminal.modules.terrain.content.TerrainStoneVariants;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -14,8 +16,12 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -52,23 +58,17 @@ public final class RecipeTagTests {
             "stone_brick_stairs_from_stone_stonecutting",
             "stone_brick_walls_from_stone_stonecutting",
             "chiseled_stone_bricks_stone_from_stonecutting",
-            "stone_slab",
             "stone_slab_from_stone_stonecutting",
-            "stone_stairs",
             "stone_stairs_from_stone_stonecutting",
             "stone_button",
             "stone_pressure_plate",
             "comparator",
-            "repeater",
-            "smooth_stone");
+            "repeater");
 
-    /** 以圆石为原料的那些：前七条模组自己改写，后半段是 NeoForge 覆盖、只能靠通用标签 */
+    /** 前四条圆石配方由本模组改写，其余配方通过标签接受替代材料。 */
     private static final List<String> COBBLESTONE_RECIPES = List.of(
-            "cobblestone_slab",
             "cobblestone_slab_from_cobblestone_stonecutting",
-            "cobblestone_stairs",
             "cobblestone_stairs_from_cobblestone_stonecutting",
-            "cobblestone_wall",
             "cobblestone_wall_from_cobblestone_stonecutting",
             "stone",
             "mossy_cobblestone_from_vine",
@@ -118,6 +118,57 @@ public final class RecipeTagTests {
     public static void vanillaCobblestoneRecipesAcceptModStones(GameTestHelper helper) {
         assertIngredientsAccept(helper, COBBLESTONE_RECIPES, "cobblestone");
         helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void stoneBuildingRecipesHaveUniqueResults(GameTestHelper helper) {
+        for (Item stone : testStones()) {
+            var family =
+                    TerrainStoneVariants.of(BuiltInRegistries.ITEM.getKey(stone).getPath());
+            assertBuildingRecipes(
+                    helper, stone, family.slab().get(), family.stairs().get());
+            assertWallRecipe(helper, stone, family.wall().get());
+        }
+        assertBuildingRecipes(helper, Items.STONE, Items.STONE_SLAB, Items.STONE_STAIRS);
+        assertBuildingRecipes(helper, Items.COBBLESTONE, Items.COBBLESTONE_SLAB, Items.COBBLESTONE_STAIRS);
+        assertWallRecipe(helper, Items.COBBLESTONE, Items.COBBLESTONE_WALL);
+        helper.succeed();
+    }
+
+    private static void assertBuildingRecipes(GameTestHelper helper, Item stone, Item slab, Item stairs) {
+        var s = new ItemStack(stone);
+        var empty = ItemStack.EMPTY;
+        assertOnlyResult(helper, RecipeType.CRAFTING, CraftingInput.of(3, 1, List.of(s, s, s)), slab, 6);
+        var steps = CraftingInput.of(3, 3, List.of(s, empty, empty, s, s, empty, s, s, s));
+        assertOnlyResult(helper, RecipeType.CRAFTING, steps, stairs, 4);
+    }
+
+    private static void assertWallRecipe(GameTestHelper helper, Item stone, Item wall) {
+        var s = new ItemStack(stone);
+        assertOnlyResult(helper, RecipeType.CRAFTING, CraftingInput.of(3, 2, List.of(s, s, s, s, s, s)), wall, 6);
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void stoneSmeltingHasUniqueResults(GameTestHelper helper) {
+        for (Item stone : testStones()) {
+            assertOnlyResult(helper, RecipeType.SMELTING, new SingleRecipeInput(new ItemStack(stone)), Items.STONE, 1);
+        }
+        var cobblestone = new SingleRecipeInput(new ItemStack(Items.COBBLESTONE));
+        assertOnlyResult(helper, RecipeType.SMELTING, cobblestone, Items.STONE, 1);
+        var stone = new SingleRecipeInput(new ItemStack(Items.STONE));
+        assertOnlyResult(helper, RecipeType.SMELTING, stone, Items.SMOOTH_STONE, 1);
+        helper.succeed();
+    }
+
+    private static <I extends RecipeInput, R extends Recipe<I>> void assertOnlyResult(
+            GameTestHelper helper, RecipeType<R> type, I input, Item expected, int count) {
+        var level = helper.getLevel();
+        var matches = level.getRecipeManager().getRecipesFor(type, input, level);
+        helper.assertTrue(matches.size() == 1, "expected one recipe for " + expected + ", got " + matches);
+        var result = matches.getFirst().value().assemble(input, level.registryAccess());
+        helper.assertTrue(
+                result.is(expected) && result.getCount() == count,
+                "expected " + count + " " + expected + ", got " + result);
     }
 
     @GameTest(template = "ddt_empty")

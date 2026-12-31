@@ -31,11 +31,15 @@ public final class ChronoSkyLight {
      * <p>昼侧 {@code day}、夜侧 {@code night}，两者之间按晨昏线参数线性过渡，晨昏线本身取 {@code center}
      */
     public static int maxSkyLight(ChronoLine line, int x, int z) {
-        DdtConfig.SkyLightConfig config = DdtConfig.skyLightConfig();
+        return maxSkyLight(line, x, z, DdtConfig.chronoConfig());
+    }
+
+    public static int maxSkyLight(ChronoLine line, int x, int z, DdtConfig.ChronoConfig settings) {
+        DdtConfig.SkyLightConfig config = settings.skyLight();
         if (!config.byDistance()) {
             return 15;
         }
-        double param = line.param(x, z);
+        double param = line.param(x, z, settings);
         double center = config.center();
         double value =
                 param >= 0.0D ? center + (config.day() - center) * param : center + (center - config.night()) * param;
@@ -52,7 +56,11 @@ public final class ChronoSkyLight {
      * <p>客户端 {@code ClientLevelTimeOfDayMixin} 用的是同一条式子，两处必须一致，否则天色与刷怪又会分家
      */
     public static float timeOfDay(double param) {
-        return 0.25F - (float) (param * DdtConfig.sunAngleMax() / 360.0D);
+        return timeOfDay(param, DdtConfig.chronoConfig());
+    }
+
+    public static float timeOfDay(double param, DdtConfig.ChronoConfig config) {
+        return 0.25F - (float) (param * config.sunAngleMax() / 360.0D);
     }
 
     /**

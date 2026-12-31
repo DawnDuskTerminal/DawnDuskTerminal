@@ -1,13 +1,14 @@
 package com.dawnduskterminal.modules.portal.logic;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.machine.world.AntibuilderType2Field;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.registry.AttachmentRegistry;
 import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -15,7 +16,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -29,9 +32,44 @@ import java.util.WeakHashMap;
  * 到达时播原版下界传送门音效
  */
 public final class PortalTeleporter {
+    private static final String NO_SAFE_EXIT = "message.dawnduskterminal.portal.no_safe_exit";
+    private static final String UNAVAILABLE = "message.dawnduskterminal.portal.dimension_unavailable";
     private static final Map<LivingEntity, FailedExit> FAILED_EXITS = new WeakHashMap<>();
 
-    private record FailedExit(PortalRoute route, BlockPos source, long retryAt) {}
+    private static final class FailedExit {
+        private final ResourceKey<Level> dimension;
+        private final PortalRoute route;
+        private final BlockPos anchor;
+        private final Set<BlockPos> contacts = new HashSet<>();
+        // 连续接触只更新最后接触时刻，不推迟重试期限，以免实体停留在门内时永远无法重试。
+        private final long retryAt;
+        private long lastContact;
+
+        FailedExit(ServerLevel level, PortalRoute route, BlockPos source, BlockPos anchor) {
+            this.dimension = level.dimension();
+            this.route = route;
+            this.anchor = anchor;
+            contacts.add(source.immutable());
+            lastContact = level.getGameTime();
+            retryAt = lastContact + 40;
+        }
+
+        boolean suppresses(ServerLevel level, PortalRoute route, BlockPos source) {
+            long now = level.getGameTime();
+            if (dimension != level.dimension() || this.route != route || now >= retryAt || now > lastContact + 1) {
+                return false;
+            }
+            // 连续接触期间，仅在首次触及新门格时核对其所属的门。
+            if (!contacts.contains(source)) {
+                if (anchor == null || !anchor.equals(PortalLinks.canonicalAnchor(level, source, route.block()))) {
+                    return false;
+                }
+                contacts.add(source.immutable());
+            }
+            lastContact = now;
+            return true;
+        }
+    }
 
     private static final int MAX_CHUNK_LOADS = 64;
     /**
@@ -63,25 +101,32 @@ public final class PortalTeleporter {
         }
         boolean entering = !current.dimension().equals(DimensionRegistry.CHRONO);
         if (route == null || route.destination(current.dimension()) == null) return;
+        BlockPos source = sourcePos == null ? entity.blockPosition() : sourcePos;
         FailedExit previous = FAILED_EXITS.get(entity);
-        if (previous != null
-                && previous.route() == route
-                && previous.source().equals(entity.blockPosition())
-                && current.getGameTime() < previous.retryAt()) return;
+        if (previous != null && previous.suppresses(current, route, source)) return;
+        BlockPos sourceAnchor =
+                sourcePos == null ? null : PortalLinks.canonicalAnchor(current, sourcePos, route.block());
         ServerLevel target = current.getServer().getLevel(route.destination(current.dimension()));
         if (target == null) {
-            reportFailedExit(entity, current, route, "message.dawnduskterminal.portal.dimension_unavailable");
+            reportFailedExit(entity, current, route, source, sourceAnchor, UNAVAILABLE);
             return;
         }
         PortalLinks links = PortalLinks.get(current);
-        BlockPos sourceAnchor =
-                sourcePos == null ? null : PortalLinks.canonicalAnchor(current, sourcePos, route.block());
         PortalLinks.Target partner = sourceAnchor == null ? null : links.partner(current, sourceAnchor);
         if (partner != null) {
-            Vec3 linked = linkedLanding(target, entity, route, partner);
+            boolean valid =
+                    partner.dimension().equals(target.dimension().location().toString())
+                            && (route == PortalRoute.OVERWORLD
+                                    ? PortalLinks.canonicalAnchor(target, partner.pos(), route.block()) != null
+                                    : target.getBlockState(partner.pos()).is(route.block()));
+            Vec3 linked = valid ? linkedLanding(target, entity, route, partner) : null;
             if (linked != null) {
                 FAILED_EXITS.remove(entity);
                 travel(entity, target, linked);
+                return;
+            }
+            if (valid && route == PortalRoute.OVERWORLD) {
+                reportFailedExit(entity, current, route, source, sourceAnchor, NO_SAFE_EXIT);
                 return;
             }
             links.unlink(current.dimension().location(), sourceAnchor);
@@ -92,51 +137,42 @@ public final class PortalTeleporter {
                     target.getWorldBorder().clampToBounds(entity.getX() * scale, entity.getY(), entity.getZ() * scale);
             RouteExit.Exit exit = RouteExit.findOrCreate(target, origin, route, entity);
             if (exit == null) {
-                reportFailedExit(entity, current, route, "message.dawnduskterminal.portal.no_safe_exit");
+                reportFailedExit(entity, current, route, source, sourceAnchor, NO_SAFE_EXIT);
             } else {
                 FAILED_EXITS.remove(entity);
-                travel(entity, target, exit.landing());
-                bind(links, current, sourceAnchor, target, exit.portal(), route);
+                if (travel(entity, target, exit.landing())) {
+                    bind(links, current, sourceAnchor, target, exit.portal(), route);
+                }
             }
             return;
         }
         if (entering) {
-            if (entity instanceof Player player) {
-                // 记下从哪来，回程按这个坐标找落点，而不是按晨昏线里当前站的位置重新搜表面
-                PortalBuilder.rememberOrigin(player);
-            }
             ArrivalGate.BuildResult result = ArrivalGate.build(target, entity, entity.blockPosition());
             if (result == null) {
-                reportFailedExit(entity, current, route, "message.dawnduskterminal.portal.no_safe_exit");
+                reportFailedExit(entity, current, route, source, sourceAnchor, NO_SAFE_EXIT);
                 return;
             }
             FAILED_EXITS.remove(entity);
-            travel(entity, target, result.landing());
-            bind(links, current, sourceAnchor, target, result.portal(), route);
+            if (travel(entity, target, result.landing())) {
+                bind(links, current, sourceAnchor, target, result.portal(), route);
+            }
             return;
         }
-        double originX = entity.getX();
-        double originZ = entity.getZ();
-        int originY = (int) entity.getY();
+        Vec3 origin = entity.position();
         if (entity instanceof Player player) {
             PortalState state = player.getData(AttachmentRegistry.PORTAL_STATE);
             if (state.hasReturn()
                     && state.returnDim().equals(target.dimension().location().toString())) {
-                originX = state.x();
-                originZ = state.z();
-                originY = Mth.floor(state.y());
+                origin = new Vec3(state.x(), state.y(), state.z());
             }
         }
         // 离开晨昏线维度时不得在目标维度写方块，搜索失败直接落在回程记录的原坐标
-        travel(entity, target, findSafeLanding(target, originX, originZ, originY, false));
+        FAILED_EXITS.remove(entity);
+        travel(entity, target, findSafeLanding(target, entity, origin, false));
     }
 
     private static Vec3 linkedLanding(
             ServerLevel target, LivingEntity entity, PortalRoute route, PortalLinks.Target partner) {
-        if (!partner.dimension().equals(target.dimension().location().toString())
-                || !target.getBlockState(partner.pos()).is(route.block())) {
-            return null;
-        }
         return switch (route) {
             case OVERWORLD -> ArrivalGate.landingAt(target, entity, partner.pos());
             case TWILIGHT, NETHER -> RouteExit.landingAt(target, partner.pos(), entity, route);
@@ -162,39 +198,47 @@ public final class PortalTeleporter {
     }
 
     private static void reportFailedExit(
-            LivingEntity entity, ServerLevel level, PortalRoute route, String translation) {
-        FAILED_EXITS.put(entity, new FailedExit(route, entity.blockPosition(), level.getGameTime() + 40));
+            LivingEntity entity,
+            ServerLevel level,
+            PortalRoute route,
+            BlockPos source,
+            BlockPos anchor,
+            String translation) {
+        FAILED_EXITS.put(entity, new FailedExit(level, route, source, anchor));
         if (entity instanceof Player player) player.displayClientMessage(Component.translatable(translation), true);
     }
 
-    private static void travel(LivingEntity entity, ServerLevel target, Vec3 landing) {
-        entity.teleportTo(target, landing.x, landing.y, landing.z, Set.of(), entity.getYRot(), entity.getXRot());
+    private static boolean travel(LivingEntity entity, ServerLevel target, Vec3 landing) {
+        var source = entity.level().dimension();
+        Vec3 origin = entity.position();
+        if (!entity.teleportTo(target, landing.x, landing.y, landing.z, Set.of(), entity.getYRot(), entity.getXRot())) {
+            return false;
+        }
+        if (entity instanceof Player player
+                && source.equals(Level.OVERWORLD)
+                && target.dimension().equals(DimensionRegistry.CHRONO)) {
+            player.setData(
+                    AttachmentRegistry.PORTAL_STATE,
+                    new PortalState(source.location().toString(), origin.x, origin.y, origin.z));
+        }
         target.playSound(
                 null, landing.x, landing.y, landing.z, SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 1.0F, 1.0F);
+        return true;
     }
 
     /**
-     * 等价于 {@code findSafeLanding(level, originX, originZ, originY, true)}，用于进入晨昏线维度的管理命令
-     *
-     * <p>过门传送不再走这里：进入晨昏线维度时由 {@link ArrivalGate} 按暮色森林的选点与门体结构建出到达门，
-     * 本方法只服务管理命令与管理命令之外的离开路径
-     */
-    public static Vec3 findSafeLanding(ServerLevel level, double originX, double originZ, int originY) {
-        return findSafeLanding(level, originX, originZ, originY, true);
-    }
-
-    /**
-     * {@code allowFallbackPlatform} 为假时，搜索失败不回退成铺设平台，而是直接使用搜索原点，且不写任何方块
+     * 搜索失败时，管理命令尝试建造平台，无法安全建造时返回 {@code null}。
+     * 回程直接使用搜索原点，不写入任何方块。
      */
     public static Vec3 findSafeLanding(
-            ServerLevel level, double originX, double originZ, int originY, boolean allowFallbackPlatform) {
-        int baseX = Mth.floor(originX);
-        int baseZ = Mth.floor(originZ);
+            ServerLevel level, LivingEntity entity, Vec3 origin, boolean allowFallbackPlatform) {
+        int baseX = Mth.floor(origin.x);
+        int baseZ = Mth.floor(origin.z);
         long deadline = System.nanoTime() + LANDING_SEARCH_BUDGET_NANOS;
         Set<Long> loaded = new HashSet<>();
         loaded.add(ChunkPos.asLong(baseX >> 4, baseZ >> 4));
         level.getChunk(baseX >> 4, baseZ >> 4);
-        Vec3 here = scanColumn(level, baseX, baseZ, originY);
+        Vec3 here = scanColumn(level, entity, baseX, baseZ);
         if (here != null) {
             return here;
         }
@@ -214,7 +258,7 @@ public final class PortalTeleporter {
                     if (!loaded.contains(key) && loaded.size() >= MAX_CHUNK_LOADS) {
                         break search;
                     }
-                    Vec3 found = probe(level, loaded, baseX + dx, baseZ + dz, originY);
+                    Vec3 found = probe(level, entity, loaded, baseX + dx, baseZ + dz);
                     if (found != null) {
                         DawnDuskTerminal.LOGGER.info(
                                 "DawnDuskTerminal landing found at {} {} after {} chunks",
@@ -229,22 +273,22 @@ public final class PortalTeleporter {
         if (!allowFallbackPlatform) {
             DawnDuskTerminal.LOGGER.warn(
                     "DawnDuskTerminal landing search found nothing, using the origin without building a platform");
-            return new Vec3(originX, originY, originZ);
+            return origin;
         }
         DawnDuskTerminal.LOGGER.warn("DawnDuskTerminal landing search found nothing, building a platform");
-        return buildFallbackPlatform(level, baseX, originY, baseZ);
+        return buildFallbackPlatform(level, entity, baseX, Mth.floor(origin.y), baseZ);
     }
 
-    private static Vec3 probe(ServerLevel level, Set<Long> loaded, int x, int z, int originY) {
+    private static Vec3 probe(ServerLevel level, LivingEntity entity, Set<Long> loaded, int x, int z) {
         int chunkX = x >> 4;
         int chunkZ = z >> 4;
         if (loaded.add(ChunkPos.asLong(chunkX, chunkZ))) {
             level.getChunk(chunkX, chunkZ);
         }
-        return scanColumn(level, x, z, originY);
+        return scanColumn(level, entity, x, z);
     }
 
-    private static Vec3 scanColumn(ServerLevel level, int x, int z, int originY) {
+    private static Vec3 scanColumn(ServerLevel level, LivingEntity entity, int x, int z) {
         int minY = level.getMinBuildHeight() + 1;
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (surface <= minY) {
@@ -253,21 +297,25 @@ public final class PortalTeleporter {
         if (surface < LANDING_MIN_Y || surface > LANDING_MAX_Y) {
             return null;
         }
-        BlockPos pos = new BlockPos(x, surface, z);
-        BlockPos ground = new BlockPos(x, surface - 1, z);
-        if (!level.getBlockState(ground).isFaceSturdy(level, ground, Direction.UP)) {
-            return null;
-        }
-        if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
-            return null;
-        }
-        if (!level.getBlockState(pos).getFluidState().isEmpty()) {
-            return null;
-        }
-        return new Vec3(x + 0.5D, surface, z + 0.5D);
+        return checkedLanding(level, entity, new BlockPos(x, surface - 1, z));
     }
 
-    private static Vec3 buildFallbackPlatform(ServerLevel level, int x, int y, int z) {
+    private static Vec3 checkedLanding(ServerLevel level, LivingEntity entity, BlockPos ground) {
+        if (!RouteExit.solid(level, ground)) {
+            return null;
+        }
+        Vec3 landing = Vec3.atBottomCenterOf(ground.above());
+        var box = entity.getDimensions(entity.getPose()).makeBoundingBox(landing);
+        return ArrivalGate.hasClearance(level, entity, box) ? landing : null;
+    }
+
+    private static boolean canWritePlatformBlock(ServerLevel level, BlockPos pos, BlockState target) {
+        BlockState current = level.getBlockState(pos);
+        return PortalShape.canWrite(level, pos, current)
+                && !AntibuilderType2Field.preventsChange(level, pos, current, target);
+    }
+
+    private static Vec3 buildFallbackPlatform(ServerLevel level, LivingEntity entity, int x, int y, int z) {
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         int floor = Math.max(level.getMinBuildHeight() + 4, LANDING_MIN_Y);
         // 自然落点仍受 LANDING_MAX_Y 限制，但兜底平台要落在真实地表之上
@@ -280,18 +328,32 @@ public final class PortalTeleporter {
         }
         BlockPos center = new BlockPos(x, landed, z);
         int radius = 6;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState grass = RosyGround.ROSY_GRASS.get().defaultBlockState();
+        BlockState dirt = RosyGround.ROSY_DIRT.get().defaultBlockState();
+        BlockState stone = TerrainStones.CANOPY_STONE.get().defaultBlockState();
+        for (BlockPos pos :
+                BlockPos.betweenClosed(center.offset(-radius, 0, -radius), center.offset(radius, 4, radius))) {
+            if (!canWritePlatformBlock(level, pos, air)) return null;
+        }
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > radius * radius) continue;
+                if (!canWritePlatformBlock(level, center.offset(dx, -1, dz), grass)
+                        || !canWritePlatformBlock(level, center.offset(dx, -2, dz), dirt)
+                        || !canWritePlatformBlock(level, center.offset(dx, -3, dz), stone)) {
+                    return null;
+                }
+            }
+        }
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 if (dx * dx + dz * dz > radius * radius) {
                     continue;
                 }
-                level.setBlockAndUpdate(
-                        center.offset(dx, -1, dz), RosyGround.ROSY_GRASS.get().defaultBlockState());
-                level.setBlockAndUpdate(
-                        center.offset(dx, -2, dz), RosyGround.ROSY_DIRT.get().defaultBlockState());
-                level.setBlockAndUpdate(
-                        center.offset(dx, -3, dz),
-                        TerrainStones.CANOPY_STONE.get().defaultBlockState());
+                level.setBlockAndUpdate(center.offset(dx, -1, dz), grass);
+                level.setBlockAndUpdate(center.offset(dx, -2, dz), dirt);
+                level.setBlockAndUpdate(center.offset(dx, -3, dz), stone);
             }
         }
         for (int dy = 0; dy <= 4; dy++) {
@@ -299,12 +361,12 @@ public final class PortalTeleporter {
                 for (int dz = -radius; dz <= radius; dz++) {
                     BlockPos pos = center.offset(dx, dy, dz);
                     if (!level.getBlockState(pos).isAir()) {
-                        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(pos, air);
                     }
                 }
             }
         }
-        return new Vec3(x + 0.5D, landed, z + 0.5D);
+        return checkedLanding(level, entity, center.below());
     }
 
     /**

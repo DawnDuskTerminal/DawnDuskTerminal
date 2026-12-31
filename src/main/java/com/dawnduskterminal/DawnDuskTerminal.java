@@ -115,7 +115,14 @@ public final class DawnDuskTerminal {
         modBus.addListener(PotionRegistry::modifyDefaultComponents);
         // 两件都要挂：Loading 是启动时配置刚生效那一刻，Reloading 是玩家改完配置重载
         modBus.addListener((ModConfigEvent.Loading event) -> DdtConfig.refreshCache());
-        modBus.addListener((ModConfigEvent.Reloading event) -> DdtConfig.refreshCache());
+        modBus.addListener((ModConfigEvent.Reloading event) -> {
+            ModConfig config = event.getConfig();
+            if (config.getType() == ModConfig.Type.COMMON
+                    && config.getSpec() == DdtConfig.SPEC
+                    && DdtConfig.refreshCache()) {
+                DdtServerEvents.syncChronoConfig();
+            }
+        });
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             FluidReactions.register();
             PotionRegistry.registerDispenserBehaviors();
@@ -129,6 +136,7 @@ public final class DawnDuskTerminal {
         NeoForge.EVENT_BUS.addListener(PotionRegistry::registerBrewingRecipes);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, DdtServerEvents::onServerStopping);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onServerStopped);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onServerTick);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onEntityTick);

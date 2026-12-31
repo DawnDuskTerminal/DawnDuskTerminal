@@ -11,23 +11,33 @@ import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import twilightforest.init.TFBlocks;
 import twilightforest.init.TFItems;
+
+import java.util.List;
 
 /**
  * 试验物品 051 的规格
@@ -153,6 +163,181 @@ public final class Experiment051Tests {
         helper.assertTrue(
                 plan.cookTime() == 200,
                 "smelting must take that recipe's own 200 tick cooking time, got " + plan.cookTime());
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void onlyEmptyShulkerBoxesCanBeUncrafted(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Experiment051BlockEntity machine = placeMachine(level, pos);
+        ItemStack empty = new ItemStack(Items.SHULKER_BOX);
+        machine.setItem(Experiment051BlockEntity.INPUT_SLOT, empty);
+        runTicks(level, pos, machine, 1);
+
+        ItemStack filled = empty.copy();
+        filled.set(
+                DataComponents.CONTAINER,
+                ItemContainerContents.fromItems(List.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 2))));
+        machine.setItem(Experiment051BlockEntity.INPUT_SLOT, filled.copy());
+        machine.setItem(Experiment051BlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+        runTicks(level, pos, machine, UncraftingPlan.DEFAULT_COOK_TIME);
+        helper.assertTrue(
+                ItemStack.matches(machine.getItem(Experiment051BlockEntity.INPUT_SLOT), filled), "潜影盒及其内容物须保持不变");
+        helper.assertFalse(machine.isLit(), "潜影盒内有物品时不得点燃燃料");
+        helper.assertTrue(machine.getItem(Experiment051BlockEntity.FUEL_SLOT).is(Items.COAL), "燃料槽中的煤须保留");
+
+        machine.setItem(Experiment051BlockEntity.INPUT_SLOT, empty);
+        runTicks(level, pos, machine, UncraftingPlan.DEFAULT_COOK_TIME);
+        helper.assertTrue(machine.getItem(Experiment051BlockEntity.INPUT_SLOT).isEmpty(), "空潜影盒应可拆解");
+        helper.assertTrue(machine.countItem(Items.SHULKER_SHELL) == 2, "拆解空潜影盒应产出两个潜影壳");
+        // 配方接受多种木箱，拆解台应选用其中的第一项。
+        var recipe = level.getRecipeManager()
+                .byKey(ResourceLocation.withDefaultNamespace("shulker_box"))
+                .orElseThrow()
+                .value();
+        ItemStack chest = machine.getItem(Experiment051BlockEntity.OUTPUT_FIRST + 3);
+        helper.assertTrue(
+                ItemStack.matches(chest, recipe.getIngredients().get(1).getItems()[0]), "空潜影盒应拆出配方首选的木箱。");
+        helper.assertTrue(machine.countItem(chest.getItem()) == 1, "拆解一个空潜影盒应仅产出一个木箱。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void onlyUnloadedCrossbowsCanBeUncrafted(GameTestHelper helper) {
+        ItemStack loaded = new ItemStack(Items.CROSSBOW);
+        loaded.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.FIREWORK_ROCKET)));
+        assertOnlyEmptyCanBeUncrafted(helper, loaded);
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void onlyUnoccupiedBeehivesCanBeUncrafted(GameTestHelper helper) {
+        ItemStack hive = new ItemStack(Items.BEEHIVE);
+        CompoundTag bee = new CompoundTag();
+        bee.putString("id", "minecraft:bee");
+        hive.set(DataComponents.BEES, List.of(new BeehiveBlockEntity.Occupant(CustomData.of(bee), 1, 600)));
+        assertOnlyEmptyCanBeUncrafted(helper, hive);
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void onlyEmptyBundlesCanBeUncrafted(GameTestHelper helper) {
+        ItemStack bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(new ItemStack(Items.DIAMOND))));
+        assertOnlyEmptyCanBeUncrafted(helper, bundle);
+    }
+
+    private static void assertOnlyEmptyCanBeUncrafted(GameTestHelper helper, ItemStack filled) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Experiment051BlockEntity machine = placeMachine(level, pos);
+        ItemStack empty = new ItemStack(filled.getItem());
+        machine.setItem(Experiment051BlockEntity.INPUT_SLOT, empty);
+        runTicks(level, pos, machine, 1);
+        machine.removeItemNoUpdate(Experiment051BlockEntity.INPUT_SLOT);
+
+        ItemStack remainder = HopperBlockEntity.addItem(null, machine, filled.copy(), Direction.UP);
+        helper.assertTrue(remainder.isEmpty(), "顶部漏斗应能投入含有内容物的原料。");
+        machine.setItem(Experiment051BlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+        runTicks(level, pos, machine, UncraftingPlan.DEFAULT_COOK_TIME);
+        helper.assertTrue(
+                ItemStack.matches(machine.getItem(Experiment051BlockEntity.INPUT_SLOT), filled), "原料及其内容物须保持不变。");
+        helper.assertFalse(machine.isLit(), "原料含有内容物时不得点燃燃料。");
+        helper.assertTrue(machine.getItem(Experiment051BlockEntity.FUEL_SLOT).is(Items.COAL), "燃料槽中的煤须保留。");
+        for (int i = 0; i < Experiment051BlockEntity.OUTPUT_COUNT; i++) {
+            helper.assertTrue(
+                    machine.getItem(Experiment051BlockEntity.OUTPUT_FIRST + i).isEmpty(), "所有产物槽均须为空。");
+        }
+
+        machine.setItem(Experiment051BlockEntity.INPUT_SLOT, empty);
+        runTicks(level, pos, machine, UncraftingPlan.DEFAULT_COOK_TIME);
+        helper.assertTrue(machine.getItem(Experiment051BlockEntity.INPUT_SLOT).isEmpty(), "不含内容物的原料应可拆解。");
+        helper.assertTrue(machine.getItem(Experiment051BlockEntity.FUEL_SLOT).isEmpty(), "拆解时应消耗煤。");
+        helper.assertFalse(machine.isEmpty(), "拆解后应有产物。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void refillingPreservesProgressUntilInputChanges(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Experiment051BlockEntity machine = placeMachine(level, pos);
+        machine.setItem(Experiment051BlockEntity.INPUT_SLOT, new ItemStack(Items.CRAFTING_TABLE));
+        machine.setItem(Experiment051BlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+        runTicks(level, pos, machine, 10);
+        machine.getItem(Experiment051BlockEntity.INPUT_SLOT).grow(1);
+        runTicks(level, pos, machine, 1);
+        helper.assertTrue(machine.dataAccess().get(Experiment051BlockEntity.DATA_COOK_PROGRESS) == 11, "补料须保留进度");
+        machine.setItem(Experiment051BlockEntity.INPUT_SLOT, new ItemStack(Items.RAW_IRON));
+        runTicks(level, pos, machine, 1);
+        helper.assertTrue(machine.dataAccess().get(Experiment051BlockEntity.DATA_COOK_PROGRESS) == 1, "更换原料须重置进度");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void timerChangesMarkChunkUnsaved(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Experiment051BlockEntity machine = placeMachine(level, pos);
+        var chunk = level.getChunkAt(pos);
+        var data = machine.dataAccess();
+        try {
+            runTicks(level, pos, machine, 1);
+            chunk.setUnsaved(false);
+            runTicks(level, pos, machine, 1);
+            helper.assertTrue(!chunk.isUnsaved(), "空闲时不应将区块标记为待保存");
+
+            machine.setItem(Experiment051BlockEntity.INPUT_SLOT, new ItemStack(Items.CRAFTING_TABLE));
+            machine.setItem(Experiment051BlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+            runTicks(level, pos, machine, 10);
+            chunk.setUnsaved(false);
+            runTicks(level, pos, machine, 1);
+            helper.assertTrue(data.get(Experiment051BlockEntity.DATA_COOK_PROGRESS) == 11, "加工进度应增加一刻");
+            helper.assertTrue(chunk.isUnsaved(), "持续加工时应将区块标记为待保存");
+
+            data.set(Experiment051BlockEntity.DATA_LIT_TIME, 1);
+            runTicks(level, pos, machine, 1);
+            chunk.setUnsaved(false);
+            runTicks(level, pos, machine, 1);
+            helper.assertTrue(data.get(Experiment051BlockEntity.DATA_COOK_PROGRESS) == 7, "冷却两刻后进度应减少四刻");
+            helper.assertTrue(chunk.isUnsaved(), "持续冷却时应将区块标记为待保存");
+
+            machine.setItem(Experiment051BlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+            runTicks(level, pos, machine, 1);
+            machine.setItem(Experiment051BlockEntity.INPUT_SLOT, ItemStack.EMPTY);
+            runTicks(level, pos, machine, 1);
+            int remaining = data.get(Experiment051BlockEntity.DATA_LIT_TIME);
+            chunk.setUnsaved(false);
+            runTicks(level, pos, machine, 1);
+            helper.assertTrue(data.get(Experiment051BlockEntity.DATA_LIT_TIME) == remaining - 1, "余火时间应减少一刻");
+            helper.assertTrue(chunk.isUnsaved(), "仅有余火时应将区块标记为待保存");
+        } finally {
+            chunk.setUnsaved(true);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void reloadResumesOnlyMatchingPlans(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Experiment051BlockEntity machine = placeMachine(level, pos);
+        machine.setItem(Experiment051BlockEntity.INPUT_SLOT, new ItemStack(Items.CRAFTING_TABLE));
+        machine.setItem(Experiment051BlockEntity.FUEL_SLOT, new ItemStack(Items.COAL));
+        runTicks(level, pos, machine, 10);
+        CompoundTag saved = machine.saveWithoutMetadata(level.registryAccess());
+        machine.loadWithComponents(saved, level.registryAccess());
+        runTicks(level, pos, machine, 1);
+        helper.assertTrue(machine.dataAccess().get(Experiment051BlockEntity.DATA_COOK_PROGRESS) == 11, "配方一致时须恢复进度");
+
+        saved.getCompound("CookPlan").putInt("InputCount", 2);
+        machine.loadWithComponents(saved, level.registryAccess());
+        runTicks(level, pos, machine, 1);
+        helper.assertTrue(machine.dataAccess().get(Experiment051BlockEntity.DATA_COOK_PROGRESS) == 1, "用量变化时须重置进度");
+
+        saved.remove("CookPlan");
+        machine.loadWithComponents(saved, level.registryAccess());
+        runTicks(level, pos, machine, 1);
+        helper.assertTrue(machine.dataAccess().get(Experiment051BlockEntity.DATA_COOK_PROGRESS) == 1, "旧档缺少配方时须重置进度");
         helper.succeed();
     }
 

@@ -1,12 +1,16 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.network.ChronoLinePayload;
+import com.dawnduskterminal.config.DdtConfig;
+import com.dawnduskterminal.config.DdtConfig.ChronoConfig;
+import com.dawnduskterminal.config.DdtConfig.SkyLightConfig;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.storage.DimensionDataStorage;
@@ -97,10 +101,111 @@ public final class ChronoLineTests {
             ChronoLinePayload original = new ChronoLinePayload(new ChronoLine(1, 2, 0.6, 0.8));
             ChronoLinePayload.STREAM_CODEC.encode(buffer, original);
             helper.assertTrue(
+                    buffer.readableBytes() == 32
+                            && buffer.getDouble(0) == 1
+                            && buffer.getDouble(8) == 2
+                            && buffer.getDouble(16) == 0.6
+                            && buffer.getDouble(24) == 0.8,
+                    "legacy wire format must remain four ordered doubles");
+            helper.assertTrue(
                     original.equals(ChronoLinePayload.STREAM_CODEC.decode(buffer)), "valid payload must round-trip");
         } finally {
             buffer.release();
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void chronoConfigWireBounds(GameTestHelper helper) {
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(
+                Unpooled.buffer(),
+                helper.getLevel().registryAccess(),
+                net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
+        try {
+            var codec = ChronoConfigPayload.STREAM_CODEC;
+            for (ChronoConfig config : new ChronoConfig[] {
+                new ChronoConfig(16, 90, new SkyLightConfig(true, 15, 7, 0)),
+                new ChronoConfig(1_000_000, 0, new SkyLightConfig(false, 0, 8, 15))
+            }) {
+                buffer.clear();
+                var original = new ChronoConfigPayload(config);
+                codec.encode(buffer, original);
+                helper.assertTrue(original.equals(codec.decode(buffer)), "chrono config must round-trip");
+            }
+            for (double distance : new double[] {15, 1_000_001, Double.NaN, Double.POSITIVE_INFINITY}) {
+                buffer.readerIndex(0).setDouble(0, distance);
+                rejects(helper, DecoderException.class, () -> codec.decode(buffer));
+            }
+            buffer.setDouble(0, 16);
+            for (double angle : new double[] {-1, 91, Double.NaN, Double.NEGATIVE_INFINITY}) {
+                buffer.readerIndex(0).setDouble(8, angle);
+                rejects(helper, DecoderException.class, () -> codec.decode(buffer));
+            }
+            buffer.setDouble(8, 20);
+            for (int offset = 16; offset < 20; offset++) {
+                buffer.readerIndex(0).setByte(offset, offset == 16 ? 2 : 16);
+                rejects(helper, DecoderException.class, () -> codec.decode(buffer));
+                buffer.setByte(offset, 0);
+            }
+        } finally {
+            buffer.release();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void chronoConfigFollowsConnection(GameTestHelper helper) {
+        var session = new ChronoLineState.ClientSession();
+        Connection first = new Connection(PacketFlow.CLIENTBOUND);
+        Connection second = new Connection(PacketFlow.CLIENTBOUND);
+        ChronoConfig local = DdtConfig.chronoConfig();
+        ChronoLine line = ChronoLine.fallback();
+        SkyLightConfig light = new SkyLightConfig(true, 15, 8, 1);
+        ChronoConfig near = new ChronoConfig(16, 45, light);
+        ChronoConfig far = new ChronoConfig(1600, 30, light);
+        session.login(first);
+        session.acceptLine(first, line);
+        helper.assertTrue(session.view().config() == local, "legacy server must use local settings");
+        session.acceptConfig(first, near);
+        session.login(first);
+        var initial = session.view();
+        double param = initial.line().param(16, 0, initial.config());
+        helper.assertTrue(param == 1 && ChronoSkyLight.timeOfDay(param, initial.config()) == 0.125F, "wrong sun angle");
+        helper.assertTrue(
+                Math.abs(ChronoSun.headDirection(line, 16, 0, initial.config()).y - Math.sin(Math.toRadians(58.25)))
+                        < 1.0E-9,
+                "flower tilt must use the remote angle");
+        helper.assertTrue(
+                ChronoSkyLight.maxSkyLight(line, 16, 0, initial.config()) == 15
+                        && ChronoSkyLight.maxSkyLight(line, -16, 0, initial.config()) == 1,
+                "wrong day or night cap");
+        session.acceptConfig(first, far);
+        var updated = session.view();
+        helper.assertTrue(
+                updated.line() == line
+                        && line.param(16, 0, updated.config()) == 0.01
+                        && ChronoSkyLight.maxSkyLight(line, 16, 0, updated.config()) == 8,
+                "reload must replace distance and light together");
+        helper.assertTrue(
+                DdtConfig.chronoConfig() == local && line.param(16, 0) == line.param(16, 0, local),
+                "client configuration must not replace server settings");
+        session.login(second);
+        session.acceptLine(first, line);
+        session.acceptConfig(first, near);
+        helper.assertTrue(
+                session.view().remoteLine() == null && session.view().config() == local,
+                "late packets must not cross connections");
+        ChronoLine next = new ChronoLine(0, 0, 0, 1);
+        session.acceptLine(second, next);
+        session.acceptConfig(second, far);
+        session.logout(first);
+        helper.assertTrue(
+                session.view().line() == next && session.view().config() == far,
+                "old disconnect must not clear the current connection");
+        helper.assertTrue(initial.line() == line && initial.config() == near, "a published view must stay consistent");
+        session.logout(second);
+        session.acceptConfig(second, near);
+        helper.assertTrue(session.view().config() == local, "disconnect must restore local settings");
         helper.succeed();
     }
 

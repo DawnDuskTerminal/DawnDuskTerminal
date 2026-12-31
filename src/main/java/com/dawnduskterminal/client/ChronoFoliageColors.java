@@ -1,15 +1,11 @@
 package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.world.ChronoPlantTints;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 
 import javax.annotation.Nullable;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * 把晨昏线维度的群系副本接到 {@link ChronoPlantTints} 上
@@ -22,7 +18,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * 群系改结果，因此暮色森林自己的补丁与其他所有群系都不受影响
  */
 public final class ChronoFoliageColors {
-    private static final Map<Biome, ResourceLocation> ID_CACHE = new ConcurrentHashMap<>();
+    // 登录时一次性发布取色表。区块工作线程只查询，不会在断开连接后回写旧群系。
+    @Nullable
+    private static volatile Function<Biome, ResourceLocation> biomeIdLookup;
 
     private ChronoFoliageColors() {}
 
@@ -38,26 +36,15 @@ public final class ChronoFoliageColors {
 
     @Nullable
     private static ResourceLocation id(Biome biome) {
-        ResourceLocation cached = ID_CACHE.get(biome);
-        if (cached != null) {
-            return cached;
-        }
-        // 取色跑在区块网格重建的工作线程上，主线程随时可能把 level 置空。先取到局部变量再判空与解引用，
-        // 否则判空和解引用之间会撞上 NPE 打断区块编译
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) {
-            return null;
-        }
-        ResourceLocation id =
-                level.registryAccess().registryOrThrow(Registries.BIOME).getKey(biome);
-        if (id != null) {
-            ID_CACHE.put(biome, id);
-        }
-        return id;
+        Function<Biome, ResourceLocation> lookup = biomeIdLookup;
+        return lookup == null ? null : lookup.apply(biome);
     }
 
-    /** 断开连接时清空；旧世界的 Biome 实例作为 key 会一直留住整张缓存 */
-    public static void clearCache() {
-        ID_CACHE.clear();
+    static void bind(Function<Biome, ResourceLocation> lookup) {
+        biomeIdLookup = lookup;
+    }
+
+    static void unbind() {
+        biomeIdLookup = null;
     }
 }

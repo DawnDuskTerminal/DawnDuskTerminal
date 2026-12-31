@@ -1,5 +1,7 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.modules.trophy.content.RangerFigurine;
 import com.dawnduskterminal.modules.trophy.entity.RangerFigurineEntity;
 import com.google.gson.JsonObject;
@@ -21,8 +23,6 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -396,17 +396,6 @@ public final class RangerFigurineTests {
             }
         }
         return null;
-    }
-
-    private static JsonObject readJson(GameTestHelper helper, String path) {
-        try (InputStream stream = RangerFigurineTests.class.getResourceAsStream(path)) {
-            helper.assertTrue(stream != null, path + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (Exception error) {
-            helper.assertTrue(false, "failed to read " + path + ": " + error);
-            return null;
-        }
     }
 
     private RangerFigurineTests() {}

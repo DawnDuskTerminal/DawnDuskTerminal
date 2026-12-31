@@ -1,6 +1,7 @@
 package com.dawnduskterminal.modules.experiment.e095.client;
 
 import com.dawnduskterminal.registry.SoundRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
@@ -24,6 +25,7 @@ public final class JukeboxRequiemSound extends AbstractTickableSoundInstance {
 
     private final BlockPos pos;
     private final int track;
+    private final int queuedAt = Minecraft.getInstance().gui.getGuiTicks();
     private int ticksPlayed;
 
     JukeboxRequiemSound(BlockPos pos, int track, SoundEvent event) {
@@ -44,6 +46,10 @@ public final class JukeboxRequiemSound extends AbstractTickableSoundInstance {
         if (this.isStopped()) {
             return;
         }
+        if (Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.RECORDS) == 0.0F) {
+            this.end();
+            return;
+        }
         int loopTicks = SoundRegistry.requiemTrackTicks(this.track);
         if (loopTicks <= 0) {
             return;
@@ -53,9 +59,30 @@ public final class JukeboxRequiemSound extends AbstractTickableSoundInstance {
         }
     }
 
-    /** 收声：引擎在下一帧看到 {@code isStopped()} 就把声道停掉，并从可 tick 的表里摘掉 */
+    /** 静音时引擎可能拒绝起音，恢复音量后应继续当前选曲，不得重播首曲。 */
+    JukeboxRequiemSound resumeIfSilent(Minecraft minecraft) {
+        var manager = minecraft.getSoundManager();
+        if (minecraft.gui.getGuiTicks() == this.queuedAt
+                || minecraft.options.getSoundSourceVolume(SoundSource.RECORDS) == 0.0F
+                || minecraft.options.getSoundSourceVolume(SoundSource.MASTER) == 0.0F
+                || (!this.isStopped() && manager.isActive(this))) {
+            return this;
+        }
+        this.end();
+        var replacement = new JukeboxRequiemSound(this.pos, this.track, SoundRegistry.requiemTrack(this.track));
+        manager.queueTickingSound(replacement);
+        return replacement;
+    }
+
+    /** 已排队的声音可能在唱片取出之后才获得声道。 */
+    @Override
+    public boolean canPlaySound() {
+        return !this.isStopped();
+    }
+
     void end() {
         this.stop();
+        Minecraft.getInstance().getSoundManager().stop(this);
     }
 
     BlockPos pos() {

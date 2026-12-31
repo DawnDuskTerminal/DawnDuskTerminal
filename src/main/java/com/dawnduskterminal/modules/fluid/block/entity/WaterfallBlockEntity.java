@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** 长度随方块状态保存，方块实体负责呈现跨格的外观。 */
 public final class WaterfallBlockEntity extends BlockEntity {
+    // 同一游戏刻可能渲染多帧，每个锚点只在首次尝试时参与尘粒生成。
     private long lastParticleTick = Long.MIN_VALUE;
 
     public WaterfallBlockEntity(BlockPos pos, BlockState state) {

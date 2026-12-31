@@ -49,6 +49,7 @@ public final class TwilightOakTreehousePiece extends StructurePiece {
     private final BlockPos rangerTreehouse;
 
     private final StructureTemplate template;
+    // 藤蔓按整件模板与存档种子重新规划，各区块只放置本区块内的部分，避免生成顺序影响跨界藤蔓。
     private final List<Vine> vines;
 
     private record Vine(BlockPos base, BlockState state, int length) {}

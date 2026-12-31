@@ -3,6 +3,7 @@ package com.dawnduskterminal.server;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.advancement.ChronoAdvancements;
 import com.dawnduskterminal.advancement.ExplorationAdvancements;
+import com.dawnduskterminal.config.DdtConfig;
 import com.dawnduskterminal.modules.creature.ghast.DroneFields;
 import com.dawnduskterminal.modules.creature.ghast.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.surface.SurfaceAnomalySpawner;
@@ -22,19 +23,20 @@ import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
 import com.dawnduskterminal.modules.portal.block.PortalBlock;
 import com.dawnduskterminal.modules.portal.logic.PortalRoute;
 import com.dawnduskterminal.modules.portal.logic.PortalTrigger;
-import com.dawnduskterminal.network.ChronoLinePayload;
 import com.dawnduskterminal.network.FirstSunPayload;
 import com.dawnduskterminal.progression.BossProgressTracker;
 import com.dawnduskterminal.registry.AttachmentRegistry;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
-import com.dawnduskterminal.structure.StructureExclusions;
 import com.dawnduskterminal.world.ChronoCold;
+import com.dawnduskterminal.world.ChronoConfigPayload;
+import com.dawnduskterminal.world.ChronoLinePayload;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoMusicRegion;
 import com.dawnduskterminal.world.ChronoRain;
 import com.dawnduskterminal.world.HuiArmor;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.StringSpawner;
+import com.dawnduskterminal.world.structure.StructureExclusions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -68,10 +70,12 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import twilightforest.init.TFMobEffects;
 
 import java.util.List;
@@ -139,6 +143,7 @@ public final class DdtServerEvents {
         StringSpawner.tick(event.getServer());
         ChronoRain.tickPlayerTears(event.getServer());
         SurfaceAnomalySpawner.tick(event.getServer());
+        BossProgressTracker.finishDeaths();
     }
 
     /**
@@ -221,9 +226,15 @@ public final class DdtServerEvents {
         }
     }
 
+    /** 最后一刻结束后仍可能发生首领死亡事件，须在保存玩家数据前完成结算。 */
+    public static void onServerStopping(ServerStoppingEvent event) {
+        BossProgressTracker.finishDeaths();
+    }
+
     /** 清理服务器会话；晨昏线与实体容量快照仅在区块任务全部结束后释放。 */
     public static void onServerStopped(ServerStoppedEvent event) {
         VirtualImageRecording.clear();
+        BossProgressTracker.clear();
         com.dawnduskterminal.debug.ThreadWatchdog.stop();
         finishServerSession(event.getServer());
         FireJetProcess.clear();
@@ -271,6 +282,29 @@ public final class DdtServerEvents {
             ChronoAdvancements.restoreProgress(player);
             ensureLine(player.server);
             PacketDistributor.sendToPlayer(player, new ChronoLinePayload(ChronoLineState.serverLine()));
+            sendChronoConfig(player, new ChronoConfigPayload(DdtConfig.chronoConfig()));
+        }
+    }
+
+    public static void syncChronoConfig() {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) {
+            return;
+        }
+        server.execute(() -> {
+            if (server != ServerLifecycleHooks.getCurrentServer() || !server.isRunning()) {
+                return;
+            }
+            ChronoConfigPayload payload = new ChronoConfigPayload(DdtConfig.chronoConfig());
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                sendChronoConfig(player, payload);
+            }
+        });
+    }
+
+    private static void sendChronoConfig(ServerPlayer player, ChronoConfigPayload payload) {
+        if (player.connection.hasChannel(ChronoConfigPayload.TYPE)) {
+            PacketDistributor.sendToPlayer(player, payload);
         }
     }
 
@@ -338,7 +372,7 @@ public final class DdtServerEvents {
         if (!(dead.getKillCredit() instanceof Player killer)) {
             return;
         }
-        BossProgressTracker.onBossKilled(dead, killer);
+        BossProgressTracker.onBossKilled(event, killer);
     }
 
     /**

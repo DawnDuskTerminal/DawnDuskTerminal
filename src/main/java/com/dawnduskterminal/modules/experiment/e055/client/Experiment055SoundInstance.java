@@ -39,6 +39,20 @@ public final class Experiment055SoundInstance extends EntityBoundSoundInstance {
 
     private int age;
     private boolean handedOver;
+    private boolean queued = true;
+
+    /** 首次客户端刻结束时，声音可能仍在等待引擎处理。 */
+    boolean lostChannel() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.isPaused()) {
+            return false;
+        }
+        if (this.queued) {
+            this.queued = false;
+            return false;
+        }
+        return !minecraft.getSoundManager().isActive(this);
+    }
 
     Experiment055SoundInstance(SoundEvent event, Entity caster, int lengthTicks, @Nullable Runnable onNearEnd) {
         super(event, SoundSource.PLAYERS, VOLUME, 1.0F, caster, caster.getId());
@@ -60,16 +74,20 @@ public final class Experiment055SoundInstance extends EntityBoundSoundInstance {
         this.stop();
     }
 
+    static boolean inRange(Entity caster) {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.player != null
+                && !caster.isRemoved()
+                && minecraft.player.distanceToSqr(caster) <= CUTOFF * CUTOFF;
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (this.isStopped()) {
             return;
         }
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null
-                || this.caster.isRemoved()
-                || minecraft.player.distanceToSqr(this.caster) > CUTOFF * CUTOFF) {
+        if (!inRange(this.caster)) {
             this.stop();
             return;
         }

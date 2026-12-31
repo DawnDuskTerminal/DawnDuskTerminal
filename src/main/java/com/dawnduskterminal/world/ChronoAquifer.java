@@ -29,7 +29,9 @@ public final class ChronoAquifer implements Aquifer {
     private final WildVoidDensity voidShape;
     private final List<WildVoidDensity.Region> voidRegions;
     private final boolean cacheWetnessByColumn;
+    // 零表示该列尚未采样，负一表示无含水带，其余值按高、低字节分别保存带底和带顶相对世界底部的高度。
     private int[] aquiferBands;
+    // 流体更新标志只对最近一次采样有效，提前返回时不得沿用底层含水层在上一格留下的结果。
     private boolean usedDelegate;
 
     public ChronoAquifer(Aquifer delegate, ChronoTerrain terrain, BlockState defaultBlock, int minX, int minZ) {

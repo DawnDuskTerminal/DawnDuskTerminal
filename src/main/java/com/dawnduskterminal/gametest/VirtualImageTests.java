@@ -108,15 +108,8 @@ public final class VirtualImageTests {
         helper.succeed();
     }
 
-    /**
-     * 群系判据与那一道路由否决：落点群系的怪物表里没写它，就不许自然生成
-     *
-     * <p>判据只有一份数据来源（各群系的 {@code monster} 表），所以两件事一起钉：
-     * 河海群系算「是」、别的群系算「否」；{@code VirtualImageSpawns} 的否决与判据一致，
-     * 只在判据为否时判 {@code FAIL}，并且只拦自然生成。测试世界不在河海群系里，因此这里断言的是
-     * 「否决结果跟着判据走」，不依赖测试世界恰好落在哪个群系
-     */
-    @GameTest(template = "ddt_empty")
+    /** 河流允许虚像自然生成，平原禁止虚像自然生成，刷怪蛋不受此限制。 */
+    @GameTest(template = "ddt_empty", batch = "virtual_image_position_check")
     public static void positionCheckFollowsTheBiomeTable(GameTestHelper helper) {
         for (String biome : List.of("river", "ocean", "deep_cold_ocean")) {
             helper.assertTrue(
@@ -128,23 +121,34 @@ public final class VirtualImageTests {
                     VirtualImageEntity.listsVirtualImage(biomeHolder(helper, biome)),
                     "dawnduskterminal:" + biome + " must not count as a virtual image biome");
         }
-        BlockPos pos = helper.absolutePos(new BlockPos(5, 2, 5));
-        VirtualImageEntity image = new VirtualImageEntity(VirtualImage.VIRTUAL_IMAGE.get(), helper.getLevel());
+        BlockPos pos = helper.absolutePos(new BlockPos(8, 8, 8));
+        var level = helper.getLevel();
+        var previous = level.getBiome(pos).unwrapKey().orElseThrow();
+        VirtualImageEntity image = new VirtualImageEntity(VirtualImage.VIRTUAL_IMAGE.get(), level);
         image.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
-        boolean listed = VirtualImageEntity.isNaturalSpawnBiome(helper.getLevel(), pos);
-        MobSpawnEvent.PositionCheck natural =
-                new MobSpawnEvent.PositionCheck(image, helper.getLevel(), MobSpawnType.NATURAL, null);
-        VirtualImageSpawns.onPositionCheck(natural);
-        helper.assertTrue(
-                (natural.getResult() == MobSpawnEvent.PositionCheck.Result.DEFAULT) == listed,
-                "the biome veto must follow the biome table: listed=" + listed + ", result=" + natural.getResult());
-        MobSpawnEvent.PositionCheck egg =
-                new MobSpawnEvent.PositionCheck(image, helper.getLevel(), MobSpawnType.SPAWN_EGG, null);
-        VirtualImageSpawns.onPositionCheck(egg);
-        helper.assertTrue(
-                egg.getResult() == MobSpawnEvent.PositionCheck.Result.DEFAULT,
-                "spawn eggs and /summon must not be vetoed by the biome check");
-        image.discard();
+        try {
+            helper.setBiome(biomeHolder(helper, "river").unwrapKey().orElseThrow());
+            var river = new MobSpawnEvent.PositionCheck(image, level, MobSpawnType.NATURAL, null);
+            VirtualImageSpawns.onPositionCheck(river);
+            helper.assertTrue(
+                    river.getResult() == MobSpawnEvent.PositionCheck.Result.DEFAULT,
+                    "natural spawning in river must remain DEFAULT, got " + river.getResult());
+
+            helper.setBiome(biomeHolder(helper, "plains").unwrapKey().orElseThrow());
+            var plains = new MobSpawnEvent.PositionCheck(image, level, MobSpawnType.NATURAL, null);
+            VirtualImageSpawns.onPositionCheck(plains);
+            helper.assertTrue(
+                    plains.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL,
+                    "natural spawning in plains must return FAIL, got " + plains.getResult());
+            var egg = new MobSpawnEvent.PositionCheck(image, level, MobSpawnType.SPAWN_EGG, null);
+            VirtualImageSpawns.onPositionCheck(egg);
+            helper.assertTrue(
+                    egg.getResult() == MobSpawnEvent.PositionCheck.Result.DEFAULT,
+                    "spawn eggs in plains must remain DEFAULT, got " + egg.getResult());
+        } finally {
+            image.discard();
+            helper.setBiome(previous);
+        }
         helper.succeed();
     }
 

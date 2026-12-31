@@ -202,6 +202,31 @@ public final class Experiment114Tests {
     }
 
     @GameTest(template = "ddt_empty")
+    public static void onlyFullWailingBlockReturnsOneOrdinaryItemWithoutRedstone(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        Player player = mockPlayerAt(helper, pos);
+        player.setShiftKeyDown(true);
+        BlockHitResult hit = hitOn(pos);
+        BlockState full = Experiment114.BLOCK.get().defaultBlockState().setValue(Experiment114Block.WAILING, true);
+        BlockState bitten = full.setValue(Experiment114Block.SLICES, 7);
+        level.setBlockAndUpdate(pos, bitten);
+        ItemInteractionResult refused =
+                bitten.useItemOn(ItemStack.EMPTY, level, player, InteractionHand.MAIN_HAND, hit);
+        helper.assertFalse(refused.consumesAction(), "a bitten wailing block must refuse pickup");
+        helper.assertTrue(level.getBlockState(pos) == bitten, "a bitten wailing block must remain unchanged");
+        helper.assertTrue(player.getInventory().isEmpty(), "a refused pickup must give nothing");
+
+        level.setBlockAndUpdate(pos, full);
+        ItemInteractionResult picked = full.useItemOn(ItemStack.EMPTY, level, player, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(picked.consumesAction(), "a full wailing block must allow pickup");
+        helper.assertTrue(level.getBlockState(pos).isAir(), "pickup must remove the wailing block");
+        helper.assertTrue(player.getInventory().countItem(Experiment114.ITEM.get()) == 1, "pickup must return one 114");
+        helper.assertTrue(player.getInventory().countItem(Items.REDSTONE) == 0, "pickup must not return redstone");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
     public static void eatingASliceFeedsOneExperiment115Slice(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));

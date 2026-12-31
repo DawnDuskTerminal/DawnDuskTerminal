@@ -6,12 +6,17 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 岛底垫云的几何判定
@@ -164,6 +169,90 @@ public final class SkyIslandCloudTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void alternatingSeedsPreserveCloudPositions(GameTestHelper helper) {
+        Plate plate = new Plate(3, false, cloud(helper));
+        long otherSeed = SEED + 1;
+        Set<BlockPos> first = plate.cloudPositions(SEED);
+        Set<BlockPos> second = plate.cloudPositions(otherSeed);
+        helper.assertTrue(!first.equals(second), "the reference seeds must produce different cloud positions");
+        helper.assertTrue(first.equals(plate.cloudPositions(SEED)), "seed switch changed the first cloud shape");
+        helper.assertTrue(second.equals(plate.cloudPositions(otherSeed)), "seed switch changed the second cloud shape");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void neighboringCloudsDoNotShiftIslandSurfaceOrBottom(GameTestHelper helper) {
+        BlockState cloud = cloud(helper);
+        Set<BlockPos> expected = new Plate(3, false, cloud).cloudPositions();
+        expected.removeIf(pos -> pos.getY() == BASE_Y - 1);
+        helper.assertTrue(!expected.isEmpty(), "the reference plate must generate clouds beyond the occupied layer");
+        helper.assertTrue(
+                new Plate(3, true, cloud).cloudPositions().equals(expected), "existing clouds shifted the veil");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void thicknessLimitRequiresAnExposedBottom(GameTestHelper helper) {
+        BlockState cloud = cloud(helper);
+        helper.assertTrue(
+                new Plate(32, false, cloud).cloudPositions().stream().anyMatch(pos -> pos.getY() == BASE_Y),
+                "the reference plate must include an erosion site");
+        helper.assertTrue(
+                new Plate(33, false, cloud).cloudPositions().isEmpty(), "a solid scan limit is not an island bottom");
+        helper.succeed();
+    }
+
+    private record Plate(int thickness, boolean neighboringClouds, BlockState cloud) implements BlockGetter {
+        Set<BlockPos> cloudPositions() {
+            return cloudPositions(SEED);
+        }
+
+        Set<BlockPos> cloudPositions(long seed) {
+            Set<BlockPos> positions = new HashSet<>();
+            run(
+                    this,
+                    new BlockPos(0, BASE_Y, 0),
+                    16,
+                    16,
+                    neighboringClouds ? thickness + 3 : thickness,
+                    cloud,
+                    seed,
+                    (x, y, z) -> y == BASE_Y + thickness - 2,
+                    (x, y, z, state) -> positions.add(new BlockPos(x, y, z)));
+            return positions;
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos) {
+            int layer = pos.getY() - BASE_Y;
+            if (neighboringClouds && (layer == -1 || layer == thickness + 2)) {
+                return cloud;
+            }
+            return (layer >= 0 && layer < thickness ? Blocks.STONE : Blocks.AIR).defaultBlockState();
+        }
+
+        @Override
+        public BlockEntity getBlockEntity(BlockPos pos) {
+            return null;
+        }
+
+        @Override
+        public FluidState getFluidState(BlockPos pos) {
+            return getBlockState(pos).getFluidState();
+        }
+
+        @Override
+        public int getHeight() {
+            return 256;
+        }
+
+        @Override
+        public int getMinBuildHeight() {
+            return 0;
+        }
+    }
+
     private static int run(
             ServerLevel level,
             BlockPos base,
@@ -172,6 +261,20 @@ public final class SkyIslandCloudTests {
             int thickness,
             BlockState cloud,
             SkyIslandClouds.IslandProbe probe) {
+        SkyIslandClouds.BlockSetter setter = (x, y, z, state) -> level.setBlock(new BlockPos(x, y, z), state, 2);
+        return run(level, base, sizeX, sizeZ, thickness, cloud, SEED, probe, setter);
+    }
+
+    private static int run(
+            BlockGetter level,
+            BlockPos base,
+            int sizeX,
+            int sizeZ,
+            int thickness,
+            BlockState cloud,
+            long seed,
+            SkyIslandClouds.IslandProbe probe,
+            SkyIslandClouds.BlockSetter setter) {
         int[] tops = new int[256];
         Arrays.fill(tops, -1);
         for (int x = 0; x < sizeX; x++) {
@@ -181,13 +284,13 @@ public final class SkyIslandCloudTests {
         }
         return SkyIslandClouds.decorate(
                 level,
-                (x, y, z, state) -> level.setBlock(new BlockPos(x, y, z), state, 2),
+                setter,
                 base.getX(),
                 base.getZ(),
                 tops,
                 cloud,
                 probe,
-                SEED,
+                seed,
                 SkyIslandClouds.ISLAND_MIN_TOP_Y,
                 level.getMaxBuildHeight() - 1,
                 SkyIslandClouds.ISLAND_SCAN_FLOOR_Y,

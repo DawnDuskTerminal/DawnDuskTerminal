@@ -1,11 +1,12 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.modules.experiment.e057.Experiment057BladeEntity;
 import com.dawnduskterminal.modules.experiment.e057.Experiment057Item;
 import com.dawnduskterminal.modules.experiment.e057.content.Experiment057;
 import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -27,15 +28,14 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -257,6 +257,24 @@ public final class Experiment057Tests {
                 "the blade must still fly along the line, got direction "
                         + blade.getDeltaMovement().normalize());
         blade.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", skyAccess = true)
+    public static void bladeIgnoresSightLineAfterDimensionChange(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Player player = plainPlayer(helper);
+        FakePlayer shooter = new FakePlayer(level, player.getGameProfile());
+        shooter.setPos(player.position());
+        shooter.setXRot(-90.0F);
+        shooter.setOldPosAndRot();
+        Experiment057BladeEntity blade = new Experiment057BladeEntity(Experiment057.BLADE.get(), level);
+        blade.setOwner(shooter);
+        blade.setPos(shooter.getEyePosition().add(3.0D, 10.0D, 0.0D));
+        blade.setDeltaMovement(0.0D, 1.5D, 0.0D);
+        shooter.setServerLevel(level.getServer().getLevel(Level.NETHER));
+        blade.tick();
+        helper.assertTrue(Math.abs(blade.getDeltaMovement().x) < 1.0E-6D, "发射者切换维度后，飞刃仍受其视线引导。");
         helper.succeed();
     }
 
@@ -587,15 +605,5 @@ public final class Experiment057Tests {
     }
 
     /** 从 mod 资源里读一份 JSON：路径以 {@code /} 开头，相对于 jar 根 */
-    private static JsonObject readJson(GameTestHelper helper, String resource) {
-        try (InputStream stream = Experiment057Tests.class.getResourceAsStream(resource)) {
-            helper.assertTrue(stream != null, resource + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (IOException problem) {
-            throw new AssertionError("reading " + resource + " failed", problem);
-        }
-    }
-
     private Experiment057Tests() {}
 }

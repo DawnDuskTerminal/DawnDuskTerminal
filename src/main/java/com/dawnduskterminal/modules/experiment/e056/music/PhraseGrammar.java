@@ -23,6 +23,7 @@ public final class PhraseGrammar {
     private static final int[] STEPS = {0, 1, 1, -1, -1, 2, 2, -2, 3, -3};
 
     private final long[] history = new long[HISTORY];
+    // 只统计环形历史窗口内的出现次数；同一签名可能重复，淘汰一项时只能扣除一次。
     private final Map<Long, Integer> seen = new LinkedHashMap<>();
     private int historyCursor;
     private int historyCount;

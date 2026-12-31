@@ -40,6 +40,12 @@ public final class ExpowheelSoundInstance extends EntityBoundSoundInstance {
         this.attenuation = SoundInstance.Attenuation.NONE;
     }
 
+    // 排队中的续播实例尚无声道，须同时阻止其在下一次声音更新时启动。
+    void cancel() {
+        stop();
+        Minecraft.getInstance().getSoundManager().stop(this);
+    }
+
     @Override
     public boolean canPlaySound() {
         return super.canPlaySound() && !isStopped() && (single || !wheel.isRemoved());

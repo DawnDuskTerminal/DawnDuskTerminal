@@ -4,7 +4,6 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.creature.ranger.ForestRangerEntity;
 import com.dawnduskterminal.modules.creature.ranger.content.ForestRanger;
 import com.dawnduskterminal.registry.ProcessorRegistry;
-import com.dawnduskterminal.structure.BandProcessor;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;

@@ -87,11 +87,12 @@ final class RouteExit {
         return buildFallbackNetherGate(level, origin, low, high);
     }
 
-    /** 下界侧找不到可用位置时，清出一块实心平台并直接落下界门，保证传送不失败 */
+    /** 下界侧找不到可用位置时，仅在整个平台和净空范围均可改写时建门。 */
     private static Exit buildFallbackNetherGate(ServerLevel level, BlockPos origin, int low, int high) {
         int maxY = Math.max(low + 2, high - 3);
         int y = Mth.clamp(origin.getY(), low + 2, maxY);
         BlockPos feet = new BlockPos(origin.getX(), y, origin.getZ());
+        if (!PortalShape.canWriteBox(level, feet.offset(-1, -1, -1), feet.offset(2, 4, 1))) return null;
         for (int dx = -1; dx <= 2; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 for (int dy = -1; dy <= 4; dy++) {
@@ -118,11 +119,11 @@ final class RouteExit {
     private static Exit buildSurfacePool(ServerLevel level, BlockPos origin, LivingEntity entity) {
         BlockPos site = findPoolSite(level, origin, entity, false);
         if (site == null) site = findPoolSite(level, origin, entity, true);
-        if (site == null) return buildFallbackSurfacePool(level, origin);
-        return makeSurfacePool(level, site);
+        if (site == null) return buildFallbackSurfacePool(level, origin, entity);
+        return makeSurfacePool(level, site, entity);
     }
 
-    private static Exit makeSurfacePool(ServerLevel level, BlockPos site) {
+    private static Exit makeSurfacePool(ServerLevel level, BlockPos site, LivingEntity entity) {
         for (BlockPos pos : BlockPos.betweenClosed(site.offset(-1, -1, -3), site.offset(2, -1, 0))) {
             if (poolCorner(site, pos)) continue;
             boolean interior = poolInterior(site, pos);
@@ -143,9 +144,7 @@ final class RouteExit {
             for (int dy = 0; dy < 2; dy++) {
                 BlockPos clear = above.above(dy);
                 BlockState cover = level.getBlockState(clear);
-                if (cover.isAir()
-                        || (!interior && (cover.is(Blocks.SNOW) || (!entrance && PortalShape.isPlant(cover)))))
-                    continue;
+                if (!clearPoolCover(cover, interior, entrance)) continue;
                 level.setBlockAndUpdate(clear, Blocks.AIR.defaultBlockState());
             }
             if (!interior && !entrance && level.isEmptyBlock(above)) {
@@ -157,19 +156,20 @@ final class RouteExit {
                 if (plant.canSurvive(level, above)) level.setBlockAndUpdate(above, plant);
             }
         }
-        return new Exit(poolLanding(level, site), site.offset(0, -1, -2));
+        Vec3 landing = poolLanding(level, site);
+        return clearLanding(level, landing, entity) ? new Exit(landing, site.offset(0, -1, -2)) : null;
     }
 
-    /**
-     * 找不到可用地表时，在来源列铺一块实心台面再放暮色池门。
-     * 与 {@code PortalForcer.createPortal} 的兜底平台同一思路，不再返回空结果。
-     */
-    private static Exit buildFallbackSurfacePool(ServerLevel level, BlockPos origin) {
+    /** 找不到可用地表时，仅在能够安全容纳池门和实体的来源列铺设平台。 */
+    private static Exit buildFallbackSurfacePool(ServerLevel level, BlockPos origin, LivingEntity entity) {
+        if (!fitsPoolFootprint(level, origin.south(2))) return null;
         level.getChunk(origin.getX() >> 4, origin.getZ() >> 4);
         BlockPos height = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, origin);
         int targetY = height.getY() <= level.getMinBuildHeight() ? origin.getY() : height.getY();
         int y = Mth.clamp(targetY, level.getMinBuildHeight() + 3, level.getMaxBuildHeight() - 6);
         BlockPos site = new BlockPos(origin.getX(), y, origin.getZ() + 2);
+        if (!fitsPoolEntrance(level, site, entity)
+                || !PortalShape.canWriteBox(level, site.offset(-1, -2, -3), site.offset(2, 3, 0))) return null;
         for (int dx = -1; dx <= 2; dx++) {
             for (int dz = -3; dz <= 0; dz++) {
                 BlockPos plane = site.offset(dx, -1, dz);
@@ -179,7 +179,7 @@ final class RouteExit {
                 }
             }
         }
-        return makeSurfacePool(level, site);
+        return makeSurfacePool(level, site, entity);
     }
 
     private static BlockPos findPoolSite(ServerLevel level, BlockPos origin, LivingEntity entity, boolean fallback) {
@@ -191,6 +191,7 @@ final class RouteExit {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
                     int x = origin.getX() + dx;
                     int z = origin.getZ() + dz;
+                    if (!fitsPoolFootprint(level, x, z)) continue;
                     int surface = surfaceHeight(level, x, z);
                     int lowest = Math.max(level.getMinBuildHeight() + 2, surface - (fallback ? 2 : 1));
                     for (int y = surface; y >= lowest; y--) {
@@ -203,29 +204,56 @@ final class RouteExit {
         return null;
     }
 
-    private static boolean fitsPool(ServerLevel level, BlockPos feet, LivingEntity entity, boolean fallback) {
+    private static boolean fitsPoolFootprint(ServerLevel level, BlockPos feet) {
+        return fitsPoolFootprint(level, feet.getX(), feet.getZ());
+    }
+
+    private static boolean fitsPoolFootprint(ServerLevel level, int x, int z) {
+        var border = level.getWorldBorder();
+        return x - 1 >= border.getMinX()
+                && x + 3 <= border.getMaxX()
+                && z - 3 >= border.getMinZ()
+                && z + 1 <= border.getMaxZ();
+    }
+
+    private static boolean fitsPoolEntrance(ServerLevel level, BlockPos feet, LivingEntity entity) {
         var box = entity.getDimensions(entity.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(feet));
-        if (!level.getWorldBorder().isWithinBounds(box)
-                || box.maxY > feet.getY() + 2
-                || box.getXsize() > 1
-                || box.getZsize() > 1
-                || feet.getY() >= level.getMaxBuildHeight() - 1) return false;
+        return box.maxY <= feet.getY() + 2
+                && box.getXsize() <= 1
+                && box.getZsize() <= 1
+                && feet.getY() < level.getMaxBuildHeight() - 1
+                && level.getEntityCollisions(entity, box).isEmpty();
+    }
+
+    private static boolean fitsPool(ServerLevel level, BlockPos feet, LivingEntity entity, boolean fallback) {
+        if (!fitsPoolFootprint(level, feet) || !fitsPoolEntrance(level, feet, entity)) return false;
         if (!poolGround(level, feet.below()) && !(fallback && poolGround(level, feet.below(2)))) return false;
         if (!hasOpenSurface(level, feet, fallback)) return false;
         for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-1, -1, -3), feet.offset(2, -1, 0))) {
             if (poolCorner(feet, pos)) continue;
             boolean interior = poolInterior(feet, pos);
-            if (!level.getWorldBorder().isWithinBounds(pos)) return false;
+            BlockState state = level.getBlockState(pos);
+            if ((interior || !PortalShape.isPlantable(state)) && !PortalShape.canWrite(level, pos, state)) return false;
             if (!poolGround(level, pos) && !poolClearable(level, pos, fallback)) return false;
             if (interior && !poolGround(level, pos.below())) {
-                if (!fallback || !poolClearable(level, pos.below(), true) || !poolGround(level, pos.below(2)))
-                    return false;
+                if (!fallback
+                        || !PortalShape.canWrite(level, pos.below(), level.getBlockState(pos.below()))
+                        || !poolClearable(level, pos.below(), true)
+                        || !poolGround(level, pos.below(2))) return false;
             } else if (!interior && !poolGround(level, pos) && !poolGround(level, pos.below())) {
                 return false;
             }
-            if (!hasOpenSurface(level, pos.above(), fallback)
-                    || !poolClearable(level, pos.above(), fallback)
-                    || !poolClearable(level, pos.above(2), fallback)) return false;
+            BlockPos above = pos.above();
+            if (!hasOpenSurface(level, above, fallback)) return false;
+            boolean entrance = above.equals(feet) || above.equals(feet.east());
+            for (int dy = 0; dy < 2; dy++) {
+                BlockPos clear = above.above(dy);
+                if (!poolClearable(level, clear, fallback)) return false;
+                BlockState cover = level.getBlockState(clear);
+                boolean decorate = dy == 0 && !interior && !entrance && cover.isAir();
+                if ((decorate || clearPoolCover(cover, interior, entrance))
+                        && !PortalShape.canWrite(level, clear, cover)) return false;
+            }
         }
         return true;
     }
@@ -250,6 +278,10 @@ final class RouteExit {
         if (!state.is(Blocks.SNOW)) return landing;
         var snow = state.getCollisionShape(level, feet);
         return snow.isEmpty() ? landing : landing.add(0, snow.max(Direction.Axis.Y), 0);
+    }
+
+    private static boolean clearPoolCover(BlockState cover, boolean interior, boolean entrance) {
+        return !cover.isAir() && (interior || !cover.is(Blocks.SNOW) && (entrance || !PortalShape.isPlant(cover)));
     }
 
     private static boolean poolClearable(ServerLevel level, BlockPos pos, boolean fallback) {
@@ -296,10 +328,13 @@ final class RouteExit {
         return null;
     }
 
-    private static boolean solid(ServerLevel level, BlockPos pos) {
-        return level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP)
-                && level.getFluidState(pos).isEmpty()
-                && !level.getBlockState(pos).is(Blocks.MAGMA_BLOCK);
+    static boolean solid(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return safeFloorMaterial(state) && state.isFaceSturdy(level, pos, Direction.UP);
+    }
+
+    static boolean safeFloorMaterial(BlockState state) {
+        return state.getFluidState().isEmpty() && !state.is(Blocks.MAGMA_BLOCK);
     }
 
     private static boolean clearLanding(ServerLevel level, BlockPos feet, LivingEntity entity) {
@@ -308,29 +343,25 @@ final class RouteExit {
 
     private static boolean clearLanding(ServerLevel level, Vec3 feet, LivingEntity entity) {
         var box = entity.getDimensions(entity.getPose()).makeBoundingBox(feet);
-        return level.getWorldBorder().isWithinBounds(box)
-                && level.noCollision(entity, box)
-                && !level.containsAnyLiquid(box)
-                && BlockPos.betweenClosedStream(box)
-                        .noneMatch(p -> PortalRoute.from(level.getBlockState(p)) != null
-                                || level.getBlockState(p).is(Blocks.NETHER_PORTAL)
-                                || level.getBlockState(p).is(BlockTags.FIRE));
+        return ArrivalGate.hasClearance(level, entity, box);
     }
 
     private static boolean fitsNetherGate(ServerLevel level, BlockPos feet, LivingEntity entity) {
         if (!clearLanding(level, feet, entity)) return false;
         BlockPos from = feet.offset(-1, -1, -1);
         BlockPos to = feet.offset(2, 3, -1);
-        if (!level.getWorldBorder().isWithinBounds(from)
-                || !level.getWorldBorder().isWithinBounds(to)) return false;
         for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
-            if (level.getBlockState(pos).isAir()) continue;
+            BlockState state = level.getBlockState(pos);
+            if (!PortalShape.canWrite(level, pos, state)) return false;
+            if (state.isAir()) continue;
             if (pos.getY() != feet.getY() - 1
-                    || !level.getBlockState(pos).is(BlockTags.BASE_STONE_OVERWORLD)
-                            && !level.getBlockState(pos).is(BlockTags.BASE_STONE_NETHER)
-                            && !level.getBlockState(pos).is(BlockTags.DIRT)) return false;
+                    || !state.is(BlockTags.BASE_STONE_OVERWORLD)
+                            && !state.is(BlockTags.BASE_STONE_NETHER)
+                            && !state.is(BlockTags.DIRT)) return false;
         }
-        return level.getBlockState(feet.below()).isAir() || solid(level, feet.below());
+        BlockPos floor = feet.below();
+        BlockState state = level.getBlockState(floor);
+        return solid(level, floor) || state.isAir() && PortalShape.canWrite(level, floor, state);
     }
 
     private static Exit buildNetherGate(ServerLevel level, BlockPos feet) {

@@ -4,11 +4,13 @@ import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.FruitKind;
 import com.dawnduskterminal.modules.equipment.entity.FruitProjectileEntity;
 import com.dawnduskterminal.modules.equipment.item.FruitGunItem;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -216,6 +218,37 @@ public final class FruitGunTests {
             sawNegative |= speed < 0.0F;
         }
         helper.assertTrue(sawPositive && sawNegative, "the spin direction must be random on both sides");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "fruit_gun")
+    public static void melonStartsSpinningOnWallImpact(GameTestHelper helper) {
+        BlockPos wall = new BlockPos(8, 5, 8);
+        Vec3 impact = Vec3.atCenterOf(helper.absolutePos(wall)).add(-0.5D, 0.0D, 0.0D);
+        FruitProjectileEntity melon = Weapons.MELON_PROJECTILE.get().create(helper.getLevel());
+        helper.assertTrue(melon != null, "melon_projectile must create an entity");
+        try {
+            helper.setBlock(wall, Blocks.STONE);
+            melon.setPos(impact.add(-1.5D, 0.0D, 0.0D));
+            melon.setNoGravity(true);
+            melon.setDeltaMovement(1.0D, 0.0D, 0.0D);
+            helper.assertTrue(helper.getLevel().addFreshEntity(melon), "the melon must enter the test level");
+            helper.assertTrue(melon.spinSpeed() == 0.0F, "the melon must start without spinning");
+            melon.tick();
+            helper.assertTrue(melon.spinSpeed() == 0.0F, "the melon must not spin before reaching the wall");
+            melon.tick();
+            helper.assertTrue(
+                    melon.position().distanceToSqr(impact) < 1.0E-9D
+                            && melon.getDeltaMovement().lengthSqr() == 0.0D,
+                    "the melon must stop at the wall face, got " + melon.position());
+            float magnitude = Math.abs(melon.spinSpeed());
+            helper.assertTrue(
+                    magnitude >= 8.0F && magnitude <= 20.0F,
+                    "wall impact must produce 8 to 20 degrees per tick, got " + melon.spinSpeed());
+        } finally {
+            melon.discard();
+            helper.setBlock(wall, Blocks.AIR);
+        }
         helper.succeed();
     }
 

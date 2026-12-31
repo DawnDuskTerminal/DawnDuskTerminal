@@ -7,7 +7,6 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
 
@@ -136,8 +135,7 @@ public final class UnderIslandSurface {
         if (at.getY() < MIN_TOP_Y) {
             return List.of(at);
         }
-        boolean chrono = context.generator() instanceof NoiseBasedChunkGenerator generator
-                && ChronoDimensionProbe.isChrono(generator.generatorSettings().value());
+        boolean chrono = ChronoDimensionProbe.isChrono(context.generator());
         PlacedFeature feature = context.topFeature().orElse(null);
         if (!chrono || feature == null) {
             return List.of(at);

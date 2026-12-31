@@ -1,5 +1,7 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.ExperimentFixtures.aim;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.content.Experiment043;
 import com.dawnduskterminal.modules.experiment.item.Experiment043Item;
@@ -26,10 +28,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * 试验物品 043 的规格
  *
- * <p>钉住：占位号已经让出、64 点耐久且喷一次扣 1 点、大火焰粒子注册过、单击之后整段
- * 「预热 80 tick（三次点火）→ 火焰 61 tick（13 拍伤害）」跑完并自己结束、视线方向上的活物被点着、
- * 喷到 14 格、每一拍都打得进无敌帧、玩家挪位置转身后火跟着走、施放期间换走手里的东西就从脚下往上喷
- * 并烧到自己、背后 / 侧面 / 超距 / 火焰免疫的都不挨
+ * <p>验证物品与粒子注册、耐久消耗以及单次触发后的完整流程。预热持续 80 刻，期间点火三次。
+ * 喷火前 60 刻每 5 刻判定一次伤害，共 12 次。第 61 刻仅计数并结束流程。
+ * 测试还涵盖射程、点燃、无敌帧、瞄准方向变化、切换物品后的自身伤害及免疫规则。
  *
  * <p>时间线直接数 {@link com.dawnduskterminal.modules.experiment.item.FireJetProcess} 的计数器，不靠 GameTest 等 141 tick
  * 自然刻；目标用猪（无护甲，掉血正好等于面板伤害）
@@ -82,16 +83,21 @@ public final class Experiment043Tests {
                 process.damagePulses() == 0,
                 "nothing may be hurt before the flame starts, got " + process.damagePulses());
 
-        for (int i = 0; i < 61; i++) {
+        for (int flame = 1; flame <= 60; flame++) {
             process.tick();
+            helper.assertTrue(process.flameTicks() == flame, "unexpected flame timer at flame tick " + flame);
+            helper.assertTrue(
+                    process.damagePulses() == flame / 5,
+                    "unexpected damage pulse count at flame tick " + flame + ": " + process.damagePulses());
         }
+        helper.assertFalse(process.finished(), "the process must still be active after flame tick 60");
+        process.tick();
 
         helper.assertTrue(
                 process.flameTicks() == 61, "the flame phase must last 61 ticks, got " + process.flameTicks());
         helper.assertTrue(
-                process.damagePulses() == 13,
-                "the flame must hit 13 times (tick 5, 10, ..., 60 and the closing tick), got "
-                        + process.damagePulses());
+                process.damagePulses() == 12,
+                "flame tick 61 must not add a damage pulse, got " + process.damagePulses());
         helper.assertTrue(process.finished(), "the process must finish after 141 ticks");
         helper.assertTrue(process.age() == 141, "the process must stop at 141, got " + process.age());
         int age = process.age();
@@ -302,14 +308,6 @@ public final class Experiment043Tests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Experiment043.ITEM.get()));
         aim(player, 0.0F, 0.0F);
         return player;
-    }
-
-    private static void aim(Player player, float yaw, float pitch) {
-        player.setYRot(yaw);
-        player.setXRot(pitch);
-        player.setYHeadRot(yaw);
-        player.setYBodyRot(yaw);
-        player.setOldPosAndRot();
     }
 
     private Experiment043Tests() {}

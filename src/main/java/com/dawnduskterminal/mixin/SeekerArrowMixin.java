@@ -34,6 +34,7 @@ public abstract class SeekerArrowMixin extends TFArrow implements SeekerArrowAcc
     private static final EntityDataAccessor<Integer> DDT_RANGER_POTION_COLOR =
             SynchedEntityData.defineId(SeekerArrow.class, EntityDataSerializers.INT);
 
+    // 目标暂时未加载时只清空当前追踪对象，保留存档中的标识，以便后续重新锁定原目标。
     @Unique
     private UUID ddt$rangerTarget;
 

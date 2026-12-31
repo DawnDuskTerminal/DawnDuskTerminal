@@ -176,14 +176,14 @@ public final class ChronoRainTests {
     }
 
     /** 验证雨雪判定互斥，并覆盖较高处的降水类型。 */
-    @GameTest(template = "ddt_empty", batch = "chrono_rain")
+    @GameTest(template = "ddt_empty", batch = "chrono_rain_biomes")
     public static void snowingBiomesAreNeverFlyerWeather(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         HolderLookup.RegistryLookup<Biome> biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
         BlockPos seaLevel = new BlockPos(0, 64, 0);
         BlockPos aboveSpawnHeight = new BlockPos(0, 141, 0);
-        for (ResourceKey<Biome> key :
-                List.of(Biomes.SNOWY_TAIGA, Biomes.SNOWY_PLAINS, Biomes.FROZEN_PEAKS, Biomes.ICE_SPIKES)) {
+        var snowyBiomes = List.of(Biomes.SNOWY_TAIGA, Biomes.SNOWY_PLAINS, Biomes.FROZEN_PEAKS, Biomes.ICE_SPIKES);
+        for (ResourceKey<Biome> key : snowyBiomes) {
             Biome biome = biomes.getOrThrow(key).value();
             helper.assertTrue(
                     biome.getPrecipitationAt(seaLevel) == Biome.Precipitation.SNOW, key.location() + " 落的是雪，不能算雨");
@@ -196,7 +196,32 @@ public final class ChronoRainTests {
 
         BlockPos at = helper.absolutePos(new BlockPos(8, 1, 8));
         helper.assertFalse(ChronoRain.rainsAt(level, at) && ChronoRain.snowsAt(level, at), "同一格不可能既落雨又落雪");
+
+        BlockPos center = helper.absolutePos(new BlockPos(8, 8, 8));
+        var previous = level.getBiome(center).unwrapKey().orElseThrow();
+        try {
+            for (ResourceKey<Biome> key : snowyBiomes) {
+                assertBiomeWeather(helper, center, key, ChronoRain.Weather.SNOW);
+            }
+            assertBiomeWeather(helper, center, Biomes.PLAINS, ChronoRain.Weather.PORTAL_RAIN);
+        } finally {
+            helper.setBiome(previous);
+        }
         helper.succeed();
+    }
+
+    private static void assertBiomeWeather(
+            GameTestHelper helper, BlockPos pos, ResourceKey<Biome> key, ChronoRain.Weather expected) {
+        helper.setBiome(key);
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(level.getBiome(pos).is(key), "测试区域中心的群系应为 " + key.location() + "。");
+        helper.assertTrue(ChronoRain.weatherAt(level, pos) == expected, key.location() + " 的降水类型应为 " + expected + "。");
+        helper.assertTrue(
+                ChronoRain.rainsAt(level, pos) == (expected == ChronoRain.Weather.PORTAL_RAIN),
+                key.location() + " 的降雨判定与预期不符。");
+        helper.assertTrue(
+                ChronoRain.snowsAt(level, pos) == (expected == ChronoRain.Weather.SNOW),
+                key.location() + " 的降雪判定与预期不符。");
     }
 
     /**

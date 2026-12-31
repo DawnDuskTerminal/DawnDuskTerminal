@@ -6,7 +6,20 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "dawnduskterminal:locked_tower_block"
+          "name": "dawnduskterminal:locked_tower_block",
+          "functions": [
+            {
+              "function": "minecraft:copy_custom_data",
+              "source": "block_entity",
+              "ops": [
+                {
+                  "source": "\"dawnduskterminal:lock_id\"",
+                  "target": "\"dawnduskterminal:lock_id\"",
+                  "op": "replace"
+                }
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

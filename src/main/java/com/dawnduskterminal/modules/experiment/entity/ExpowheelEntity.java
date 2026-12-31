@@ -10,7 +10,6 @@ import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.registry.ParticleRegistry;
 import com.dawnduskterminal.registry.SoundRegistry;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.nbt.CompoundTag;
@@ -34,7 +33,6 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -363,7 +361,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
         if (target != null) {
             Vec3 aim = target.getBoundingBox().getCenter().subtract(this.position());
             if (aim.lengthSqr() > 1.0E-8D) {
-                direction = turnTowards(
+                direction = BladeFlight.turnTowards(
                         direction,
                         aim.normalize(),
                         Math.toRadians(TURN_DEGREES_PER_TICK * (1.0D + 0.08D * this.power)));
@@ -383,7 +381,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
      */
     private Vec3 sightLineDirection(Vec3 fallback) {
         Entity owner = this.getOwner();
-        if (owner == null || !owner.isAlive()) {
+        if (owner == null || !owner.isAlive() || owner.level() != this.level()) {
             return fallback;
         }
         Vec3 line = owner.getViewVector(1.0F);
@@ -397,7 +395,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
         if (desired.lengthSqr() <= 1.0E-8D) {
             return fallback;
         }
-        return turnTowards(
+        return BladeFlight.turnTowards(
                 fallback, desired.normalize(), Math.toRadians(TURN_DEGREES_PER_TICK * (1.0D + 0.08D * this.power)));
     }
 
@@ -409,7 +407,8 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
     @Nullable
     private LivingEntity findTarget() {
         Entity owner = this.getOwner();
-        Player shooter = owner instanceof Player player && player.isAlive() ? player : null;
+        Player shooter =
+                owner instanceof Player player && player.isAlive() && player.level() == this.level() ? player : null;
         if (shooter != null) {
             LivingEntity seen = this.nearestInSightCone(shooter);
             if (seen != null) {
@@ -546,31 +545,6 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
     }
 
     /**
-     * 把单位向量 {@code from} 朝单位向量 {@code to} 转过至多 {@code maxRadians}，返回单位向量
-     *
-     * <p>罗德里格斯公式，绕 {@code from × to} 这条轴转。夹角本来就小于上限时直接返回 {@code to}；
-     * 两者正好反向时叉积是零向量，随便挑一条垂直于 {@code from} 的轴
-     */
-    private static Vec3 turnTowards(Vec3 from, Vec3 to, double maxRadians) {
-        double angle = Math.acos(Mth.clamp(from.dot(to), -1.0D, 1.0D));
-        if (angle <= maxRadians) {
-            return to;
-        }
-        Vec3 axis = from.cross(to);
-        if (axis.lengthSqr() < 1.0E-12D) {
-            Vec3 fallback = Math.abs(from.y) > 0.9D ? new Vec3(1.0D, 0.0D, 0.0D) : new Vec3(0.0D, 1.0D, 0.0D);
-            axis = from.cross(fallback);
-            if (axis.lengthSqr() < 1.0E-12D) {
-                return to;
-            }
-        }
-        axis = axis.normalize();
-        double cosine = Math.cos(maxRadians);
-        double sine = Math.sin(maxRadians);
-        return from.scale(cosine).add(axis.cross(from).scale(sine)).normalize();
-    }
-
-    /**
      * 撞方块：与 057 一样弹性反射，速度沿撞击面法线的分量取反，再叠一点随机偏转，实体不消失
      *
      * <p>撞上那一刻只播该方块自己的破坏音效（{@link SoundType#getBreakSound}），不撒粒子：沿途的余烬
@@ -582,36 +556,15 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
         Vec3 motion = this.getDeltaMovement();
         Vec3 reflected = motion.subtract(normal.scale(2.0D * motion.dot(normal)));
         double spread = BOUNCE_SPREAD * Math.max(this.speed, motion.length());
-        Vec3 deflected = reflected.add(new Vec3(centredRandom(), centredRandom(), centredRandom()).scale(spread));
+        Vec3 deflected = reflected.add(BladeFlight.centredRandom(this.random).scale(spread));
         Vec3 bounced = deflected.lengthSqr() < 1.0E-6D ? normal : deflected.normalize();
         this.setDeltaMovement(bounced.scale(this.speed));
         Vec3 surface = result.getLocation().add(normal.scale(SURFACE_ESCAPE));
         this.setPos(surface.x, surface.y, surface.z);
         this.hasImpulse = true;
         if (!this.level().isClientSide) {
-            this.playImpactSound(result.getBlockPos(), surface);
+            BladeFlight.playImpactSound(this, result.getBlockPos(), surface);
         }
-    }
-
-    /** 命中方块那一下的材质音效：破坏声，音量与音高照该方块自己的 {@link SoundType} */
-    private void playImpactSound(BlockPos pos, Vec3 at) {
-        BlockState state = this.level().getBlockState(pos);
-        SoundType sound = state.getSoundType(this.level(), pos, this);
-        this.level()
-                .playSound(
-                        null,
-                        at.x,
-                        at.y,
-                        at.z,
-                        sound.getBreakSound(),
-                        SoundSource.BLOCKS,
-                        sound.getVolume(),
-                        sound.getPitch());
-    }
-
-    /** [-1, 1) 的随机数，三个轴各来一份就是「少许随机偏转」 */
-    private double centredRandom() {
-        return this.random.nextDouble() * 2.0D - 1.0D;
     }
 
     /**
@@ -629,7 +582,9 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
             return;
         }
         Entity hit = result.getEntity();
-        if (hit == this.getOwner()) {
+        Entity owner = this.getOwner();
+        // 发射者离线时无法核实友伤权限，无主飞轮仍按原规则结算伤害。
+        if (hit == owner || (hit instanceof Player && this.playerOwned && owner == null)) {
             return;
         }
         if (hit instanceof LivingEntity target) {
@@ -638,8 +593,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
             if (previous != null && now - previous < 10 && target.invulnerableTime > 10) {
                 return;
             }
-            if (VolleyDamage.hurt(
-                    target, this.damageSources().thrown(this, this.getOwner()), CONTACT_DAMAGE + this.sharpness)) {
+            if (VolleyDamage.hurt(target, this.damageSources().thrown(this, owner), CONTACT_DAMAGE + this.sharpness)) {
                 lastContactDamage.put(target.getUUID(), now);
             }
         }
@@ -667,10 +621,20 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
 
     private int power;
     private int sharpness;
+    private boolean playerOwned;
+
+    @Override
+    public void setOwner(@Nullable Entity owner) {
+        super.setOwner(owner);
+        if (owner != null) {
+            this.playerOwned = owner instanceof Player;
+        }
+    }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag compound) {
         super.readAdditionalSaveData(compound);
+        this.playerOwned = compound.getBoolean("PlayerOwned");
         this.power = compound.getInt("Power");
         this.sharpness = compound.getInt("Sharpness");
         this.age = compound.getInt("Age");
@@ -680,6 +644,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
     @Override
     protected void addAdditionalSaveData(CompoundTag compound) {
         super.addAdditionalSaveData(compound);
+        compound.putBoolean("PlayerOwned", this.playerOwned);
         compound.putInt("Power", this.power);
         compound.putInt("Sharpness", this.sharpness);
         compound.putInt("Age", this.age);

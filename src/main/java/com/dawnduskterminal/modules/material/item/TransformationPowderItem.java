@@ -47,10 +47,12 @@ public class TransformationPowderItem extends Item {
             powder.setItem(stack);
             powder.shootFromRotation(
                     player, player.getXRot(), player.getYRot(), SHOOT_ANGLE, SHOOT_POWER, SHOOT_UNCERTAINTY);
-            level.addFreshEntity(powder);
+            if (!level.addFreshEntity(powder)) {
+                return InteractionResultHolder.fail(stack);
+            }
+            player.awardStat(Stats.ITEM_USED.get(this));
+            stack.consume(1, player);
         }
-        player.awardStat(Stats.ITEM_USED.get(this));
-        stack.consume(1, player);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 }

@@ -144,6 +144,8 @@ public class Experiment051BlockEntity extends BaseContainerBlockEntity implement
      */
     public static void serverTick(Level level, BlockPos pos, BlockState state, Experiment051BlockEntity entity) {
         boolean wasLit = entity.isLit();
+        int previousProgress = entity.cookProgress;
+        int previousTotal = entity.cookTotal;
         boolean changed = false;
         if (entity.litTime > 0) {
             entity.litTime--;
@@ -179,6 +181,9 @@ public class Experiment051BlockEntity extends BaseContainerBlockEntity implement
         }
         if (changed) {
             setChanged(level, pos, state);
+        } else if (wasLit || previousProgress != entity.cookProgress || previousTotal != entity.cookTotal) {
+            // 燃烧时间每刻递减。仅计时变化时，区块需要保存，但无需通知比较器。
+            level.blockEntityChanged(pos);
         }
     }
 
@@ -203,9 +208,7 @@ public class Experiment051BlockEntity extends BaseContainerBlockEntity implement
         this.cachedManager = manager;
         this.cachedInput = input.copy();
         this.cachedPlan = UncraftingResolver.resolve(this.level, input);
-        // 漏斗续料只让数量变大时重扫结果通常还是同一条配方，这时进度必须保留，否则机器永远拆不完
-        // 只有配方本身变了（换了物品、数据包重载、原料不够吃了）才清零进度并重算总时长
-        if (!this.cachedPlan.equals(previous)) {
+        if (itemChanged || !this.cachedPlan.sameRecipe(previous)) {
             this.cookProgress = 0;
             this.cookTotal = Math.max(1, this.cachedPlan.cookTime());
         }
@@ -384,10 +387,17 @@ public class Experiment051BlockEntity extends BaseContainerBlockEntity implement
         this.litDuration = tag.getInt("LitDuration");
         this.cookProgress = tag.getInt("CookProgress");
         this.cookTotal = Math.max(1, tag.getInt("CookTotal"));
-        // 读档后第一 tick 会重新扫配方，这里先把缓存清掉，免得拿上一份存档的残余去干活
+        // 首个机器刻须重新解析配方，存档中的配方仅用于核对进度。
         this.cachedManager = null;
         this.cachedInput = ItemStack.EMPTY;
         this.cachedPlan = UncraftingPlan.none();
+        if (this.cookProgress > 0 && tag.contains("CookPlan")) {
+            CompoundTag plan = tag.getCompound("CookPlan");
+            NonNullList<ItemStack> products = NonNullList.withSize(OUTPUT_COUNT, ItemStack.EMPTY);
+            ContainerHelper.loadAllItems(plan, products, registries);
+            this.cachedInput = this.items.get(INPUT_SLOT).copy();
+            this.cachedPlan = new UncraftingPlan(products, plan.getInt("InputCount"), this.cookTotal);
+        }
     }
 
     @Override
@@ -398,5 +408,17 @@ public class Experiment051BlockEntity extends BaseContainerBlockEntity implement
         tag.putInt("LitDuration", this.litDuration);
         tag.putInt("CookProgress", this.cookProgress);
         tag.putInt("CookTotal", this.cookTotal);
+        ItemStack input = this.items.get(INPUT_SLOT);
+        if (this.cookProgress > 0
+                && !this.cachedPlan.isNone()
+                && input.getCount() >= this.cachedPlan.inputCount()
+                && ItemStack.isSameItemSameComponents(input, this.cachedInput)) {
+            CompoundTag plan = new CompoundTag();
+            plan.putInt("InputCount", this.cachedPlan.inputCount());
+            NonNullList<ItemStack> products = NonNullList.create();
+            products.addAll(this.cachedPlan.products());
+            ContainerHelper.saveAllItems(plan, products, registries);
+            tag.put("CookPlan", plan);
+        }
     }
 }

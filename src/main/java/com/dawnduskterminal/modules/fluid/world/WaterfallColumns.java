@@ -19,6 +19,7 @@ import java.util.WeakHashMap;
  * 服务端按列登记已加载的锚点，供方块变化时合并调度。
  */
 public final class WaterfallColumns {
+    // 方块放置与方块实体加载均可登记同一锚点。按列保存有序高度集合，既可去重，也可按受影响的高度范围调度。
     private static final Map<ServerLevel, Long2ObjectOpenHashMap<NavigableSet<Integer>>> ANCHORS = new WeakHashMap<>();
 
     private WaterfallColumns() {}

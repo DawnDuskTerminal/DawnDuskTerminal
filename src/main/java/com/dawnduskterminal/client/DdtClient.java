@@ -138,7 +138,6 @@ import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.modules.terrain.content.TowerWood;
-import com.dawnduskterminal.modules.terrain.content.WroughtIronGlass;
 import com.dawnduskterminal.modules.trophy.client.ArmorStatueRenderer;
 import com.dawnduskterminal.modules.trophy.client.FallingArmorStatueRenderer;
 import com.dawnduskterminal.modules.trophy.client.RangerFigurineEntityRenderer;
@@ -171,6 +170,7 @@ import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
@@ -184,6 +184,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.FoliageColor;
 import net.minecraft.world.level.GrassColor;
+import net.minecraft.world.level.biome.Biome;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -203,6 +204,7 @@ import net.neoforged.neoforge.client.model.DynamicFluidContainerModel;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.IdentityHashMap;
 import java.util.function.ToIntBiFunction;
 
 public final class DdtClient {
@@ -230,11 +232,21 @@ public final class DdtClient {
     }
 
     public static void init(IEventBus modBus) {
-        // 只在断开连接时清：换维度仍属同一存档 群系注册表与晨昏线都没变 清了反而会短暂退回兜底值
+        // 晨昏线、配置与群系取色表随连接切换，跨维度时保留。
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) -> {
+            ChronoLineState.CLIENT.login(event.getConnection());
+            var biomes = event.getPlayer().registryAccess().registryOrThrow(Registries.BIOME);
+            var ids = new IdentityHashMap<Biome, ResourceLocation>(biomes.size());
+            for (Biome biome : biomes) {
+                var id = biomes.getKey(biome);
+                if (ChronoPlantTints.isChrono(id)) ids.put(biome, id);
+            }
+            ChronoFoliageColors.bind(ids::get);
+        });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
             checkedShaders = false;
-            ChronoFoliageColors.clearCache();
-            ChronoLineState.resetClientLine();
+            ChronoFoliageColors.unbind();
+            ChronoLineState.CLIENT.logout(event.getConnection());
             ChronoMusic.clear();
             ChronoFilmCommand.clear();
             // 095 与 055 的循环音：断开之后不会再有哪一方来发停止包，不在这里清就会跟着下一次存档一起挂着
@@ -253,8 +265,13 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(ChronoMusic::select);
         NeoForge.EVENT_BUS.addListener(ChronoFilmCommand::register);
         NeoForge.EVENT_BUS.addListener(ChronoLoadingScreen::onSkipKey);
+        NeoForge.EVENT_BUS.addListener(JukeboxRequiemSounds::onTick);
+        NeoForge.EVENT_BUS.addListener(JukeboxRequiemSounds::onUnload);
+        NeoForge.EVENT_BUS.addListener(JukeboxRequiemSounds::onChunkUnload);
         // 博览轮舞在生成时播放持续音，博览之环须先区分单击与长按。
         NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onEntityLeave);
+        NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onUnload);
         NeoForge.EVENT_BUS.addListener(ExpowheelSounds::onRingTick);
         NeoForge.EVENT_BUS.addListener(ExpowheelInput::onAttack);
         NeoForge.EVENT_BUS.addListener(ExpowheelInput::tick);
@@ -504,9 +521,7 @@ public final class DdtClient {
                         (location, model) -> new MountedTowerWoodModel(model));
         wrapCountertop(event, "dark_log_countertop");
         wrapCountertop(event, "stripped_dark_log_countertop");
-        wrapGlassCtm(event, "wrought_iron_glass");
-        wrapGlassTrapdoorCtm(event, "wrought_iron_glass_trapdoor");
-        wrapGlassPaneCtm(event);
+        WroughtIronGlassModel.register(event.getModels());
         wrapVerticalCtm(event, TowerWood.TOWERWOOD_WINDOW.getId(), false);
         wrapVerticalCtm(event, Experiment010.BLOCK.getId(), true);
         wrapEncasedSlabCtm(event);
@@ -592,60 +607,6 @@ public final class DdtClient {
         if (original != null) {
             event.getModels().put(blockLoc, new CountertopModel(original));
         }
-    }
-
-    /**
-     * 「锻铁玻璃」竖直连接纹理的模型替换：只换方块那一处，键是 {@code #}（无变体）
-     *
-     * <p>物品图标不走这条：{@code models/item/wrought_iron_glass.json} 是它自己的
-     * {@code cube_bottom_top}，上下贴拆出来的 {@code block/wrought_iron_glass_top}、
-     * 四面贴 {@code block/wrought_iron_glass_particle}，<b>完全不碰 48x48 九宫图</b>，
-     * 所以这里也不能再去包 {@code #inventory}——那份模型没有九宫格可裁
-     *
-     * <p>包装器本身按「这个面是哪一面」选格子：上下两面取顶/底那一格、四个侧面按上下邻居接段
-     */
-    private static void wrapGlassCtm(ModelEvent.ModifyBakingResult event, String name) {
-        ModelResourceLocation blockLoc = new ModelResourceLocation(DawnDuskTerminal.id(name), "");
-        BakedModel original = event.getModels().get(blockLoc);
-        if (original != null) {
-            event.getModels().put(blockLoc, new WroughtIronGlassModel(original));
-        }
-    }
-
-    /**
-     * 锻铁玻璃活板门的模型替换：按 id 把<b>所有</b>键都包一遍
-     *
-     * <p>活板门是按 blockstate 变体烘的（{@code facing} × {@code half} × {@code open} 共 16 个键，
-     * 形如 {@code wrought_iron_glass_trapdoor#facing=north,open=false,half=bottom}），不像锻铁玻璃那样只有
-     * 一个空变体，所以不能拿固定键去取，得把 id 对得上的键全换掉——物品那个 {@code #inventory} 也在其中
-     *
-     * <p>规则与方块同一个：两块 16x16 的大面用九宫图，由包装器按「这个面是哪一面」裁格
-     * （关着时那两块是顶底面 → 顶/底那一格；打开时是正反面 → 侧面那一格，再按上下邻居接段），
-     * 四条薄边贴的是单面图 {@code block/wrought_iron_glass_particle}，包装器按 sprite 名认出来、不裁格
-     *
-     * <p>物品图标不在这条链上：{@code models/item/wrought_iron_glass_trapdoor.json} 是它自己的薄板模型，
-     * 大面贴拆出来的 {@code block/wrought_iron_glass_top}、薄边贴 {@code block/wrought_iron_glass_particle}，
-     * 一个像素都不来自 48x48 九宫图
-     */
-    private static void wrapGlassTrapdoorCtm(ModelEvent.ModifyBakingResult event, String name) {
-        ResourceLocation id = DawnDuskTerminal.id(name);
-        // 物品图标那一份（{@code #inventory}）不包：它自己贴的是拆出来的两张 16x16，没有九宫格可裁
-        event.getModels()
-                .replaceAll((location, model) ->
-                        location.id().equals(id) && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
-                                ? new WroughtIronGlassModel(model)
-                                : model);
-    }
-
-    /** 封装塔木梁台阶的上下两面连接纹理：只替换方块模型，物品图标使用独立的静态贴图模型 */
-    /** 锻铁玻璃板：侧面大面使用九宫图竖向连接，细边保持单面贴图 */
-    private static void wrapGlassPaneCtm(ModelEvent.ModifyBakingResult event) {
-        ResourceLocation id = WroughtIronGlass.WROUGHT_IRON_GLASS_PANE.getId();
-        event.getModels()
-                .replaceAll((location, model) ->
-                        location.id().equals(id) && !location.variant().equals(ModelResourceLocation.INVENTORY_VARIANT)
-                                ? new WroughtIronGlassModel(model, false)
-                                : model);
     }
 
     private static void wrapVerticalCtm(ModelEvent.ModifyBakingResult event, ResourceLocation id, boolean connectEnds) {

@@ -156,7 +156,7 @@ tasks.register('lunarTreeCheck', JavaExec) {
     description = '检查月木的连通性、尺寸与种子复现性'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.structure.LunarTreeTest'
+    mainClass = 'com.dawnduskterminal.world.structure.LunarTreeTest'
     args providers.gradleProperty('lunarSamples').getOrElse('32')
 }
 
@@ -167,7 +167,7 @@ tasks.register('frameCheck', JavaExec) {
     description = '检查 MiningHutFrame 规划的不变量'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.structure.MiningHutFrameTest'
+    mainClass = 'com.dawnduskterminal.world.structure.MiningHutFrameTest'
     if (project.hasProperty('frameShow')) {
         args 'show'
     }

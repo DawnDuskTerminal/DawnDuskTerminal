@@ -30,6 +30,29 @@ public final class ChronoWeatherRenderer {
 
     private static final float[] RAIN_SIZE_Z = new float[1024];
 
+    private static final int FANCY_RADIUS = 10;
+    private static final int MAX_COLUMNS = (2 * FANCY_RADIUS + 1) * (2 * FANCY_RADIUS + 1);
+    private static final Batch RAIN = new Batch(ChronoRainTextures.RAIN);
+    private static final Batch TEARS = new Batch(ChronoRainTextures.TEARS);
+    private static final Batch[] SNOW = ChronoSnowPalette.VARIANTS.stream()
+            .map(variant -> new Batch(variant.texture()))
+            .toArray(Batch[]::new);
+
+    // 渲染线程复用偏移表的索引。每帧只读取本帧已分组的列。
+    private static final int[] LOWER = new int[1024];
+    private static final float[] U_JITTER = new float[1024];
+    private static final float[] V_OFFSET = new float[1024];
+
+    private static final class Batch {
+        final ResourceLocation texture;
+        final int[] columns = new int[MAX_COLUMNS];
+        int size;
+
+        Batch(ResourceLocation texture) {
+            this.texture = texture;
+        }
+    }
+
     static {
         for (int i = 0; i < 32; i++) {
             for (int j = 0; j < 32; j++) {
@@ -68,42 +91,14 @@ public final class ChronoWeatherRenderer {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(Minecraft.useShaderTransparency());
         RenderSystem.setShader(GameRenderer::getParticleShader);
-        int radius = Minecraft.useFancyGraphics() ? 10 : 5;
+        int radius = Minecraft.useFancyGraphics() ? FANCY_RADIUS : 5;
         try {
-            pass(
-                    level,
-                    ticks,
-                    partialTick,
-                    rainLevel,
-                    radius,
-                    camX,
-                    camY,
-                    camZ,
-                    ChronoRainTextures.RAIN,
-                    ChronoRain.Weather.PORTAL_RAIN);
-            pass(
-                    level,
-                    ticks,
-                    partialTick,
-                    rainLevel,
-                    radius,
-                    camX,
-                    camY,
-                    camZ,
-                    ChronoRainTextures.TEARS,
-                    ChronoRain.Weather.TEARS);
-            for (ChronoSnowPalette.Variant variant : ChronoSnowPalette.VARIANTS) {
-                pass(
-                        level,
-                        ticks,
-                        partialTick,
-                        rainLevel,
-                        radius,
-                        camX,
-                        camY,
-                        camZ,
-                        variant.texture(),
-                        ChronoRain.Weather.SNOW);
+            collect(level, ticks, partialTick, radius, Mth.floor(camX), Mth.floor(camY), Mth.floor(camZ));
+            draw(level, rainLevel, radius, camX, camY, camZ, RAIN, 0.0F);
+            draw(level, rainLevel, radius, camX, camY, camZ, TEARS, 0.0F);
+            float snowScroll = -((float) (ticks & 511) + partialTick) / 512.0F;
+            for (Batch batch : SNOW) {
+                draw(level, rainLevel, radius, camX, camY, camZ, batch, snowScroll);
             }
         } finally {
             RenderSystem.enableCull();
@@ -113,159 +108,116 @@ public final class ChronoWeatherRenderer {
         return true;
     }
 
-    /**
-     * 画一趟：只收本趟贴图对应的列
-     *
-     * @param texture 当前降水使用的贴图。
-     * @param weather 当前绘制的降水类型。
-     */
-    private static void pass(
+    private static void collect(ClientLevel level, int ticks, float partialTick, int radius, int x0, int y0, int z0) {
+        RAIN.size = TEARS.size = 0;
+        for (Batch batch : SNOW) {
+            batch.size = 0;
+        }
+        float time = (float) ticks + partialTick;
+        RandomSource random = RandomSource.create(0L);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int z = z0 - radius; z <= z0 + radius; z++) {
+            for (int x = x0 - radius; x <= x0 + radius; x++) {
+                int index = (z - z0 + 16) * 32 + x - x0 + 16;
+                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                if (surface >= y0 + radius) continue;
+                int lower = Math.max(y0 - radius, surface);
+                ChronoRain.Weather weather = ChronoRain.weatherAt(level, pos.set(x, lower, z));
+                if (weather == ChronoRain.Weather.NONE) continue;
+
+                random.setSeed(x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761);
+                Batch batch;
+                if (weather == ChronoRain.Weather.SNOW) {
+                    batch = snowBatch(ChronoSnowPalette.pick(random));
+                    U_JITTER[index] = (float) (random.nextDouble() + time * 0.01 * random.nextGaussian());
+                    V_OFFSET[index] =
+                            (float) (random.nextDouble() + (double) (time * (float) random.nextGaussian()) * 0.001);
+                } else {
+                    batch = weather == ChronoRain.Weather.TEARS ? TEARS : RAIN;
+                    int scroll = ticks & 131071;
+                    int jitter = x * x * 3121 + x * 45238971 + z * z * 418711 + z * 13761 & 0xFF;
+                    float speed = 3.0F + random.nextFloat();
+                    float v = -((float) (scroll + jitter) + partialTick) / 32.0F * speed;
+                    U_JITTER[index] = 0.0F;
+                    V_OFFSET[index] = v % 32.0F;
+                }
+                LOWER[index] = lower;
+                batch.columns[batch.size++] = index;
+            }
+        }
+    }
+
+    private static Batch snowBatch(ResourceLocation texture) {
+        for (Batch batch : SNOW) {
+            if (batch.texture.equals(texture)) return batch;
+        }
+        throw new IllegalArgumentException(texture.toString());
+    }
+
+    private static void draw(
             ClientLevel level,
-            int ticks,
-            float partialTick,
             float rainLevel,
             int radius,
             double camX,
             double camY,
             double camZ,
-            ResourceLocation texture,
-            ChronoRain.Weather weather) {
+            Batch batch,
+            float snowScroll) {
+        if (batch.size == 0) return;
+        boolean snow = batch != RAIN && batch != TEARS;
         int x0 = Mth.floor(camX);
         int y0 = Mth.floor(camY);
         int z0 = Mth.floor(camZ);
-        float time = (float) ticks + partialTick;
-        Tesselator tesselator = Tesselator.getInstance();
+        int upper = y0 + radius;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        BufferBuilder buffer = null;
-
-        for (int z = z0 - radius; z <= z0 + radius; z++) {
-            for (int x = x0 - radius; x <= x0 + radius; x++) {
-                int index = (z - z0 + 16) * 32 + x - x0 + 16;
-                float jitterX = RAIN_SIZE_X[index] * 0.5F;
-                float jitterZ = RAIN_SIZE_Z[index] * 0.5F;
-                int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                int lower = y0 - radius;
-                if (lower < surface) {
-                    lower = surface;
-                }
-                int upper = y0 + radius;
-                if (upper < surface) {
-                    upper = surface;
-                }
-                int lightY = surface;
-                if (surface < y0) {
-                    lightY = y0;
-                }
-                if (lower == upper) {
-                    continue;
-                }
-                RandomSource random = RandomSource.create((x * x * 3121 + x * 45238971 ^ z * z * 418711 + z * 13761));
-                pos.set(x, lower, z);
-                if (ChronoRain.weatherAt(level, pos) != weather) continue;
-                if (weather == ChronoRain.Weather.SNOW) {
-                    if (!ChronoSnowPalette.pick(random).equals(texture)) {
-                        continue;
-                    }
-                    if (buffer == null) {
-                        buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-                    }
-                    float vScroll = -((float) (ticks & 511) + partialTick) / 512.0F;
-                    float uJitter = (float) (random.nextDouble() + time * 0.01 * random.nextGaussian());
-                    float vJitter =
-                            (float) (random.nextDouble() + (double) (time * (float) random.nextGaussian()) * 0.001);
-                    double dx = (double) x + 0.5 - camX;
-                    double dz = (double) z + 0.5 - camZ;
-                    float fade = (float) Math.sqrt(dx * dx + dz * dz) / (float) radius;
-                    float alpha = ((1.0F - fade * fade) * 0.3F + 0.5F) * rainLevel;
-                    pos.set(x, lightY, z);
-                    int packed = LevelRenderer.getLightColor(level, pos);
-                    int sky = (packed >> 16 & 65535) * 3 + 240 >> 2;
-                    int block = (packed & 65535) * 3 + 240 >> 2;
-                    float u0 = 0.0F + uJitter;
-                    float u1 = 1.0F + uJitter;
-                    float vLower = (float) lower * 0.25F + vScroll + vJitter;
-                    float vUpper = (float) upper * 0.25F + vScroll + vJitter;
-                    buffer.addVertex(
-                                    (float) ((double) x - camX - jitterX + 0.5),
-                                    (float) ((double) upper - camY),
-                                    (float) ((double) z - camZ - jitterZ + 0.5))
-                            .setUv(u0, vLower)
-                            .setColor(1.0F, 1.0F, 1.0F, alpha)
-                            .setUv2(block, sky);
-                    buffer.addVertex(
-                                    (float) ((double) x - camX + jitterX + 0.5),
-                                    (float) ((double) upper - camY),
-                                    (float) ((double) z - camZ + jitterZ + 0.5))
-                            .setUv(u1, vLower)
-                            .setColor(1.0F, 1.0F, 1.0F, alpha)
-                            .setUv2(block, sky);
-                    buffer.addVertex(
-                                    (float) ((double) x - camX + jitterX + 0.5),
-                                    (float) ((double) lower - camY),
-                                    (float) ((double) z - camZ + jitterZ + 0.5))
-                            .setUv(u1, vUpper)
-                            .setColor(1.0F, 1.0F, 1.0F, alpha)
-                            .setUv2(block, sky);
-                    buffer.addVertex(
-                                    (float) ((double) x - camX - jitterX + 0.5),
-                                    (float) ((double) lower - camY),
-                                    (float) ((double) z - camZ - jitterZ + 0.5))
-                            .setUv(u0, vUpper)
-                            .setColor(1.0F, 1.0F, 1.0F, alpha)
-                            .setUv2(block, sky);
-                } else {
-                    if (buffer == null) {
-                        buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-                    }
-                    int scroll = ticks & 131071;
-                    int jitter = x * x * 3121 + x * 45238971 + z * z * 418711 + z * 13761 & 0xFF;
-                    float speed = 3.0F + random.nextFloat();
-                    float v = -((float) (scroll + jitter) + partialTick) / 32.0F * speed;
-                    float vScroll = v % 32.0F;
-                    double dx = (double) x + 0.5 - camX;
-                    double dz = (double) z + 0.5 - camZ;
-                    float fade = (float) Math.sqrt(dx * dx + dz * dz) / (float) radius;
-                    float alpha = ((1.0F - fade * fade) * 0.5F + 0.5F) * rainLevel;
-                    pos.set(x, lightY, z);
-                    int light = LevelRenderer.getLightColor(level, pos);
-                    float vLower = (float) lower * 0.25F + vScroll;
-                    float vUpper = (float) upper * 0.25F + vScroll;
-                    buffer.addVertex(
-                                    (float) ((double) x - camX - jitterX + 0.5),
-                                    (float) ((double) upper - camY),
-                                    (float) ((double) z - camZ - jitterZ + 0.5))
-                            .setUv(0.0F, vLower)
-                            .setColor(1.0F, 1.0F, 1.0F, alpha)
-                            .setLight(light);
-                    buffer.addVertex(
-                                    (float) ((double) x - camX + jitterX + 0.5),
-                                    (float) ((double) upper - camY),
-                                    (float) ((double) z - camZ + jitterZ + 0.5))
-                            .setUv(1.0F, vLower)
-                            .setColor(1.0F, 1.0F, 1.0F, alpha)
-                            .setLight(light);
-                    buffer.addVertex(
-                                    (float) ((double) x - camX + jitterX + 0.5),
-                                    (float) ((double) lower - camY),
-                                    (float) ((double) z - camZ + jitterZ + 0.5))
-                            .setUv(1.0F, vUpper)
-                            .setColor(1.0F, 1.0F, 1.0F, alpha)
-                            .setLight(light);
-                    buffer.addVertex(
-                                    (float) ((double) x - camX - jitterX + 0.5),
-                                    (float) ((double) lower - camY),
-                                    (float) ((double) z - camZ - jitterZ + 0.5))
-                            .setUv(0.0F, vUpper)
-                            .setColor(1.0F, 1.0F, 1.0F, alpha)
-                            .setLight(light);
-                }
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        for (int i = 0; i < batch.size; i++) {
+            int index = batch.columns[i];
+            int x = x0 + (index & 31) - 16;
+            int z = z0 + (index >> 5) - 16;
+            int lower = LOWER[index];
+            float jitterX = RAIN_SIZE_X[index] * 0.5F;
+            float jitterZ = RAIN_SIZE_Z[index] * 0.5F;
+            double dx = (double) x + 0.5 - camX;
+            double dz = (double) z + 0.5 - camZ;
+            float fade = (float) Math.sqrt(dx * dx + dz * dz) / (float) radius;
+            float alpha = ((1.0F - fade * fade) * (snow ? 0.3F : 0.5F) + 0.5F) * rainLevel;
+            int light = LevelRenderer.getLightColor(level, pos.set(x, Math.max(lower, y0), z));
+            if (snow) {
+                int sky = (light >> 16 & 65535) * 3 + 240 >> 2;
+                int block = (light & 65535) * 3 + 240 >> 2;
+                light = sky << 16 | block;
             }
+            float u0 = 0.0F + U_JITTER[index];
+            float u1 = 1.0F + U_JITTER[index];
+            float vLower = (float) lower * 0.25F + snowScroll + V_OFFSET[index];
+            float vUpper = (float) upper * 0.25F + snowScroll + V_OFFSET[index];
+            float leftX = (float) ((double) x - camX - jitterX + 0.5);
+            float leftZ = (float) ((double) z - camZ - jitterZ + 0.5);
+            float rightX = (float) ((double) x - camX + jitterX + 0.5);
+            float rightZ = (float) ((double) z - camZ + jitterZ + 0.5);
+            float top = (float) ((double) upper - camY);
+            float bottom = (float) ((double) lower - camY);
+            buffer.addVertex(leftX, top, leftZ)
+                    .setUv(u0, vLower)
+                    .setColor(1.0F, 1.0F, 1.0F, alpha)
+                    .setLight(light);
+            buffer.addVertex(rightX, top, rightZ)
+                    .setUv(u1, vLower)
+                    .setColor(1.0F, 1.0F, 1.0F, alpha)
+                    .setLight(light);
+            buffer.addVertex(rightX, bottom, rightZ)
+                    .setUv(u1, vUpper)
+                    .setColor(1.0F, 1.0F, 1.0F, alpha)
+                    .setLight(light);
+            buffer.addVertex(leftX, bottom, leftZ)
+                    .setUv(u0, vUpper)
+                    .setColor(1.0F, 1.0F, 1.0F, alpha)
+                    .setLight(light);
         }
-
-        if (buffer != null) {
-            RenderSystem.setShaderTexture(0, texture);
-            BufferUploader.drawWithShader(buffer.buildOrThrow());
-        }
+        RenderSystem.setShaderTexture(0, batch.texture);
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
     }
 
     /** 五张雪片与雨丝都在资源包里？缺任何一张就整体退回原版 */

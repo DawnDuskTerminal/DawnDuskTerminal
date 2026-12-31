@@ -13,6 +13,7 @@ import java.util.UUID;
 public final class LockedTowerBlockEntity extends BlockEntity {
     public static final String LOCK_ID = "dawnduskterminal:lock_id";
 
+    // 空值表示门锁尚未绑定，只有同样未绑定的钥匙才能与其建立配对。
     @Nullable
     private UUID lockId;
 

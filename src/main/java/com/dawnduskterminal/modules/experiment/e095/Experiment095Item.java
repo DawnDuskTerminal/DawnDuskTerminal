@@ -54,10 +54,12 @@ public class Experiment095Item extends EnchantableWeaponItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        // 客户端也要走这一句：右键那一刻本地玩家就已经在「使用中」，不用等服务端回包
+        boolean wasUsing = player.isUsingItem();
         player.startUsingItem(hand);
-        // 两端都会走到 use，真正起过程的只有服务端；已经在奏就不再叠第二段
-        if (level instanceof ServerLevel server && !RequiemProcess.isActive(player)) {
+        if (level instanceof ServerLevel server
+                && !wasUsing
+                && player.isUsingItem()
+                && player.getUsedItemHand() == hand) {
             RequiemProcess.start(server, player);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());

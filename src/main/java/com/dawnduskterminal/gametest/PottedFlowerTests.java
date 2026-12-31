@@ -1,5 +1,7 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.GameTestResources.readJson;
+
 import com.dawnduskterminal.modules.terrain.block.entity.PottedFlowerBlockEntity;
 import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import com.dawnduskterminal.modules.terrain.content.NightGlowBush;
@@ -9,7 +11,6 @@ import com.dawnduskterminal.registry.BlockEntityRegistry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -31,8 +32,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -363,18 +362,6 @@ public final class PottedFlowerTests {
         }
         helper.assertTrue(pot, "potted_" + name + " must give the empty flower pot back, got " + drops);
         helper.assertTrue(plant, "potted_" + name + " must give " + flowerItem + " back, got " + drops);
-    }
-
-    /** 从 mod 资源里读一个 json，路径从资源根写起 */
-    private static JsonObject readJson(GameTestHelper helper, String path) {
-        try (InputStream stream = PottedFlowerTests.class.getResourceAsStream(path)) {
-            helper.assertTrue(stream != null, path + " must ship inside the mod resources");
-            return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
-                    .getAsJsonObject();
-        } catch (Exception error) {
-            helper.assertTrue(false, "failed to read " + path + ": " + error);
-            return null;
-        }
     }
 
     private PottedFlowerTests() {}

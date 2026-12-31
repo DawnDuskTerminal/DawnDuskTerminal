@@ -16,6 +16,7 @@ final class NightMothDefenseGoal extends Goal {
     private static final TargetingConditions VISIBLE =
             TargetingConditions.forCombat().range(6.0);
     private final Mob mob;
+    // 追击同一敌怪的小飞蛾共用一个防御任务，最后一只离开后才可移除该任务。
     private final List<NightMothEntity> attackers = new ArrayList<>();
 
     @Nullable

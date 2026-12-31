@@ -2,8 +2,8 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
-import com.dawnduskterminal.structure.ChronoHollowHillStructure;
-import com.dawnduskterminal.structure.StructureExclusions;
+import com.dawnduskterminal.world.structure.ChronoHollowHillStructure;
+import com.dawnduskterminal.world.structure.StructureExclusions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

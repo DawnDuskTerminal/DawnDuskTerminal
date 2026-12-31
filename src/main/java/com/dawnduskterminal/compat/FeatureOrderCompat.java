@@ -22,6 +22,7 @@ import java.util.TreeSet;
 import java.util.function.Function;
 
 public final class FeatureOrderCompat {
+    // 各群系共用特征首次出现时分配的编号，但同一特征在不同生成步骤中必须保留为独立节点。
     private static final Comparator<FeatureData> ORDER =
             Comparator.comparingInt(FeatureData::step).thenComparingInt(FeatureData::featureIndex);
 

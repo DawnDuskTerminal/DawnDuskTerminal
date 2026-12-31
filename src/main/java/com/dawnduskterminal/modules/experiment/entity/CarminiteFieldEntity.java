@@ -15,9 +15,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * 砷铅铁反应场：弹体命中后留在原地的一团不可见伤害区
@@ -68,9 +71,14 @@ public class CarminiteFieldEntity extends Entity {
 
     private static final int RING_POINTS = 12;
 
-    /** 伤害归因用。不写进存档：读档后丢归因不影响手感 */
     @Nullable
     private LivingEntity owner;
+
+    @Nullable
+    private UUID ownerId;
+
+    // 单独保存玩家归属，以便在无法解析所有者实体时仍将玩家排除在攻击目标之外。
+    private boolean playerOwned;
 
     private int power;
     private int fire;
@@ -88,9 +96,24 @@ public class CarminiteFieldEntity extends Entity {
     /** 在命中点上方一格生成，位置与源 mod 一致 */
     public static void spawn(
             Level level, double x, double y, double z, @Nullable LivingEntity owner, int power, int fire, int punch) {
+        spawn(level, x, y, z, owner, owner instanceof Player ? owner.getUUID() : null, power, fire, punch);
+    }
+
+    static void spawn(
+            Level level,
+            double x,
+            double y,
+            double z,
+            @Nullable LivingEntity owner,
+            @Nullable UUID playerOwner,
+            int power,
+            int fire,
+            int punch) {
         CarminiteFieldEntity field = new CarminiteFieldEntity(Experiment052.CARMINITE_FIELD.get(), level);
         field.setPos(x, y, z);
         field.owner = owner;
+        field.ownerId = owner == null ? playerOwner : owner.getUUID();
+        field.playerOwned = playerOwner != null || owner instanceof Player;
         field.power = power;
         field.fire = fire;
         field.punch = punch;
@@ -117,6 +140,11 @@ public class CarminiteFieldEntity extends Entity {
     }
 
     private void damageInField() {
+        if (this.ownerId != null
+                && (this.owner == null || this.owner.isRemoved())
+                && this.level() instanceof ServerLevel server) {
+            this.owner = server.getEntity(this.ownerId) instanceof LivingEntity living ? living : null;
+        }
         DamageSource source = this.damageSources().source(DamageTypeRegistry.CARMINITE_FIELD, this, this.owner);
         float damage = DAMAGE + DAMAGE_PER_POWER * this.power;
         // 粗筛用方盒子，精筛在下面按圆柱
@@ -126,7 +154,15 @@ public class CarminiteFieldEntity extends Entity {
             if (target instanceof ArmorStand || !target.isAlive() || !this.contains(target)) {
                 continue;
             }
-            boolean hurt = target.hurt(source, damage);
+            // 施法者离线时无法核实友伤权限，反应场仍可伤害非玩家实体。
+            if (target instanceof Player && this.playerOwned && this.owner == null) {
+                continue;
+            }
+            // 原版也会对施法者本人检查友伤权限。自伤不应受此限制。
+            DamageSource hit = target == this.owner && target instanceof Player player && !player.canHarmPlayer(player)
+                    ? this.damageSources().source(DamageTypeRegistry.CARMINITE_FIELD, this, null)
+                    : source;
+            boolean hurt = target.hurt(hit, damage);
             // 无敌窗口里这一次没吃下伤害，火与缓慢也不该跟着空刷
             if (!hurt) {
                 continue;
@@ -178,6 +214,9 @@ public class CarminiteFieldEntity extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag compound) {
+        this.owner = null;
+        this.ownerId = compound.hasUUID("Owner") ? compound.getUUID("Owner") : null;
+        this.playerOwned = compound.getBoolean("PlayerOwned");
         this.age = compound.getInt("Age");
         this.power = compound.getInt("Power");
         this.fire = compound.getInt("Fire");
@@ -187,6 +226,10 @@ public class CarminiteFieldEntity extends Entity {
 
     @Override
     protected void addAdditionalSaveData(CompoundTag compound) {
+        if (this.ownerId != null) {
+            compound.putUUID("Owner", this.ownerId);
+            compound.putBoolean("PlayerOwned", this.playerOwned);
+        }
         compound.putInt("Age", this.age);
         compound.putInt("Power", this.power);
         compound.putInt("Fire", this.fire);

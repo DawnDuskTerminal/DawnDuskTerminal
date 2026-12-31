@@ -1,5 +1,7 @@
 package com.dawnduskterminal.gametest;
 
+import static com.dawnduskterminal.gametest.ExperimentFixtures.aim;
+
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.e027.Experiment027Item;
 import com.dawnduskterminal.modules.experiment.e027.content.Experiment027;
@@ -28,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * GameTestServer 跑的是服务端，类不在 classpath 上，所以那三条不在这里验
  *
  * <p>射线的朝向不能只设 {@code setYRot}：{@code LivingEntity#getViewYRot(float)} 用的是 {@code yHeadRot}，
- * 而假玩家没有 tick 过，头部的旋转字段还停在构造时的值；{@link #aim} 把 yRot、yHeadRot、yBodyRot 与旧旋转
+ * 而假玩家没有 tick 过，头部的旋转字段还停在构造时的值；{@link ExperimentFixtures#aim} 把 yRot、yHeadRot、yBodyRot 与旧旋转
  * 一起钉死，射线才是笔直朝 +Z 的
  */
 @GameTestHolder("dawnduskterminal")
@@ -118,21 +120,6 @@ public final class Experiment027Tests {
                 Experiment027Item.surfacePoint(level, player) == null,
                 "a block beyond the block interaction range must not be hit");
         helper.succeed();
-    }
-
-    /**
-     * 把假玩家的朝向彻底钉住
-     *
-     * <p>射线用的是相机那一套朝向：{@code getViewYRot} 读 {@code yHeadRot}，{@code getViewVector} 在
-     * partialTick=1 时读当前值。假玩家没有 tick 过，只调 {@code setYRot} 头部字段还停在别处，
-     * 于是射线会带一个几度的偏航——这里三个旋转与旧值一起写，顺带把眼睛位置用的旧坐标也对齐
-     */
-    private static void aim(Player player, float yaw, float pitch) {
-        player.setYRot(yaw);
-        player.setXRot(pitch);
-        player.setYHeadRot(yaw);
-        player.setYBodyRot(yaw);
-        player.setOldPosAndRot();
     }
 
     private Experiment027Tests() {}

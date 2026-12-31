@@ -75,11 +75,13 @@ public class CanopyBoatItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (!level.isClientSide) {
-            level.addFreshEntity(boat);
+            if (!level.addFreshEntity(boat)) {
+                return InteractionResultHolder.fail(stack);
+            }
             level.gameEvent(player, GameEvent.ENTITY_PLACE, location);
             stack.consume(1, player);
+            player.awardStat(Stats.ITEM_USED.get(this));
         }
-        player.awardStat(Stats.ITEM_USED.get(this));
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 }

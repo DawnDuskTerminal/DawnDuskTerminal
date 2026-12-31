@@ -11,6 +11,7 @@ import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.machine.content.CarminiteFire;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
+import com.dawnduskterminal.modules.terrain.block.AbstractSunflowerBlock;
 import com.dawnduskterminal.modules.terrain.content.CharnockitePebbles;
 import com.dawnduskterminal.modules.terrain.content.Cycad;
 import com.dawnduskterminal.modules.terrain.content.Jupitrooms;
@@ -18,7 +19,9 @@ import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.content.WhiteLand;
+import com.dawnduskterminal.modules.terrain.world.SunflowerFeature;
 import com.dawnduskterminal.registry.FeatureRegistry;
+import com.dawnduskterminal.world.UnderIslandSurface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -54,6 +57,76 @@ import java.util.Set;
 @GameTestHolder(DawnDuskTerminal.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class TerrainDecorationTests {
+    @GameTest(template = "ddt_empty", skyAccess = true)
+    public static void sunflowerFollowsCandidateLayer(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos origin = sunflowerOrigin(helper);
+        BlockPos upper = origin.above(7);
+        level.setBlock(origin.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(upper.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        // 种子 0 在半径为 1 时选中西侧邻列。
+        level.setBlock(upper.west().below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        helper.assertFalse(placeSunflower(helper, origin), "邻列缺少下层地表时应当跳过该列。");
+        BlockPos slope = origin.west().above();
+        level.setBlock(slope.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        helper.assertTrue(placeSunflower(helper, origin), "下层候选点应当允许邻列地表升高一格。");
+        helper.assertTrue(level.getBlockState(slope).getBlock() instanceof AbstractSunflowerBlock, "下层斜坡应当长出植株。");
+        helper.assertTrue(level.isEmptyBlock(upper.west()), "下层候选点不得在上层生成植株。");
+        helper.assertTrue(placeSunflower(helper, upper), "顶层候选点应当正常生成植株。");
+        helper.assertTrue(level.getBlockState(upper.west()).getBlock() instanceof AbstractSunflowerBlock, "顶层应当长出植株。");
+        BlockPos single = origin.south(3);
+        level.setBlock(single.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(single.west().below(2), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        helper.assertTrue(placeSunflower(helper, single), "单层地表应当允许邻列降低一格。");
+        helper.assertTrue(
+                level.getBlockState(single.west().below()).getBlock() instanceof AbstractSunflowerBlock, "单层斜坡应当长出植株。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", skyAccess = true)
+    public static void sunflowerFollowsDescendingLayers(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos origin = sunflowerOrigin(helper);
+        BlockPos lower = origin.west().below(2);
+        for (BlockPos base : List.of(origin, lower)) {
+            level.setBlock(base.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+            level.setBlock(base.above(4), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        helper.assertTrue(placeSunflower(helper, origin), "两层地表均降低两格时，下层应当生成植株。");
+        helper.assertTrue(level.getBlockState(lower).getBlock() instanceof AbstractSunflowerBlock, "植株应当位于下层。");
+        helper.assertTrue(level.isEmptyBlock(lower.above(5)), "下层候选点不得在下降后的上层生成植株。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", skyAccess = true)
+    public static void sunflowerFollowsSteepSurface(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos origin = sunflowerOrigin(helper);
+        BlockPos slope = origin.west().above(4);
+        level.setBlock(origin.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(slope.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        helper.assertTrue(placeSunflower(helper, origin), "单层地表应当允许邻列升高四格。");
+        helper.assertTrue(level.getBlockState(slope).getBlock() instanceof AbstractSunflowerBlock, "植株应当位于坡面上。");
+        helper.succeed();
+    }
+
+    private static BlockPos sunflowerOrigin(GameTestHelper helper) {
+        BlockPos center = helper.absolutePos(new BlockPos(7, 4, 7));
+        return center.atY(Math.max(center.getY(), UnderIslandSurface.MIN_TOP_Y));
+    }
+
+    private static boolean placeSunflower(GameTestHelper helper, BlockPos origin) {
+        var level = helper.getLevel();
+        return FeatureRegistry.SUNFLOWER
+                .get()
+                .place(
+                        new SunflowerFeature.Configuration(1, 1),
+                        level,
+                        level.getChunkSource().getGenerator(),
+                        RandomSource.create(0),
+                        origin);
+    }
+
     @GameTest(template = "ddt_empty")
     public static void ghaslimeLegacyHatchling(GameTestHelper helper) {
         var pos = new BlockPos(7, 5, 7);
