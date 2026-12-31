@@ -1,6 +1,6 @@
 package com.dawnduskterminal.crafting;
 
-import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
+import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.registry.ModPotions;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
@@ -10,7 +10,7 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.neoforged.neoforge.common.brewing.IBrewingRecipe;
 
 /**
- * 繁缕菜 + 粗制的药水 → 稳定药水（{@code dawnduskterminal:stability_potion}）
+ * 纵纹锦 + 粗制的药水 → 稳定药水（{@code dawnduskterminal:stability_potion}）
  *
  * <p>原版那条药水规则按物品换内容（{@code PotionBrewing.Mix<Item>} 只比物品本身），
  * 拿瓶粗制的药水去酿只会得到一只 {@code minecraft:potion} 里装着本模组的药水，
@@ -20,7 +20,7 @@ import net.neoforged.neoforge.common.brewing.IBrewingRecipe;
  *
  * <p>只认普通瓶：喷溅与滞留那两档照原版规矩从成品瓶换，不从粗制的药水换
  */
-public final class ChickweedStabilityBrewing implements IBrewingRecipe {
+public final class StabilityBrewing implements IBrewingRecipe {
     @Override
     public boolean isInput(ItemStack input) {
         return input.is(Items.POTION) && contents(input).is(Potions.AWKWARD);
@@ -28,7 +28,7 @@ public final class ChickweedStabilityBrewing implements IBrewingRecipe {
 
     @Override
     public boolean isIngredient(ItemStack ingredient) {
-        return ingredient.is(FairyDianthus.STELLARIA_VEGES_ITEM.get());
+        return ingredient.is(Materials.RAINBOW_FISH.get());
     }
 
     @Override

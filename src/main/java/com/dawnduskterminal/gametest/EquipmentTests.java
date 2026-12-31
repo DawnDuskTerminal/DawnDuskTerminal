@@ -253,6 +253,19 @@ public final class EquipmentTests {
     }
 
     @GameTest(template = "ddt_empty")
+    public static void carminiteMeleePoison(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        for (var entry : ModEquipment.sets().get("carminite").items()) {
+            if (entry.get() instanceof ArmorItem armor)
+                player.setItemSlot(armor.getEquipmentSlot(), new ItemStack(armor));
+        }
+        var cow = helper.spawnWithNoFreeWill(EntityType.COW, 4, 2, 4);
+        cow.hurt(player.damageSources().playerAttack(player), 2);
+        helper.assertTrue(cow.hasEffect(net.minecraft.world.effect.MobEffects.POISON), "穿戴全套砷铅铁盔甲时近战应当使目标中毒。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
     public static void carminiteEquipmentIsRegistered(GameTestHelper helper) {
         helper.assertTrue(
                 Experiment052.CARMINITE_BALL.get().getCategory() == MobCategory.MISC,
@@ -264,10 +277,13 @@ public final class EquipmentTests {
                 Experiment046.ITEM.get() instanceof CarminiteStaffItem,
                 "the reactor staff must be registered as a staff");
 
-        // 三项都是源 mod 的硬数值：128 耐久、恒定光效、攻速 -3.5
         ItemStack staff = new ItemStack(Experiment046.ITEM.get());
         helper.assertTrue(staff.getMaxDamage() == 128, "staff durability must be 128, got " + staff.getMaxDamage());
-        helper.assertTrue(staff.hasFoil(), "staff must always have the enchantment glint");
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand, staff);
+        helper.assertTrue(staff.use(helper.getLevel(), player, hand).getResult().consumesAction(), "背包没有弹药时仍应能发射砷铅铁球。");
+        helper.assertTrue(!staff.hasFoil(), "未附魔的权杖不应显示附魔光效。");
         helper.assertTrue(
                 CarminiteStaffItem.createAttributes().modifiers().stream()
                         .anyMatch(entry -> entry.attribute().value() == Attributes.ATTACK_SPEED.value()

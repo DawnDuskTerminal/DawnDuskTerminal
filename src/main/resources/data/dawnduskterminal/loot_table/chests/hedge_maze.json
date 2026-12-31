@@ -247,13 +247,23 @@
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
-      "entries": [{ "type": "minecraft:item", "name": "dawnduskterminal:melongun" }]
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.30 }],
+      "entries": [{ "type": "minecraft:loot_table", "value": {
+        "pools": [
+          { "rolls": 1, "entries": [{"type": "minecraft:item", "name": "dawnduskterminal:melongun"}] },
+          { "rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:melon", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 4, "max": 32}}]}] }
+        ]
+      } }]
     },
     {
       "rolls": 1,
-      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.15 }],
-      "entries": [{ "type": "minecraft:item", "name": "dawnduskterminal:pumpkingun" }]
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.30 }],
+      "entries": [{ "type": "minecraft:loot_table", "value": {
+        "pools": [
+          { "rolls": 1, "entries": [{"type": "minecraft:item", "name": "dawnduskterminal:pumpkingun"}] },
+          { "rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:pumpkin", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 4, "max": 32}}]}] }
+        ]
+      } }]
     }
   ]
 }

@@ -15,7 +15,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 /**
- * 材料模块的物品：粉尘、宝石、锭、转换粉、皮革、肉块与权杖弹药
+ * 材料模块的物品：粉尘、宝石、锭、转换粉、皮革、肉块与砷铅铁球
  *
  * <p>这些物品只作为合成与炼制的原料或中间产物，行为全部写在物品类与数据包的配方里。
  */
@@ -115,6 +115,9 @@ public final class Materials {
     public static final DeferredItem<Item> SCARLET_MOLYBDENUM_INGOT =
             ITEMS.registerSimpleItem("scarlet_molybdenum_ingot", new Item.Properties());
 
+    public static final DeferredItem<Item> SCARLET_MOLYBDENUM_NUGGET =
+            ITEMS.registerSimpleItem("scarlet_molybdenum_nugget", new Item.Properties());
+
     public static final DeferredItem<Item> HUI_INGOT = ITEMS.registerSimpleItem("hui_ingot", new Item.Properties());
 
     public static final DeferredItem<Item> DIRAC_INGOT = ITEMS.registerSimpleItem("dirac_ingot", new Item.Properties());
@@ -132,24 +135,29 @@ public final class Materials {
     public static final DeferredItem<Item> COOKED_CARMIN_GHAST_MEAT =
             ITEMS.register("cooked_carmin_ghast_meat", () -> new Item(new Item.Properties().food(COOKED_GHAST_MEAT)));
 
-    /** 权杖的弹药，也是合成材料 */
+    /** 砷铅铁球可用作合成材料。 */
     public static final DeferredItem<Item> CARMINITE_BALL =
             ITEMS.registerSimpleItem("carminite_ball", new Item.Properties().rarity(Rarity.UNCOMMON));
 
     /** 「弦」的掉落物，贴图来自模型包里的 string.png */
     public static final DeferredItem<Item> STRING = ITEMS.registerSimpleItem("string", new Item.Properties());
 
-    // 这些材料仅由不稳定液体的专用渔获表产出。
-    public static final DeferredItem<Item> CHEELA = ITEMS.registerSimpleItem("cheela", new Item.Properties());
-    public static final DeferredItem<Item> PURPLE_FISH = ITEMS.registerSimpleItem("purple_fish", new Item.Properties());
-    public static final DeferredItem<Item> RAINBOW_FISH =
-            ITEMS.registerSimpleItem("rainbow_fish", new Item.Properties());
-    public static final DeferredItem<Item> SPOTTED_JELLYFISH =
-            ITEMS.registerSimpleItem("spotted_jellyfish", new Item.Properties());
-    public static final DeferredItem<Item> OUROBOROS_WORM =
-            ITEMS.registerSimpleItem("ouroboros_worm", new Item.Properties());
+    private static final FoodProperties CATCH_FOOD =
+            new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build();
 
-    // 备用物品仅注册物品及外观，不加入创造模式物品栏和渔获表。
+    // 这些材料仅由不稳定液体的专用渔获表产出。
+    public static final DeferredItem<Item> CHEELA =
+            ITEMS.registerSimpleItem("cheela", new Item.Properties().food(CATCH_FOOD));
+    public static final DeferredItem<Item> PURPLE_FISH =
+            ITEMS.registerSimpleItem("purple_fish", new Item.Properties().food(CATCH_FOOD));
+    public static final DeferredItem<Item> RAINBOW_FISH =
+            ITEMS.registerSimpleItem("rainbow_fish", new Item.Properties().food(CATCH_FOOD));
+    public static final DeferredItem<Item> SPOTTED_JELLYFISH =
+            ITEMS.registerSimpleItem("spotted_jellyfish", new Item.Properties().food(CATCH_FOOD));
+    public static final DeferredItem<Item> OUROBOROS_WORM =
+            ITEMS.registerSimpleItem("ouroboros_worm", new Item.Properties().food(CATCH_FOOD));
+
+    // 备用物品不加入渔获表。
     public static final DeferredItem<Item> RESERVED_01 = ITEMS.registerSimpleItem("reserved_01", new Item.Properties());
     public static final DeferredItem<Item> RESERVED_02 = ITEMS.registerSimpleItem("reserved_02", new Item.Properties());
     public static final DeferredItem<Item> RESERVED_03 = ITEMS.registerSimpleItem("reserved_03", new Item.Properties());

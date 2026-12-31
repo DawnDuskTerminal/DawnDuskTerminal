@@ -936,15 +936,41 @@ public final class PortalTeleporterTests {
         withWorlds(helper, (overworld, chrono) -> test.accept(chrono));
     }
 
-    @SuppressWarnings("deprecation")
+    static void withGeneratedChronoLevel(GameTestHelper helper, Consumer<ServerLevel> test) {
+        try (var input = DawnDuskTerminal.class.getResourceAsStream("/data/dawnduskterminal/dimension/chrono.json");
+                var reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+            var stem = LevelStem.CODEC
+                    .parse(
+                            RegistryOps.create(
+                                    JsonOps.INSTANCE, helper.getLevel().registryAccess()),
+                            JsonParser.parseReader(reader))
+                    .getOrThrow();
+            withWorlds(helper, stem, (overworld, chrono) -> test.accept(chrono));
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     private static void withWorlds(GameTestHelper helper, BiConsumer<TrackingLevel, TrackingLevel> test) {
+        var level = helper.getLevel();
+        withWorlds(
+                helper,
+                new LevelStem(
+                        level.dimensionTypeRegistration(),
+                        level.getChunkSource().getGenerator()),
+                test);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void withWorlds(
+            GameTestHelper helper, LevelStem stem, BiConsumer<TrackingLevel, TrackingLevel> test) {
         ServerLevel original = helper.getLevel();
         MinecraftServer server = original.getServer();
         // 独立目录保留供诊断使用；只临时替换服务器维度映射，不修改原世界或删除区块文件。
         try (var storage = LevelStorageSource.createDefault(Files.createTempDirectory("ddt-r01-worlds-"))
                         .createAccess("portal");
                 var overworld = new TrackingLevel(original, storage, Level.OVERWORLD);
-                var chrono = new TrackingLevel(original, storage, ModDimensions.CHRONO)) {
+                var chrono = new TrackingLevel(original, storage, ModDimensions.CHRONO, stem)) {
             var levels = server.forgeGetWorldMap();
             ServerLevel previousOverworld = levels.put(Level.OVERWORLD, overworld);
             ServerLevel previousChrono = levels.put(ModDimensions.CHRONO, chrono);

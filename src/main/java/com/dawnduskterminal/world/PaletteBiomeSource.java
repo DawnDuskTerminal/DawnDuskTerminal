@@ -13,7 +13,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
-import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -33,8 +32,6 @@ import java.util.stream.Stream;
 public final class PaletteBiomeSource extends BiomeSource {
     private static final float FLOATREES_DEPTH = -1.6F;
     private static final long VANILLA_TEMPERATURE_EDGE = Climate.quantizeCoord(1.0F);
-    private static final long DESERT_MIN = Climate.quantizeCoord(0.70F);
-    private static final long WARM_MIDPOINT = Climate.quantizeCoord(0.375F);
     private static final Climate.Parameter HOT = Climate.Parameter.span(1.0F, ChronoTemperature.CLIMATE_LIMIT);
     private static final Climate.Parameter COLD = Climate.Parameter.span(-ChronoTemperature.CLIMATE_LIMIT, -1.0F);
     /** 极温表继续继承的原版路径：水面、河流、洞穴、蘑菇岛。海岸带另由 stony_shore / snowy_beach 换成极带海滩 */
@@ -310,7 +307,7 @@ public final class PaletteBiomeSource extends BiomeSource {
         float tableTemperature = switch (band) {
             case PolarBandLayout.DAWN -> 1.0F;
             case PolarBandLayout.DUSK -> -1.0F;
-            default -> (float) Math.clamp(temperature, -1.0D, 1.0D);
+            default -> ChronoTemperature.ordinaryTemperature(temperature);
         };
         Climate.TargetPoint target = Climate.target(
                 tableTemperature,
@@ -325,16 +322,6 @@ public final class PaletteBiomeSource extends BiomeSource {
             default -> this.preset.value().parameters();
         };
         Holder<Biome> base = parameters.findValue(target);
-        // 仅将普通沙漠让出的区间交给相邻暖档 [0.20, 0.55]，保留同温区的恶地、海洋等原有选点。
-        if (target.temperature() < DESERT_MIN && base.is(Biomes.DESERT)) {
-            base = parameters.findValue(new Climate.TargetPoint(
-                    WARM_MIDPOINT,
-                    target.humidity(),
-                    target.continentalness(),
-                    target.erosion(),
-                    target.depth(),
-                    target.weirdness()));
-        }
         Holder<Biome> replacement = holderReplacements().get(base);
         return replacement != null ? replacement : base;
     }

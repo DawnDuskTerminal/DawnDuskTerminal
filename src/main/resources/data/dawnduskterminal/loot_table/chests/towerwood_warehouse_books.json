@@ -190,8 +190,17 @@
               "components": {
                 "dawnduskterminal:book_origin": "chest"
               }
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 4
+              }
             }
-          ]
+          ],
+          "weight": 4
         },
         {
           "type": "minecraft:item",
@@ -207,7 +216,18 @@
         },
         {
           "type": "minecraft:item",
-          "name": "dawnduskterminal:experiment_058"
+          "name": "dawnduskterminal:experiment_058",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 4
+              }
+            }
+          ]
         },
         {
           "type": "minecraft:item",

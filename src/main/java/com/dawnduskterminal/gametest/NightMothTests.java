@@ -373,6 +373,16 @@ public final class NightMothTests {
     }
 
     @GameTest(template = "ddt_empty", batch = "night_moth")
+    public static void contactWithoutTarget(GameTestHelper helper) {
+        var cow = helper.spawnWithNoFreeWill(EntityType.COW, 8, 4, 8);
+        var moth = launch(helper, playerAtBiteRange(helper, cow.position()));
+        moth.setPos(cow.position().add(0, 0.4, 0));
+        moth.tick();
+        helper.assertTrue(moth.getTarget() == null && cow.getHealth() < cow.getMaxHealth(), "未索敌的夜蛾应当咬伤接触的牛。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty", batch = "night_moth")
     public static void simultaneousBitesHaveIndependentCooldowns(GameTestHelper helper) {
         var target = helper.spawnWithNoFreeWill(EntityType.CREEPER, 8, 4, 8);
         target.setNoGravity(true);

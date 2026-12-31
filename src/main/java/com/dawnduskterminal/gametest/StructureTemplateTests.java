@@ -1800,7 +1800,7 @@ public final class StructureTemplateTests {
      *
      * <ul>
      *   <li>件里的宝箱写的 {@code LootTable} 必须在注册表里；
-     *   <li>模组自己那几张宝箱表必须逐条写着物品，不许出现 {@code minecraft:loot_table} 嵌套引用：
+     *   <li>模组自己那几张宝箱表必须逐条写着物品，只允许内联子表，不允许引用外部表：
      *       开箱掉什么要能在 {@code data/dawnduskterminal/loot_table/chests/} 的那一个文件里逐行读到；
      *   <li>各张表中的所有物品 ID 均须存在于物品注册表中。
      * </ul>
@@ -1870,14 +1870,20 @@ public final class StructureTemplateTests {
                 JsonObject json = JsonParser.parseString(new String(in.readAllBytes(), StandardCharsets.UTF_8))
                         .getAsJsonObject();
                 var discs = new HashSet<ResourceLocation>();
-                for (JsonElement pool : json.getAsJsonArray("pools")) {
+                var pending = new java.util.ArrayDeque<JsonElement>();
+                json.getAsJsonArray("pools").forEach(pending::add);
+                while (!pending.isEmpty()) {
+                    var pool = pending.remove();
                     var weights = new HashMap<ResourceLocation, Integer>();
                     for (JsonElement element : pool.getAsJsonObject().getAsJsonArray("entries")) {
                         JsonObject loot = element.getAsJsonObject();
                         String type = loot.get("type").getAsString();
-                        helper.assertTrue(
-                                !"minecraft:loot_table".equals(type),
-                                name + " 里嵌套引用了 " + loot.get("value") + "，宝箱内容要逐条写在这张表里");
+                        if ("minecraft:loot_table".equals(type)) {
+                            helper.assertTrue(loot.get("value").isJsonObject(), name + " 不得引用外部战利品表。");
+                            loot.getAsJsonObject("value")
+                                    .getAsJsonArray("pools")
+                                    .forEach(pending::add);
+                        }
                         if ("minecraft:item".equals(type)) {
                             ResourceLocation id =
                                     ResourceLocation.parse(loot.get("name").getAsString());

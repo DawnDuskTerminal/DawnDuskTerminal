@@ -222,6 +222,7 @@ public final class ModCreativeTabs {
                         accept(output, Materials.MIXED_CARMINITE.get());
                         accept(output, Materials.CARMINITE_INGOT.get());
                         accept(output, Materials.SCARLET_MOLYBDENUM_INGOT.get());
+                        accept(output, Materials.SCARLET_MOLYBDENUM_NUGGET.get());
                         accept(output, Materials.HUI_INGOT.get());
                         accept(output, Materials.DIRAC_INGOT.get());
                         accept(output, LeatherBlocks.CARMINITE_GHAST_LEATHER_ITEM.get());
@@ -255,6 +256,10 @@ public final class ModCreativeTabs {
                         accept(output, Materials.RAINBOW_FISH.get());
                         accept(output, Materials.SPOTTED_JELLYFISH.get());
                         accept(output, Materials.OUROBOROS_WORM.get());
+                        accept(output, Materials.RESERVED_01.get());
+                        accept(output, Materials.RESERVED_02.get());
+                        accept(output, Materials.RESERVED_03.get());
+                        accept(output, Materials.RESERVED_04.get());
                         accept(output, ExpowheelFleshbook.RING.get());
                         accept(output, ExpowheelFleshbook.ITEM.get());
                         // 115 再生机不是有号的试验物品，排在主栏目这一档机器里

@@ -12,7 +12,8 @@ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 /** 路由只采样二维温度噪声，群系源再按当前晨昏线计算基础温度。 */
 public final class ChronoTemperature implements DensityFunction.SimpleFunction {
     public static final MapCodec<ChronoTemperature> CODEC = MapCodec.unit(new ChronoTemperature(0L));
-    private static final double OFFSET_SCALE = 4000.0D;
+    private static final double OFFSET_SCALE = 3500.0D;
+    private static final double CURVATURE = 0.65D;
     private static final double DETAIL_SCALE = 1280.0D;
     private static final double DETAIL_WEIGHT = 0.15D;
     private static final double EDGE_WEIGHT = 0.18D;
@@ -51,7 +52,13 @@ public final class ChronoTemperature implements DensityFunction.SimpleFunction {
         return distance / OFFSET_SCALE + DETAIL_WEIGHT * noise;
     }
 
-    /** 只用此温度选择气候表，普通表内的群系仍按基础温度匹配。 */
+    /** 普通气候表使用三次映射，以扩大晨昏线附近的温区。 */
+    static float ordinaryTemperature(double temperature) {
+        double p = Math.clamp(temperature, -1.0D, 1.0D);
+        return (float) (p * (1.0D - CURVATURE + CURVATURE * p * p));
+    }
+
+    /** 极带边界仅由未映射的基础温度与怪异度决定。 */
     static double bandTemperature(double temperature, double weirdness) {
         return temperature + EDGE_WEIGHT * Mth.clamp(weirdness, -1.0D, 1.0D);
     }

@@ -32,7 +32,7 @@ public record ChronoTerrain(
     static final int MIN_AQUIFER_Y = AQUIFER_CENTER_Y - AQUIFER_CENTER_VARIATION - AQUIFER_MAX_HALF_THICKNESS;
     static final int MAX_AQUIFER_Y = AQUIFER_CENTER_Y + AQUIFER_CENTER_VARIATION + AQUIFER_MAX_HALF_THICKNESS;
     private static final double TOP_OFFSET = 0.86;
-    private static final double BOTTOM_OFFSET = 0.68;
+    private static final double BOTTOM_OFFSET = -0.738;
     private static final double[] ISLAND_OFFSETS = islandOffsets();
 
     public interface RandomStateAccess {
@@ -60,18 +60,28 @@ public record ChronoTerrain(
         return this.shaped.compute(context);
     }
 
-    private static double[] islandOffsets() {
-        double[] offsets = new double[-BOTTOM_Y];
-        for (int y = BOTTOM_Y; y < 0; y++) {
-            offsets[y - BOTTOM_Y] =
-                    TOP_OFFSET * smoothRamp(y, -16, -4) - BOTTOM_OFFSET * (1 - smoothRamp(y, BOTTOM_Y, -51));
-        }
-        return offsets;
-    }
+    private record OffsetPoint(int y, double value) {}
 
-    private static double smoothRamp(int y, int from, int to) {
-        double t = Mth.clamp((double) (y - from) / (to - from), 0, 1);
-        return t * t * (3 - 2 * t);
+    private static double[] islandOffsets() {
+        OffsetPoint[] points = {
+            new OffsetPoint(-1, TOP_OFFSET),
+            new OffsetPoint(-2, 0.256),
+            new OffsetPoint(-5, -0.009),
+            new OffsetPoint(-8, -0.121),
+            new OffsetPoint(-52, -0.224),
+            new OffsetPoint(-61, -0.446),
+            new OffsetPoint(-63, BOTTOM_OFFSET)
+        };
+        double[] offsets = new double[-BOTTOM_Y];
+        for (int i = 1; i < points.length; i++) {
+            OffsetPoint from = points[i - 1];
+            OffsetPoint to = points[i];
+            for (int y = from.y; y > to.y; y--) {
+                offsets[y - BOTTOM_Y] = from.value + (to.value - from.value) * (from.y - y) / (from.y - to.y);
+            }
+        }
+        offsets[1] = BOTTOM_OFFSET;
+        return offsets;
     }
 
     boolean hasColumnWetness() {
@@ -127,7 +137,7 @@ public record ChronoTerrain(
 
     @Override
     public double minValue() {
-        double underground = Math.min(this.islands.minValue(), this.strata.minValue()) - BOTTOM_OFFSET;
+        double underground = Math.min(this.islands.minValue(), this.strata.minValue()) + BOTTOM_OFFSET;
         return Math.min(-1, Math.min(this.shaped.minValue(), underground));
     }
 

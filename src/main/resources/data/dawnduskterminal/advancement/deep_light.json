@@ -17,30 +17,7 @@
   },
   "criteria": {
     "done": {
-      "trigger": "minecraft:location",
-      "conditions": {
-        "player": [
-          {
-            "condition": "minecraft:location_check",
-            "predicate": {
-              "dimension": "dawnduskterminal:chrono"
-            }
-          },
-          {
-            "condition": "minecraft:inverted",
-            "term": {
-              "condition": "minecraft:location_check",
-              "predicate": {
-                "position": {
-                  "y": {
-                    "min": -10
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
+      "trigger": "minecraft:impossible"
     }
   }
 }

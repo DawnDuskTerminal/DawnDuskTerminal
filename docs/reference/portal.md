@@ -160,11 +160,11 @@
 
 若实体不过门，则按实体刻计数每 40 tick 造成 2 点 `stability` 伤害，并播放 `portal_hurt`。
 
-药水家族照原版的档位排，原料只有繁缕菜一种：
+稳定药水以纵纹锦为基础原料。
 
 | 形态 | ID | 时长 | 炼药配方 |
 |---|---|---|---|
-| 本型 | `dawnduskterminal:stability` | 3 分钟（3600 tick） | 粗制的药水 + 繁缕菜 |
+| 本型 | `dawnduskterminal:stability` | 3 分钟（3600 tick） | 粗制的药水 + 纵纹锦 |
 | 延长型 | `dawnduskterminal:long_stability` | 8 分钟（9600 tick） | 本型 + 红石 |
 | 喷溅型 | 物品 `stability_splash_potion` | 随瓶内的药水内容 | 本型 + 火药 |
 | 滞留型 | 物品 `stability_lingering_potion` | 随瓶内的药水内容 | 喷溅型 + 龙息 |
@@ -274,12 +274,12 @@ Minecraft 把声音交给 OpenAL，而 OpenAL 对多声道缓冲区不做空间�
 
 `portal_open` 用于开门。
 
-`portal_enter` 与 `portal_exit` 已注册并借用 `portal_open` 的音频，当前没有调用点；
+`portal_enter` 与 `portal_exit` 已注册并借用 `portal_open` 的音频，当前没有调用点，也未配置字幕。
 进入与离开暂由 `minecraft:block.portal.travel` 发声。
 
 `portal_hurt` 用于受侵蚀，也用于 [淋雨伤害](weather.md#淋雨伤害)。
 
-`chrono_ambient` 是维度环境音，暂借用 `carminite_field` 的音频。
+`chrono_ambient` 是维度环境音，暂借用 `carminite_field` 的音频，尚未接入播放逻辑，也未配置字幕。
 
 `requiem/*` 曲目均为单声道，声音以施放者或唱片机为中心，在 32 格内线性衰减。
 这与原版一致：唱片 `records/*` 是单声道（它挂在唱片机上，要随距离衰减），

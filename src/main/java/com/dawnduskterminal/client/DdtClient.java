@@ -147,12 +147,14 @@ import com.dawnduskterminal.modules.trophy.content.Paintings;
 import com.dawnduskterminal.modules.trophy.content.Trophies;
 import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
 import com.dawnduskterminal.registry.ModBlockEntities;
+import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModParticles;
 import com.dawnduskterminal.registry.ModPotions;
 import com.dawnduskterminal.registry.ModScorchingTwilight;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoPlantTints;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.particle.WakeParticle;
@@ -170,6 +172,7 @@ import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -183,9 +186,11 @@ import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.FoliageColor;
 import net.minecraft.world.level.GrassColor;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
@@ -202,11 +207,32 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.ToIntBiFunction;
 
 public final class DdtClient {
+    private static boolean checkedShaders;
+
     private DdtClient() {}
+
+    private static void checkShaders(ClientTickEvent.Post event) {
+        if (checkedShaders) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null || client.level.dimension() != ModDimensions.CHRONO) return;
+        checkedShaders = true;
+        for (String id : new String[] {"iris", "oculus"}) {
+            var mod = ModList.get().getModContainerById(id);
+            if (mod.isPresent()) {
+                client.player.displayClientMessage(
+                        Component.translatable(
+                                "message.dawnduskterminal.shader_warning",
+                                mod.get().getModInfo().getDisplayName()),
+                        false);
+                return;
+            }
+        }
+    }
 
     public static void init(IEventBus modBus) {
         // 只在断开连接时清：换维度仍属同一存档 群系注册表与晨昏线都没变 清了反而会短暂退回兜底值
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            checkedShaders = false;
             ChronoFoliageColors.clearCache();
             ChronoLineState.resetClientLine();
             ChronoMusic.clear();
@@ -224,6 +250,7 @@ public final class DdtClient {
             GreatHornSound.clear();
             RagdollDragClient.clear();
         });
+        NeoForge.EVENT_BUS.addListener(DdtClient::checkShaders);
         NeoForge.EVENT_BUS.addListener(ChronoMusic::select);
         NeoForge.EVENT_BUS.addListener(ChronoFilmCommand::register);
         NeoForge.EVENT_BUS.addListener(ChronoLoadingScreen::onSkipKey);

@@ -8,6 +8,7 @@ import com.dawnduskterminal.world.ChronoRain;
 import com.dawnduskterminal.world.ChronoTerrain;
 import com.dawnduskterminal.world.PaletteBiomeSource;
 import com.dawnduskterminal.world.PolarBandLayout;
+import com.dawnduskterminal.world.SkyIslandClouds;
 import com.dawnduskterminal.world.SkyIslandDensity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -18,8 +19,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 public final class ExplorationAdvancements {
-    private static final ResourceKey<Biome> SKY_GATE =
-            ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("floatrees"));
     private static final ResourceKey<Biome> MUSHROOM_FIELDS =
             ResourceKey.create(Registries.BIOME, DawnDuskTerminal.id("mushroom_fields"));
 
@@ -27,20 +26,25 @@ public final class ExplorationAdvancements {
 
     public static void tick(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        if (level.dimension() != ModDimensions.CHRONO || (player.tickCount + player.getId()) % 20 != 0) return;
+        if (level.dimension() != ModDimensions.CHRONO) return;
+        // 短暂越过高度边界、进入群系或落地也应计入探索进度。
+        if (player.getY() < -10) ChronoAdvancements.award(player, "deep_light");
         BlockPos pos = player.blockPosition();
         var biome = level.getBiome(pos);
         var random = level.getChunkSource().randomState();
-        if (biome.is(SKY_GATE) && player.onGround() && !player.isPassenger()) {
-            BlockPos support = player.mainSupportingBlockPos.orElse(null);
-            if (support != null && standsOnIsland(level, support, SkyIslandDensity.of(random))) {
-                ChronoAdvancements.award(player, "sky_gate");
-            }
+        // 群系由气候深度决定，较低的天然空岛仍可能属于森林等地表群系。
+        if (pos.getY() >= SkyIslandClouds.ISLAND_MIN_TOP_Y
+                && player.onGround()
+                && !player.isPassenger()
+                && pending(player, "sky_gate")
+                && standsOnIsland(level, player.getOnPos(), SkyIslandDensity.of(random))) {
+            ChronoAdvancements.award(player, "sky_gate");
         }
 
         var terrain = ((ChronoTerrain.RandomStateAccess) (Object) random).ddt$chronoTerrain();
         if (biome.is(PaletteBiomeSource.WILD_VOID)
                 || (terrain != null
+                        && pending(player, "wild_void")
                         && terrain.voidDensity(
                                         new DensityFunction.SinglePointContext(pos.getX(), pos.getY(), pos.getZ()))
                                 < 0)) {
@@ -76,11 +80,19 @@ public final class ExplorationAdvancements {
         }
     }
 
+    private static boolean pending(ServerPlayer player, String path) {
+        var entry = player.server.getAdvancements().get(DawnDuskTerminal.id(path));
+        return entry != null
+                && !player.getAdvancements().getOrStartProgress(entry).isDone();
+    }
+
     private static boolean standsOnIsland(ServerLevel level, BlockPos support, SkyIslandDensity islands) {
-        int x = support.getX();
-        int y = support.getY();
-        int z = support.getZ();
-        // 空岛表层可覆雪，生成器判定岛列时也会取顶面以下一格。
-        return islands.isIsland(x, y, z) || (!level.isEmptyBlock(support.below()) && islands.isIsland(x, y - 1, z));
+        // 岛面可能覆盖植被、积雪或建筑。沿连续方块向下查找岛体，遇到空气即排除悬空平台。
+        var cursor = support.mutable();
+        while (cursor.getY() >= SkyIslandClouds.ISLAND_MIN_TOP_Y && !level.isEmptyBlock(cursor)) {
+            if (islands.isIsland(cursor.getX(), cursor.getY(), cursor.getZ())) return true;
+            cursor.move(0, -1, 0);
+        }
+        return false;
     }
 }

@@ -27,6 +27,7 @@ import java.util.SplittableRandom;
 @PrefixGameTestTemplate(false)
 public final class PolarBandSurveyTests {
     private static final int SEEDS = 32;
+    private static final int TARGET_DISTANCE = 2625;
     private static final int RANGE = 8192;
     private static final int STEP = 32;
 
@@ -66,8 +67,9 @@ public final class PolarBandSurveyTests {
             int median = (samples[SEEDS / 2 - 1] + samples[SEEDS / 2]) / 2;
             String label = side == PolarBandLayout.DAWN ? "极昼" : "极夜";
             DawnDuskTerminal.LOGGER.info("{}最近陆地距离的中位数为 {} 格，样本为 {}。", label, median, Arrays.toString(samples));
-            helper.assertTrue(Math.abs(median - 3000) <= 400, label + "最近陆地距离的中位数偏离目标，实测为 " + median);
-            helper.assertTrue(samples[0] < 3000 && samples[SEEDS - 1] > 3000, label + "的最近陆地应允许越过统计分界。");
+            helper.assertTrue(Math.abs(median - TARGET_DISTANCE) <= 350, label + "最近陆地距离的中位数偏离目标，实测为 " + median);
+            helper.assertTrue(
+                    samples[0] < TARGET_DISTANCE && samples[SEEDS - 1] > TARGET_DISTANCE, label + "的最近陆地应允许越过统计分界。");
         }
         helper.succeed();
     }

@@ -1,8 +1,8 @@
 package com.dawnduskterminal.advancement;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.progression.BossProgress;
 import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.ModDimensions;
 import com.dawnduskterminal.registry.ModEffects;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.component.DataComponents;
@@ -28,12 +28,13 @@ public final class ChronoAdvancements {
         }
     }
 
-    /** 旧存档中的首领击杀记录可用于完成新进度树的根节点。 */
-    public static void restoreBossProgress(ServerPlayer player) {
-        BossProgress progress = player.getExistingDataOrNull(ModAttachments.BOSS_PROGRESS);
-        if (progress != null && progress.anyDefeated()) {
-            award(player, "root", progress.hydra() ? "hydra" : progress.urGhast() ? "ur_ghast" : "snow_queen");
+    /** 登录时只根据现存记录和所在维度补发可确认的进度。 */
+    public static void restoreProgress(ServerPlayer player) {
+        boolean visitedDawn = Boolean.TRUE.equals(player.getExistingDataOrNull(ModAttachments.VISITED_POLAR_DAWN));
+        if (visitedDawn || player.level().dimension() == ModDimensions.CHRONO) {
+            award(player, "enter_chrono", "entered");
         }
+        if (visitedDawn) award(player, "polar_dawn");
     }
 
     public static void onEffectAdded(MobEffectEvent.Added event) {

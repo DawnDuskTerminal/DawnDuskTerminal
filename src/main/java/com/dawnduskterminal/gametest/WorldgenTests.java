@@ -251,7 +251,7 @@ public final class WorldgenTests {
                 var expected = new SimplexNoise(new XoroshiroRandomSource(seed)
                         .forkPositional()
                         .fromHashOf(DawnDuskTerminal.id("temperature_detail")));
-                for (int d : new int[] {-16000, -4000, -2000, 0, 2000, 4000, 16000}) {
+                for (int d : new int[] {-16000, -3500, -2000, 0, 2000, 3500, 16000}) {
                     int z = 100 + d;
                     double detail = expected.getValue(300 / 1280.0D, z / 1280.0D);
                     double raw =
@@ -264,7 +264,7 @@ public final class WorldgenTests {
                                             == detail,
                             "区块与结构使用的二维温度噪声应与世界种子对应。");
                     helper.assertTrue(
-                            ChronoTemperature.shift(raw, 300, z) == d / 4000.0D + 0.15D * detail,
+                            ChronoTemperature.shift(raw, 300, z) == d / 3500.0D + 0.15D * detail,
                             "全域温度应叠加一次细节噪声，且不得钳制远端温度。");
                 }
             }
@@ -1125,12 +1125,12 @@ public final class WorldgenTests {
             helper.assertTrue(
                     leaked.isEmpty(), "these biomes were not substituted out of " + sampled + " samples: " + leaked);
 
-            // 0.70 仍应选中沙漠，向晨昏线移动一个气候单元后应选中相邻暖档的同位置群系。
+            // 法向距离为 2660 格和 2656 格时，映射温度分别约为 0.5513 和 0.5496，分处原版沙漠下限两侧。
             ResourceKey<Biome> vanillaDesert =
                     ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace("desert"));
             ResourceKey<Biome> desert =
                     ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(MOD_ID, "desert"));
-            int hotQuartX = quartAtTemperature(0.70D);
+            int hotQuartX = QuartPos.fromBlock(2660);
             int desertSamples = 0;
             for (double humidity : new double[] {-1.0D, -0.5D}) {
                 for (double continentalness : new double[] {0.3D, 1.0D}) {
@@ -1200,7 +1200,8 @@ public final class WorldgenTests {
         try {
             int compared = 0;
             int temperatureChanged = 0;
-            for (int quartX : new int[] {-875, -500, -200, 0, 200, 500, 875}) {
+            // 在气候坐标 605 处，细节噪声取 0.3 和 0.6 时，映射温度分处 0.55 两侧。
+            for (int quartX : new int[] {-875, -500, -200, 0, 200, 500, 605, 875}) {
                 for (int quartZ : new int[] {-200, 0, 200}) {
                     for (double humidity : new double[] {-1.0D, 0.0D, 1.0D}) {
                         for (double weirdness : new double[] {-1.0D, 0.0D, 1.0D}) {
@@ -1268,13 +1269,13 @@ public final class WorldgenTests {
                     }
                 }
             }
-            // 温度为 0.54 时，即使怪异度达到上限，也不应将暖档推入沙漠温区。
+            // 映射温度略低于 0.55 时，即使怪异度达到上限，也不应将暖档推入沙漠温区。
             var climate = constantSampler(0.0D, -0.7D, 0.1D, 0.4D, 1.0D);
-            var ordinary = source.getNoiseBiome(quartAtTemperature(0.54D), 16, 0, climate);
+            var ordinary = source.getNoiseBiome(QuartPos.fromBlock(2656), 16, 0, climate);
             var expected = source.preset()
                     .value()
                     .parameters()
-                    .findValue(Climate.target(0.54F, -0.7F, 0.1F, 0.4F, 0.0F, 1.0F));
+                    .findValue(Climate.target(0.5496F, -0.7F, 0.1F, 0.4F, 0.0F, 1.0F));
             helper.assertTrue(
                     ordinary.is(DawnDuskTerminal.id(
                             expected.unwrapKey().orElseThrow().location().getPath())),
@@ -1667,7 +1668,7 @@ public final class WorldgenTests {
 
     /** 法向为正 X 且细节噪声为零时，由距离指定基础温度。 */
     private static int quartAtTemperature(double temperature) {
-        return QuartPos.fromBlock((int) Math.round(temperature * 4000.0D));
+        return QuartPos.fromBlock((int) Math.round(temperature * 3500.0D));
     }
 
     private static Climate.Sampler pointSampler(Climate.ParameterPoint point) {

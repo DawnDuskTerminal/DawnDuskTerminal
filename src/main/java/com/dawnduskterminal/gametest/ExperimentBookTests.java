@@ -56,6 +56,35 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public final class ExperimentBookTests {
     @GameTest(template = "ddt_empty")
+    public static void repairWithMatchingBook(GameTestHelper helper) {
+        for (var item : List.of(
+                Experiment043.ITEM.get(),
+                Experiment057.ITEM.get(),
+                Experiment066.ITEM.get(),
+                Experiment095.ITEM.get(),
+                ExpowheelFleshbook.ITEM.get())) {
+            var weapon = new ItemStack(item);
+            boolean flesh = weapon.is(Experiment095.ITEM.get()) || weapon.is(ExpowheelFleshbook.ITEM.get());
+            var book = new ItemStack(flesh ? Experiment079.ITEM.get() : Experiment042.ITEM.get());
+            var wrong = new ItemStack(flesh ? Experiment042.ITEM.get() : Experiment079.ITEM.get());
+            wrong.set(ModDataComponents.BOOK_ORIGIN, Origin.CHEST);
+            weapon.setDamageValue(5);
+            helper.assertTrue(craft(helper, weapon, wrong).isEmpty(), "异种书籍不应修复武器。");
+            for (var origin : Origin.values()) {
+                book.set(ModDataComponents.BOOK_ORIGIN, origin);
+                var result = craft(helper, book, weapon);
+                if (origin == Origin.BLANK) {
+                    helper.assertTrue(result.isEmpty(), "空白书不应修复武器。");
+                } else {
+                    helper.assertTrue(result.is(item) && !result.isDamaged(), "对应书籍应当修复武器。");
+                    helper.assertTrue(craft(helper, result, book).isEmpty(), "耐久度已满时不应消耗书籍。");
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
     public static void onlyChestOriginalsCanBeCopied(GameTestHelper helper) {
         var level = helper.getLevel();
         var table = level.getServer()

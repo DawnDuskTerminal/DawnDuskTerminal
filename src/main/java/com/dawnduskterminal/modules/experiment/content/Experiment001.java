@@ -37,7 +37,8 @@ public final class Experiment001 {
                     .sound(SoundType.WOOD)
                     .ignitedByLava());
 
-    public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK);
+    public static final DeferredItem<BlockItem> ITEM =
+            ITEMS.register(ID, () -> ExperimentItemSupport.describedBlock(BLOCK.get()));
 
     /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
     public static void touch() {}

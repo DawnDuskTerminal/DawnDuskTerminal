@@ -158,7 +158,10 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
                 Vec3 point = start.lerp(position(), random.nextDouble());
                 level().addParticle(ParticleTypes.GLOW, point.x, point.y + getBbHeight() / 2, point.z, 0, 0, 0);
             }
-        } else if (isAlive() && !combatFlight && (horizontalCollision || verticalCollision)) {
+        } else if (isAlive() && tickCount >= nextAttack) {
+            biteOnContact(start);
+        }
+        if (!level().isClientSide && isAlive() && !combatFlight && (horizontalCollision || verticalCollision)) {
             // 碰撞发生在移动之后。重新检查落点周围的敌情，遮挡和隐身仅影响追击。
             combatFlight = getTarget() != null || nearestEnemy(nearbyEnemies) != null;
             if (!combatFlight) tryPlaceMoonworm(start);
@@ -166,6 +169,33 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
         if (!level().isClientSide && tickCount >= LIFETIME && !isRemoved()) {
             discard();
         }
+    }
+
+    private void biteOnContact(Vec3 start) {
+        Vec3 center = getBoundingBox().getCenter();
+        Vec3 from = center.add(start.subtract(position()));
+        var swept = getBoundingBox().expandTowards(from.subtract(center));
+        LivingEntity first = null;
+        double distance = Double.POSITIVE_INFINITY;
+        for (var other : level().getEntitiesOfClass(LivingEntity.class, swept)) {
+            if (other == owner
+                    || other instanceof NightMothEntity
+                    || !canAttack(other)
+                    || GhastKin.isKin(owner, other)
+                    || owner != null && owner.isAlliedTo(other)
+                    || owner instanceof Player player
+                            && other instanceof Player target
+                            && !player.canHarmPlayer(target)) continue;
+            var box = other.getBoundingBox().inflate(getBbWidth() / 2, getBbHeight() / 2, getBbWidth() / 2);
+            double hit = box.contains(from)
+                    ? 0
+                    : box.clip(from, center).map(from::distanceToSqr).orElse(Double.POSITIVE_INFINITY);
+            if (hit < distance) {
+                first = other;
+                distance = hit;
+            }
+        }
+        if (first != null) bite(first);
     }
 
     /** 根据实际受阻的运动分量确定接触面，碰撞箱边缘擦到方块时也能找到支撑方块。 */
@@ -236,6 +266,10 @@ public final class NightMothEntity extends FlyingMob implements TraceableEntity 
         }
 
         setDeltaMovement(Vec3.ZERO);
+        bite(target);
+    }
+
+    private void bite(LivingEntity target) {
         if (tickCount < nextAttack) return;
         nextAttack = tickCount + ATTACK_INTERVAL;
         target.hurt(new Bite(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE));

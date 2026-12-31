@@ -94,7 +94,7 @@ public final class DdtServerEvents {
 
     /**
      * 铁砧：创造模式玩家本来可以无视 {@code supportsEnchantment} 直接合上任意附魔，
-     * 权杖每发都要消耗弹药，无限对它没有意义，所以在结果算出来之前就拦掉
+     * 权杖无需弹药，故禁止通过铁砧附加无限附魔。
      */
     public static void onAnvilUpdate(AnvilUpdateEvent event) {
         if (!event.getLeft().is(Experiment046.ITEM.get())) {
@@ -290,7 +290,7 @@ public final class DdtServerEvents {
 
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            ChronoAdvancements.restoreBossProgress(player);
+            ChronoAdvancements.restoreProgress(player);
             ensureLine(player.server);
             PacketDistributor.sendToPlayer(player, new ChronoLinePayload(ChronoLineState.serverLine()));
         }

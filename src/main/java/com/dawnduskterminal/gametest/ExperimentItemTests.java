@@ -773,6 +773,20 @@ public final class ExperimentItemTests {
         helper.succeed();
     }
 
+    @GameTest(template = "ddt_empty")
+    public static void blockAndBookDescriptionsUseTheirNameKeys(GameTestHelper helper) {
+        for (String number : new String[] {"001", "051", "069", "042", "079"}) {
+            Item item = BuiltInRegistries.ITEM.get(com.dawnduskterminal.DawnDuskTerminal.id("experiment_" + number));
+            String key = item.getDescriptionId() + ".desc";
+            helper.assertTrue(hasTooltipKey(item, key), "缺少解释文 " + key);
+            for (String lang : new String[] {"zh_cn", "en_us"}) {
+                JsonObject words = readJson(helper, "/assets/dawnduskterminal/lang/" + lang + ".json");
+                helper.assertTrue(words.has(key), lang + " 缺少解释文 " + key);
+            }
+        }
+        helper.succeed();
+    }
+
     /**
      * 被点了名的那几个号各自挂着那行描述：059 铂催化网格、060 金探针、015 银胶带、003 铜卡尺
      *

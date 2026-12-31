@@ -7,6 +7,7 @@ import com.dawnduskterminal.modules.experiment.block.entity.Experiment051BlockEn
 import com.dawnduskterminal.modules.experiment.content.Experiment017;
 import com.dawnduskterminal.modules.experiment.content.Experiment051;
 import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -51,6 +52,18 @@ import twilightforest.init.TFItems;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class Experiment051Tests {
+    @GameTest(template = "ddt_empty")
+    public static void activeLeatherUncraftsIntoLeatherAndNugget(GameTestHelper helper) {
+        var plan = UncraftingResolver.resolve(
+                helper.getLevel(), new ItemStack(LeatherBlocks.CARMINITED_LEATHER_ITEM.get()));
+        helper.assertTrue(
+                plan.inputCount() == 1
+                        && plan.products().get(0).is(LeatherBlocks.CARMINITE_GHAST_LEATHER_ITEM.get())
+                        && plan.products().get(1).is(Materials.SCARLET_MOLYBDENUM_NUGGET.get()),
+                "活性恶魂皮应当拆解为高塔恶魂皮与绯色钼粒。");
+        helper.succeed();
+    }
+
     private static final String SUBJECT = "dawnduskterminal:experiment_051";
 
     @GameTest(template = "ddt_empty")

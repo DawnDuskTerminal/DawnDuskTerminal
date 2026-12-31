@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
@@ -92,7 +91,8 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
                     if (!state.is(PortalWaterfall.BLOCK.get())) {
                         continue;
                     }
-                    int length = state.getValue(PortalWaterfallBlock.LENGTH);
+                    int length = WaterfallFade.visibleLength(
+                            state.getValue(PortalWaterfallBlock.LENGTH), anchor.getY(), level.getMinBuildHeight());
                     int variant = state.getValue(PortalWaterfallBlock.FLUID).ordinal();
                     int bottom = Math.max(minY, anchor.getY() - length + 1);
                     int top = Math.min(maxY, anchor.getY());
@@ -314,8 +314,7 @@ public final class PortalWaterfallMesh implements AddSectionGeometryEvent.Additi
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
-            float t = Mth.clamp(1 - (depth + 1 - (y - baseY)) / length, 0, 1);
-            opacity = t * t;
+            opacity = WaterfallFade.opacity(length, depth, y - baseY);
             return super.addVertex(x, y, z);
         }
 

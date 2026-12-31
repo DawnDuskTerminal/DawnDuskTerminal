@@ -5,6 +5,7 @@ import com.dawnduskterminal.crafting.TagSmeltingRecipe;
 import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
 import com.dawnduskterminal.modules.equipment.crafting.StringFishingRodRecipe;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.crafting.BookRepairRecipe;
 import com.dawnduskterminal.modules.experiment.crafting.ExpowheelRingRecipe;
 import com.dawnduskterminal.modules.machine.crafting.TowerKeyShapedRecipe;
 import com.mojang.serialization.MapCodec;
@@ -12,6 +13,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -57,6 +59,10 @@ public final class ModRecipeSerializers {
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<StringFishingRodRecipe>>
             STRING_FISHING_ROD = SERIALIZERS.register(StringFishingRod.ID, StringFishingRodRecipe.Serializer::new);
+
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<BookRepairRecipe>>
+            BOOK_REPAIR = SERIALIZERS.register(
+                    "book_repair", () -> new SimpleCraftingRecipeSerializer<>(BookRepairRecipe::new));
 
     private ModRecipeSerializers() {}
 

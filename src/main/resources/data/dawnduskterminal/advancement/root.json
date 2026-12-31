@@ -19,27 +19,27 @@
   },
   "criteria": {
     "ur_ghast": {
-      "trigger": "minecraft:player_killed_entity",
+      "trigger": "minecraft:inventory_changed",
       "conditions": {
-        "entity": {
-          "type": "twilightforest:ur_ghast"
-        }
+        "items": [
+          { "items": "dawnduskterminal:ur_ghast_trophy" }
+        ]
       }
     },
     "hydra": {
-      "trigger": "minecraft:player_killed_entity",
+      "trigger": "minecraft:inventory_changed",
       "conditions": {
-        "entity": {
-          "type": "twilightforest:hydra"
-        }
+        "items": [
+          { "items": "dawnduskterminal:hydra_trophy" }
+        ]
       }
     },
     "snow_queen": {
-      "trigger": "minecraft:player_killed_entity",
+      "trigger": "minecraft:inventory_changed",
       "conditions": {
-        "entity": {
-          "type": "twilightforest:snow_queen"
-        }
+        "items": [
+          { "items": "dawnduskterminal:snow_queen_trophy" }
+        ]
       }
     }
   },

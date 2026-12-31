@@ -38,6 +38,10 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 制作方法见[书籍与符文配方](../../reference/crafting/recipes.md#书籍与符文)。
 104 的半块不进入创造栏。
 
+001、051、069 的悬浮提示读取方块名称键末尾附加 `.desc` 后得到的解释文键。
+042、079 的各类书籍共用各自编号的解释文，空白原本仅以 `.blank` 区分名称。
+上述五条解释文均保留作者原文，英文语言文件暂时沿用原文。
+
 | 内容 | 目录 |
 |---|---|
 | 方块状态 | `assets/dawnduskterminal/blockstates/` |

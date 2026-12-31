@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
+import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.registry.ModEffects;
 import com.dawnduskterminal.registry.ModPotions;
 import com.mojang.authlib.GameProfile;
@@ -132,28 +132,28 @@ public final class StabilityPotionTests {
         helper.succeed();
     }
 
-    /** 繁缕菜是起手原料；火药与龙息负责两种瓶型，与原版同一套规则 */
+    /** 纵纹锦是起手原料；火药与龙息负责两种瓶型，与原版同一套规则 */
     @GameTest(template = "ddt_empty")
-    public static void chickweedBrewsAndContainerRulesApply(GameTestHelper helper) {
+    public static void rainbowFishBrewsAndContainerRulesApply(GameTestHelper helper) {
         PotionBrewing brewing = helper.getLevel().potionBrewing();
-        ItemStack veges = new ItemStack(FairyDianthus.STELLARIA_VEGES_ITEM.get());
-        helper.assertTrue(brewing.isIngredient(veges), "stellaria_veges must count as a brewing ingredient");
+        ItemStack fish = new ItemStack(Materials.RAINBOW_FISH.get());
+        helper.assertTrue(brewing.isIngredient(fish), "rainbow_fish must count as a brewing ingredient");
 
-        // 水瓶子 + 繁缕菜 → 平凡药水（原版的失败分支，与糖、岩浆膏那批一致）
+        // 水瓶子 + 纵纹锦 → 平凡药水（原版的失败分支，与糖、岩浆膏那批一致）
         ItemStack water = bottle(Items.POTION, Potions.WATER);
-        helper.assertTrue(brewing.hasMix(water, veges), "water + stellaria_veges must be a recognised mix");
-        PotionContents mundane = mixContents(brewing, veges, water);
+        helper.assertTrue(brewing.hasMix(water, fish), "water + rainbow_fish must be a recognised mix");
+        PotionContents mundane = mixContents(brewing, fish, water);
         helper.assertTrue(
                 mundane.is(Potions.MUNDANE),
-                "water + stellaria_veges must brew minecraft:mundane, got " + mundane.potion());
+                "water + rainbow_fish must brew minecraft:mundane, got " + mundane.potion());
 
-        // 粗制的药水 + 繁缕菜 → 稳定药水（本型），产物落到模组自己那瓶上
+        // 粗制的药水 + 纵纹锦 → 稳定药水（本型），产物落到模组自己那瓶上
         ItemStack awkward = bottle(Items.POTION, Potions.AWKWARD);
-        helper.assertTrue(brewing.hasMix(awkward, veges), "awkward + stellaria_veges must be a recognised mix");
-        ItemStack brewed = brewing.mix(veges, awkward);
+        helper.assertTrue(brewing.hasMix(awkward, fish), "awkward + rainbow_fish must be a recognised mix");
+        ItemStack brewed = brewing.mix(fish, awkward);
         helper.assertTrue(
                 brewed.is(ModPotions.STABILITY_POTION.get()),
-                "awkward + stellaria_veges must brew dawnduskterminal:stability_potion, got " + brewed);
+                "awkward + rainbow_fish must brew dawnduskterminal:stability_potion, got " + brewed);
         PotionContents stability = contents(brewed);
         helper.assertTrue(
                 stability.is(ModPotions.STABILITY),

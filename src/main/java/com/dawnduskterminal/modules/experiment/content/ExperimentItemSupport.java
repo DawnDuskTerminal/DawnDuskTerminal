@@ -10,8 +10,12 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 import java.util.List;
@@ -56,6 +60,17 @@ public final class ExperimentItemSupport {
                                 AttributeModifier.Operation.ADD_VALUE),
                         EquipmentSlotGroup.MAINHAND)
                 .build();
+    }
+
+    static BlockItem describedBlock(Block block) {
+        return new BlockItem(block, new Item.Properties()) {
+            @Override
+            public void appendHoverText(
+                    ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                super.appendHoverText(stack, context, tooltip, flag);
+                describe(tooltip, getDescriptionId() + ".desc");
+            }
+        };
     }
 
     public static void describe(List<Component> tooltip, String key) {

@@ -119,6 +119,9 @@ public final class StringFishingRodTests {
             helper.assertTrue(drops.size() == 1 && drops.getFirst().getCount() == 1, "每次应当只钓起一个物品。");
             found.add(drops.getFirst().getItem());
         }
+        for (var item : found) {
+            if (item != Items.ENDER_PEARL) helper.assertTrue(new ItemStack(item).has(DataComponents.FOOD), "渔获应当可以食用。");
+        }
         helper.assertTrue(found.equals(portalCatches()), "不稳定液体的渔获种类有误，实际为 " + found);
         helper.succeed();
     }

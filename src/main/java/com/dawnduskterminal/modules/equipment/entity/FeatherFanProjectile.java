@@ -40,7 +40,7 @@ public final class FeatherFanProjectile extends Projectile {
             remainingTicks = Mth.randomBetweenInclusive(random, MIN_LIFETIME, MAX_LIFETIME);
             entityData.set(
                     TRAIL,
-                    switch (random.nextInt(6)) {
+                    switch (random.nextInt(10)) {
                         case 0 -> ParticleTypes.CHERRY_LEAVES;
                         case 1 -> BLUE_VIOLET[0];
                         case 2 -> RED_VIOLET[0];

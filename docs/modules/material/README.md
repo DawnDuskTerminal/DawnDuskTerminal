@@ -8,7 +8,7 @@
 
 | 注册名 | 类 |
 |---|---|
-| 各类粉尘、宝石、锭、皮革、肉块与权杖弹药 | `modules/material/content/Materials` `ITEMS` |
+| 各类粉尘、宝石、锭、皮革、肉块与砷铅铁球 | `modules/material/content/Materials` `ITEMS` |
 | `potent_transformation_powder`、`reversed_transformation_powder` | `modules/material/content/Materials` |
 | 两种恶魂皮方块 | `modules/material/content/LeatherBlocks` |
 | 活性恶魂皮家具 | `modules/material/content/CarminitedLeather` |
@@ -38,19 +38,26 @@
 [弦制钓鱼竿](../equipment/README.md#机制)在不稳定液体的源头和流动部分均可使用。
 战利品表位于 `data/dawnduskterminal/loot_table/gameplay/fishing/portal.json`。
 每次成功收竿时抽取一个物品。
+本模组新增的五种渔获均可食用，每份恢复 2 点饥饿值和 1.2 点饱和度。
 
 | 物品 | 注册名 | 权重 |
 |---|---|---:|
 | 阿氏刺尻鱼 | `purple_fish` | 20 |
-| 纵纹锦鱼 | `rainbow_fish` | 20 |
+| 纵纹锦 | `rainbow_fish` | 20 |
 | 紫纹海刺水母 | `spotted_jellyfish` | 15 |
-| cheela | `cheela` | 15 |
+| 奇拉 | `cheela` | 15 |
 | 衔尾虫 | `ouroboros_worm` | 10 |
 | 紫颂果 | `minecraft:chorus_fruit` | 7 |
 | 末影珍珠 | `minecraft:ender_pearl` | 3 |
 
-`reserved_01` 至 `reserved_04` 只注册普通物品和模型，显示名称留空。
-这些物品不进入创造模式物品栏或渔获表。
+`reserved_01` 至 `reserved_04` 是材料栏中的普通备用物品。
+备用物品不进入渔获表。
+
+## 活性恶魂皮与绯色钼粒
+
+一块高塔恶魂皮与一粒绯色钼粒可无序合成为一块活性恶魂皮。
+暮色森林拆解台和试验物品 051 均可将活性恶魂皮拆解为这两种原料。
+九粒绯色钼粒在工作台上排成 3×3 方阵可合成为一枚绯色钼锭。
 
 ## 活性恶魂皮家具
 

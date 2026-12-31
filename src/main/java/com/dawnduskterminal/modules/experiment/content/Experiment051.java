@@ -51,7 +51,8 @@ public final class Experiment051 {
                     .lightLevel(state -> state.getValue(Experiment051Block.ACTIVE) ? 13 : 0));
 
     /** 试验物品 051：拆解台那台机器的物品形态，放下来就是 {@link #BLOCK} */
-    public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK);
+    public static final DeferredItem<BlockItem> ITEM =
+            ITEMS.register(ID, () -> ExperimentItemSupport.describedBlock(BLOCK.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Experiment051BlockEntity>> BLOCK_ENTITY =
             BLOCK_ENTITIES.register(

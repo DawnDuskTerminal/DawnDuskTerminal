@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晨昏线 · 地下密度</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101519;color:#e8eeeb;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(94%,1240px);margin:22px auto}
+header,section,footer,label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:14px}h1,h2{margin:0;font-size:21px}h2{font-size:16px}
+small,footer,label{color:#a4b6be;font-size:13px}
+.push{margin-left:auto}
+button,select,input{background:#202a31;color:inherit;border:1px solid #394950;padding:6px 10px;border-radius:6px;font:inherit}
+button,select{cursor:pointer}button:hover,button:focus,select:hover{border-color:#7de0c0}
+button:disabled{opacity:.42;cursor:default}
+.primary{color:#122321;background:#7de0c0;font-weight:600}
+input{width:94px;padding:4px 6px}
+figure{margin:0 12px 28px 46px;position:relative}
+canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+#slice{image-rendering:pixelated;background:#091014;outline:1px solid #34444c}
+.tick{position:absolute;color:#91a7af;font:12px monospace;pointer-events:none}
+.legend:before{content:"";display:inline-block;width:11px;height:11px;background:#b7d8ce;margin-right:6px}
+.empty:before{background:#091014;outline:1px solid #435760}
+section{border-top:1px solid #303e45;padding:15px 0 8px}
+#plot{height:clamp(200px,30vh,340px)}
+#scene{height:clamp(320px,49vh,780px);background:#091014;cursor:grab}
+#scene:active{cursor:grabbing}
+#spatial{position:relative;margin-bottom:14px}
+#spatial small{position:absolute;bottom:8px;left:12px;pointer-events:none;background:#091014cc;padding:3px 7px}
+#cut{width:140px;accent-color:#7de0c0}
+body:not(.volume) .three,body.volume .two{display:none}
+footer{margin:8px 0 0 46px}output{color:#89e9c8;font:14px monospace}
+#compare{touch-action:none;user-select:none}#compare:active{background:#315248}
+</style>
+<main>
+<header>
+<h1>地下密度</h1><select id="mode"><option>三维预览</option><option>XY 截面</option></select><small>种子 @SEED@</small>
+<small class="legend two">正密度</small><small class="legend empty two">零或负密度</small>
+<label class="push two">Z<select id="plane"></select></label>
+<label class="two">X<select id="windowX"></select></label>
+<label class="push three">显示上限 <input type="range" id="cut" min="1" max="63" value="17"><output id="topY"></output></label>
+<button class="three" id="home">重置视角</button>
+<button id="compare">按住查看原始密度</button>
+</header>
+<div id="spatial" class="three"><canvas id="scene"></canvas>
+<small id="help"></small></div>
+<figure id="frame" class="two"><canvas id="slice" height="64"></canvas></figure>
+<section>
+<h2>高度偏移 offset</h2>
+<label>Y<input id="heightY" type="number" min="-63" max="-1" step="1"></label>
+<label>偏移<input id="value" type="number" min="-1" max="1" step="0.01"></label>
+<button id="remove">删除点</button>
+<button class="push" id="undo">撤销</button><button id="reset">恢复原始曲线</button>
+<button id="simple">载入快速衰减折线</button><button class="primary" id="copy">复制控制点</button>
+</section>
+<canvas id="plot"></canvas>
+<footer>单击添加或选中控制点，拖动调整，右键删除。虚线表示原始偏移。Y = −64 始终为负。
+<output class="push" id="info"></output></footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const original = @OFFSETS@, planes = @PLANES@, left = @LEFT@;
+const bytes = Uint8Array.from(atob('@DATA@'), c=>c.charCodeAt(0));
+const samples = new Float64Array(bytes.buffer);
+const plot = $('plot'), slice = $('slice'), ctx = plot.getContext('2d'), img = slice.getContext('2d');
+const plane = $('plane'), windowX = $('windowX'), fieldY = $('heightY'), fieldV = $('value');
+planes.forEach(z=>plane.add(new Option(z)));
+plane.selectedIndex = 8;
+const views = [[128,256],[0,256],[256,256],[0,512]];
+views.forEach(([a,w])=>windowX.add(new Option((a+left)+' … '+(a+left+w-1))));
+const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+const initial = ()=>original.slice(0,63).map((v,i)=>[i,v]).filter(([i,v])=>
+    i===0 || i===62 || v!==original[i-1] || v!==original[i+1]);
+let points = initial(), selected = points.find(p=>p[0]===15), dragging = false, comparing = false;
+const history = [];
+function save(){
+    history.push(structuredClone(points));
+    if(history.length>100) history.shift();
+}
+function interpolate(i){
+    const j = points.findIndex(p=>p[0]>=i);
+    const [x,v] = points[j];
+    if(i===x) return v;
+    const [a,b] = points[j-1];
+    return b+(v-b)*(i-a)/(x-a);
+}
+function setView(){
+    const [,w] = views[windowX.selectedIndex];
+    slice.width=w;
+    $('frame').querySelectorAll('span').forEach(el=>el.remove());
+    for(const y of [1,16,32,48,64]){
+        const label=document.createElement('span');
+        label.className='tick';
+        label.style.cssText='right:101%;top:'+((y-.5)*100/64)+'%;transform:translateY(-50%)';
+        label.textContent='−'+y;
+        $('frame').append(label);
+    }
+    const [start] = views[windowX.selectedIndex];
+    for(let i=0;i<=8;i++){
+        const label=document.createElement('span');
+        label.className='tick';
+        label.style.cssText='top:calc(100% + 5px);left:'+i*12.5+'%;transform:translateX(-50%)';
+        label.textContent=left+start+Math.min(w-1,i*w/8);
+        $('frame').append(label);
+    }
+    render();
+}
+function render(){
+    if(document.body.classList.contains('volume')) { viewer.refresh(); return; }
+    const [start,w] = views[windowX.selectedIndex];
+    const frame = img.createImageData(w,64);
+    const pixels = new Uint32Array(frame.data.buffer);
+    for(let i=0;i<64;i++){
+        const bias = i===63 ? -Infinity : comparing ? original[i] : interpolate(i);
+        const index = (plane.selectedIndex*64+i)*512+start;
+        for(let x=0;x<w;x++) pixels[i*w+x]=samples[index+x]+bias>0 ? 0xffced8b7 : 0xff141009;
+    }
+    img.putImageData(frame,0,0);
+}
+const px = i=>46+i*(plot.clientWidth-60)/62;
+const py = v=>12+(1-v)*(plot.clientHeight-40)/2;
+function draw(){
+    const dpr=devicePixelRatio;
+    plot.width=Math.round(plot.clientWidth*dpr);
+    plot.height=Math.round(plot.clientHeight*dpr);
+    ctx.scale(dpr,dpr);
+    ctx.font='12px monospace';
+    ctx.fillStyle='#91a7af';
+    ctx.textAlign='right';
+    for(let j=-4;j<=4;j++){
+        const y=py(j/4);
+        ctx.fillText((j/4).toFixed(2),38,y+4);
+        ctx.fillStyle=j===0?'#60737d':'#29363d';
+        ctx.fillRect(px(0),y,px(62)-px(0),1);
+        ctx.fillStyle='#91a7af';
+    }
+    ctx.textAlign='center';
+    for(const y of [1,8,16,24,32,40,48,56,63]){
+        const x=px(y-1);
+        ctx.fillText(-y,x,py(-1)+19);
+        ctx.fillStyle='#29363d';
+        ctx.fillRect(x,py(1),1,py(-1)-py(1));
+        ctx.fillStyle='#91a7af';
+    }
+    function line(list,color,width,dash){
+        ctx.strokeStyle=color;
+        ctx.lineWidth=width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        list.forEach(([i,v])=>ctx.lineTo(px(i),py(v)));
+        ctx.stroke();
+    }
+    line(initial(),'#9caab2',1.5,[5,5]);
+    line(points,'#76dbbd',2,[]);
+    for(const p of points){
+        ctx.beginPath();
+        ctx.arc(px(p[0]),py(p[1]),p===selected?6:4,0,2*Math.PI);
+        ctx.fillStyle=p===selected?'#ffbe70':'#b2f3de';
+        ctx.fill();
+    }
+}
+function update(){
+    const k=points.indexOf(selected);
+    fieldY.value=-1-selected[0];
+    fieldY.disabled=$('remove').disabled=k===0||k===points.length-1;
+    fieldV.value=+selected[1].toFixed(6);
+    $('undo').disabled=!history.length;
+    render();
+    draw();
+}
+function move(i,v){
+    const k=points.indexOf(selected);
+    if(k>0 && k<points.length-1) selected[0]=clamp(i,points[k-1][0]+1,points[k+1][0]-1);
+    selected[1]=clamp(v,-1,1);
+    update();
+}
+function position(e){
+    const r=plot.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    const i=clamp(Math.round((x-px(0))/(px(1)-px(0))),0,62);
+    const v=clamp(Math.round((py(0)-y)*1000/(py(0)-py(1)))/1000,-1,1);
+    return {i,v,hit:points.find(([a,b])=>Math.hypot(px(a)-x,py(b)-y)<9)};
+}
+function removePoint(p){
+    const k=points.indexOf(p);
+    if(k<=0 || k===points.length-1) return;
+    save();
+    points.splice(k,1);
+    selected=points[k-1];
+    update();
+}
+plot.oncontextmenu=e=>{e.preventDefault();removePoint(position(e).hit)};
+plot.onpointerdown=e=>{
+    if(e.button!==0) return;
+    plot.setPointerCapture(e.pointerId);
+    const {i,v,hit}=position(e);
+    selected=hit||points.find(p=>p[0]===i);
+    dragging='pending';
+    if(!hit){
+        save();
+        dragging=true;
+        if(!selected){
+            selected=[i,v];
+            points.push(selected);
+            points.sort((a,b)=>a[0]-b[0]);
+        }
+        selected[1]=v;
+    }
+    update();
+};
+plot.onpointermove=e=>{
+    const {i,v}=position(e);
+    if(dragging){
+        if(dragging==='pending') save();
+        dragging=true;
+        move(i,v);
+    }
+    $('info').textContent='Y '+(-1-i)+'   offset '+interpolate(i).toFixed(4);
+};
+plot.onlostpointercapture=()=>dragging=false;
+fieldY.onchange=()=>{save();move(-1-Math.round(+fieldY.value),selected[1])};
+fieldV.onchange=()=>{save();move(selected[0],+fieldV.value)};
+$('remove').onclick=()=>removePoint(selected);
+$('undo').onclick=()=>{points=history.pop();selected=points[0];update()};
+$('reset').onclick=()=>{save();points=initial();selected=points[0];update()};
+$('simple').onclick=()=>{
+    save();
+    points=[[0,.86],[1,.86],[11,-.17],[50,-.17],[62,-.68]];
+    selected=points[2];
+    update();
+};
+$('copy').onclick=async()=>{
+    const json=JSON.stringify(points.map(([i,v])=>({y:-1-i,offset:v})));
+    try{
+        await navigator.clipboard.writeText(json);
+        $('copy').textContent='已复制';
+        setTimeout(()=>$('copy').textContent='复制控制点',1400);
+    }catch{prompt('请复制控制点',json)}
+};
+$('compare').onpointerdown=e=>{
+    e.currentTarget.setPointerCapture(e.pointerId);
+    comparing=true;
+    render();
+};
+$('compare').onlostpointercapture=()=>{comparing=false;render()};
+plane.onchange=render;
+windowX.onchange=setView;
+slice.onpointermove=e=>{
+    const [start,w]=views[windowX.selectedIndex];
+    const x=start+Math.floor(e.offsetX*w/slice.clientWidth), i=Math.floor(e.offsetY*64/slice.clientHeight);
+    $('info').textContent='X '+(x+left)+'   Y '+(-1-i)+'   Z '+plane.value;
+};
+@VIEWER@
+window.onresize=()=>{draw();viewer.resize()};
+setView();
+update();
+viewer.start();
+</script>
+</html>

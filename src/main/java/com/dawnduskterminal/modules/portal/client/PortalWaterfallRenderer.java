@@ -29,10 +29,18 @@ public final class PortalWaterfallRenderer implements BlockEntityRenderer<Portal
 
     public PortalWaterfallRenderer(BlockEntityRendererProvider.Context context) {}
 
+    private static int visibleLength(PortalWaterfallBlockEntity anchor) {
+        int length = anchor.getBlockState().getValue(PortalWaterfallBlock.LENGTH);
+        var level = anchor.getLevel();
+        return level == null
+                ? length
+                : WaterfallFade.visibleLength(length, anchor.getBlockPos().getY(), level.getMinBuildHeight());
+    }
+
     @Override
     public AABB getRenderBoundingBox(PortalWaterfallBlockEntity anchor) {
         BlockPos pos = anchor.getBlockPos();
-        int length = anchor.getBlockState().getValue(PortalWaterfallBlock.LENGTH);
+        int length = visibleLength(anchor);
         return new AABB(
                 pos.getX(), pos.getY() + 1 - length, pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
     }
@@ -60,8 +68,7 @@ public final class PortalWaterfallRenderer implements BlockEntityRenderer<Portal
                 || anchor.getBlockState().getValue(PortalWaterfallBlock.FLUID) != WaterfallFluid.PORTAL) {
             return;
         }
-        int length = anchor.getBlockState().getValue(PortalWaterfallBlock.LENGTH);
-        emitDust(anchor, level, Minecraft.getInstance(), length);
+        emitDust(anchor, level, Minecraft.getInstance(), visibleLength(anchor));
     }
 
     private static float dustDensity(double depth, int length) {

@@ -12,7 +12,7 @@ spotless {
     lineEndings = com.diffplug.spotless.LineEnding.UNIX
     java {
         target 'src/main/java/**/*.java', 'src/test/java/**/*.java', 'src/ragdollDev/java/**/*.java',
-            'tools/animcheck/*.java', 'tools/ragdoll/RagdollPhysicsProbe.java'
+            'tools/animcheck/*.java', 'tools/ragdoll/RagdollPhysicsProbe.java', 'tools/density/*.java'
         targetExclude 'src/main/java/com/dawnduskterminal/geckolib3/**',
             'src/main/java/com/dawnduskterminal/molang/**',
             'src/main/java/com/dawnduskterminal/frostfleee/**'
@@ -142,11 +142,26 @@ neoForge {
 
 // 校验工具独立编译，不进入玩家 jar；复用 ModDevGradle 提供的客户端编译依赖。
 sourceSets {
+    densityPreview {
+        java.srcDir 'tools/density'
+        compileClasspath += sourceSets.main.output.classesDirs + sourceSets.main.compileClasspath
+        runtimeClasspath += compileClasspath
+    }
     animcheck {
         java.srcDir 'tools/animcheck'
         compileClasspath += sourceSets.main.output.classesDirs + sourceSets.main.compileClasspath
         runtimeClasspath += compileClasspath
     }
+}
+
+tasks.register('previewDensity', JavaExec) {
+    group = 'development'
+    description = '生成地下密度 XY 截面调参工具'
+    classpath = sourceSets.densityPreview.runtimeClasspath
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    mainClass = 'DensityPreview'
+    args project.findProperty('densitySeed') ?: '0', project.findProperty('densityX') ?: '0',
+        project.findProperty('densityZ') ?: '0', layout.buildDirectory.file('density/index.html').get().asFile
 }
 
 tasks.register('ragdollPhysicsProbe', JavaExec) {
@@ -270,6 +285,16 @@ tasks.register('forestRangerBowPoseCheck', JavaExec) {
     args layout.projectDirectory.dir('src/main/resources/assets/dawnduskterminal').asFile.absolutePath
 }
 
+tasks.register('biomeLangCheck', JavaExec) {
+    group = 'verification'
+    description = '核对群系定义与中英文语言文件中的群系名称'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.common.BiomeLangTest'
+    args layout.projectDirectory.dir('src/main/resources').asFile.absolutePath
+}
+tasks.named('check') { dependsOn 'biomeLangCheck' }
+
 // 内容类的注册名必须来自 public static final String ID；例外表写在该检查类里。
 tasks.register('contentIdCheck', JavaExec) {
     group = 'verification'
@@ -316,6 +341,14 @@ tasks.register('towerToolTrapSoundCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.modules.experiment.client.TowerToolTrapSoundTest'
 }
 
+tasks.register('waterfallFadeCheck', JavaExec) {
+    group = 'verification'
+    description = '检查瀑布在世界底界处的渐隐与区段间的透明度连续性'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.modules.portal.client.WaterfallFadeTest'
+}
+
 tasks.register('frameMotionCheck', JavaExec) {
     group = 'verification'
     description = '检查动画帧运动采样的朝向连续性与去重'
@@ -328,6 +361,7 @@ tasks.named('check') {
     dependsOn tasks.named('chronoMusicCheck')
     dependsOn tasks.named('towerToolTrapSoundCheck')
     dependsOn tasks.named('frameMotionCheck')
+    dependsOn tasks.named('waterfallFadeCheck')
     dependsOn tasks.named('ysmHeadTrackingCheck')
     dependsOn tasks.named('lunarTreeCheck'), tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
         tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck'),

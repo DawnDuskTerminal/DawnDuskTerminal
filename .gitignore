@@ -23,3 +23,6 @@ replay_pid*.log
 # 一次性的地图导出，不参与构建，不属于仓库内容
 /PolarMaps/
 /PolarMaps.zip
+github-recovery-codes.txt
+/outputs/
+desktop.ini

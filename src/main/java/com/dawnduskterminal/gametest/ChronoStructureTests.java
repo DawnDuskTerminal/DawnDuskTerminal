@@ -81,6 +81,14 @@ public final class ChronoStructureTests {
             var items = table.getRandomItems(params, seed);
             boolean melon = items.stream().anyMatch(s -> s.is(Weapons.MELONGUN.get()));
             boolean pumpkin = items.stream().anyMatch(s -> s.is(Weapons.PUMPKINGUN.get()));
+            if (melon)
+                helper.assertTrue(
+                        items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.MELON) && s.getCount() >= 4),
+                        "西瓜炮应当附带西瓜。");
+            if (pumpkin)
+                helper.assertTrue(
+                        items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.PUMPKIN) && s.getCount() >= 4),
+                        "南瓜炮应当附带南瓜。");
             melonOnly |= melon && !pumpkin;
             pumpkinOnly |= pumpkin && !melon;
             both |= melon && pumpkin;

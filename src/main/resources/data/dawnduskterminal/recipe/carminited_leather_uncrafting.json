@@ -1,0 +1,19 @@
+{
+  "type": "twilightforest:uncrafting",
+  "cost": 0,
+  "input": {
+    "item": "dawnduskterminal:carminited_leather"
+  },
+  "input_count": 1,
+  "key": {
+    "A": {
+      "item": "dawnduskterminal:carminite_ghast_leather"
+    },
+    "B": {
+      "item": "dawnduskterminal:scarlet_molybdenum_nugget"
+    }
+  },
+  "pattern": [
+    "AB"
+  ]
+}

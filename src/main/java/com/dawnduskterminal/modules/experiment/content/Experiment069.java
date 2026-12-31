@@ -47,7 +47,8 @@ public final class Experiment069 {
                     .lightLevel(state -> 15));
 
     /** 试验物品 069：那台让方块更新不处理的机器的物品形态，放下来就是 {@link #BLOCK} */
-    public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK);
+    public static final DeferredItem<BlockItem> ITEM =
+            ITEMS.register(ID, () -> ExperimentItemSupport.describedBlock(BLOCK.get()));
 
     /** 试验物品 069 的方块实体：同样只为登记「更新不处理」那张场的场心，见 {@link Experiment069BlockEntity} */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Experiment069BlockEntity>> BLOCK_ENTITY =

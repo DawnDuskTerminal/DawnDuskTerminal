@@ -1,9 +1,9 @@
 package com.dawnduskterminal.registry;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.crafting.ChickweedStabilityBrewing;
+import com.dawnduskterminal.crafting.StabilityBrewing;
+import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.portal.content.Canocan;
-import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -39,7 +39,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * 所以药水颜色一模一样，只看瓶子分不出来
  *
  * <p>档次照原版的效果药水家族来：稳定 3 分钟 / 8 分钟，复方侵蚀 45 秒 / 1 分 30 秒，各自都有喷溅与滞留型。
- * 全部配方都在 {@link #registerBrewingRecipes}：起手用繁缕菜、加罐用不稳定液体，
+ * 全部配方都在 {@link #registerBrewingRecipes}：起手用纵纹锦、加罐用不稳定液体，
  * 红石延长、火药喷溅、龙息滞留走的是原版那三条规则
  *
  * <p>药水颜色不单独写：{@code PotionContents#getColor()} 按可见效果的 {@code MobEffect#getColor()} 加权平均，
@@ -150,7 +150,7 @@ public final class ModPotions {
      * {@code PotionBrewing#addVanillaMixes} 里的，没有数据驱动的 JSON 形式。事件在客户端与服务端各发一次，
      * 两边各建一份 {@code PotionBrewing}，所以这里是同一次注册跑两遍，互不影响
      *
-     * <p>稳定那三条规则对着原版：繁缕菜当起手原料（粗制的药水 → 稳定药水，水瓶子那一档落到平凡药水，
+     * <p>稳定那三条规则对着原版：纵纹锦当起手原料（粗制的药水 → 稳定药水，水瓶子那一档落到平凡药水，
      * 与糖、岩浆膏那批一致），红石把本型延长成 8 分钟，火药与龙息把普通瓶换成喷溅瓶与滞留瓶。
      * 复方侵蚀的本型与延长型由稳定药水加一罐不稳定液体酿出，本型进本型、延长型进延长型，
      * 红石与两种瓶型另有三条规则
@@ -158,7 +158,7 @@ public final class ModPotions {
      * <p>换物品的两条配方走 NeoForge 的 {@code IBrewingRecipe} 家族而不是 {@code addMix}：
      * 原版的药水规则只按物品换内容，起手那一条会酿出 {@code minecraft:potion}、
      * 加罐那一条会酿出 {@code stability_potion} 装着复方侵蚀，都不是模组自己的那件物品。
-     * 起手是自写的 {@link ChickweedStabilityBrewing}；加罐用 NeoForge 自带的 {@code BrewingRecipe}
+     * 起手是自写的 {@link StabilityBrewing}；加罐用 NeoForge 自带的 {@code BrewingRecipe}
      * （输入侧见 {@link #potionBottle}），好让 JEI 认得出来
      *
      * <p>空罐不用在这里处理：两桶流体都是 {@code item/CanocanBucketItem}，剩余物是苍穹罐，
@@ -166,7 +166,7 @@ public final class ModPotions {
      */
     public static void registerBrewingRecipes(RegisterBrewingRecipesEvent event) {
         PotionBrewing.Builder builder = event.getBuilder();
-        Item veges = FairyDianthus.STELLARIA_VEGES_ITEM.get();
+        Item fish = Materials.RAINBOW_FISH.get();
         Item bucket = Canocan.BUCKET.get();
 
         // 每瓶药水的三种瓶型都要先登记成「容器」，否则酿造台下面三个槽连放都不让放（PotionBrewing#isInput）
@@ -177,9 +177,9 @@ public final class ModPotions {
         builder.addContainer(ModPotions.COMPOUND_EROSION_SPLASH_POTION.get());
         builder.addContainer(ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
 
-        // 起手原料：繁缕菜。粗制的药水那一支由自定义配方接住，水瓶子那一支落到平凡药水（原版的失败分支）
-        builder.addRecipe(new ChickweedStabilityBrewing());
-        builder.addMix(Potions.WATER, veges, Potions.MUNDANE);
+        // 起手原料：纵纹锦。粗制的药水那一支由自定义配方接住，水瓶子那一支落到平凡药水（原版的失败分支）
+        builder.addRecipe(new StabilityBrewing());
+        builder.addMix(Potions.WATER, fish, Potions.MUNDANE);
 
         // 复方侵蚀的本型：一罐不稳定液体倒进稳定药水（3 分钟、8 分钟两种都收）
         builder.addRecipe(
