@@ -22,11 +22,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Check world generation references
+        run: python3 tools/check_worldgen_refs.py
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
+      - name: Test Python tools
+        run: |
+          python3 -m unittest discover -s tools -p 'test_*.py' -v
+          python3 tools/test_experiment_sounds.py
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
       - name: Cache Zig toolchain

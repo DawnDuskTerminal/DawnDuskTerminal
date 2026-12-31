@@ -18,6 +18,8 @@ import sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TERRAIN_CLIENT = os.path.join(
+    ROOT, "src", "main", "java", "com", "dawnduskterminal", "modules", "terrain", "client")
 SRC = os.path.join(ROOT, "tools", "sunflower_src")
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "dawnduskterminal")
 DATA = os.path.join(ROOT, "src", "main", "resources", "data")
@@ -203,8 +205,7 @@ def check_leaves():
 
 def check_renderer_constants():
     """渲染器里按像素写死的区域常量必须与 REGIONS 表一一对应"""
-    path = os.path.join(
-        ROOT, "src", "main", "java", "com", "dawnduskterminal", "client", "SunflowerRenderer.java")
+    path = os.path.join(TERRAIN_CLIENT, "SunflowerRenderer.java")
     if not os.path.isfile(path):
         problem("missing %s" % os.path.relpath(path, ROOT))
         return
@@ -260,8 +261,7 @@ def check_projectile_texture():
 
 def check_projected_texture_path():
     """实体渲染器的贴图常量必须是 textures/...png，且昼、夜两张都要有"""
-    path = os.path.join(
-        ROOT, "src", "main", "java", "com", "dawnduskterminal", "client", "GhoflowerProjectileRenderer.java")
+    path = os.path.join(TERRAIN_CLIENT, "GhoflowerProjectileRenderer.java")
     if not os.path.isfile(path):
         problem("missing %s" % os.path.relpath(path, ROOT))
         return

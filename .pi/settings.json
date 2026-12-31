@@ -1,0 +1,7 @@
+{
+  "skills": [
+    "!skills/{godot-*,unity-*,unreal-*,roblox-*}",
+    "!skills/{bevy-ecs,defold-core,ebitengine-game,love2d-core,pygame-core}",
+    "!skills/{phaser-*,pixijs-rendering,threejs-*,web-game-playtest}"
+  ]
+}

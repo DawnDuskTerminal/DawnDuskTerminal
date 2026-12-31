@@ -654,15 +654,22 @@ def nativeJniDirectories = nativeTargets.collectEntries { key, target ->
 // Zig 只有 ziglang.org 一个官方源，直连与走代理都只有 20KB/s 上下，79MB 的包断了是常态
 // 所以下载要带断点续传 重试与完整性校验
 // 旧实现直接把流拷进文件，连接被掐断时一个字都不报，直到 tar 解压才发现包是残的
+def zigInstallComplete = { File directory ->
+    new File(directory, zigExecutableFile.name).canExecute() &&
+        new File(directory, 'lib/std/std.zig').isFile() &&
+        new File(directory, 'lib/compiler_rt.zig').isFile() &&
+        new File(directory, 'lib/libc/include').isDirectory()
+}
 def installZig = tasks.register('installZig') {
     description = '下载并解压编译 native 用的 Zig 工具链'
-    onlyIf { !zigExecutableFile.exists() }
+    onlyIf { !zigInstallComplete(zigDirectoryFile) }
+    outputs.upToDateWhen { zigInstallComplete(zigDirectoryFile) }
     inputs.property('zigVersion', zigVersion)
     inputs.property('zigHost', zigHost)
     inputs.property('zigUrl', zigUrl)
     inputs.property('zigSha256', zigSha256 ?: '')
     outputs.file(zigExecutable)
-    doLast {
+    def installUnderLock = { logger ->
         if (zigSha256 == null) {
             throw new GradleException(
                 "没有 Zig ${zigVersion} (${zigHost}) 的官方 SHA-256，拒绝下载未经校验的工具链\n" +
@@ -798,15 +805,32 @@ def installZig = tasks.register('installZig') {
         if (!archiveMatches(archive)) {
             throw new GradleException("Zig 安装包 SHA-256 校验失败，拒绝解压 ${archive}")
         }
-        zigDirectoryFile.mkdirs()
+        // 在同一文件系统内完成解压与校验，避免中断后将残缺的工具链视为已安装。
+        def staging = java.nio.file.Files.createTempDirectory(zigDirectoryFile.parentFile.toPath(), 'zig-install-')
         // Windows 10 1803 之后自带 bsdtar，macOS 与 Linux 也都有 tar，zip 与 tar.xz 都能吃
-        def extraction = new ProcessBuilder('tar', '-xf', archive.absolutePath, '-C', zigDirectoryFile.absolutePath,
+        def extraction = new ProcessBuilder('tar', '-xf', archive.absolutePath, '-C', staging.toString(),
             '--strip-components=1').redirectErrorStream(true).start()
         def extractionOutput = extraction.inputStream.getText('UTF-8')
         def extractionExit = extraction.waitFor()
-        if (extractionExit != 0 || !zigExecutableFile.exists()) {
+        if (extractionExit != 0 || !zigInstallComplete(staging.toFile())) {
             throw new GradleException(
                 "解压 Zig 失败（tar 退出码 ${extractionExit}）\n${extractionOutput}")
+        }
+        if (zigDirectoryFile.exists()) {
+            java.nio.file.Files.move(zigDirectoryFile.toPath(), staging.resolveSibling("${staging.fileName}-previous"))
+        }
+        java.nio.file.Files.move(staging, zigDirectoryFile.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+    }
+    doLast { task ->
+        // 同一版本的下载缓存与安装目录共用一把锁，锁文件不得随安装目录移动。
+        def lockFile = new File(zigDirectoryFile.parentFile, "${zigVersion}.lock")
+        java.nio.file.Files.createDirectories(lockFile.parentFile.toPath())
+        new RandomAccessFile(lockFile, 'rw').withCloseable { file ->
+            file.channel.lock().withCloseable {
+                if (!zigInstallComplete(zigDirectoryFile)) {
+                    installUnderLock(task.logger)
+                }
+            }
         }
     }
 }
@@ -900,8 +924,151 @@ tasks.named('check') {
     dependsOn verifyNativeAbi
 }
 
+class DistributionLibrary {
+    static final int LIMIT = 32 * 1024 * 1024
+    static byte[] readLibrary(InputStream input, long size, String path) {
+        if (size <= 0 || size > LIMIT) throw new GradleException("原生库大小超出限制：${path}")
+        byte[] bytes = input.readNBytes((int) size + 1)
+        if (bytes.length != size) throw new GradleException("原生库长度错误：${path}")
+        return bytes
+    }
+
+    static byte[] compiled(File file) {
+        if (!file.isFile()) throw new GradleException("原生库编译产物缺失：${file}")
+        file.withInputStream { readLibrary(it, file.length(), file.path) }
+    }
+
+    private final java.nio.ByteBuffer data
+    private final String target
+
+    DistributionLibrary(String target, byte[] bytes) {
+        this.target = target
+        data = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+    }
+
+    private void require(boolean valid, String reason) {
+        if (!valid) throw new GradleException("${target} 原生库校验失败：${reason}")
+    }
+
+    private int range(long offset, long size) {
+        require(offset >= 0 && size >= 0 && offset <= data.limit() - size, '文件范围越界或数据截断')
+        return (int) offset
+    }
+
+    private int u16(long offset) { Short.toUnsignedInt(data.getShort(range(offset, 2))) }
+    private long u32(long offset) { Integer.toUnsignedLong(data.getInt(range(offset, 4))) }
+    private long i64(long offset) { data.getLong(range(offset, 8)) }
+
+    void verify() {
+        boolean arm = target.endsWith('-aarch64')
+        if (target.startsWith('linux-')) {
+            require(u32(0) == 0x464c457f && u16(4) == 0x0102 && u16(16) == 3 && u16(52) == 64, 'ELF64 共享库格式错误')
+            require(u16(18) == (arm ? 183 : 62), 'CPU 架构错误')
+            require(u16(54) == 56 && u16(56) > 0, 'ELF 程序头错误')
+            int start = range(i64(32), 56L * u16(56))
+            range(i64(40), (long) u16(58) * u16(60))
+            boolean dynamic = false
+            for (int i = 0; i < u16(56); i++) {
+                int header = start + 56 * i
+                range(i64(header + 8), i64(header + 32))
+                require(u32(header) != 3, 'ELF 文件含有程序解释器')
+                if (u32(header) == 2) dynamic = true
+            }
+            require(dynamic, 'ELF 共享库缺少动态段')
+        } else if (target.startsWith('macos-')) {
+            require(u32(0) == 0xfeedfacfL && u32(12) == 6, 'Mach-O 64 位动态库格式错误')
+            require(u32(4) == (arm ? 0x0100000c : 0x01000007), 'CPU 架构错误')
+            int pos = range(32, u32(20))
+            require(u32(16) > 0 && u32(16) <= 4096, 'Mach-O 加载命令数量错误')
+            boolean hasId = false
+            for (int i = 0; i < u32(16); i++) {
+                long size = u32(pos + 4)
+                require(size >= 8 && pos + size <= 32 + u32(20), 'Mach-O 加载命令越界')
+                if (u32(pos) == 0x0d) hasId = true
+                if (u32(pos) == 0x19) {
+                    require(size >= 72, 'Mach-O 段命令截断')
+                    range(i64(pos + 40), i64(pos + 48))
+                }
+                pos += size
+            }
+            require(hasId, 'Mach-O 动态库缺少标识命令')
+            require(pos == 32 + u32(20), 'Mach-O 加载命令长度错误')
+        } else {
+            windowsImports()
+        }
+    }
+
+    // RVA 只能映射到同一节内实际存在的文件数据，不能读取虚拟零填充区域。
+    private int resolve(int sections, int count, long rva, int size) {
+        for (int i = 0; i < count; i++) {
+            int section = sections + 40 * i
+            long delta = rva - u32(section + 12)
+            if (delta >= 0 && delta + size <= Math.min(u32(section + 8), u32(section + 16))) {
+                return range(u32(section + 20) + delta, size)
+            }
+        }
+        throw new GradleException("${target} 原生库的 PE 导入地址越界")
+    }
+
+    Map<String, Integer> windowsImports() {
+        require(u16(0) == 0x5a4d, 'DOS 文件头错误')
+        int pe = range(u32(60), 24)
+        require(u32(pe) == 0x4550 && (u16(pe + 22) & 0x2002) == 0x2002, 'PE DLL 格式错误')
+        require(u16(pe + 4) == 0x8664, 'CPU 架构错误')
+        int optional = range(pe + 24, u16(pe + 20))
+        long directories = u32(optional + 108)
+        require(u16(optional) == 0x20b && directories >= 2 && directories <= 16 &&
+            112 + directories * 8 <= u16(pe + 20), 'PE32+ 可选头错误')
+        require(directories <= 13 || i64(optional + 112 + 13 * 8) == 0, '不允许延迟导入')
+        int count = u16(pe + 6)
+        require(count > 0 && count <= 96, 'PE 节数错误')
+        int sections = range(optional + u16(pe + 20), count * 40)
+        for (int i = 0; i < count; i++) {
+            int section = sections + i * 40
+            range(u32(section + 20), u32(section + 16))
+        }
+        long size = u32(optional + 124)
+        require(size >= 40 && size <= 4096 && size % 20 == 0, 'PE 导入表长度错误')
+        int start = resolve(sections, count, u32(optional + 120), (int) size)
+        Map<String, Integer> imports = [:]
+        for (int pos = start; pos < start + size; pos += 20) {
+            if (i64(pos) == 0 && i64(pos + 8) == 0 && u32(pos + 16) == 0) {
+                require(pos + 20 == start + size, 'PE 导入表提前结束')
+                return imports
+            }
+            require(u32(pos + 16) != 0 && u32(pos + 12) != 0, 'PE 导入描述符错误')
+            resolve(sections, count, u32(pos + 16), 8)
+            if (u32(pos) != 0) resolve(sections, count, u32(pos), 8)
+            long rva = u32(pos + 12)
+            int name = resolve(sections, count, rva, 1)
+            int length = 0
+            while (length < 128 && data.get(range(name + length, 1)) != 0) length++
+            require(length < 128 && resolve(sections, count, rva, length + 1) == name, 'PE 导入名称越界')
+            String dll = new String(data.array(), name, length, 'US-ASCII').toLowerCase(Locale.ROOT)
+            boolean ucrt = dll ==~ /api-ms-win-crt-(conio|convert|environment|filesystem|heap|locale|math|multibyte|private|process|runtime|stdio|string|time|utility)-l1-1-0\.dll/
+            require(dll in ['kernel32.dll', 'ucrtbase.dll'] || ucrt, "禁止依赖 ${dll}")
+            imports[dll] = name
+        }
+        throw new GradleException("${target} 原生库的 PE 导入表缺少结束项")
+    }
+}
+
+def distributionLibraries = nativeTargets.collectEntries { key, target ->
+    [("native/${key}/${target.lib}".toString()): new File(nativeOutputDirectory, "${key}/${target.lib}")]
+}
+
 // 仅允许嵌套官方 c2me，禁止重复条目掩盖残留文件。
 def verifyDistributionArchive = { File archive, File officialC2me, String bundledVersion ->
+    // 分发清单须独立于编译目标，避免遗漏某个平台时一并跳过该平台的校验。
+    if (distributionLibraries.keySet() != [
+        'native/windows-x86_64/ddt_native.dll',
+        'native/linux-x86_64/libddt_native.so',
+        'native/linux-aarch64/libddt_native.so',
+        'native/macos-x86_64/libddt_native.dylib',
+        'native/macos-aarch64/libddt_native.dylib',
+    ].toSet()) {
+        throw new GradleException("原生库编译目标与五平台分发清单不符：${distributionLibraries.keySet()}")
+    }
     new java.util.zip.ZipFile(archive).withCloseable { zip ->
         def nestedPath = "META-INF/jars/c2me-neoforge-${bundledVersion}.jar".toString()
         def allowedJars = [nestedPath]
@@ -916,19 +1083,19 @@ def verifyDistributionArchive = { File archive, File officialC2me, String bundle
             }
             if (lower.contains('ode4j')) throw new GradleException("分发 jar 残留 ODE4j 文件：${path}")
         }
-        [
-            'native/windows-x86_64/ddt_native.dll',
-            'native/linux-x86_64/libddt_native.so',
-            'native/linux-aarch64/libddt_native.so',
-            'native/macos-x86_64/libddt_native.dylib',
-            'native/macos-aarch64/libddt_native.dylib',
-            'META-INF/jarjar/metadata.json',
-            nestedPath,
-        ].each { path ->
+        (distributionLibraries.keySet() + ['META-INF/jarjar/metadata.json', nestedPath]).each { path ->
             def entry = zip.getEntry(path)
             if (entry == null || entry.directory || entry.size <= 0) {
                 throw new GradleException("分发 jar 缺少非空文件：${path}")
             }
+        }
+        distributionLibraries.each { path, file ->
+            def entry = zip.getEntry(path)
+            byte[] bytes = zip.getInputStream(entry).withCloseable {
+                DistributionLibrary.readLibrary(it, entry.size, path)
+            }
+            new DistributionLibrary(file.parentFile.name, bytes).verify()
+            if (!Arrays.equals(bytes, DistributionLibrary.compiled(file))) throw new GradleException("原生库与编译产物不一致：${path}")
         }
         def metadata
         try {
@@ -964,6 +1131,8 @@ def distributionVersion = c2meBundleVersion
 def verifyDistributionJar = tasks.register('verifyDistributionJar') {
     group = 'verification'
     description = '校验最终 jar 的五平台 native、完整 c2me 与 JarJar 元数据'
+    dependsOn buildNative
+    inputs.files(distributionLibraries.values())
     inputs.file(distributionJar)
     inputs.file(officialC2meJar)
     inputs.property('c2meVersion', distributionVersion)
@@ -1012,6 +1181,8 @@ def distributionCheckVersion = c2meBundleVersion
 tasks.register('distributionJarCheckTest') {
     group = 'verification'
     description = '检查完整分发 jar 校验器的成功与拒绝路径'
+    dependsOn buildNative
+    inputs.files(distributionLibraries.values())
     doLast {
         distributionCheckDirectory.mkdirs()
         def source = new File(distributionCheckDirectory, 'c2me.jar')
@@ -1022,13 +1193,7 @@ tasks.register('distributionJarCheckTest') {
             [identifier: [group: 'com.ishland.c2me', artifact: 'c2me-neoforge'],
                 version: [range: "[${distributionCheckVersion},)", artifactVersion: distributionCheckVersion],
                 path: nestedPath]]]
-        def entries = [
-            'native/windows-x86_64/ddt_native.dll': [1] as byte[],
-            'native/linux-x86_64/libddt_native.so': [1] as byte[],
-            'native/linux-aarch64/libddt_native.so': [1] as byte[],
-            'native/macos-x86_64/libddt_native.dylib': [1] as byte[],
-            'native/macos-aarch64/libddt_native.dylib': [1] as byte[],
-        ]
+        def entries = distributionLibraries.collectEntries { path, file -> [(path): DistributionLibrary.compiled(file)] }
         def nativePaths = entries.keySet().toList()
         entries[nestedPath] = source.bytes
         entries[metadataPath] = groovy.json.JsonOutput.toJson(metadata).getBytes('UTF-8')
@@ -1062,6 +1227,36 @@ tasks.register('distributionJarCheckTest') {
             def emptyName = path in nativePaths ? "empty-native-${index}" : "empty-${index}"
             rejected(emptyName, entries + [(path): new byte[0]], path)
         }
+        def linux = nativePaths.find { it.contains('/linux-x86_64/') }
+        def arm = nativePaths.find { it.contains('/linux-aarch64/') }
+        rejected('wrong-cpu', entries + [(linux): entries[arm]], 'CPU 架构错误')
+        rejected('truncated-elf', entries + [(linux): Arrays.copyOf(entries[linux], 32)], '数据截断')
+        def mac = nativePaths.find { it.contains('/macos-x86_64/') }
+        def macArm = nativePaths.find { it.contains('/macos-aarch64/') }
+        rejected('wrong-macho-cpu', entries + [(mac): entries[macArm]], 'CPU 架构错误')
+        rejected('wrong-format', entries + [(mac): entries[linux]], 'Mach-O 64 位动态库格式错误')
+        def windows = nativePaths.find { it.endsWith('.dll') }
+        byte[] dll = entries[windows].clone()
+        def imports = new DistributionLibrary('windows-x86_64', dll).windowsImports()
+        // 替换名称短于所有允许的库名，不要求编译产物导入特定的 UCRT 模块。
+        byte[] forbidden = 'user32.dll\u0000'.getBytes('US-ASCII')
+        System.arraycopy(forbidden, 0, dll, imports.values().first(), forbidden.length)
+        rejected('forbidden-import', entries + [(windows): dll], '禁止依赖 user32.dll')
+        dll = entries[windows].clone()
+        def buffer = java.nio.ByteBuffer.wrap(dll).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        int pe = buffer.getInt(60)
+        buffer.putShort(pe + 4, (short) 0xaa64)
+        rejected('wrong-pe-cpu', entries + [(windows): dll], 'CPU 架构错误')
+        buffer.putShort(pe + 4, (short) 0x8664)
+        int optional = pe + 24
+        buffer.putInt(optional + 112 + 13 * 8, 1)
+        rejected('delay-import', entries + [(windows): dll], '不允许延迟导入')
+        buffer.putInt(optional + 112 + 13 * 8, 0)
+        buffer.putInt(optional + 120, -1)
+        rejected('invalid-import-rva', entries + [(windows): dll], 'PE 导入地址越界')
+        byte[] changed = entries[linux].clone()
+        changed[9] = (byte) (changed[9] ^ 1)
+        rejected('changed-native', entries + [(linux): changed], '与编译产物不一致')
         rejected('changed-c2me', entries + [(nestedPath): 'changed c2me'.bytes], '嵌套 c2me')
         def legacyPath = 'META-INF/jars/ode4j-core-old.jar'
         rejected('legacy-jar', entries + [(legacyPath): [1] as byte[]], '额外嵌套文件')

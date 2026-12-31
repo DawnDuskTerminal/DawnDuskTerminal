@@ -26,3 +26,10 @@ replay_pid*.log
 github-recovery-codes.txt
 /outputs/
 desktop.ini
+
+# 第三方技能可通过锁文件恢复。
+/.agents/skills/
+
+# Pi 目录中仅保留项目共享设置。
+/.pi/*
+!/.pi/settings.json

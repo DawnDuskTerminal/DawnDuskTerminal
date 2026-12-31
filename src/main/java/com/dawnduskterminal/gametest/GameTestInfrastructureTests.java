@@ -1,6 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.debug.ChunkLoadProgress;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -17,10 +18,14 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -38,10 +43,11 @@ public final class GameTestInfrastructureTests {
         List<ResourceLocation> ids = List.of(
                 DawnDuskTerminal.id("ddt_empty"),
                 DawnDuskTerminal.id("ddt_large"),
+                ResourceLocation.fromNamespaceAndPath("dawnduskterminal056", "ddt_empty"),
                 ResourceLocation.fromNamespaceAndPath("dawnduskterminal057", "ddt_empty"),
                 ResourceLocation.fromNamespaceAndPath("dawnduskterminalexpo", "ddt_empty"),
-                ResourceLocation.fromNamespaceAndPath("dawnduskterminalworldgensurvey", "ddt_empty"),
-                ResourceLocation.fromNamespaceAndPath("dawnduskterminalnative", "ddt_empty"));
+                ResourceLocation.fromNamespaceAndPath("dawnduskterminalnative", "ddt_empty"),
+                ResourceLocation.fromNamespaceAndPath("dawnduskterminalworldgensurvey", "ddt_empty"));
         for (ResourceLocation id : ids) {
             String resource = "/data/" + id.getNamespace() + "/structure/" + id.getPath() + ".nbt";
             try (InputStream input = GameTestInfrastructureTests.class.getResourceAsStream(resource)) {
@@ -79,16 +85,24 @@ public final class GameTestInfrastructureTests {
         // 此结构仅存在于内存中，不加载远端区块，也不更改正在运行的测试场地。
         BlockPos unloaded = new BlockPos(29_000_000, 0, 29_000_000);
         helper.assertFalse(helper.getLevel().isPositionEntityTicking(unloaded), "The probe chunk must not tick");
+        var server = helper.getLevel().getServer();
+        ServerLevel other = server.levelKeys().stream()
+                .map(server::getLevel)
+                .filter(level -> level != helper.getLevel())
+                .findFirst()
+                .orElseThrow();
         int[] notifications = new int[2];
-        GameTestInfo probe = probe(helper, unloaded, notifications);
+        GameTestInfo probe = probe(helper, helper.testInfo.getTestFunction(), unloaded, notifications);
         probe.tick(null);
         helper.assertFalse(probe.isDone(), "A new chunk wait must retain its grace period");
-        // 期间若有别的区块进图，期限会被重置，所以最多试三次
-        for (int attempt = 0; attempt < 3 && !probe.isDone(); attempt++) {
-            setField(probe, "ddt$lastProgressMillis", Util.getMillis() - 15001L);
-            probe.tick(null);
-        }
-        helper.assertTrue(probe.hasFailed(), "A stalled chunk wait must fail instead of running the test");
+        setField(probe, "ddt$lastProgressMillis", Util.getMillis() - 15001L);
+        simulateChunkLoad(helper.getLevel());
+        probe.tick(null);
+        helper.assertFalse(probe.isDone(), "A load in the test world must renew the wait");
+        setField(probe, "ddt$lastProgressMillis", Util.getMillis() - 15001L);
+        simulateChunkLoad(other);
+        probe.tick(null);
+        helper.assertTrue(probe.hasFailed(), "A load in another world must not extend a stalled chunk wait");
         helper.assertTrue(
                 probe.getError() instanceof GameTestTimeoutException, "Chunk readiness must report a timeout");
         helper.assertFalse(probe.hasStarted(), "The test body must not execute without entity-ticking chunks");
@@ -102,8 +116,17 @@ public final class GameTestInfrastructureTests {
 
     @GameTest(template = "ddt_empty")
     public static void readyChunksWinOverAnExpiredWait(GameTestHelper helper) throws ReflectiveOperationException {
+        // 探针复用当前注册函数，进入测试体即表明区块已就绪，不再递归创建探针。
+        if (helper.testInfo instanceof ChunkWaitProbe) {
+            helper.succeed();
+            return;
+        }
         int[] notifications = new int[2];
-        GameTestInfo probe = probe(helper, helper.absolutePos(BlockPos.ZERO).below(), notifications);
+        GameTestInfo probe = probe(
+                helper,
+                helper.testInfo.getTestFunction(),
+                helper.absolutePos(BlockPos.ZERO).below(),
+                notifications);
         setField(probe, "ddt$lastProgressMillis", Util.getMillis() - 15001L);
         probe.tick(null);
         helper.assertTrue(probe.hasSucceeded(), "Ready chunks must execute before checking the wait deadline");
@@ -118,27 +141,58 @@ public final class GameTestInfrastructureTests {
             throws ReflectiveOperationException {
         BlockPos unloaded = new BlockPos(29_000_048, 0, 29_000_048);
         int[] notifications = new int[2];
-        GameTestInfo probe = probe(helper, unloaded, notifications);
+        GameTestInfo probe = probe(helper, helper.testInfo.getTestFunction(), unloaded, notifications);
         probe.tick(null);
         setField(probe, "ddt$lastProgressMillis", Util.getMillis() - 15001L);
-        // 取一块尚未加载的区块：等同区块生成仍在推进，停滞期限必须重置而不是判失败
         helper.getLevel().getChunkSource().getChunk(unloaded.getX() >> 4, unloaded.getZ() >> 4, ChunkStatus.FULL, true);
         probe.tick(null);
         helper.assertFalse(probe.isDone(), "A newly loaded chunk must reset the stall deadline");
         helper.succeed();
     }
 
-    private static GameTestInfo probe(GameTestHelper helper, BlockPos structurePos, int[] notifications)
+    @GameTest(template = "ddt_empty")
+    public static void foreignTestSharingTemplateRetainsVanillaWait(GameTestHelper helper)
             throws ReflectiveOperationException {
-        TestFunction function = new TestFunction(
-                "chunk_wait_probe",
-                "chunk_wait_probe",
-                DawnDuskTerminal.id("ddt_empty").toString(),
-                100,
-                0,
-                true,
-                GameTestHelper::succeed);
-        GameTestInfo probe = new GameTestInfo(function, Rotation.NONE, helper.getLevel(), RetryOptions.noRetries());
+        // 即使所有记录分量都相等，未注册的实例也不属于本模组。
+        TestFunction registered = helper.testInfo.getTestFunction();
+        TestFunction foreign = new TestFunction(
+                registered.batchName(),
+                registered.testName(),
+                registered.structureName(),
+                registered.rotation(),
+                registered.maxTicks(),
+                registered.setupTicks(),
+                registered.required(),
+                registered.manualOnly(),
+                registered.maxAttempts(),
+                registered.requiredSuccesses(),
+                registered.skyAccess(),
+                registered.function());
+        int[] notifications = new int[2];
+        GameTestInfo probe = probe(helper, foreign, new BlockPos(29_000_000, 0, 29_000_000), notifications);
+        probe.tick(null);
+        setField(probe, "ddt$lastProgressMillis", Util.getMillis() - 15001L);
+        probe.tick(null);
+        helper.assertFalse(probe.isDone() || probe.hasStarted(), "A foreign test must keep waiting for ready chunks");
+        helper.assertTrue(notifications[0] == 0 && notifications[1] == 0, "A foreign wait must not notify the runner");
+        helper.succeed();
+    }
+
+    private static void simulateChunkLoad(ServerLevel level) {
+        ChunkLoadProgress.onChunkLoad(new ChunkEvent.Load(new LevelChunk(level, new ChunkPos(0, 0)), false));
+    }
+
+    private static final class ChunkWaitProbe extends GameTestInfo {
+        private ChunkWaitProbe(TestFunction function, ServerLevel level) {
+            super(function, Rotation.NONE, level, RetryOptions.noRetries());
+        }
+    }
+
+    private static GameTestInfo probe(
+            GameTestHelper helper, TestFunction function, BlockPos structurePos, int[] notifications)
+            throws ReflectiveOperationException {
+        helper.assertFalse(helper.testInfo instanceof ChunkWaitProbe, "An unready probe must not enter the test body");
+        GameTestInfo probe = new ChunkWaitProbe(function, helper.getLevel());
         StructureBlockEntity structure =
                 new StructureBlockEntity(structurePos, Blocks.STRUCTURE_BLOCK.defaultBlockState());
         structure.setStructureSize(new Vec3i(16, 16, 16));

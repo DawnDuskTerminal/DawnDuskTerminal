@@ -25,8 +25,8 @@ import java.util.Collection;
  *
  * <p>期限按「停滞」而不是「总时长」计：一个批次的上限是 50 个测试，在随机远点摊开上百个未曾生成的区块，
  * 生成这些区块要好几秒是常态，按总时长计就会在生成尚在推进时误判。
- * 进展信号取全区块的 {@link ChunkLoadProgress}：服务端每进图一个区块就重置期限，
- * 连续 {@link #DDT$STALL_MILLIS} 毫秒没有任何区块进图才判定失败，真正的死锁与不再推进的等待仍会被抓住。
+ * 本模组注册的测试仅以所在服务端世界的区块加载事件重置期限，
+ * 连续 {@link #DDT$STALL_MILLIS} 毫秒没有区块加载才判定失败。
  *
  * <p>期限取 15 秒而不是 5 秒：区块生成跑在共用的 {@code ForkJoinPool} 上，暮色森林维度里
  * {@code BiomeDensitySource} 的逐列采样很慢，传送门那批测试留下的暮色区块会在后续批次期间继续占用线程池，
@@ -61,11 +61,11 @@ public abstract class GameTestChunkWaitMixin {
     @Inject(method = "tick", at = @At("RETURN"))
     private void ddt$failWhenChunkLoadingStalls(GameTestRunner runner, CallbackInfo ci) {
         GameTestInfo self = (GameTestInfo) (Object) this;
-        if (this.chunksLoaded || self.isDone()) {
+        if (this.chunksLoaded || self.isDone() || !ChunkLoadProgress.tracks(self.getTestFunction())) {
             return;
         }
         long now = Util.getMillis();
-        long loaded = ChunkLoadProgress.loaded();
+        long loaded = ChunkLoadProgress.loaded(self.getLevel());
         if (this.ddt$lastProgressMillis < 0L || loaded != this.ddt$loadedChunks) {
             this.ddt$lastProgressMillis = now;
             this.ddt$loadedChunks = loaded;

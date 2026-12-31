@@ -63,6 +63,7 @@
     "SkyIslandCloudMixin",
     "HeightmapPlacementMixin",
     "GameTestChunkWaitMixin",
+    "GameTestRegistryMixin",
     "BlockStateUpdateSuppressMixin",
     "LevelShapeUpdateSuppressMixin",
     "FluidStateUpdateSuppressMixin",

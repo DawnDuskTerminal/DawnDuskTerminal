@@ -70,6 +70,7 @@ import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -130,8 +131,9 @@ public final class DawnDuskTerminal {
         }));
 
         NeoForge.EVENT_BUS.addListener(Experiment046::onAnvilUpdate);
-        // 区块加载进度：测试服务器的区块等待用这个计数区分「还在生成」与「卡死了」，见 ChunkLoadProgress
-        NeoForge.EVENT_BUS.addListener(ChunkLoadProgress::onChunkLoad);
+        if (GameTestHooks.isGametestEnabled()) {
+            NeoForge.EVENT_BUS.addListener(ChunkLoadProgress::onChunkLoad);
+        }
         // 稳定药水的炼药配方：药水配方没有数据包形式，只能在事件里补，见 PotionRegistry#registerBrewingRecipes
         NeoForge.EVENT_BUS.addListener(PotionRegistry::registerBrewingRecipes);
         NeoForge.EVENT_BUS.addListener(DdtServerEvents::onServerAboutToStart);

@@ -10,8 +10,26 @@ permissions:
   contents: read
 
 jobs:
+  # Actions 的字符串比较不区分大小写，须在授予写权限前精确核对完整引用。
+  classify:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      is_main: ${{ steps.branch.outputs.is_main }}
+    steps:
+      - name: Check exact main ref
+        id: branch
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+            echo "is_main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_main=false" >> "$GITHUB_OUTPUT"
+          fi
+
   bump-version:
-    if: github.ref_type == 'branch' && github.ref_name == 'main'
+    needs: classify
+    if: needs.classify.outputs.is_main == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -22,7 +40,7 @@ jobs:
       - name: Checkout branch
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - name: Increment patch version and push
         id: bump
@@ -33,7 +51,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3 4 5; do
             git fetch origin "$BRANCH"
-            git checkout -B release-source "origin/$BRANCH"
+            if [[ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]]; then
+              echo "Branch advanced past $GITHUB_SHA; skipping this release."
+              exit 0
+            fi
+            git checkout --detach "$GITHUB_SHA"
             current=$(sed -n 's/^mod_version=//p' gradle.properties)
             if [[ ! "$current" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
               echo "mod_version must be numeric major.minor.patch, got: $current"
@@ -54,8 +76,11 @@ jobs:
           exit 1
 
   build:
-    needs: bump-version
-    if: always() && needs.bump-version.result != 'failure' && needs.bump-version.result != 'cancelled'
+    needs: [ classify, bump-version ]
+    if: >-
+      ${{ !cancelled() && needs.classify.result == 'success' &&
+      ((needs.classify.outputs.is_main == 'false' && needs.bump-version.result == 'skipped') ||
+      (needs.bump-version.result == 'success' && needs.bump-version.outputs.commit != '')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -82,23 +107,35 @@ jobs:
             echo "tag ${GITHUB_REF_NAME} does not match mod_version v${declared} in gradle.properties"
             exit 1
           fi
+      - name: Check world generation references
+        run: python3 tools/check_worldgen_refs.py
+      - name: Run offline regression tests
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
+      - name: Check experiment sounds
+        run: python3 tools/test_experiment_sounds.py
       # native 由 Zig 交叉编译，单个 runner 就产出五平台的通用 jar
       - name: Build and verify distribution
-        run: ./gradlew build --no-daemon --stacktrace
+        run: ./gradlew animationCheck animationCheckTest build --no-daemon --stacktrace
       - name: Prepare release metadata
         id: release
         env:
           VERSION: ${{ needs.bump-version.outputs.version }}
+          IS_MAIN: ${{ needs.classify.outputs.is_main }}
         run: |
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
             tag="$GITHUB_REF_NAME"
             prerelease=false
           else
             branch=$(printf '%s' "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9.-]+/-/g; s/^[.-]+//; s/[.-]+$//')
-            if [[ "$GITHUB_REF_NAME" == "main" ]]; then
+            if [[ "$IS_MAIN" == "true" ]]; then
               tag="v$VERSION"
               prerelease=false
             else
+              VERSION=$(sed -n 's/^mod_version=//p' gradle.properties)
+              if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                echo "Invalid prerelease mod_version: $VERSION"
+                exit 1
+              fi
               tag="v${VERSION}-${branch}.${GITHUB_RUN_NUMBER}"
               prerelease=true
             fi
@@ -113,9 +150,19 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
+  gametest:
+    needs: build
+    if: >-
+      ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.commit != '' }}
+    uses: ./.github/workflows/gametest.yml
+    with:
+      commit: ${{ needs.build.outputs.commit }}
+
   release:
-    needs: [ bump-version, build ]
-    if: always() && needs.build.result == 'success' && needs.bump-version.result != 'failure' && needs.bump-version.result != 'cancelled'
+    needs: [ build, gametest ]
+    if: >-
+      ${{ !cancelled() && needs.build.result == 'success' && needs.gametest.result == 'success' &&
+      needs.build.outputs.commit != '' && needs.gametest.outputs.tested_commit == needs.build.outputs.commit }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -132,7 +179,45 @@ jobs:
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
           RELEASE_COMMIT: ${{ needs.build.outputs.commit }}
         run: |
-          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          set -euo pipefail
+          [[ "$RELEASE_COMMIT" =~ ^[0-9a-f]{40}$ && -n "$RELEASE_TAG" ]]
+          ref="refs/tags/$RELEASE_TAG"
+          api="repos/$GITHUB_REPOSITORY/git"
+          read_remote() {
+            remote=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" \
+              -f ref="$ref" -f tag="$RELEASE_TAG" -f query='
+                query($owner:String!, $name:String!, $ref:String!, $tag:String!) {
+                  repository(owner:$owner, name:$name) {
+                    ref(qualifiedName:$ref) { target { __typename oid } }
+                    release(tagName:$tag) { tagName }
+                  }
+                }' | jq -ce --arg tag "$RELEASE_TAG" '
+                  select(.errors == null) | .data.repository |
+                  select(has("ref") and has("release")) |
+                  select(.release == null or .release.tagName == $tag)')
+            action=$(jq -er 'if .ref == null then "missing" elif .release == null then "create" else "upload" end' <<< "$remote")
+          }
+
+          # 仅在查询明确返回空引用且没有现有发行版时创建标签，禁止覆盖并发创建的引用。
+          read_remote
+          if [[ "$action" == missing ]]; then
+            jq -e '.release == null' <<< "$remote" >/dev/null
+            gh api --method POST "$api/refs" -f ref="$ref" -f sha="$RELEASE_COMMIT" >/dev/null
+            read_remote
+          fi
+          target=$(jq -ce '.ref.target | {type: (.__typename | ascii_downcase), sha: .oid}' <<< "$remote")
+          for ((depth=0; ; depth++)); do
+            type=$(jq -er '.type' <<< "$target")
+            sha=$(jq -er '.sha' <<< "$target")
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$type" == tag && $depth -lt 16 ]] || break
+            target=$(gh api "$api/tags/$sha" | jq -ce --arg sha "$sha" 'select(.sha == $sha) | .object')
+          done
+          if [[ "$type" != commit || "$sha" != "$RELEASE_COMMIT" ]]; then
+            echo "Remote tag $RELEASE_TAG does not resolve to build commit $RELEASE_COMMIT" >&2
+            exit 1
+          fi
+          if [[ "$action" == upload ]]; then
             gh release upload "$RELEASE_TAG" dist/*.jar --clobber --repo "$GITHUB_REPOSITORY"
           else
             args=()
@@ -141,5 +226,5 @@ jobs:
             fi
             gh release create "$RELEASE_TAG" dist/*.jar \
               --title "$RELEASE_TAG" --generate-notes "${args[@]}" \
-              --target "$RELEASE_COMMIT" --repo "$GITHUB_REPOSITORY"
+              --verify-tag --repo "$GITHUB_REPOSITORY"
           fi

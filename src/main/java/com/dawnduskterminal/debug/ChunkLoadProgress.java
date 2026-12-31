@@ -1,29 +1,45 @@
 package com.dawnduskterminal.debug;
 
+import com.dawnduskterminal.DawnDuskTerminal;
+import com.google.common.collect.MapMaker;
+import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * 区块加载进度计数器：每有一个区块进图就加一
- *
- * <p>只给 {@code mixin/GameTestChunkWaitMixin} 当进展信号用。测试服务器在随机远点摊开上百个未曾生成的区块，
- * 「还在生成」与「卡死了」在单个测试看来都是「自己的区块还没好」，只有全区块范围的计数能区分两者。
- *
- * <p>客户端不计：测试服务器没有客户端，计数只反映服务端生成进度。
- */
+/** 仅为本模组注册的测试统计各服务端世界的区块加载进度。 */
 public final class ChunkLoadProgress {
-    private static final AtomicLong LOADED = new AtomicLong();
+    // 弱键按实例身份比较，避免混淆内容相同的测试，也不保留已关闭的世界。
+    private static final Set<TestFunction> TESTS =
+            Collections.newSetFromMap(new MapMaker().weakKeys().makeMap());
+    // 等待测试区块时只比较累计加载次数，避免同一世界中区块的卸载抵消加载进度。
+    private static final ConcurrentMap<ServerLevel, AtomicLong> LOADED =
+            new MapMaker().weakKeys().makeMap();
 
-    /** 已经进图的区块总数，单调递增 */
-    public static long loaded() {
-        return LOADED.get();
+    public static void recordRegistration(Class<?> declaringClass, TestFunction function) {
+        String root = DawnDuskTerminal.class.getPackageName();
+        String owner = declaringClass.getPackageName();
+        if (owner.equals(root) || owner.startsWith(root + ".")) {
+            TESTS.add(function);
+        }
+    }
+
+    public static boolean tracks(TestFunction function) {
+        return TESTS.contains(function);
+    }
+
+    public static long loaded(ServerLevel level) {
+        AtomicLong count = LOADED.get(level);
+        return count == null ? 0L : count.get();
     }
 
     public static void onChunkLoad(ChunkEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel) {
-            LOADED.incrementAndGet();
+        if (event.getLevel() instanceof ServerLevel level) {
+            LOADED.computeIfAbsent(level, ignored -> new AtomicLong()).incrementAndGet();
         }
     }
 
