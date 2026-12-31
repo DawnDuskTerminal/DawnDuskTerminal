@@ -3,7 +3,7 @@ package com.dawnduskterminal.modules.experiment.upgrade;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.block.entity.ArmorBarrierBlockEntity;
 import com.dawnduskterminal.modules.experiment.content.Experiment047;
-import com.dawnduskterminal.modules.experiment.entity.CarminiteShrapnelEntity;
+import com.dawnduskterminal.modules.experiment.e052.CarminiteShrapnelEntity;
 import com.dawnduskterminal.modules.machine.block.E115RegeneratorBlock;
 import com.dawnduskterminal.modules.machine.block.entity.E115RegeneratorBlockEntity;
 import net.minecraft.advancements.CriteriaTriggers;

@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import com.dawnduskterminal.modules.ysm.ExpowheelYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -164,7 +164,7 @@ public final class ExpowheelRingEntity extends Projectile implements YsmPackUser
         super.tick();
         if (level().isClientSide()) {
             // 飞轮贴身回收，降低余烬的上升速度，避免遮挡第一人称视野。
-            ExpowheelEntity.spawnTrail(this, ModParticles.EXPOWHEEL_RING_EMBER.get(), 3, 0.2);
+            ExpowheelEntity.spawnTrail(this, ParticleRegistry.EXPOWHEEL_RING_EMBER.get(), 3, 0.2);
             return;
         }
         if (!(getOwner() instanceof Player player)

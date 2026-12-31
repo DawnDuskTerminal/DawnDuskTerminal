@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.creature.entity.GhastVolley;
+import com.dawnduskterminal.modules.creature.ghast.GhastVolley;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;

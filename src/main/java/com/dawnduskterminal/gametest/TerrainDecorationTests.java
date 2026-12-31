@@ -1,16 +1,16 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.Ghaslime;
-import com.dawnduskterminal.modules.creature.entity.GhaslimeEntity;
-import com.dawnduskterminal.modules.creature.entity.GhaslimeFireball;
-import com.dawnduskterminal.modules.creature.entity.GhaslimeHatchling;
-import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
-import com.dawnduskterminal.modules.experiment.entity.Experiment115Shot;
+import com.dawnduskterminal.modules.creature.ghast.GhaslimeEntity;
+import com.dawnduskterminal.modules.creature.ghast.GhaslimeFireball;
+import com.dawnduskterminal.modules.creature.ghast.GhaslimeHatchling;
+import com.dawnduskterminal.modules.creature.ghast.content.Ghaslime;
+import com.dawnduskterminal.modules.experiment.e115.Experiment115Shot;
+import com.dawnduskterminal.modules.experiment.e115.content.Experiment115Pillar;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.machine.content.CarminiteFire;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.terrain.content.CharnockitePebbles;
 import com.dawnduskterminal.modules.terrain.content.Cycad;
 import com.dawnduskterminal.modules.terrain.content.Jupitrooms;
@@ -18,7 +18,7 @@ import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.SteeleafOre;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.content.WhiteLand;
-import com.dawnduskterminal.registry.ModFeatures;
+import com.dawnduskterminal.registry.FeatureRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -127,7 +127,7 @@ public final class TerrainDecorationTests {
                     : Ghaslime.ENTITY.get().create(helper.getLevel());
             if (other instanceof GhaslimeEntity otherSlime) otherSlime.setSize(size, true);
             helper.setBlock(
-                    pos.east(3), PortalFluid.FLUID.get().defaultFluidState().createLegacyBlock());
+                    pos.east(3), UnstableLiquid.SOURCE.get().defaultFluidState().createLegacyBlock());
             other.setPos(start.getX() + 0.5, start.getY() + 2, start.getZ() + 0.5);
             if (size == 1) other.tick();
             else other.travel(Vec3.ZERO);
@@ -227,7 +227,7 @@ public final class TerrainDecorationTests {
             for (int z = 0; z < 16; z++) helper.setBlock(new BlockPos(x, 1, z), WhiteLand.GRASS.get());
         long seed = 0;
         while (RandomSource.create(seed).nextInt(24) != 0) seed++;
-        ModFeatures.WHITE_LAND
+        FeatureRegistry.WHITE_LAND
                 .get()
                 .place(
                         NoneFeatureConfiguration.INSTANCE,

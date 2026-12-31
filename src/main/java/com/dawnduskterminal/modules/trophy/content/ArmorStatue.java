@@ -4,7 +4,7 @@ import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.trophy.block.ArmorStatueBlock;
 import com.dawnduskterminal.modules.trophy.block.entity.ArmorStatueBlockEntity;
 import com.dawnduskterminal.modules.trophy.entity.FallingArmorStatueEntity;
-import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
+import com.dawnduskterminal.modules.trophy.registry.TrophyRegistry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
@@ -35,17 +35,17 @@ public final class ArmorStatue {
     public static final DeferredBlock<ArmorStatueBlock> CANOPY_STONE = register(TerrainStones.CANOPY_STONE);
     public static final DeferredBlock<ArmorStatueBlock> CHARNOCKITE = register(TerrainStones.CHARNOCKITE);
     public static final DeferredItem<BlockItem> CANOPY_STONE_ITEM =
-            ModTrophies.ITEMS.registerSimpleBlockItem(CANOPY_STONE);
+            TrophyRegistry.ITEMS.registerSimpleBlockItem(CANOPY_STONE);
     public static final DeferredItem<BlockItem> CHARNOCKITE_ITEM =
-            ModTrophies.ITEMS.registerSimpleBlockItem(CHARNOCKITE);
+            TrophyRegistry.ITEMS.registerSimpleBlockItem(CHARNOCKITE);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArmorStatueBlockEntity>> BLOCK_ENTITY =
-            ModTrophies.BLOCK_ENTITIES.register(
+            TrophyRegistry.BLOCK_ENTITIES.register(
                     ID,
                     () -> BlockEntityType.Builder.of(ArmorStatueBlockEntity::new, CANOPY_STONE.get(), CHARNOCKITE.get())
                             .build(null));
     public static final DeferredHolder<EntityType<?>, EntityType<FallingArmorStatueEntity>> FALLING =
-            ModTrophies.register(
+            TrophyRegistry.register(
                     "falling_" + ID,
                     EntityType.Builder.<FallingArmorStatueEntity>of(FallingArmorStatueEntity::new, MobCategory.MISC)
                             .sized(0.98F, 0.98F)
@@ -53,7 +53,7 @@ public final class ArmorStatue {
                             .updateInterval(1));
 
     private static DeferredBlock<ArmorStatueBlock> register(DeferredBlock<Block> stone) {
-        return ModTrophies.BLOCKS.register(
+        return TrophyRegistry.BLOCKS.register(
                 stone.getId().getPath() + "_" + ID,
                 () -> new ArmorStatueBlock(BlockBehaviour.Properties.ofFullCopy(stone.get())
                         .noLootTable()

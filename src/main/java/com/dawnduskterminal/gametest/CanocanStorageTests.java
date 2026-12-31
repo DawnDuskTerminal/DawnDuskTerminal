@@ -3,11 +3,10 @@ package com.dawnduskterminal.gametest;
 import static net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
 import static net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
 
-import com.dawnduskterminal.modules.experiment.content.Experiment028;
-import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
-import com.dawnduskterminal.modules.portal.block.entity.CanocanBlockEntity;
-import com.dawnduskterminal.modules.portal.content.Canocan;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.experiment.e028.content.Experiment028;
+import com.dawnduskterminal.modules.fluid.block.entity.CanocanBlockEntity;
+import com.dawnduskterminal.modules.fluid.content.Canocan;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -44,7 +43,10 @@ public final class CanocanStorageTests {
         var pos = helper.absolutePos(TARGET);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         for (var item : List.of(
-                Canocan.ITEM.get(), Canocan.BUCKET.get(), ScorchingTwilight.ITEM.get(), Experiment028.ITEM.get())) {
+                Canocan.ITEM.get(),
+                Canocan.PORTAL_BUCKET.get(),
+                Canocan.SCORCHING_BUCKET.get(),
+                Experiment028.ITEM.get())) {
             place(helper, player, new ItemStack(item));
             var state = level.getBlockState(pos);
             int expected = item == Canocan.ITEM.get() ? 0 : item == Experiment028.ITEM.get() ? Experiment028.LIGHT : 15;
@@ -108,14 +110,14 @@ public final class CanocanStorageTests {
         helper.assertTrue(player.getMainHandItem().is(Items.BUCKET), "Water bucket was not emptied");
         interact(helper, player);
         helper.assertTrue(player.getMainHandItem().is(Items.WATER_BUCKET), "Water was not retrieved");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Canocan.BUCKET.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Canocan.PORTAL_BUCKET.get()));
         interact(helper, player);
         helper.assertTrue(player.getMainHandItem().is(Canocan.ITEM.get()), "Special fluid must return a can");
         helper.assertTrue(
-                handler(helper, Direction.NORTH).getFluidInTank(0).is(PortalFluid.FLUID.get()), "Wrong fluid");
+                handler(helper, Direction.NORTH).getFluidInTank(0).is(UnstableLiquid.SOURCE.get()), "Wrong fluid");
         interact(helper, player);
         helper.assertTrue(
-                player.getMainHandItem().is(Canocan.BUCKET.get()), "Full can must retain its original item ID");
+                player.getMainHandItem().is(Canocan.PORTAL_BUCKET.get()), "Full can must retain its original item ID");
         helper.succeed();
     }
 

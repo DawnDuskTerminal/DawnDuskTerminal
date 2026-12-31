@@ -1,10 +1,10 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.GhastFruity;
-import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
-import com.dawnduskterminal.modules.experiment.content.Experiment010;
-import com.dawnduskterminal.modules.experiment.world.CageWander;
-import com.dawnduskterminal.modules.experiment.world.Experiment010Cages;
+import com.dawnduskterminal.modules.creature.ghast.GhastFruityEntity;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastFruity;
+import com.dawnduskterminal.modules.experiment.e010.CageWander;
+import com.dawnduskterminal.modules.experiment.e010.Experiment010Cages;
+import com.dawnduskterminal.modules.experiment.e010.content.Experiment010;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;

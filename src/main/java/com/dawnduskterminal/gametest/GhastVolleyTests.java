@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.GhastElite;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastElite;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

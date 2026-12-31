@@ -4,20 +4,14 @@ import com.dawnduskterminal.client.animation.YsmEntityRenderer;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoBone;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.util.RenderUtils;
-import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
-import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
-import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
 import com.dawnduskterminal.modules.ysm.GoblinKnightYsm;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
-import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,34 +20,53 @@ final class RangerDeathPoseTest {
     private static final float LOOK = (float) Math.toRadians(51);
 
     static void check() throws Exception {
+        checkHandoff();
         checkLocalHandFallback();
         int appearance = 0;
         for (String asset : List.of("forest_ranger", "forest_ranger2", "forest_ranger3")) {
-            checkModel(asset, appearance, RagdollSkeleton.FOREST_RANGER, ForestRangerYsm.appearance(appearance));
+            var model = DeathRagdollTest.model(asset);
+            checkLegs(model, appearance, RagdollSkeleton.FOREST_RANGER);
+            checkLocalHands(new AnimatedGeoModel(model.geoModel()), appearance, false, RagdollSkeleton.FOREST_RANGER);
+            checkLocalHands(new AnimatedGeoModel(model.geoModel()), appearance, true, RagdollSkeleton.FOREST_RANGER);
             appearance++;
         }
+        var knight = RangerPoseHistory.rangerRig(RagdollKind.GOBLIN_KNIGHT);
+        if (knight != RagdollSkeleton.GOBLIN_KNIGHT) throw new AssertionError("哥布林骑士未使用专属骨架。");
+        var model = DeathRagdollTest.model("goblin_knight");
         for (int id = 0; id < 4; id++) {
-            checkModel("goblin_knight", id, RagdollSkeleton.GOBLIN_KNIGHT, GoblinKnightYsm.appearance(id));
+            checkLegs(new AnimatedGeoModel(model.geoModel()), id, knight);
+            checkLocalHands(new AnimatedGeoModel(model.geoModel()), id, false, knight);
+            checkLocalHands(new AnimatedGeoModel(model.geoModel()), id, true, knight);
         }
     }
 
-    private static void checkModel(String asset, int id, RagdollSkeleton skeleton, YsmModel binding) throws Exception {
-        var model = DeathRagdollTest.model(asset);
-        checkLegs(model, id, skeleton, binding);
-        checkLocalHands(new AnimatedGeoModel(model.geoModel()), id, false, skeleton, binding);
-        checkLocalHands(new AnimatedGeoModel(model.geoModel()), id, true, skeleton, binding);
-        checkAttachments(model, id, skeleton);
-    }
-
-    private static RagdollRig rig(RagdollSkeleton skeleton) {
-        return skeleton == RagdollSkeleton.GOBLIN_KNIGHT
-                ? RagdollRig.goblinKnight()
-                : RagdollRig.humanoid(1.8, true, true);
-    }
-
-    private static double height(RagdollRig rig) {
-        var head = rig.parts.get(rig.names.get("head"));
-        return head.y + head.half.y;
+    private static void checkHandoff() throws Exception {
+        var id = UUID.randomUUID();
+        var skeleton = RagdollSkeleton.FOREST_RANGER;
+        var old = DeathRagdollTest.model("forest_ranger");
+        RangerPoseHistory.live(id, old, skeleton);
+        var model = new AnimatedGeoModel(old.geoModel());
+        var first = RangerPoseHistory.live(id, model, skeleton);
+        if (!first.sample(Vec3.ZERO, 180, 0, 0)) throw new AssertionError("未能采样游侠活体姿态。");
+        if (RangerPoseHistory.live(id, model, skeleton) != first) throw new AssertionError("同一模型丢失了活体样本。");
+        first.observeDeath(10, 0);
+        if (first.rejectLocal(0, Vec3.ZERO, 12) || !first.rejectLocal(1, Vec3.ZERO, 12))
+            throw new AssertionError("只有匹配外观的活体姿态才可交接。");
+        model.head().setRotationY(YAW);
+        if (!first.sample(Vec3.ZERO, 180, 0, 20)) throw new AssertionError("未能重新采样游侠姿态。");
+        first.observeDeath(30, 0);
+        model.head().setRotationY(Float.NaN);
+        if (first.sample(Vec3.ZERO, 180, 0, 40)) throw new AssertionError("非有限旋转应使采样失败。");
+        if (first.rejectLocal(0, Vec3.ZERO, 180) || !first.rejectLocal(0, Vec3.ZERO, 181))
+            throw new AssertionError("采样失败不应改变死亡观察时确定的遗体交接期限。");
+        if (RangerPoseHistory.takeLive(id) != first || RangerPoseHistory.takeLive(id) != null)
+            throw new AssertionError("同一份活体样本只能交接一次。");
+        model.head().setRotationY(YAW);
+        var next = RangerPoseHistory.live(id, model, skeleton);
+        if (next == first || RangerPoseHistory.live(id, new AnimatedGeoModel(model.geoModel()), skeleton) == next)
+            throw new AssertionError("新的活体或模型不应沿用旧样本。");
+        RangerPoseHistory.clear();
+        if (RangerPoseHistory.takeLive(id) != null) throw new AssertionError("卸载后不应保留活体样本。");
     }
 
     private static void prepare(PoseStack stack, AnimatedGeoModel model, AnimatedGeoBone bone) {
@@ -62,9 +75,8 @@ final class RangerDeathPoseTest {
         RenderUtils.prepMatrixForBone(stack, bone);
     }
 
-    private static void scale(PoseStack stack, RagdollSkeleton skeleton) {
+    private static void scale(PoseStack stack, float scale) {
         stack.translate(0, .01f, 0);
-        float scale = skeleton == RagdollSkeleton.GOBLIN_KNIGHT ? GoblinKnightYsm.SCALE : RangerCorpseRenderer.SCALE;
         stack.scale(scale, scale, scale);
     }
 
@@ -78,29 +90,42 @@ final class RangerDeathPoseTest {
         return point;
     }
 
-    private static void checkLegs(AnimatedGeoModel live, int appearance, RagdollSkeleton skeleton, YsmModel binding) {
-        var rig = rig(skeleton);
+    private static DeathRagdoll body(RagdollSkeleton skeleton, float yaw) {
+        boolean knight = skeleton == RagdollSkeleton.GOBLIN_KNIGHT;
+        var rig = knight ? RagdollRig.goblinKnight() : RagdollRig.humanoid(1.8, true, true);
+        var head = rig.parts.get(rig.names.get("head"));
         var world = new FrostfleeeScene((bounds, out) -> {});
-        var body = new DeathRagdoll(world, rig, height(rig), 165, Vec3.ZERO, Vec3.ZERO);
-        var history = new RangerDeathPose(live, skeleton);
-        if (history.local(appearance, rig, body, 0) != null) throw new AssertionError("无样本时不应启动本地过渡。");
+        return new DeathRagdoll(world, rig, knight ? head.y + head.half.y : 1.8, yaw, Vec3.ZERO, Vec3.ZERO);
+    }
+
+    private static void checkLegs(AnimatedGeoModel live, int appearance, RagdollSkeleton skeleton) {
+        var body = body(skeleton, 165);
+        var history = new RangerPoseHistory(live, skeleton);
+        if (body.localSample(history, appearance, 0) != null) throw new AssertionError("无样本时不应启动本地过渡。");
+        if (!history.sample(body.center().add(3, 0, 0), 180, appearance, 0)
+                || body.localSample(history, appearance, 100) == null)
+            throw new AssertionError("相距恰好三格且经过 100 毫秒的本地样本应当有效。");
+        if (!history.sample(body.center().add(3.001, 0, 0), 180, appearance, 0)
+                || body.localSample(history, appearance, 0) != null) throw new AssertionError("相距超过三格的本地样本应当失效。");
         live.bones().get("UpperBody").setRotationY(YAW);
         if (!history.sample(Vec3.ZERO, 180, appearance, 0)) throw new AssertionError("未能采样上身转动姿态。");
-        if (history.local(appearance, rig, body, 101) != null || history.local(appearance + 1, rig, body, 0) != null)
+        if (body.localSample(history, appearance, 101) != null || body.localSample(history, appearance + 1, 0) != null)
             throw new AssertionError("本地遗体采用了过期或外观不符的样本。");
-        var sample = history.local(appearance, rig, body, 0);
+        var sample = body.localSample(history, appearance, 0);
+        boolean knight = skeleton == RagdollSkeleton.GOBLIN_KNIGHT;
+        var binding = knight ? GoblinKnightYsm.appearance(appearance) : ForestRangerYsm.appearance(appearance);
         var model = body.skeleton(live, binding);
         var bind = new AnimatedGeoModel(live.geoModel());
         var start = new PoseStack();
-        scale(start, skeleton);
+        scale(start, binding.scale());
         var end = new PoseStack();
         body.transform(Vec3.ZERO, end, 1);
-        scale(end, skeleton);
+        scale(end, binding.scale());
         for (int ms : new int[] {0, 60, 120}) {
             body.updateTransition(sample, ms);
             var stack = new PoseStack();
             body.transform(Vec3.ZERO, stack, 1);
-            scale(stack, skeleton);
+            scale(stack, binding.scale());
             var restore = body.apply(model);
             float alpha = ms / 120f;
             for (String side : List.of("Left", "Right")) {
@@ -156,20 +181,25 @@ final class RangerDeathPoseTest {
     }
 
     private static void checkLocalHandFallback() throws Exception {
-        var skeleton = RagdollSkeleton.FOREST_RANGER;
         var live = DeathRagdollTest.model("forest_ranger");
         handPose(live, 1, true);
-        var rig = rig(skeleton);
+        var rig = RagdollRig.humanoid(1.8, true, true);
         var world = new FrostfleeeScene((bounds, out) -> {});
-        var body = new DeathRagdoll(world, rig, height(rig), 180, Vec3.ZERO, Vec3.ZERO);
+        var body = new DeathRagdoll(world, rig, 1.8, 180, Vec3.ZERO, Vec3.ZERO);
         var corpse = body.skeleton(live, ForestRangerYsm.MAIN);
         var restore = body.apply(corpse);
         var item = corpse.rightHandBones().getLast();
         if (item.getPositionY() != 0 || item.getScaleY() != 0) throw new AssertionError("无样本时应沿用原有的绑定位置和显隐状态。");
         restore.run();
-        var history = new RangerDeathPose(live, skeleton);
+        var history = new RangerPoseHistory(live, RagdollSkeleton.FOREST_RANGER);
         if (!history.sample(Vec3.ZERO, 180, 0, 0)) throw new AssertionError("未能采样手部回退姿态。");
-        body.updateTransition(history.local(0, rig, body, 0), 0);
+        var original = body.localSample(history, 0, 0);
+        body.updateTransition(original, 0);
+        live.head().setRotationY(Float.NaN);
+        if (history.sample(new Vec3(1, 0, 0), 90, 0, 50)) throw new AssertionError("非有限旋转不应通过采样。");
+        var retained = body.localSample(history, 0, 100);
+        if (retained == null || !original.root().equals(retained.root())) throw new AssertionError("无效采样覆盖了遗体的有效姿态。");
+        if (body.localSample(history, 0, 101) != null) throw new AssertionError("无效采样延长了姿态有效期。");
         var tower = body.skeleton(DeathRagdollTest.model("tower_ghast"), TowerGhastYsm.MAIN);
         restore = body.apply(tower);
         var other = tower.rightHandBones().getLast();
@@ -179,16 +209,16 @@ final class RangerDeathPoseTest {
     }
 
     private static void checkLocalHands(
-            AnimatedGeoModel live, int appearance, boolean hidden, RagdollSkeleton skeleton, YsmModel binding) {
-        var rig = rig(skeleton);
-        var world = new FrostfleeeScene((bounds, out) -> {});
-        var body = new DeathRagdoll(world, rig, height(rig), 180, Vec3.ZERO, Vec3.ZERO);
-        var history = new RangerDeathPose(live, skeleton);
+            AnimatedGeoModel live, int appearance, boolean hidden, RagdollSkeleton skeleton) {
+        boolean knight = skeleton == RagdollSkeleton.GOBLIN_KNIGHT;
+        var body = body(skeleton, 180);
+        var history = new RangerPoseHistory(live, skeleton);
         handPose(live, 1, hidden);
         if (!history.sample(Vec3.ZERO, 180, appearance, 0)) throw new AssertionError("未能采样手部姿态。");
-        var sample = history.local(appearance, rig, body, 0);
+        var sample = body.localSample(history, appearance, 0);
         body.updateTransition(sample, 0);
         live.bones().get("LeftHand").setHidden(hidden, false);
+        var binding = knight ? GoblinKnightYsm.appearance(appearance) : ForestRangerYsm.appearance(appearance);
         var corpse = body.skeleton(live, binding);
         handPose(live, 0, false);
         var expected = new AnimatedGeoModel(live.geoModel());
@@ -232,89 +262,6 @@ final class RangerDeathPoseTest {
             }
         }
         body.pose.close();
-    }
-
-    private static void checkAttachments(AnimatedGeoModel live, int appearance, RagdollSkeleton skeleton) {
-        var bind = RangerCorpseRenderer.bind(live.geoModel(), skeleton);
-        var parts = new ArrayList<Part>();
-        for (int i = 0; i < skeleton.size(); i++) {
-            var bone = skeleton.bone(i);
-            parts.add(new Part(bone.x(), bone.y() + .01f, bone.z(), new Quaternionf()));
-        }
-        var target = new Frame(skeleton, Vec3.ZERO, parts, UUID.randomUUID(), appearance, false);
-        var history = new RangerDeathPose(live, skeleton);
-        pose(live, 1);
-        checkFallback(history.serverPose(target, 0), target, bind, live);
-        if (!history.sample(Vec3.ZERO, 180, appearance, 0)) throw new AssertionError("未能采样手腕与头部姿态。");
-        checkFallback(history.serverPose(target, 101), target, bind, live);
-        var other = new Frame(skeleton, Vec3.ZERO, parts, target.source(), (appearance + 1) % 3, false);
-        checkFallback(history.serverPose(other, 0), other, bind, live);
-        var tower = new Frame(RagdollSkeleton.TOWER_GHAST, Vec3.ZERO, parts, target.source(), appearance, false);
-        if (history.serverPose(tower, 0).frame() != tower) throw new AssertionError("其他骨架采用了当前样本。");
-        var first = history.serverPose(target, 0).frame();
-        // 保持主段朝向不变，移动实时物理目标；附属骨骼应相对于主段回到绑定姿态。
-        for (int ms : new int[] {0, 60, 120}) {
-            float alpha = ms / 120f;
-            for (int i = 0; i < skeleton.size(); i++) {
-                var part = first.parts().get(i);
-                parts.set(i, new Part(part.x() + alpha, part.y(), part.z(), part.rotation()));
-            }
-            var rendered = history.serverPose(target, ms);
-            pose(live, 1 - alpha);
-            var expected = new PoseStack();
-            expected.translate(alpha * alpha, 0, 0);
-            scale(expected, skeleton);
-            int checked = 0;
-            for (var piece : bind.pieces()) {
-                String name = piece.bone().getName();
-                if (!List.of("AllHead", "Head", "LeftHand", "RightHand").contains(name)) continue;
-                var actual = new PoseStack();
-                if (!piece.apply(actual, rendered)) throw new AssertionError("可见骨骼未绘制：" + name);
-                checked++;
-                expected.pushPose();
-                prepare(expected, live, live.bones().get(name));
-                checkMatrix(name, actual.last().pose(), expected.last().pose());
-                expected.popPose();
-            }
-            if (checked != 4) throw new AssertionError("缺少颈部、头部或手腕网格。");
-            for (boolean left : new boolean[] {false, true}) {
-                var actual = new PoseStack();
-                var locator = left ? bind.leftHand() : bind.rightHand();
-                expected.pushPose();
-                var hand = left ? live.leftHandBones() : live.rightHandBones();
-                if (!locator.apply(actual, rendered) || !YsmEntityRenderer.prepareHeldItemPose(expected, hand))
-                    throw new AssertionError("可见挂点未绘制。");
-                checkMatrix(
-                        hand.getLast().getName(),
-                        actual.last().pose(),
-                        expected.last().pose());
-                expected.popPose();
-            }
-        }
-
-        var hidden = new RangerDeathPose(live, skeleton);
-        live.rightHandBones().getLast().setScale(0, 0, 0);
-        live.bones().get("LeftHand").setScale(0, 0, 0);
-        if (!hidden.sample(Vec3.ZERO, 180, appearance, 0)) throw new AssertionError("隐藏持物不应导致整帧失效。");
-        var start = hidden.serverPose(target, 0);
-        if (bind.rightHand().apply(new PoseStack(), start) || bind.leftHand().apply(new PoseStack(), start))
-            throw new AssertionError("交接首帧不应绘制隐藏的持物。");
-    }
-
-    private static void checkFallback(
-            RangerDeathPose.ServerPose rendered,
-            Frame target,
-            RangerCorpseRenderer.BindModel bind,
-            AnimatedGeoModel live) {
-        var actual = new PoseStack();
-        var expected = new PoseStack();
-        scale(expected, target.skeleton());
-        var neutral = new AnimatedGeoModel(live.geoModel());
-        if (rendered.frame() != target
-                || !bind.rightHand().apply(actual, rendered)
-                || !YsmEntityRenderer.prepareHeldItemPose(expected, neutral.rightHandBones()))
-            throw new AssertionError("无有效样本时未回退至物理姿态和绑定挂点。");
-        checkMatrix("RightHandLocator", actual.last().pose(), expected.last().pose());
     }
 
     private static void checkMatrix(String name, Matrix4f actual, Matrix4f expected) {

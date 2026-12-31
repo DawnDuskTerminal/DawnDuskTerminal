@@ -21,7 +21,7 @@ import java.util.Set;
  * <ul>
  *   <li>{@code sparse_jungle}：草与树叶都走彩虹着色，逐格变色</li>
  *   <li>河海类（{@code river}、{@code frozen_river} 与九个海洋）：草与树叶固定为 {@link #PURPLE}，
- *       取的是 {@code portal_fluid} 的浸没雾色</li>
+ *       取的是 {@code unstable_liquid} 的浸没雾色</li>
  *   <li>{@code jungle}：树叶沿用暮色森林魔法森林的蓝色渐变，草不动（原有行为）</li>
  *   <li>{@code dark_forest}：树叶固定染成 {@code 0xE94E14}，草不动（原有行为）</li>
  *   <li>其余群系原样返回，交给群系自己的 {@code grass_color} / {@code foliage_color}</li>
@@ -34,7 +34,7 @@ import java.util.Set;
  * 群系换成 ID、把方块接到坐标上。计算放在公共包里是为了能在游戏测试里直接断言：客户端类在专用服上根本不加载
  */
 public final class ChronoPlantTints {
-    /** 河海类的植物着色：{@code portal_fluid} 的浸没雾色 {@code 0x7F159E}（127, 21, 158） */
+    /** 河海类的植物着色：{@code unstable_liquid} 的浸没雾色 {@code 0x7F159E}（127, 21, 158） */
     public static final int PURPLE = ModColors.PORTAL_PURPLE;
 
     /** 黑森林腹地的树叶色，暮色森林 {@code darkForestCenterFoliage} 的常量结果 */

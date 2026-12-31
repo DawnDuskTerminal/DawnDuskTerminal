@@ -4,7 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.crafting.TagSmeltingRecipe;
 import com.dawnduskterminal.modules.experiment.content.Experiment059;
 import com.dawnduskterminal.modules.experiment.content.Experiment060;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,7 +39,7 @@ import java.util.Optional;
 public final class TagSmeltingTests {
     /** 015 是一只普通物品（银） */
     private static final ItemStack SILVER_INPUT =
-            new ItemStack(ModExperiments.textured().get(15).get());
+            new ItemStack(ExperimentRegistry.textured().get(15).get());
 
     @GameTest(template = "ddt_empty")
     public static void goldProbeSmeltsIntoGoldIngot(GameTestHelper helper) {
@@ -92,7 +92,7 @@ public final class TagSmeltingTests {
         TagSmeltingRecipe gold = new TagSmeltingRecipe(
                 "",
                 CookingBookCategory.MISC,
-                Ingredient.of(ModExperiments.textured().get(15).get()),
+                Ingredient.of(ExperimentRegistry.textured().get(15).get()),
                 TagKey.create(Registries.ITEM, ResourceLocation.parse("c:ingots/gold")),
                 0.7F,
                 200);
@@ -108,7 +108,7 @@ public final class TagSmeltingTests {
         TagSmeltingRecipe missing = new TagSmeltingRecipe(
                 "",
                 CookingBookCategory.MISC,
-                Ingredient.of(ModExperiments.textured().get(15).get()),
+                Ingredient.of(ExperimentRegistry.textured().get(15).get()),
                 TagKey.create(Registries.ITEM, ResourceLocation.parse("c:ingots/platinum")),
                 0.7F,
                 200);

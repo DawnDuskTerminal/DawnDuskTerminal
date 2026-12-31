@@ -1,11 +1,11 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.VirtualImage;
-import com.dawnduskterminal.modules.creature.entity.VirtualImageEntity;
-import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
+import com.dawnduskterminal.modules.creature.virtualimage.VirtualImageEntity;
+import com.dawnduskterminal.modules.creature.virtualimage.VirtualImageRecording;
+import com.dawnduskterminal.modules.creature.virtualimage.content.VirtualImage;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.world.VirtualImageSpawns;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
@@ -28,12 +28,14 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -198,7 +200,7 @@ public final class VirtualImageTests {
         helper.succeed();
     }
 
-    /** 免疫：击退、推动、药水与传送门流体的稳定伤害，与「弦」同一套 */
+    /** 免疫：击退、推动、药水与不稳定液体的稳定伤害，与「弦」同一套 */
     @GameTest(template = "ddt_empty")
     public static void immunities(GameTestHelper helper) {
         VirtualImageEntity image = new VirtualImageEntity(VirtualImage.VIRTUAL_IMAGE.get(), helper.getLevel());
@@ -207,7 +209,7 @@ public final class VirtualImageTests {
                 !image.canBeAffected(new MobEffectInstance(MobEffects.POISON)),
                 "virtual image must ignore potion effects");
         helper.assertTrue(
-                image.isInvulnerableTo(helper.getLevel().damageSources().source(ModDamageTypes.STABILITY)),
+                image.isInvulnerableTo(helper.getLevel().damageSources().source(DamageTypeRegistry.STABILITY)),
                 "portal fluid damage must not hurt the virtual image");
         helper.assertTrue(
                 !image.isPushable() && !image.isPushedByFluid(),
@@ -245,6 +247,59 @@ public final class VirtualImageTests {
         VirtualImageRecording.finishDeaths();
         helper.assertTrue(
                 replays(helper).size() == 1, "one effective death during pursuit must create exactly one replay");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void dimensionChangeReleasesHunters(GameTestHelper helper) {
+        ServerPlayer player = playerAt(helper, 4);
+        VirtualImageEntity first = hunterAt(helper, 3);
+        VirtualImageEntity second = hunterAt(helper, 5);
+        first.setTarget(player);
+        second.setTarget(player);
+        var origin = player.serverLevel();
+        player.setServerLevel(origin.getServer().getLevel(Level.NETHER));
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, origin.dimension(), Level.NETHER));
+        player.setServerLevel(origin);
+        helper.assertTrue(first.getTarget() == null && second.getTarget() == null, "换维度后，所有虚像均应停止追踪原目标。");
+        first.setTarget(player);
+        NeoForge.EVENT_BUS.post(
+                new LivingDeathEvent(player, player.damageSources().fall()));
+        VirtualImageRecording.finishDeaths();
+        helper.assertTrue(replays(helper).size() == 1, "玩家返回后，虚像应能重新追踪并记录死亡。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void logoutPreservesPendingDeath(GameTestHelper helper) {
+        ServerPlayer player = playerAt(helper, 4);
+        VirtualImageEntity hunter = hunterAt(helper, 3);
+        hunter.setTarget(player);
+        player.setHealth(0.0F);
+        NeoForge.EVENT_BUS.post(
+                new LivingDeathEvent(player, player.damageSources().fall()));
+        NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(player));
+        VirtualImageRecording.finishDeaths();
+        VirtualImageRecording.finishDeaths();
+        helper.assertTrue(replays(helper).size() == 1, "同刻离线不得丢失或重复回放有效死亡。");
+        helper.assertTrue(hunter.getTarget() == null, "玩家离线后，虚像应停止追踪该玩家。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void validDeathReplacesCanceledDeathInSameTick(GameTestHelper helper) {
+        ServerPlayer player = playerAt(helper, 4);
+        VirtualImageEntity hunter = hunterAt(helper, 3);
+        hunter.setTarget(player);
+        LivingDeathEvent canceled = NeoForge.EVENT_BUS.post(
+                new LivingDeathEvent(player, player.damageSources().fall()));
+        canceled.setCanceled(true);
+        player.setHealth(0.0F);
+        NeoForge.EVENT_BUS.post(
+                new LivingDeathEvent(player, player.damageSources().fall()));
+        VirtualImageRecording.finishDeaths();
+        helper.assertTrue(
+                replays(helper).size() == 1, "a valid death after cancellation must create exactly one replay");
         helper.succeed();
     }
 

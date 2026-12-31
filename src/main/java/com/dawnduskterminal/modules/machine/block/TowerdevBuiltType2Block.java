@@ -56,8 +56,10 @@ import java.util.Set;
 public class TowerdevBuiltType2Block extends Block {
     public static final MapCodec<TowerdevBuiltType2Block> CODEC = simpleCodec(TowerdevBuiltType2Block::new);
 
+    public static final String ON_NAME = "on";
+
     /** 绿的那一档：没有碰撞、可攀爬、右键翻回暗的那一档 */
-    public static final BooleanProperty ON = BooleanProperty.create("on");
+    public static final BooleanProperty ON = BooleanProperty.create(ON_NAME);
 
     /** 一次右键最多翻多少格 */
     public static final int MAX_CONNECTED = 64;

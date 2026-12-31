@@ -1,6 +1,6 @@
 package com.dawnduskterminal.common;
 
-import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteTear;
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelEntity;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;

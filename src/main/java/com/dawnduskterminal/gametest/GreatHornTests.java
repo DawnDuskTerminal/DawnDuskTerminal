@@ -4,8 +4,8 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.item.SmashParticles;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -52,7 +52,7 @@ public final class GreatHornTests {
         Consumer<PlayLevelSoundEvent.AtPosition> listener = event -> {
             if (event.getLevel() != level || event.getSound() == null) return;
             var sound = event.getSound().value();
-            if (sound == TFSounds.QUEST_RAM_AMBIENT.get() || sound == ModSounds.GREAT_HORN.get()) {
+            if (sound == TFSounds.QUEST_RAM_AMBIENT.get() || sound == SoundRegistry.GREAT_HORN.get()) {
                 played.add(sound.getLocation().toString());
             }
         };
@@ -123,7 +123,7 @@ public final class GreatHornTests {
             var source = far.getLastDamageSource();
             helper.assertTrue(
                     source != null
-                            && source.is(ModDamageTypes.GREAT_HORN)
+                            && source.is(DamageTypeRegistry.GREAT_HORN)
                             && source.is(DamageTypeTags.NO_KNOCKBACK)
                             && source.getEntity() == player,
                     "伤害来源应为大号角，并保留吹奏者。");

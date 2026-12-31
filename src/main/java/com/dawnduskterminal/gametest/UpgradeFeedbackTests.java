@@ -9,7 +9,7 @@ import com.dawnduskterminal.modules.experiment.upgrade.UpgradeCombat;
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeSlot;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import com.dawnduskterminal.modules.terrain.content.TowerRunes;
-import com.dawnduskterminal.registry.ModEffects;
+import com.dawnduskterminal.registry.EffectRegistry;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gametest.framework.GameTest;
@@ -59,7 +59,7 @@ public final class UpgradeFeedbackTests {
         victim.invulnerableTime = 0;
         field.tick();
         helper.assertTrue(
-                shooter.hasEffect(ModEffects.SILENCE) && victim.getHealth() < afterImpact,
+                shooter.hasEffect(EffectRegistry.SILENCE) && victim.getHealth() < afterImpact,
                 "发射者仍被沉默时，先前射弹产生的反应场也应造成伤害。");
         var damage = victim.getLastDamageSource();
         helper.assertTrue(

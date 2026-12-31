@@ -2,7 +2,7 @@ package com.dawnduskterminal.structure;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
-import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry;
 import com.dawnduskterminal.world.UnderIslandSurface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -161,7 +161,7 @@ public final class ChronoHollowHillStructure extends Structure {
     }
 
     public static final class Piece extends StructurePiece {
-        private static final List<Supplier<? extends Block>> ORES = ModChronoOres.canopyStoneOres();
+        private static final List<Supplier<? extends Block>> ORES = ChronoOreRegistry.canopyStoneOres();
         private final Size size;
         private final long seed;
 

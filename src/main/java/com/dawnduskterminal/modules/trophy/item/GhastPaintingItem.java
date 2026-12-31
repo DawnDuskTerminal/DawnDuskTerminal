@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.trophy.item;
 
 import com.dawnduskterminal.modules.trophy.entity.GhastPaintingEntity;
-import com.dawnduskterminal.modules.trophy.registry.ModPaintingVariants;
+import com.dawnduskterminal.modules.trophy.registry.PaintingVariantRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -27,19 +27,19 @@ import net.neoforged.neoforge.registries.DeferredHolder;
  */
 public class GhastPaintingItem extends Item {
     private final DeferredHolder<EntityType<?>, EntityType<GhastPaintingEntity>> entityType;
-    private final ModPaintingVariants.Kind kind;
+    private final PaintingVariantRegistry.Kind kind;
 
     public GhastPaintingItem(
             Properties properties,
             DeferredHolder<EntityType<?>, EntityType<GhastPaintingEntity>> entityType,
-            ModPaintingVariants.Kind kind) {
+            PaintingVariantRegistry.Kind kind) {
         super(properties);
         this.entityType = entityType;
         this.kind = kind;
     }
 
     /** 这件物品对应的是哪一幅画 */
-    public ModPaintingVariants.Kind kind() {
+    public PaintingVariantRegistry.Kind kind() {
         return this.kind;
     }
 

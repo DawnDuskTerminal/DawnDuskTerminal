@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.modules.creature.entity.VirtualImageEntity;
+import com.dawnduskterminal.modules.creature.virtualimage.VirtualImageEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 

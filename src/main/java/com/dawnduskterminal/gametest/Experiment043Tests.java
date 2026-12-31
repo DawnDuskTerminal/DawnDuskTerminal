@@ -4,7 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.content.Experiment043;
 import com.dawnduskterminal.modules.experiment.item.Experiment043Item;
 import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -45,7 +45,7 @@ public final class Experiment043Tests {
     @GameTest(template = "ddt_empty")
     public static void itemReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(Integer.valueOf(43)),
+                ExperimentRegistry.placeholders().containsKey(Integer.valueOf(43)),
                 "number 43 must not be a placeholder anymore, it has a real item now");
         ItemStack stack = new ItemStack(Experiment043.ITEM.get());
         helper.assertTrue(

@@ -63,6 +63,7 @@ public final class SeekRainShelterGoal extends Goal {
     private int scanCooldown;
 
     private int pathAge;
+    private int retryAt;
 
     public SeekRainShelterGoal(PathfinderMob mob) {
         this.mob = mob;
@@ -113,8 +114,7 @@ public final class SeekRainShelterGoal extends Goal {
             this.shelter = null;
             return;
         }
-        if (this.mob.getNavigation().isDone()) {
-            // 寻路自己停了（贴住目标或者算不出路）：再给一次目标点，超时那一支负责收尾
+        if (this.mob.tickCount >= this.retryAt && this.mob.getNavigation().isDone()) {
             this.walkToShelter();
         }
     }
@@ -132,13 +132,9 @@ public final class SeekRainShelterGoal extends Goal {
             return;
         }
         Path path = this.mob.getNavigation().createPath(this.shelter, 1);
-        if (path == null) {
-            this.mob
-                    .getNavigation()
-                    .moveTo(this.shelter.getX() + 0.5D, this.shelter.getY(), this.shelter.getZ() + 0.5D, SPEED);
-            return;
-        }
-        this.mob.getNavigation().moveTo(path, SPEED);
+        // 仍可沿部分路径前进，但未能到达时不得立即重复寻路。
+        boolean started = path != null && this.mob.getNavigation().moveTo(path, SPEED);
+        this.retryAt = started && path.canReach() ? 0 : this.mob.tickCount + SCAN_INTERVAL;
     }
 
     private boolean hasArrived() {
@@ -160,9 +156,10 @@ public final class SeekRainShelterGoal extends Goal {
      * {@code canSeeSky} 也是假，拿它当判据会让每只生物都以为自己已经躲好了
      */
     public static boolean isShelteredAt(Level level, BlockPos pos) {
-        if (ChronoRain.isOpenSky(level, pos)) {
-            return false;
-        }
+        return !ChronoRain.isOpenSky(level, pos) && canStandAt(level, pos);
+    }
+
+    private static boolean canStandAt(Level level, BlockPos pos) {
         if (!level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())) {
             return false;
         }
@@ -179,13 +176,15 @@ public final class SeekRainShelterGoal extends Goal {
      */
     @Nullable
     public static BlockPos findShelter(Level level, BlockPos origin, int radius) {
+        var cursor = new BlockPos.MutableBlockPos();
         for (int ring = 1; ring <= radius; ring++) {
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dz = -ring; dz <= ring; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) {
                         continue;
                     }
-                    BlockPos found = shelterInColumn(level, origin.getX() + dx, origin.getZ() + dz);
+                    cursor.setWithOffset(origin, dx, 0, dz);
+                    BlockPos found = shelterInColumn(level, cursor);
                     if (found != null) {
                         return found;
                     }
@@ -197,13 +196,14 @@ public final class SeekRainShelterGoal extends Goal {
 
     /** 一列里离地表最近的避雨点：从高度图往下扫 {@value #SHELTER_SCAN_DEPTH} 格 */
     @Nullable
-    private static BlockPos shelterInColumn(Level level, int x, int z) {
-        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+    private static BlockPos shelterInColumn(Level level, BlockPos.MutableBlockPos cursor) {
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, cursor.getX(), cursor.getZ());
         int bottom = Math.max(level.getMinBuildHeight() + 1, top - SHELTER_SCAN_DEPTH);
-        for (int y = top; y >= bottom; y--) {
-            BlockPos pos = new BlockPos(x, y, z);
-            if (isShelteredAt(level, pos)) {
-                return pos;
+        // 同列中仅低于 top 的位置符合 ChronoRain.isOpenSky 所定义的遮蔽条件。
+        for (int y = top - 1; y >= bottom; y--) {
+            cursor.setY(y);
+            if (canStandAt(level, cursor)) {
+                return cursor.immutable();
             }
         }
         return null;

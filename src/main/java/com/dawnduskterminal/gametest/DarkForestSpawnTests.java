@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.livingarmor.content.LivingArmor;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.world.DarkForestSpawns;
 import net.minecraft.core.BlockPos;

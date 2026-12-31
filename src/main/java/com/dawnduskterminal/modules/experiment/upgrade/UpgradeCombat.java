@@ -2,16 +2,16 @@ package com.dawnduskterminal.modules.experiment.upgrade;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.mixin.ProjectileAccess;
-import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
 import com.dawnduskterminal.modules.experiment.content.Experiment036;
+import com.dawnduskterminal.modules.experiment.e052.CarminiteShrapnelEntity;
+import com.dawnduskterminal.modules.experiment.e052.Experiment052Block;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
-import com.dawnduskterminal.modules.experiment.entity.CarminiteShrapnelEntity;
 import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
 import com.dawnduskterminal.modules.material.entity.TransformationPowderEntity;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
-import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.EffectRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -239,7 +239,8 @@ public final class UpgradeCombat {
         Vec3 drop = TrapItemPull.capture(player, end);
         if (landed || drop != null) {
             trapParticles(player, landed ? end : drop);
-            player.serverLevel().playSound(null, player, ModSounds.TRAP_ON_3.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
+            player.serverLevel()
+                    .playSound(null, player, SoundRegistry.TRAP_ON_3.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
         }
     }
 
@@ -386,11 +387,11 @@ public final class UpgradeCombat {
                         && !mob.isSpectator()
                         && mob.getBoundingBox().distanceToSqr(center) <= SMOKE_RADIUS * SMOKE_RADIUS
                         && (!(mob instanceof Player other) || player.canHarmPlayer(other)))) {
-            target.addEffect(new MobEffectInstance(ModEffects.SMOKE, SMOKE_TICKS), player);
+            target.addEffect(new MobEffectInstance(EffectRegistry.SMOKE, SMOKE_TICKS), player);
         }
     }
 
     public static void silence(LivingEntity target) {
-        target.addEffect(new MobEffectInstance(ModEffects.SILENCE, SILENCE_TICKS));
+        target.addEffect(new MobEffectInstance(EffectRegistry.SILENCE, SILENCE_TICKS));
     }
 }

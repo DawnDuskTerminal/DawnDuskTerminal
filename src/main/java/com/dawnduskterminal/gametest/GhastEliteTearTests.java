@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.GhastElite;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
-import com.dawnduskterminal.modules.creature.network.GhastEliteTearPayload;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteTear;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastElite;
+import com.dawnduskterminal.modules.creature.ghast.network.GhastEliteTearPayload;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.item.TearsOfBloodItem;
 import com.mojang.authlib.GameProfile;

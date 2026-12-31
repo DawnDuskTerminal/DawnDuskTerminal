@@ -6,7 +6,7 @@ import com.dawnduskterminal.modules.machine.block.TowerdevBuiltType2Block;
 import com.dawnduskterminal.modules.machine.block.entity.TowerdevBuilderType2BlockEntity;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuilderType2;
 import com.dawnduskterminal.modules.machine.content.TowerdevBuiltType2;
-import com.dawnduskterminal.registry.ModCreativeTabs;
+import com.dawnduskterminal.registry.CreativeTabRegistry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -152,7 +152,7 @@ public final class TowerdevType2Tests {
     /** 两个方块都在主栏目里，而且真的算得出来 */
     @GameTest(template = "ddt_empty")
     public static void bothBlocksAreListedInTheMainTab(GameTestHelper helper) {
-        CreativeModeTab tab = ModCreativeTabs.MAIN.get();
+        CreativeModeTab tab = CreativeTabRegistry.MAIN.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
                 FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
         List<Item> listed =

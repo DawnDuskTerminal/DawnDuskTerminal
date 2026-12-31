@@ -1,12 +1,12 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.experiment.content.Experiment057;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
-import com.dawnduskterminal.modules.experiment.entity.Experiment057BladeEntity;
+import com.dawnduskterminal.modules.experiment.e057.Experiment057BladeEntity;
+import com.dawnduskterminal.modules.experiment.e057.content.Experiment057;
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelRingEntity;
 import com.dawnduskterminal.modules.experiment.item.ExpowheelRingItem;
-import com.dawnduskterminal.registry.ModEffects;
+import com.dawnduskterminal.registry.EffectRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -35,7 +35,7 @@ public final class SilenceWeaponTests {
         ExpowheelRingItem.attack(player, true);
         var ring = ExpowheelRingEntity.active(player);
         helper.assertTrue(ring != null && ring.continuous(), "博览之环应当开始连续环绕。");
-        player.addEffect(new MobEffectInstance(ModEffects.SILENCE, 180));
+        player.addEffect(new MobEffectInstance(EffectRegistry.SILENCE, 180));
         for (int tick = 1; tick <= ExpowheelRingEntity.DURATION; tick++) {
             ExpowheelRingItem.attack(player, true);
             ring.tick();
@@ -56,7 +56,7 @@ public final class SilenceWeaponTests {
         var target = helper.spawn(EntityType.COW, 7, 6, 8);
         float health = target.getHealth();
         var blade = Experiment057BladeEntity.launch(helper.getLevel(), player, new ItemStack(Experiment057.ITEM.get()));
-        player.addEffect(new MobEffectInstance(ModEffects.SILENCE, 180));
+        player.addEffect(new MobEffectInstance(EffectRegistry.SILENCE, 180));
         blade.setPos(target.getX(), target.getY() + 1, target.getZ() - 1.2);
         blade.setDeltaMovement(0, 0, 1.5);
         blade.tick();

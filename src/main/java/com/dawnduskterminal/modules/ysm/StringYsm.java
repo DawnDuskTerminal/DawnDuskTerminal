@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.ysm;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.Strings;
+import com.dawnduskterminal.modules.creature.surface.content.Strings;
 
 import java.util.List;
 
@@ -13,7 +13,7 @@ public final class StringYsm {
         return new YsmModel(
                 Strings.ID,
                 name,
-                DawnDuskTerminal.id("textures/block/portal_fluid_" + fluid + ".png"),
+                DawnDuskTerminal.id("textures/block/unstable_liquid_" + fluid + ".png"),
                 List.of(YsmModel.animation(Strings.ID, name)),
                 1,
                 YsmModel.Lighting.FLUID_STRIP);

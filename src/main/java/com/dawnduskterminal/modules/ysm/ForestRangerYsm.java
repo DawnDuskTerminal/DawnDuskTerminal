@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.ysm;
 
-import com.dawnduskterminal.modules.creature.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.ranger.content.ForestRanger;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;

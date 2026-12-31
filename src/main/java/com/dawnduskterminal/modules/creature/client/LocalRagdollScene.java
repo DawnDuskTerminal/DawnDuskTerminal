@@ -1,13 +1,12 @@
 package com.dawnduskterminal.modules.creature.client;
 
-import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
-import com.dawnduskterminal.modules.creature.entity.RagdollScene;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 
-import java.nio.file.Path;
 import java.util.function.Consumer;
 
-interface LocalRagdollScene extends RagdollScene {
+interface LocalRagdollScene extends AutoCloseable {
     /** 客户端每次推进一游戏刻，包含三个 1/60 秒的子步。 */
     void step();
 
@@ -16,13 +15,23 @@ interface LocalRagdollScene extends RagdollScene {
         void collect(AABB bounds, Consumer<AABB> output);
     }
 
-    interface LocalPose extends Pose {
+    interface LocalPose extends AutoCloseable {
+        Vec3 position(int index);
+
+        Quaternionf rotation(int index);
+
+        AABB renderBounds(Vec3 center, double margin);
+
+        boolean sleeping();
+
         boolean failed();
+
+        @Override
+        void close();
     }
 
-    static LocalRagdollScene open(RagdollBackend backend, Terrain terrain, Path cache) {
-        return new FrostfleeeScene(terrain);
-    }
+    @Override
+    void close();
 
     LocalPose add(RagdollRig rig);
 

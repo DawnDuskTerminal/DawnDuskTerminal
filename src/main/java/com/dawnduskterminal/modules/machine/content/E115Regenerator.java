@@ -1,9 +1,9 @@
 package com.dawnduskterminal.modules.machine.content;
 
-import static com.dawnduskterminal.modules.machine.registry.ModMachines.BLOCKS;
-import static com.dawnduskterminal.modules.machine.registry.ModMachines.BLOCK_ENTITIES;
-import static com.dawnduskterminal.modules.machine.registry.ModMachines.ITEMS;
-import static com.dawnduskterminal.modules.machine.registry.ModMachines.MENUS;
+import static com.dawnduskterminal.modules.machine.registry.MachineRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.machine.registry.MachineRegistry.BLOCK_ENTITIES;
+import static com.dawnduskterminal.modules.machine.registry.MachineRegistry.ITEMS;
+import static com.dawnduskterminal.modules.machine.registry.MachineRegistry.MENUS;
 
 import com.dawnduskterminal.modules.machine.block.E115RegeneratorBlock;
 import com.dawnduskterminal.modules.machine.block.entity.E115RegeneratorBlockEntity;

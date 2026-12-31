@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.content;
 
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.BLOCKS;
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.ITEMS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.ITEMS;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;

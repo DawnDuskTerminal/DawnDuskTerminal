@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.equipment.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
+import com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry;
 import com.google.gson.JsonParseException;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.serialization.Codec;
@@ -38,7 +38,7 @@ public final class DiracArmorTexture extends DynamicTexture implements Tickable 
 
     public static void register(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resources -> {
-            var layer = ModArmorMaterials.DIRAC.value().layers().getFirst();
+            var layer = ArmorMaterialRegistry.DIRAC.value().layers().getFirst();
             var textures = Minecraft.getInstance().getTextureManager();
             reload(resources, textures, layer.texture(false));
             reload(resources, textures, layer.texture(true));

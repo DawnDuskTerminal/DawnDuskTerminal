@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.ysm;
 
-import com.dawnduskterminal.modules.creature.content.Ghasbigail;
+import com.dawnduskterminal.modules.creature.ghast.content.Ghasbigail;
 
 public final class GhasbigailYsm {
     public static final YsmModel MAIN = new YsmModel(

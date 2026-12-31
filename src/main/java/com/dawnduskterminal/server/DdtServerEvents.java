@@ -3,30 +3,30 @@ package com.dawnduskterminal.server;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.advancement.ChronoAdvancements;
 import com.dawnduskterminal.advancement.ExplorationAdvancements;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
-import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalySpawner;
-import com.dawnduskterminal.modules.creature.entity.VirtualImageRecording;
+import com.dawnduskterminal.modules.creature.ghast.DroneFields;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.surface.SurfaceAnomalySpawner;
+import com.dawnduskterminal.modules.creature.virtualimage.VirtualImageRecording;
 import com.dawnduskterminal.modules.equipment.item.FruitGunItem;
-import com.dawnduskterminal.modules.experiment.content.Experiment046;
-import com.dawnduskterminal.modules.experiment.item.BeetrootProcess;
+import com.dawnduskterminal.modules.experiment.e055.BeetrootProcess;
+import com.dawnduskterminal.modules.experiment.e065.Experiment065Field;
+import com.dawnduskterminal.modules.experiment.e069.Experiment069Field;
+import com.dawnduskterminal.modules.experiment.e076.Experiment076Reaction;
+import com.dawnduskterminal.modules.experiment.e095.RequiemProcess;
 import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
-import com.dawnduskterminal.modules.experiment.item.RequiemProcess;
-import com.dawnduskterminal.modules.experiment.world.Experiment065Field;
-import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
-import com.dawnduskterminal.modules.experiment.world.Experiment076Reaction;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.machine.world.AntibuilderType2Field;
 import com.dawnduskterminal.modules.machine.world.CampCarminiteFireAura;
 import com.dawnduskterminal.modules.portal.block.PortalBlock;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
 import com.dawnduskterminal.modules.portal.logic.PortalRoute;
 import com.dawnduskterminal.modules.portal.logic.PortalTrigger;
 import com.dawnduskterminal.network.ChronoLinePayload;
 import com.dawnduskterminal.network.FirstSunPayload;
 import com.dawnduskterminal.progression.BossProgressTracker;
-import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.registry.AttachmentRegistry;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.structure.StructureExclusions;
 import com.dawnduskterminal.world.ChronoCold;
 import com.dawnduskterminal.world.ChronoLineState;
@@ -36,7 +36,6 @@ import com.dawnduskterminal.world.HuiArmor;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import com.dawnduskterminal.world.StringSpawner;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
@@ -44,7 +43,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -54,9 +52,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -64,12 +59,10 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.event.AnvilUpdateEvent;
 import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDrownEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
@@ -91,23 +84,6 @@ public final class DdtServerEvents {
     private static volatile boolean restartRequired;
 
     private DdtServerEvents() {}
-
-    /**
-     * 铁砧：创造模式玩家本来可以无视 {@code supportsEnchantment} 直接合上任意附魔，
-     * 权杖无需弹药，故禁止通过铁砧附加无限附魔。
-     */
-    public static void onAnvilUpdate(AnvilUpdateEvent event) {
-        if (!event.getLeft().is(Experiment046.ITEM.get())) {
-            return;
-        }
-        for (Holder<Enchantment> enchantment :
-                EnchantmentHelper.getEnchantmentsForCrafting(event.getRight()).keySet()) {
-            if (enchantment.is(Enchantments.INFINITY)) {
-                event.setCanceled(true);
-                return;
-            }
-        }
-    }
 
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         if (restartRequired) {
@@ -227,7 +203,8 @@ public final class DdtServerEvents {
         if (entity.tickCount % ChronoCold.DAMAGE_INTERVAL_TICKS != 0) {
             return;
         }
-        entity.hurt(entity.damageSources().source(ModDamageTypes.randomFreeze(entity.getRandom())), ChronoCold.DAMAGE);
+        entity.hurt(
+                entity.damageSources().source(DamageTypeRegistry.randomFreeze(entity.getRandom())), ChronoCold.DAMAGE);
     }
 
     /**
@@ -255,6 +232,7 @@ public final class DdtServerEvents {
         RequiemProcess.clear();
         BeetrootProcess.clear();
         Experiment076Reaction.clear();
+        DroneFields.clear();
         Experiment065Field.clear();
         Experiment069Field.clear();
         AntibuilderType2Field.clear();
@@ -324,10 +302,10 @@ public final class DdtServerEvents {
         if (PortalTrigger.isChrono(player)) {
             ExplorationAdvancements.tick(player);
             // 首次到访音乐与玩家的进度授予分别记录。
-            if (!Boolean.TRUE.equals(player.getExistingDataOrNull(ModAttachments.VISITED_POLAR_DAWN))
+            if (!Boolean.TRUE.equals(player.getExistingDataOrNull(AttachmentRegistry.VISITED_POLAR_DAWN))
                     && ChronoMusicRegion.biomeAt(player.level(), player.blockPosition())
                             == ChronoMusicRegion.POLAR_DAWN) {
-                player.setData(ModAttachments.VISITED_POLAR_DAWN, true);
+                player.setData(AttachmentRegistry.VISITED_POLAR_DAWN, true);
                 PacketDistributor.sendToPlayer(player, FirstSunPayload.INSTANCE);
             }
             if (ChronoLineState.hasServerLine() && player.tickCount % 20 == 0) {
@@ -363,41 +341,11 @@ public final class DdtServerEvents {
         BossProgressTracker.onBossKilled(dead, killer);
     }
 
-    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            VirtualImageRecording.leave(player);
-        }
-    }
-
-    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            VirtualImageRecording.leave(player);
-        }
-    }
-
-    public static void recordPlayerAttack(AttackEntityEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            VirtualImageRecording.recordSwing(player, InteractionHand.MAIN_HAND);
-        }
-    }
-
-    public static void recordPlayerBlockInteraction(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            VirtualImageRecording.recordSwing(player, event.getHand());
-        }
-    }
-
-    public static void recordPlayerEntityInteraction(PlayerInteractEvent.EntityInteract event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            VirtualImageRecording.recordSwing(player, event.getHand());
-        }
-    }
-
     /**
-     * 原版 {@code minecraft:bucket} 不能舀 portal_fluid 与 enthu_fluid
+     * 原版 {@code minecraft:bucket} 不能舀 unstable_liquid 与 passionate_twilight
      *
      * 尝试去舀不会拾起流体：交互被取消，播工具损坏音效，销毁一个桶。这两种流体交给苍穹罐处理
-     * （见 {@link com.dawnduskterminal.modules.portal.item.CanocanItem}）
+     * （见 {@link com.dawnduskterminal.modules.fluid.item.CanocanItem}）
      */
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         ItemStack stack = event.getItemStack();
@@ -412,8 +360,8 @@ public final class DdtServerEvents {
         BlockPos pos = hit.getBlockPos();
         FluidState fluidState = level.getFluidState(pos);
         if (!fluidState.isSource()
-                || (fluidState.getType() != PortalFluid.FLUID.get()
-                        && fluidState.getType() != ModScorchingTwilight.SOURCE.get())) {
+                || (fluidState.getType() != UnstableLiquid.SOURCE.get()
+                        && fluidState.getType() != PassionateTwilight.SOURCE.get())) {
             return;
         }
         event.setCanceled(true);

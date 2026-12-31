@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.machine.block;
 
 import com.dawnduskterminal.modules.machine.block.entity.E115RegeneratorBlockEntity;
 import com.dawnduskterminal.modules.machine.content.E115Regenerator;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -166,7 +166,7 @@ public class E115RegeneratorBlock extends BaseEntityBlock {
         }
         BlockPos above = pos.above();
         level.addParticle(
-                ModParticles.CARMINITE_EMBER.get(),
+                ParticleRegistry.CARMINITE_EMBER.get(),
                 above.getX() + random.nextDouble(),
                 above.getY() + random.nextDouble(),
                 above.getZ() + random.nextDouble(),

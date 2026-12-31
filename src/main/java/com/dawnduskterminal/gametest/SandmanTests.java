@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.Sandman;
-import com.dawnduskterminal.modules.creature.entity.SandmanEntity;
+import com.dawnduskterminal.modules.creature.surface.SandmanEntity;
+import com.dawnduskterminal.modules.creature.surface.content.Sandman;
 import com.dawnduskterminal.modules.terrain.content.Sands;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;

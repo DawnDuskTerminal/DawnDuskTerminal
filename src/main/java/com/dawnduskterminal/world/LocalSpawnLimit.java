@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
+import com.dawnduskterminal.modules.creature.surface.SurfaceAnomalyEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;

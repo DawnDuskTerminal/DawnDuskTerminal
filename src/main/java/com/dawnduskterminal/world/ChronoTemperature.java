@@ -1,7 +1,7 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModDensityFunctions;
+import com.dawnduskterminal.registry.DensityFunctionRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.util.Mth;
@@ -44,7 +44,7 @@ public final class ChronoTemperature implements DensityFunction.SimpleFunction {
 
     @Override
     public KeyDispatchDataCodec<ChronoTemperature> codec() {
-        return ModDensityFunctions.TEMPERATURE_DETAIL_CODEC;
+        return DensityFunctionRegistry.TEMPERATURE_DETAIL_CODEC;
     }
 
     public static double shift(double noise, int blockX, int blockZ) {

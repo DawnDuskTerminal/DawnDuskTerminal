@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.creature.entity.TowerGhastEntity;
-import com.dawnduskterminal.modules.experiment.world.Experiment010Cages;
+import com.dawnduskterminal.modules.creature.ghast.TowerGhastEntity;
+import com.dawnduskterminal.modules.experiment.e010.Experiment010Cages;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.pathfinder.NodeEvaluator;
 import net.minecraft.world.level.pathfinder.PathType;

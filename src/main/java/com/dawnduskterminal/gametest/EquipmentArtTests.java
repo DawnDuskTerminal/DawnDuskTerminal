@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.equipment.client.DiracFlow;
 import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.content.WhiteLandHolySword;
-import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
+import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
 import com.dawnduskterminal.modules.material.content.CarminitedLeather;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -37,7 +37,7 @@ import java.util.Set;
 public final class EquipmentArtTests {
     @GameTest(template = "ddt_empty")
     public static void equipmentRetainsNativeResolution(GameTestHelper helper) throws IOException {
-        for (var group : ModEquipment.sets().values()) {
+        for (var group : EquipmentRegistry.sets().values()) {
             Set<Integer> palette = Set.of();
             if (group.material().equals("dirac") || group.material().equals("hui")) {
                 String ingot = "item/" + group.material() + "_ingot";
@@ -74,7 +74,7 @@ public final class EquipmentArtTests {
             }
             if (!customArmor) armorLayers(helper, group.material(), palette);
         }
-        for (var item : ModEquipment.CARMINITED_LEATHER_ARMOR) {
+        for (var item : EquipmentRegistry.CARMINITED_LEATHER_ARMOR) {
             texture(helper, "item/" + item.getId().getPath(), 16, 16);
         }
         armorLayers(helper, CarminitedLeather.ID, Set.of());

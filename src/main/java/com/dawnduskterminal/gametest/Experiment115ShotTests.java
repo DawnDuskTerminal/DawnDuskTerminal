@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
-import com.dawnduskterminal.modules.experiment.entity.Experiment115Shot;
+import com.dawnduskterminal.modules.experiment.e115.Experiment115Shot;
+import com.dawnduskterminal.modules.experiment.e115.content.Experiment115Pillar;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

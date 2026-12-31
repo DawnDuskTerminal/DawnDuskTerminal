@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
-import com.dawnduskterminal.modules.creature.entity.SeekerArrowAccess;
+import com.dawnduskterminal.modules.creature.ranger.ForestRangerEntity;
+import com.dawnduskterminal.modules.creature.ranger.SeekerArrowAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleOptions;

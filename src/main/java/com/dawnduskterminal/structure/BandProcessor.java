@@ -1,6 +1,6 @@
 package com.dawnduskterminal.structure;
 
-import com.dawnduskterminal.registry.ModProcessors;
+import com.dawnduskterminal.registry.ProcessorRegistry;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -131,7 +131,7 @@ public final class BandProcessor extends StructureProcessor {
 
     @Override
     protected StructureProcessorType<?> getType() {
-        return ModProcessors.BAND.get();
+        return ProcessorRegistry.BAND.get();
     }
 
     @Override

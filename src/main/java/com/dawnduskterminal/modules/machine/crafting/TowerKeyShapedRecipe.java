@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.machine.crafting;
 
-import com.dawnduskterminal.registry.ModRecipeSerializers;
+import com.dawnduskterminal.registry.RecipeSerializerRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -40,6 +40,6 @@ public final class TowerKeyShapedRecipe extends ShapedRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return ModRecipeSerializers.TOWER_KEY_SHAPED.get();
+        return RecipeSerializerRegistry.TOWER_KEY_SHAPED.get();
     }
 }

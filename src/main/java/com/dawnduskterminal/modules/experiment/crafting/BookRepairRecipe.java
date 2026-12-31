@@ -2,15 +2,15 @@ package com.dawnduskterminal.modules.experiment.crafting;
 
 import com.dawnduskterminal.modules.experiment.content.Experiment042;
 import com.dawnduskterminal.modules.experiment.content.Experiment043;
-import com.dawnduskterminal.modules.experiment.content.Experiment057;
 import com.dawnduskterminal.modules.experiment.content.Experiment066;
 import com.dawnduskterminal.modules.experiment.content.Experiment079;
-import com.dawnduskterminal.modules.experiment.content.Experiment095;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.e057.content.Experiment057;
+import com.dawnduskterminal.modules.experiment.e095.content.Experiment095;
 import com.dawnduskterminal.modules.experiment.item.ExperimentBookItem;
 import com.dawnduskterminal.modules.experiment.item.ExperimentBookItem.Origin;
-import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
-import com.dawnduskterminal.registry.ModRecipeSerializers;
+import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
+import com.dawnduskterminal.registry.RecipeSerializerRegistry;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -32,7 +32,7 @@ public final class BookRepairRecipe extends CustomRecipe {
             if (stack.getItem() instanceof ExperimentBookItem) book = stack;
             else if (stack.isDamaged()) weapon = stack;
         }
-        var origin = book.get(ModDataComponents.BOOK_ORIGIN);
+        var origin = book.get(DataComponentRegistry.BOOK_ORIGIN);
         if (origin != Origin.CHEST && origin != Origin.COPY) return ItemStack.EMPTY;
         if (book.is(Experiment042.ITEM.get())
                 && (weapon.is(Experiment043.ITEM.get())
@@ -62,6 +62,6 @@ public final class BookRepairRecipe extends CustomRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return ModRecipeSerializers.BOOK_REPAIR.get();
+        return RecipeSerializerRegistry.BOOK_REPAIR.get();
     }
 }

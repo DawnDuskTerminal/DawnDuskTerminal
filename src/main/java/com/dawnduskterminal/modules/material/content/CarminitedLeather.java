@@ -1,11 +1,11 @@
 package com.dawnduskterminal.modules.material.content;
 
-import static com.dawnduskterminal.modules.material.registry.ModMaterials.BLOCKS;
-import static com.dawnduskterminal.modules.material.registry.ModMaterials.ITEMS;
+import static com.dawnduskterminal.modules.material.registry.MaterialRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.material.registry.MaterialRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.material.block.CarminitedLeatherBedBlock;
 import com.dawnduskterminal.modules.material.block.CarminitedLeatherTableBlock;
-import com.dawnduskterminal.registry.ModBlockSetTypes;
+import com.dawnduskterminal.registry.BlockSetTypeRegistry;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.item.BedItem;
 import net.minecraft.world.item.BlockItem;
@@ -37,11 +37,13 @@ public final class CarminitedLeather {
     public static final DeferredBlock<DoorBlock> DOOR = BLOCKS.register(
             ID + "_door",
             () -> new DoorBlock(
-                    ModBlockSetTypes.CARMINITED_LEATHER, leather().noOcclusion().pushReaction(PushReaction.DESTROY)));
+                    BlockSetTypeRegistry.CARMINITED_LEATHER,
+                    leather().noOcclusion().pushReaction(PushReaction.DESTROY)));
     public static final DeferredBlock<TrapDoorBlock> TRAPDOOR = BLOCKS.register(
             ID + "_trapdoor",
             () -> new TrapDoorBlock(
-                    ModBlockSetTypes.CARMINITED_LEATHER, leather().noOcclusion().isValidSpawn(Blocks::never)));
+                    BlockSetTypeRegistry.CARMINITED_LEATHER,
+                    leather().noOcclusion().isValidSpawn(Blocks::never)));
     public static final DeferredBlock<WallBlock> WALL =
             BLOCKS.registerBlock(ID + "_wall", WallBlock::new, leather().forceSolidOn());
 

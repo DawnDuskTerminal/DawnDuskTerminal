@@ -1,8 +1,7 @@
 package com.dawnduskterminal.modules.equipment.item;
 
 import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
-import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -122,7 +121,7 @@ public class PrismStaffItem extends EnchantableWeaponItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         int interval = cooldown(stack, COOLDOWN_TICKS);
-        int power = CarminiteBallEntity.enchantmentLevel(stack, Enchantments.POWER);
+        int power = enchantmentLevel(stack, Enchantments.POWER);
         if (level instanceof ServerLevel server) {
             fire(server, player, power);
             if (!player.hasInfiniteMaterials()) {
@@ -157,7 +156,7 @@ public class PrismStaffItem extends EnchantableWeaponItem {
                 player.getX(),
                 player.getY(),
                 player.getZ(),
-                ModSounds.PRISM_STAFF_LASER.get(),
+                SoundRegistry.PRISM_STAFF_LASER.get(),
                 SoundSource.PLAYERS,
                 1.0F,
                 pitch);

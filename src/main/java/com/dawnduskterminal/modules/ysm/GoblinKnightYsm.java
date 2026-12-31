@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.ysm;
 
-import com.dawnduskterminal.modules.creature.content.GoblinKnight;
+import com.dawnduskterminal.modules.creature.goblinknight.content.GoblinKnight;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.BLOCKS;
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.CraftingTableBlock;
@@ -39,9 +39,6 @@ public final class Experiment001 {
 
     public static final DeferredItem<BlockItem> ITEM =
             ITEMS.register(ID, () -> ExperimentItemSupport.describedBlock(BLOCK.get()));
-
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
 
     private Experiment001() {}
 }

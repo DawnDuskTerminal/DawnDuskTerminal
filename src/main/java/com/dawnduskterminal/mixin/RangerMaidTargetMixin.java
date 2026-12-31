@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
+import com.dawnduskterminal.modules.creature.ranger.ForestRangerEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;

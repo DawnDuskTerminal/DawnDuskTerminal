@@ -3,9 +3,8 @@ package com.dawnduskterminal.modules.equipment.item;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.FruitKind;
 import com.dawnduskterminal.modules.equipment.entity.FruitProjectileEntity;
-import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
 import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -109,9 +108,9 @@ public class FruitGunItem extends EnchantableWeaponItem {
             return InteractionResultHolder.fail(stack);
         }
         Vec3 direction = player.getViewVector(1.0F);
-        int power = Math.min(5, CarminiteBallEntity.enchantmentLevel(stack, Enchantments.POWER));
+        int power = Math.min(5, enchantmentLevel(stack, Enchantments.POWER));
         this.fire(server, player, direction, power);
-        if (CarminiteBallEntity.enchantmentLevel(stack, Enchantments.MULTISHOT) > 0) {
+        if (enchantmentLevel(stack, Enchantments.MULTISHOT) > 0) {
             for (int delay = 1; delay <= 2; delay++) {
                 PENDING_SHOTS.add(new PendingShot(
                         this, server, player, server.getGameTime() + delay, spread(server, direction), power));
@@ -132,7 +131,7 @@ public class FruitGunItem extends EnchantableWeaponItem {
                 player.getX(),
                 player.getEyeY(),
                 player.getZ(),
-                ModSounds.MELONGUN_SHOOT.get(),
+                SoundRegistry.MELONGUN_SHOOT.get(),
                 SoundSource.PLAYERS,
                 1.0F,
                 Mth.nextFloat(level.random, MIN_PITCH, MAX_PITCH));

@@ -3,7 +3,7 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.WhiteLandHolySword;
 import com.dawnduskterminal.modules.equipment.network.WhiteLandHolySwordPayload;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -351,7 +351,7 @@ public final class WhiteLandHolySwordCombatTests {
         var source = target.getLastDamageSource();
         helper.assertTrue(
                 source != null
-                        && source.is(ModDamageTypes.WHITE_LAND_HOLY_SWORD)
+                        && source.is(DamageTypeRegistry.WHITE_LAND_HOLY_SWORD)
                         && source.getEntity() == player
                         && source.getWeaponItem() == sword,
                 "刺击伤害应保留持剑者与实际使用的剑。");

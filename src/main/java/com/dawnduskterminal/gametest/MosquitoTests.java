@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.Mosquito;
-import com.dawnduskterminal.modules.creature.entity.MosquitoEntity;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.creature.mosquito.MosquitoEntity;
+import com.dawnduskterminal.modules.creature.mosquito.content.Mosquito;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -35,7 +35,7 @@ public final class MosquitoTests {
         for (var pos : BlockPos.betweenClosed(pool.offset(-1, -2, -1), pool.offset(1, -1, 1))) {
             helper.setBlock(pos, RosyGround.ROSY_GRASS.get());
         }
-        helper.setBlock(pool.below(), PortalFluidBlock.BLOCK.get());
+        helper.setBlock(pool.below(), UnstableLiquid.BLOCK.get());
         helper.setBlock(mud.below(), Blocks.MUD);
         helper.setBlock(grass, Blocks.SHORT_GRASS);
         helper.setBlock(

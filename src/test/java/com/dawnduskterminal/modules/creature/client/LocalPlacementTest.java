@@ -1,17 +1,13 @@
 package com.dawnduskterminal.modules.creature.client;
 
-import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 
 public final class LocalPlacementTest {
-    private static final Path CACHE = Path.of("native-cache");
-
     public static void main(String[] args) {
-        checkScene(RagdollBackend.FROSTFLEEE);
+        checkScene();
     }
 
     private static RagdollRig ranger(Vec3 origin) {
@@ -29,14 +25,12 @@ public final class LocalPlacementTest {
         }
     }
 
-    private static void checkScene(RagdollBackend backend) {
+    private static void checkScene() {
         var terrain = new ArrayList<AABB>();
         terrain.add(new AABB(-20, -1, -20, 20, 0, 20));
         terrain.add(new AABB(-2, 0, -2, 2, 4, 2));
-        try (var scene = LocalRagdollScene.open(
-                backend,
-                (bounds, out) -> terrain.stream().filter(bounds::intersects).forEach(out),
-                CACHE)) {
+        try (var scene = new FrostfleeeScene(
+                (bounds, out) -> terrain.stream().filter(bounds::intersects).forEach(out))) {
             rejected(() -> new DeathRagdoll(scene, ranger(Vec3.ZERO), 1.8, 135, Vec3.ZERO, Vec3.ZERO));
             if (!scene.empty()) throw new AssertionError("Solid enclosure left a registered pose");
             terrain.removeLast();
@@ -61,7 +55,7 @@ public final class LocalPlacementTest {
             checkExtremity(scene, terrain, RagdollRig.drone(2.5), "ribbon24", 19);
             if (!scene.empty()) throw new AssertionError("Scene did not release all poses");
             System.out.println(
-                    backend + " enclosure, ground, rotated boxes, duplicate, retry, bind and live pose verified");
+                    "Frostfleee enclosure, ground, rotated boxes, duplicate, retry, bind and live pose verified");
         }
     }
 

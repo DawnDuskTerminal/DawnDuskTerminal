@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.entity.GhastEliteFireball;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteFireball;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;

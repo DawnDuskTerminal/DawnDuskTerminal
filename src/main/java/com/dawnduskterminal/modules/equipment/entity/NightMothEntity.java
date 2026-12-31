@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.equipment.entity;
 
-import com.dawnduskterminal.modules.creature.entity.GhastKin;
+import com.dawnduskterminal.modules.creature.ghast.GhastKin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;

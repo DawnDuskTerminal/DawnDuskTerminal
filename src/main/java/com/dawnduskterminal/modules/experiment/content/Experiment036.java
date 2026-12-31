@@ -1,11 +1,11 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.experiment.upgrade.TowerGuard;
 import com.dawnduskterminal.modules.experiment.upgrade.TrapItemPull;
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeSlot;
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -29,7 +29,7 @@ public final class Experiment036 {
     public static final String ID = "experiment_036";
 
     /** 剑和工具共用的牵引状态只附着于本次捕获的掉落物，不写入存档。 */
-    public static final Supplier<AttachmentType<TrapItemPull>> TRAP_PULL = ModAttachments.ATTACHMENTS.register(
+    public static final Supplier<AttachmentType<TrapItemPull>> TRAP_PULL = AttachmentRegistry.ATTACHMENTS.register(
             ID + "_trap_pull",
             () -> AttachmentType.<TrapItemPull>builder(() -> {
                         throw new IllegalStateException("A trap pull requires a player");
@@ -64,9 +64,6 @@ public final class Experiment036 {
                             return TowerGuard.enabled(stack) ? 72000 : super.getUseDuration(stack, entity);
                         }
                     });
-
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
 
     private Experiment036() {}
 }

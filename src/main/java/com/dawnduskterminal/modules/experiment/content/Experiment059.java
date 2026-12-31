@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.BLOCKS;
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.experiment.block.Experiment059Block;
 import net.minecraft.ChatFormatting;
@@ -71,9 +71,6 @@ public final class Experiment059 {
                             .withStyle(ChatFormatting.GRAY));
                 }
             });
-
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
 
     private Experiment059() {}
 }

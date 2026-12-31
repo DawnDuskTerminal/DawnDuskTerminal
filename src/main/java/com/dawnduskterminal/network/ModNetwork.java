@@ -1,20 +1,16 @@
 package com.dawnduskterminal.network;
 
-import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
-import com.dawnduskterminal.modules.creature.network.GhastEliteTearPayload;
-import com.dawnduskterminal.modules.creature.network.RagdollClients;
-import com.dawnduskterminal.modules.creature.network.RagdollDragPayload;
-import com.dawnduskterminal.modules.creature.network.RagdollPushPayload;
+import com.dawnduskterminal.modules.creature.ghast.network.GhastEliteTearPayload;
 import com.dawnduskterminal.modules.equipment.network.GreatHornSmashPayload;
 import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
 import com.dawnduskterminal.modules.equipment.network.WhiteLandHolySwordPayload;
-import com.dawnduskterminal.modules.experiment.network.Experiment055RayPayload;
-import com.dawnduskterminal.modules.experiment.network.Experiment055SoundPayload;
-import com.dawnduskterminal.modules.experiment.network.Experiment056NotePayload;
+import com.dawnduskterminal.modules.experiment.e055.network.Experiment055RayPayload;
+import com.dawnduskterminal.modules.experiment.e055.network.Experiment055SoundPayload;
+import com.dawnduskterminal.modules.experiment.e056.network.Experiment056NotePayload;
+import com.dawnduskterminal.modules.experiment.e095.network.RequiemStartPayload;
+import com.dawnduskterminal.modules.experiment.e095.network.RequiemStopPayload;
 import com.dawnduskterminal.modules.experiment.network.ExpowheelBurstPayload;
 import com.dawnduskterminal.modules.experiment.network.ExpowheelInputPayload;
-import com.dawnduskterminal.modules.experiment.network.RequiemStartPayload;
-import com.dawnduskterminal.modules.experiment.network.RequiemStopPayload;
 import com.dawnduskterminal.modules.experiment.network.SwordSwingPayload;
 import com.dawnduskterminal.modules.experiment.network.TowerToolPulsePayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -31,22 +27,6 @@ public final class ModNetwork {
         registrar.playToClient(
                 TowerToolPulsePayload.TYPE, TowerToolPulsePayload.STREAM_CODEC, TowerToolPulsePayload::handle);
         registrar.playToServer(ExpowheelInputPayload.TYPE, ExpowheelInputPayload.CODEC, ExpowheelInputPayload::handle);
-        registrar
-                .versioned("6")
-                .playToClient(DeathMotionPayload.TYPE, DeathMotionPayload.CODEC, DeathMotionPayload::handle)
-                .playToClient(RagdollPushPayload.TYPE, RagdollPushPayload.CODEC, RagdollPushPayload::handle)
-                .playToClient(RagdollClients.Probe.TYPE, RagdollClients.Probe.CODEC, RagdollClients.Probe::handle)
-                .playToServer(RagdollClients.Report.TYPE, RagdollClients.Report.CODEC, RagdollClients.Report::handle)
-                .playToServer(RagdollDragPayload.TYPE, RagdollDragPayload.CODEC, RagdollDragPayload::handle)
-                .playToServer(
-                        RagdollClients.Finished.TYPE, RagdollClients.Finished.CODEC, RagdollClients.Finished::handle);
-        registrar
-                .versioned("1")
-                .optional()
-                .playToServer(
-                        RagdollDragPayload.Release.TYPE,
-                        RagdollDragPayload.Release.CODEC,
-                        RagdollDragPayload.Release::handle);
         registrar.playToClient(ChronoLinePayload.TYPE, ChronoLinePayload.STREAM_CODEC, ChronoLinePayload::handle);
         registrar.playToClient(FirstSunPayload.TYPE, FirstSunPayload.CODEC, FirstSunPayload::handle);
         registrar.playToClient(

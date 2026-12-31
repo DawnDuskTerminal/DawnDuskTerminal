@@ -1,7 +1,7 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.livingarmor.content.LivingArmor;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;

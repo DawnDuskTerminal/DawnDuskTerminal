@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.config.DdtConfig;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoLineState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class ClientLevelTimeOfDayMixin {
     public float getTimeOfDay(float partialTick) {
         ClientLevel level = (ClientLevel) (Object) this;
-        if (!level.dimension().equals(ModDimensions.CHRONO)) {
+        if (!level.dimension().equals(DimensionRegistry.CHRONO)) {
             return level.dimensionType().timeOfDay(level.dayTime());
         }
         LocalPlayer player = Minecraft.getInstance().player;

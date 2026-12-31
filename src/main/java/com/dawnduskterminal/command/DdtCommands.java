@@ -1,12 +1,11 @@
 package com.dawnduskterminal.command;
 
 import com.dawnduskterminal.config.DdtConfig;
-import com.dawnduskterminal.modules.creature.entity.RagdollSettings;
-import com.dawnduskterminal.modules.creature.entity.SurfaceAnomalyEntity;
+import com.dawnduskterminal.modules.creature.surface.SurfaceAnomalyEntity;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.dawnduskterminal.structure.MiningHutPlacer;
 import com.dawnduskterminal.structure.MiningHutStructure;
 import com.dawnduskterminal.world.ChronoLine;
@@ -62,33 +61,6 @@ public final class DdtCommands {
         }
         ctx.getSource().sendSuccess(() -> Component.literal(result), false);
         return 1;
-    }
-
-    private static LiteralArgumentBuilder<CommandSourceStack> ragdoll() {
-        var ragdoll = Commands.literal("ragdoll").requires(source -> source.hasPermission(2));
-        var modes = Commands.literal("mode");
-        for (var mode : RagdollSettings.Mode.values()) {
-            var choice = Commands.literal(mode.id()).executes(ctx -> {
-                var source = ctx.getSource();
-                try {
-                    RagdollSettings.get(source.getServer()).setMode(source.getServer(), mode);
-                } catch (IllegalStateException rejected) {
-                    source.sendFailure(Component.literal(rejected.getMessage()));
-                    return 0;
-                }
-                source.sendSuccess(() -> Component.literal("布娃娃模式：" + mode.id()), true);
-                return 1;
-            });
-            modes.then(choice);
-            if (mode == RagdollSettings.Mode.OFF) ragdoll.then(choice);
-        }
-        return ragdoll.then(modes).then(Commands.literal("status").executes(ctx -> {
-            var source = ctx.getSource();
-            var settings = RagdollSettings.get(source.getServer());
-            String status = settings.status(source.getServer());
-            source.sendSuccess(() -> Component.literal(status), false);
-            return 1;
-        }));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> ysm() {
@@ -155,7 +127,6 @@ public final class DdtCommands {
         event.getDispatcher()
                 .register(Commands.literal("ddt")
                         .requires(source -> source.hasPermission(2))
-                        .then(ragdoll())
                         .then(Commands.literal("anomaly")
                                 .then(Commands.literal("spawn").executes(ctx -> {
                                     var source = ctx.getSource();
@@ -217,7 +188,8 @@ public final class DdtCommands {
                                                     .registryOrThrow(Registries.STRUCTURE);
                                             registry.entrySet().stream()
                                                     .filter(entry ->
-                                                            entry.getValue().type() == ModStructures.MINING_HUT.get())
+                                                            entry.getValue().type()
+                                                                    == StructureRegistry.MINING_HUT.get())
                                                     .forEach(entry -> builder.suggest(entry.getKey()
                                                             .location()
                                                             .toString()));
@@ -251,7 +223,7 @@ public final class DdtCommands {
                                         .executes(ctx -> {
                                             ServerPlayer player =
                                                     ctx.getSource().getPlayerOrException();
-                                            ServerLevel chrono = player.server.getLevel(ModDimensions.CHRONO);
+                                            ServerLevel chrono = player.server.getLevel(DimensionRegistry.CHRONO);
                                             if (chrono == null) {
                                                 ctx.getSource()
                                                         .sendFailure(

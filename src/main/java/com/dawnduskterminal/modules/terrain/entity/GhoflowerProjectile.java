@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.entity;
 
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.world.ChronoLineState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -163,9 +163,9 @@ public class GhoflowerProjectile extends ThrowableProjectile {
     /** 三条死亡信息随机取一条 */
     private DamageSource damageSource(ServerLevel level) {
         ResourceKey<DamageType> key = switch (this.random.nextInt(3)) {
-            case 0 -> ModDamageTypes.GHOFLOWER_FERTILISER;
-            case 1 -> ModDamageTypes.GHOFLOWER_BEAUTY;
-            default -> ModDamageTypes.GHOFLOWER_GHOST;
+            case 0 -> DamageTypeRegistry.GHOFLOWER_FERTILISER;
+            case 1 -> DamageTypeRegistry.GHOFLOWER_BEAUTY;
+            default -> DamageTypeRegistry.GHOFLOWER_GHOST;
         };
         return level.damageSources().source(key, this, this.getOwner());
     }

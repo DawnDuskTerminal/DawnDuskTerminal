@@ -1,13 +1,13 @@
 package com.dawnduskterminal.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.entity.CarminiteFireball;
-import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
-import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.creature.ghast.CarminiteFireball;
+import com.dawnduskterminal.modules.experiment.e052.Experiment052Block;
+import com.dawnduskterminal.modules.experiment.e052.content.Experiment052;
 import com.dawnduskterminal.modules.machine.block.CarminiteFireBlock;
 import com.dawnduskterminal.modules.machine.content.CarminiteFire;
-import com.dawnduskterminal.registry.ModParticles;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.ParticleRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
@@ -168,7 +168,7 @@ public final class CarminiteBlast {
                     z,
                     POWER,
                     Level.ExplosionInteraction.BLOCK,
-                    ModSounds.EXPERIMENT_052_EXPLODE);
+                    SoundRegistry.EXPERIMENT_052_EXPLODE);
         } finally {
             chainingNeighbours = false;
         }
@@ -200,7 +200,7 @@ public final class CarminiteBlast {
                 z,
                 CarminiteFireball.DAMAGE_POWER,
                 Level.ExplosionInteraction.MOB,
-                ModSounds.EXPERIMENT_052_EXPLODE);
+                SoundRegistry.EXPERIMENT_052_EXPLODE);
         blastEffects(level, x, y, z);
     }
 
@@ -316,8 +316,8 @@ public final class CarminiteBlast {
                 power,
                 false,
                 interaction,
-                ModParticles.CARMINITE_BLAST.get(),
-                ModParticles.CARMINITE_BLAST.get(),
+                ParticleRegistry.CARMINITE_BLAST.get(),
+                ParticleRegistry.CARMINITE_BLAST.get(),
                 sound);
     }
 
@@ -350,7 +350,7 @@ public final class CarminiteBlast {
             double vx = Math.cos(angle) * speed;
             double vz = -Math.sin(angle) * speed;
             double vy = (random.nextDouble() - 0.5D) * speedY;
-            level.sendParticles(ModParticles.CARMINITE_BLAST.get(), x, y, z, 0, vx, vy, vz, 1.0D);
+            level.sendParticles(ParticleRegistry.CARMINITE_BLAST.get(), x, y, z, 0, vx, vy, vz, 1.0D);
         }
     }
 
@@ -372,7 +372,7 @@ public final class CarminiteBlast {
             double pz = z + direction.z * distance;
             double speed = OUTWARD_SPEED_MIN + random.nextDouble() * (OUTWARD_SPEED_MAX - OUTWARD_SPEED_MIN);
             level.sendParticles(
-                    ModParticles.CARMINITE_BLAST.get(),
+                    ParticleRegistry.CARMINITE_BLAST.get(),
                     px,
                     py,
                     pz,

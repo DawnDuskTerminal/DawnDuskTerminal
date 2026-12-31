@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,7 +13,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 钉住两种半透明苍穹方块与传送门流体的面剔除
+ * 钉住两种半透明苍穹方块与不稳定液体的面剔除
  *
  * <p>两个相邻半透明方块不能画它们之间的那个面。这个剔除来自
  * {@link net.minecraft.world.level.block.state.BlockState#skipRendering}，{@link Block#shouldRenderFace}
@@ -86,8 +86,8 @@ public final class TranslucentFaceCullingTests {
     @GameTest(template = "ddt_empty")
     public static void portalFluidCullsTheFaceBetweenTwoOfItself(GameTestHelper helper) {
         // 放置方式与 FluidReactionTests 相同：用普通默认状态，同一 tick 内读回
-        helper.setBlock(A, PortalFluidBlock.BLOCK.get());
-        helper.setBlock(B, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(A, UnstableLiquid.BLOCK.get());
+        helper.setBlock(B, UnstableLiquid.BLOCK.get());
         ServerLevel level = helper.getLevel();
         BlockPos a = helper.absolutePos(A);
         BlockPos b = helper.absolutePos(B);

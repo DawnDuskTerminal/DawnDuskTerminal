@@ -1,8 +1,8 @@
 package com.dawnduskterminal.modules.terrain.content;
 
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.BLOCKS;
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.ITEMS;
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.register;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.ITEMS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.register;
 
 import com.dawnduskterminal.modules.terrain.block.GhoflowerBlock;
 import com.dawnduskterminal.modules.terrain.block.LunarGhoflowerBlock;
@@ -28,7 +28,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 /**
  * 地形模块的花盘：向日葵、月葵与鬼花各两种，加上两侧的茎
  *
- * <p>四类花盘共用同一个方块实体类型，见 {@code ModBlockEntities.SUNFLOWER}；
+ * <p>四类花盘共用同一个方块实体类型，见 {@code BlockEntityRegistry.SUNFLOWER}；
  * 几何由 {@code client/SunflowerRenderer} 按株底坐标现算。
  */
 public final class Sunflowers {

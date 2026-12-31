@@ -3,8 +3,8 @@ package com.dawnduskterminal.modules.portal.logic;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
-import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.AttachmentRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * 暮色森林式的即时传送。碰到传送门流体的第一个 tick 就直传另一维度（没有搜寻蓄力 没有冷却 没有中毒），
+ * 暮色森林式的即时传送。碰到不稳定液体的第一个 tick 就直传另一维度（没有搜寻蓄力 没有冷却 没有中毒），
  * 到达时播原版下界传送门音效
  */
 public final class PortalTeleporter {
@@ -61,7 +61,7 @@ public final class PortalTeleporter {
         if (!(entity.level() instanceof ServerLevel current)) {
             return;
         }
-        boolean entering = !current.dimension().equals(ModDimensions.CHRONO);
+        boolean entering = !current.dimension().equals(DimensionRegistry.CHRONO);
         if (route == null || route.destination(current.dimension()) == null) return;
         FailedExit previous = FAILED_EXITS.get(entity);
         if (previous != null
@@ -119,7 +119,7 @@ public final class PortalTeleporter {
         double originZ = entity.getZ();
         int originY = (int) entity.getY();
         if (entity instanceof Player player) {
-            PortalState state = player.getData(ModAttachments.PORTAL_STATE);
+            PortalState state = player.getData(AttachmentRegistry.PORTAL_STATE);
             if (state.hasReturn()
                     && state.returnDim().equals(target.dimension().location().toString())) {
                 originX = state.x();

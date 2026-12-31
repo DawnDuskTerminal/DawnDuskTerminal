@@ -3,7 +3,7 @@ package com.dawnduskterminal.modules.equipment.item;
 import com.dawnduskterminal.mixin.CrumbleHornItemAccess;
 import com.dawnduskterminal.modules.equipment.network.GreatHornSmashPayload;
 import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -64,7 +64,7 @@ public final class GreatHornItem extends CrumbleHornItem {
         AABB area = new AABB(center).inflate(RADIUS);
         // 声波保留吹奏者和来向，允许正面盾牌格挡。非接触伤害不触发近战格挡的额外击退。
         DamageSource source = new DamageSource(
-                level.registryAccess().holderOrThrow(ModDamageTypes.GREAT_HORN), null, user, user.position());
+                level.registryAccess().holderOrThrow(DamageTypeRegistry.GREAT_HORN), null, user, user.position());
         Set<BlockPos> impacts = new HashSet<>();
         for (LivingEntity target : level.getEntitiesOfClass(
                 LivingEntity.class, area, entity -> entity != user && entity.isAlive() && !entity.isSpectator())) {

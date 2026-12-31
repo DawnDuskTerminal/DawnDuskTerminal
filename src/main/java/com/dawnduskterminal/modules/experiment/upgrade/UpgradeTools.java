@@ -1,9 +1,9 @@
 package com.dawnduskterminal.modules.experiment.upgrade;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.experiment.e069.Experiment069Field;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
 import com.dawnduskterminal.modules.experiment.network.TowerToolPulsePayload;
-import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

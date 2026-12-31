@@ -1,14 +1,14 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.LivingArmor;
-import com.dawnduskterminal.modules.creature.content.Strings;
-import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
 import com.dawnduskterminal.modules.creature.entity.SeekRainShelterGoal;
-import com.dawnduskterminal.modules.creature.entity.StringEntity;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.modules.creature.livingarmor.LivingArmorEntity;
+import com.dawnduskterminal.modules.creature.livingarmor.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.surface.StringEntity;
+import com.dawnduskterminal.modules.creature.surface.content.Strings;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.EffectRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoPlantTints;
 import com.dawnduskterminal.world.ChronoRain;
@@ -57,7 +57,7 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public final class ChronoRainTests {
     /**
-     * 雨丝与水花的贴图必须是传送门流体的色相
+     * 雨丝与水花的贴图必须是不稳定液体的色相
      *
      * <p>颜色只能在贴图里：那是 {@code tools/recolor_rain.py} 从原版复制之后逐像素转色相烘出来的。
      * 这里直接读进游戏的那几张 PNG，统计彩度够的像素的平均色相，与 {@link ChronoPlantTints#PURPLE}
@@ -90,7 +90,7 @@ public final class ChronoRainTests {
             double hue = meanHueDegrees(image);
             helper.assertFalse(Double.isNaN(hue), path + " 里找不到有彩度的像素");
             helper.assertTrue(
-                    hueDistance(hue, portalHue) < 2.0D, path + " 的色相是 " + hue + "°，应贴着传送门流体的 " + portalHue + "°");
+                    hueDistance(hue, portalHue) < 2.0D, path + " 的色相是 " + hue + "°，应贴着不稳定液体的 " + portalHue + "°");
         }
         helper.succeed();
     }
@@ -136,10 +136,10 @@ public final class ChronoRainTests {
         helper.assertTrue(ChronoRain.takesRainDamage(player), "玩家一律挨，滑翔与飞行也不豁免");
 
         // 唯一合法的豁免：稳定效果
-        player.addEffect(new MobEffectInstance(ModEffects.STABILITY));
+        player.addEffect(new MobEffectInstance(EffectRegistry.STABILITY));
         helper.assertTrue(ChronoRain.isRainImmune(player), "稳定效果必须算免疫");
         helper.assertFalse(ChronoRain.takesRainDamage(player), "带稳定效果的玩家免疫雨天伤害");
-        zombie.addEffect(new MobEffectInstance(ModEffects.STABILITY));
+        zombie.addEffect(new MobEffectInstance(EffectRegistry.STABILITY));
         helper.assertFalse(ChronoRain.takesRainDamage(zombie), "带稳定效果的生物免疫雨天伤害");
         helper.succeed();
     }
@@ -209,7 +209,7 @@ public final class ChronoRainTests {
      */
     @GameTest(template = "ddt_empty", batch = "chrono_rain")
     public static void snowAccumulationIsOffInChronoDimension(GameTestHelper helper) {
-        helper.assertFalse(ChronoRain.snowAccumulates(ModDimensions.CHRONO), "晨昏线的天气不得堆雪层");
+        helper.assertFalse(ChronoRain.snowAccumulates(DimensionRegistry.CHRONO), "晨昏线的天气不得堆雪层");
         helper.assertTrue(ChronoRain.snowAccumulates(Level.OVERWORLD), "别的维度仍按原版积雪");
         ServerLevel level = helper.getLevel();
         helper.assertTrue(ChronoRain.snowAccumulates(level.dimension()), "测试维度是主世界，必须按原版积雪");
@@ -248,7 +248,7 @@ public final class ChronoRainTests {
     }
 
     /**
-     * 雨滴伤害：一点血、伤害类型是传送门流体的接触伤害、不产生击退、并且带那一声接触音
+     * 雨滴伤害：一点血、伤害类型是不稳定液体的接触伤害、不产生击退、并且带那一声接触音
      *
      * <p>木桩用牛而不是僵尸：僵尸自带 2 点护甲（{@code Attributes.ARMOR}），原版的护甲减伤会把它
      * 折成 0.94。要断言「每一下正好 1 点」就得挑没有护甲的那一类，护甲减伤仍然按原版算，这里不改它
@@ -260,7 +260,7 @@ public final class ChronoRainTests {
      * 服务端播声音没有可读的返回值，探针在专用服上听到的就是它（见 {@code PortalBlock#entityInside}）
      */
     @GameTest(template = "ddt_empty", batch = "chrono_rain")
-    public static void rainContactIsPortalFluidDamageWithoutKnockback(GameTestHelper helper) {
+    public static void rainContactIsUnstableLiquidDamageWithoutKnockback(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Cow cow = EntityType.COW.create(level);
         helper.assertTrue(cow != null, "cow must create");
@@ -269,7 +269,7 @@ public final class ChronoRainTests {
         level.addFreshEntity(cow);
         cow.setHealth(cow.getMaxHealth());
 
-        helper.assertTrue(ModSounds.PORTAL_HURT.isBound(), "传送门流体的接触音必须已注册");
+        helper.assertTrue(SoundRegistry.PORTAL_HURT.isBound(), "不稳定液体的接触音必须已注册");
         Vec3 motion = new Vec3(0.25D, 0.0D, -0.25D);
         cow.setDeltaMovement(motion);
         float before = cow.getHealth();
@@ -281,8 +281,8 @@ public final class ChronoRainTests {
                         + " max=" + cow.getMaxHealth()
                         + "）");
         helper.assertTrue(
-                cow.getLastDamageSource() != null && cow.getLastDamageSource().is(ModDamageTypes.STABILITY),
-                "伤害类型必须是传送门流体的接触伤害 stability");
+                cow.getLastDamageSource() != null && cow.getLastDamageSource().is(DamageTypeRegistry.STABILITY),
+                "伤害类型必须是不稳定液体的接触伤害 stability");
         helper.assertTrue(
                 cow.getDeltaMovement().distanceToSqr(motion) < 1.0E-9D,
                 "无击退：结算完速度必须原样放回，实际是 " + cow.getDeltaMovement());
@@ -296,7 +296,7 @@ public final class ChronoRainTests {
         string.setVariant(false, 1.0F);
         string.setHealth(string.getMaxHealth());
         float before = string.getHealth();
-        helper.assertFalse(ChronoRain.hurtInRain(string), "弦免疫传送门流体的伤害，淋雨也不该扣血");
+        helper.assertFalse(ChronoRain.hurtInRain(string), "弦免疫不稳定液体的伤害，淋雨也不该扣血");
         helper.assertTrue(string.getHealth() == before, "免疫的那一套必须挡住整下伤害");
         helper.succeed();
     }
@@ -328,8 +328,16 @@ public final class ChronoRainTests {
 
         BlockPos found = SeekRainShelterGoal.findShelter(level, openSky, 8);
         helper.assertTrue(found != null, "八格之内必须找得到屋顶下的落脚点");
+        helper.assertFalse(found instanceof BlockPos.MutableBlockPos, "避雨点不得引用搜索时使用的可变坐标。");
         helper.assertFalse(ChronoRain.isOpenSky(level, found), "找到的落脚点头顶必须有遮挡");
         helper.assertTrue(level.isEmptyBlock(found) && level.isEmptyBlock(found.above()), "落脚点要站得进去");
+
+        // 前两列的落脚点均位于相对高度 1，分别低于各自的高度图读数九格和八格。
+        helper.setBlock(new BlockPos(8, 9, 8), Blocks.STONE);
+        helper.setBlock(new BlockPos(8, 8, 9), Blocks.STONE);
+        BlockPos boundary = helper.absolutePos(new BlockPos(8, 1, 9));
+        helper.assertTrue(
+                boundary.equals(SeekRainShelterGoal.findShelter(level, openSky, 1)), "搜索应跳过深度为九格的落脚点，并选中深度为八格的落脚点。");
         helper.succeed();
     }
 

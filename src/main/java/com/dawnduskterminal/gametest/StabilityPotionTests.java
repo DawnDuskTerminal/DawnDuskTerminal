@@ -2,8 +2,8 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModPotions;
+import com.dawnduskterminal.registry.EffectRegistry;
+import com.dawnduskterminal.registry.PotionRegistry;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -44,7 +44,7 @@ import java.util.UUID;
  * 喝下去什么都不发生，名字显示成未翻译的键，而创造栏里看起来只是一只白瓶子 —— 所以前三个用例从物品栈往回查
  *
  * <p>后两个用例走的是 {@code PotionBrewing}：炼药配方没有数据包形式，只能在
- * {@code RegisterBrewingRecipesEvent} 里补（见 {@link ModPotions#registerBrewingRecipes}）。
+ * {@code RegisterBrewingRecipesEvent} 里补（见 {@link PotionRegistry#registerBrewingRecipes}）。
  * 事件没挂上时不报错，只是酿造台对这瓶药一副「不认识」的样子，所以这里把四条链逐一酿一遍
  *
  * <p>最后一个用例问的是「扔出去算不算滞留瓶」：原版按物品本身判 {@code Items.LINGERING_POTION}，
@@ -53,7 +53,7 @@ import java.util.UUID;
 @GameTestHolder("dawnduskterminal")
 @PrefixGameTestTemplate(false)
 public final class StabilityPotionTests {
-    /** 传送门流体的雾色，也是稳定效果的颜色 {@code StabilityEffect} */
+    /** 不稳定液体的雾色，也是稳定效果的颜色 {@code StabilityEffect} */
     private static final int PORTAL_PURPLE = 0x7F159E;
 
     @GameTest(template = "ddt_empty")
@@ -73,43 +73,45 @@ public final class StabilityPotionTests {
         var entry = level.getServer().getAdvancements().get(DawnDuskTerminal.id("stability"));
         helper.assertTrue(entry != null, "稳定药水进度应当已加载。");
         var progress = player.getAdvancements().getOrStartProgress(entry);
-        var bottle = new ItemStack(ModPotions.STABILITY_POTION.get());
+        var bottle = new ItemStack(PotionRegistry.STABILITY_POTION.get());
         var cloud = new AreaEffectCloud(level, 0, 0, 0);
         cloud.setOwner(helper.makeMockPlayer(GameType.SURVIVAL));
         player.addEffect(singleEffect(helper, contents(bottle)), cloud);
-        helper.assertTrue(player.hasEffect(ModEffects.STABILITY), "他人的滞留药水应当产生稳定效果。");
+        helper.assertTrue(player.hasEffect(EffectRegistry.STABILITY), "他人的滞留药水应当产生稳定效果。");
         helper.assertFalse(progress.isDone(), "他人的滞留药水不能替玩家完成进度。");
 
-        player.removeEffect(ModEffects.STABILITY);
+        player.removeEffect(EffectRegistry.STABILITY);
         player.setItemInHand(InteractionHand.MAIN_HAND, bottle);
         player.startUsingItem(InteractionHand.MAIN_HAND);
         player.finishDrinking();
-        helper.assertTrue(player.hasEffect(ModEffects.STABILITY) && progress.isDone(), "亲自饮用稳定药水应当完成进度。");
+        helper.assertTrue(player.hasEffect(EffectRegistry.STABILITY) && progress.isDone(), "亲自饮用稳定药水应当完成进度。");
 
         player.getAdvancements().revoke(entry, "done");
-        player.removeEffect(ModEffects.STABILITY);
+        player.removeEffect(EffectRegistry.STABILITY);
         cloud.setOwner(player);
         player.addEffect(
-                singleEffect(helper, contents(new ItemStack(ModPotions.STABILITY_LINGERING_POTION.get()))), cloud);
+                singleEffect(helper, contents(new ItemStack(PotionRegistry.STABILITY_LINGERING_POTION.get()))), cloud);
         helper.assertTrue(progress.isDone(), "自己投掷的滞留药水也应当完成进度。");
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void potionIsThreeMinutesOfStability(GameTestHelper helper) {
-        assertDefaultContents(helper, ModPotions.STABILITY_POTION.get(), ModPotions.STABILITY, 3 * 60 * 20);
+        assertDefaultContents(helper, PotionRegistry.STABILITY_POTION.get(), PotionRegistry.STABILITY, 3 * 60 * 20);
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void splashPotionDefaultsToThreeMinutesOfStability(GameTestHelper helper) {
-        assertDefaultContents(helper, ModPotions.STABILITY_SPLASH_POTION.get(), ModPotions.STABILITY, 3 * 60 * 20);
+        assertDefaultContents(
+                helper, PotionRegistry.STABILITY_SPLASH_POTION.get(), PotionRegistry.STABILITY, 3 * 60 * 20);
         helper.succeed();
     }
 
     @GameTest(template = "ddt_empty")
     public static void lingeringPotionDefaultsToThreeMinutesOfStability(GameTestHelper helper) {
-        assertDefaultContents(helper, ModPotions.STABILITY_LINGERING_POTION.get(), ModPotions.STABILITY, 3 * 60 * 20);
+        assertDefaultContents(
+                helper, PotionRegistry.STABILITY_LINGERING_POTION.get(), PotionRegistry.STABILITY, 3 * 60 * 20);
         helper.succeed();
     }
 
@@ -117,14 +119,14 @@ public final class StabilityPotionTests {
     @GameTest(template = "ddt_empty")
     public static void redstoneExtendsStabilityToEightMinutes(GameTestHelper helper) {
         PotionBrewing brewing = helper.getLevel().potionBrewing();
-        ItemStack base = bottle(Items.POTION, ModPotions.STABILITY);
+        ItemStack base = bottle(Items.POTION, PotionRegistry.STABILITY);
         ItemStack redstone = new ItemStack(Items.REDSTONE);
         helper.assertTrue(
                 brewing.hasMix(base, redstone), "the brewing stand must accept redstone on the stability potion");
 
         PotionContents contents = mixContents(brewing, redstone, base);
         helper.assertTrue(
-                contents.is(ModPotions.LONG_STABILITY),
+                contents.is(PotionRegistry.LONG_STABILITY),
                 "redstone must brew dawnduskterminal:long_stability, got " + contents.potion());
         helper.assertTrue(
                 singleEffect(helper, contents).getDuration() == 8 * 60 * 20,
@@ -152,11 +154,11 @@ public final class StabilityPotionTests {
         helper.assertTrue(brewing.hasMix(awkward, fish), "awkward + rainbow_fish must be a recognised mix");
         ItemStack brewed = brewing.mix(fish, awkward);
         helper.assertTrue(
-                brewed.is(ModPotions.STABILITY_POTION.get()),
+                brewed.is(PotionRegistry.STABILITY_POTION.get()),
                 "awkward + rainbow_fish must brew dawnduskterminal:stability_potion, got " + brewed);
         PotionContents stability = contents(brewed);
         helper.assertTrue(
-                stability.is(ModPotions.STABILITY),
+                stability.is(PotionRegistry.STABILITY),
                 "the brewed potion must carry dawnduskterminal:stability, got " + stability.potion());
         helper.assertTrue(
                 singleEffect(helper, stability).getDuration() == 3 * 60 * 20,
@@ -167,25 +169,26 @@ public final class StabilityPotionTests {
         helper.assertTrue(brewing.hasMix(brewed, gunpowder), "gunpowder must be accepted on the stability potion");
         ItemStack splash = brewing.mix(gunpowder, brewed);
         helper.assertTrue(
-                splash.is(ModPotions.STABILITY_SPLASH_POTION.get()),
+                splash.is(PotionRegistry.STABILITY_SPLASH_POTION.get()),
                 "gunpowder must brew dawnduskterminal:stability_splash_potion, got " + splash);
         helper.assertTrue(
-                contents(splash).is(ModPotions.STABILITY), "gunpowder must keep the potion contents of the input");
+                contents(splash).is(PotionRegistry.STABILITY), "gunpowder must keep the potion contents of the input");
 
         // 龙息：喷溅瓶 → 滞留瓶
         ItemStack dragonBreath = new ItemStack(Items.DRAGON_BREATH);
         helper.assertTrue(brewing.hasMix(splash, dragonBreath), "dragon breath must be accepted on the splash potion");
         ItemStack lingering = brewing.mix(dragonBreath, splash);
         helper.assertTrue(
-                lingering.is(ModPotions.STABILITY_LINGERING_POTION.get()),
+                lingering.is(PotionRegistry.STABILITY_LINGERING_POTION.get()),
                 "dragon breath must brew dawnduskterminal:stability_lingering_potion, got " + lingering);
-        helper.assertTrue(contents(lingering).is(ModPotions.STABILITY), "dragon breath must keep the potion contents");
+        helper.assertTrue(
+                contents(lingering).is(PotionRegistry.STABILITY), "dragon breath must keep the potion contents");
 
         // 三种瓶型都要能放进酿造台下面三个槽，否则配方在界面上根本摆不进去
         for (Item bottle : List.of(
-                ModPotions.STABILITY_POTION.get(),
-                ModPotions.STABILITY_SPLASH_POTION.get(),
-                ModPotions.STABILITY_LINGERING_POTION.get())) {
+                PotionRegistry.STABILITY_POTION.get(),
+                PotionRegistry.STABILITY_SPLASH_POTION.get(),
+                PotionRegistry.STABILITY_LINGERING_POTION.get())) {
             helper.assertTrue(
                     brewing.isInput(new ItemStack(bottle)),
                     bottle.getDescriptionId() + " must be accepted as a brewing input");
@@ -202,11 +205,11 @@ public final class StabilityPotionTests {
     @GameTest(template = "ddt_empty")
     public static void lingeringPotionStillLeavesACloud(GameTestHelper helper) {
         helper.assertTrue(
-                throwsAsLingering(helper, ModPotions.STABILITY_LINGERING_POTION.get()),
+                throwsAsLingering(helper, PotionRegistry.STABILITY_LINGERING_POTION.get()),
                 "the lingering stability potion must throw a lingering cloud, not a splash; "
                         + "check mixin/ThrownPotionLingeringMixin");
         helper.assertTrue(
-                !throwsAsLingering(helper, ModPotions.STABILITY_SPLASH_POTION.get()),
+                !throwsAsLingering(helper, PotionRegistry.STABILITY_SPLASH_POTION.get()),
                 "the splash stability potion must stay a splash potion");
         helper.succeed();
     }
@@ -233,7 +236,7 @@ public final class StabilityPotionTests {
 
         MobEffectInstance effect = singleEffect(helper, contents);
         helper.assertTrue(
-                effect.getEffect().value() == ModEffects.STABILITY.get(),
+                effect.getEffect().value() == EffectRegistry.STABILITY.get(),
                 "the effect must be dawnduskterminal:stability, got " + effect.getEffect());
         helper.assertTrue(
                 effect.getDuration() == expectedTicks,

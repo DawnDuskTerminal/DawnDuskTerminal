@@ -25,11 +25,11 @@
           },
           {
             "type": "minecraft:matching_blocks",
-            "blocks": "dawnduskterminal:portal_fluid"
+            "blocks": "dawnduskterminal:unstable_liquid"
           },
           {
             "type": "minecraft:matching_blocks",
-            "blocks": "dawnduskterminal:portal_fluid",
+            "blocks": "dawnduskterminal:unstable_liquid",
             "offset": [
               0,
               1,

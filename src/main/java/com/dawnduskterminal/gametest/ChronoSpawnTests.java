@@ -2,7 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.config.DdtConfig;
-import com.dawnduskterminal.modules.creature.content.Mosquito;
+import com.dawnduskterminal.modules.creature.mosquito.content.Mosquito;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;

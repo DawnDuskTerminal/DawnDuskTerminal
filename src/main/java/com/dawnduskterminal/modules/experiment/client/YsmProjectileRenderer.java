@@ -19,9 +19,9 @@ import net.minecraft.world.entity.projectile.Projectile;
 import java.util.List;
 
 /** 投掷物不经过生物渲染器，仍须使用同一动画实例选择贴图、光照和比例。 */
-abstract class YsmProjectileRenderer<T extends Projectile & YsmPackUser> extends EntityRenderer<T>
+public abstract class YsmProjectileRenderer<T extends Projectile & YsmPackUser> extends EntityRenderer<T>
         implements IGeoRenderer<T> {
-    YsmProjectileRenderer(EntityRendererProvider.Context context) {
+    protected YsmProjectileRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 0.15F;
     }

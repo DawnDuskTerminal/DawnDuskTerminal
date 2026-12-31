@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.item;
 
 import com.dawnduskterminal.modules.experiment.content.ExperimentItemSupport;
-import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
+import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
@@ -36,7 +36,7 @@ public final class ExperimentBookItem extends Item {
 
     @Override
     public String getDescriptionId(ItemStack stack) {
-        return stack.get(ModDataComponents.BOOK_ORIGIN) == Origin.BLANK
+        return stack.get(DataComponentRegistry.BOOK_ORIGIN) == Origin.BLANK
                 ? getDescriptionId() + ".blank"
                 : getDescriptionId();
     }

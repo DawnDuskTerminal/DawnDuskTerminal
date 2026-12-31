@@ -3,21 +3,19 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.content.Experiment042;
 import com.dawnduskterminal.modules.experiment.content.Experiment043;
-import com.dawnduskterminal.modules.experiment.content.Experiment052;
-import com.dawnduskterminal.modules.experiment.content.Experiment055;
-import com.dawnduskterminal.modules.experiment.content.Experiment057;
-import com.dawnduskterminal.modules.experiment.content.Experiment058;
-import com.dawnduskterminal.modules.experiment.content.Experiment065;
 import com.dawnduskterminal.modules.experiment.content.Experiment066;
-import com.dawnduskterminal.modules.experiment.content.Experiment069;
-import com.dawnduskterminal.modules.experiment.content.Experiment072;
 import com.dawnduskterminal.modules.experiment.content.Experiment074;
-import com.dawnduskterminal.modules.experiment.content.Experiment077;
 import com.dawnduskterminal.modules.experiment.content.Experiment079;
-import com.dawnduskterminal.modules.experiment.content.Experiment095;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.e052.content.Experiment052;
+import com.dawnduskterminal.modules.experiment.e055.content.Experiment055;
+import com.dawnduskterminal.modules.experiment.e057.content.Experiment057;
+import com.dawnduskterminal.modules.experiment.e065.content.Experiment065;
+import com.dawnduskterminal.modules.experiment.e069.content.Experiment069;
+import com.dawnduskterminal.modules.experiment.e095.content.Experiment095;
 import com.dawnduskterminal.modules.experiment.item.ExperimentBookItem.Origin;
-import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
+import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
 import com.dawnduskterminal.modules.machine.content.AntibuiltBlock;
@@ -67,11 +65,11 @@ public final class ExperimentBookTests {
             boolean flesh = weapon.is(Experiment095.ITEM.get()) || weapon.is(ExpowheelFleshbook.ITEM.get());
             var book = new ItemStack(flesh ? Experiment079.ITEM.get() : Experiment042.ITEM.get());
             var wrong = new ItemStack(flesh ? Experiment042.ITEM.get() : Experiment079.ITEM.get());
-            wrong.set(ModDataComponents.BOOK_ORIGIN, Origin.CHEST);
+            wrong.set(DataComponentRegistry.BOOK_ORIGIN, Origin.CHEST);
             weapon.setDamageValue(5);
             helper.assertTrue(craft(helper, weapon, wrong).isEmpty(), "异种书籍不应修复武器。");
             for (var origin : Origin.values()) {
-                book.set(ModDataComponents.BOOK_ORIGIN, origin);
+                book.set(DataComponentRegistry.BOOK_ORIGIN, origin);
                 var result = craft(helper, book, weapon);
                 if (origin == Origin.BLANK) {
                     helper.assertTrue(result.isEmpty(), "空白书不应修复武器。");
@@ -109,16 +107,17 @@ public final class ExperimentBookTests {
         helper.assertTrue(extra.is(meat.getItem()) && extra.getCount() == 2, "生肉应当增殖活的肉块。");
         helper.assertTrue(craft(helper, meat, new ItemStack(Items.COOKED_BEEF)).isEmpty(), "熟肉不应参与增殖。");
         var page = craft(helper, meat, paper);
-        helper.assertTrue(page.is(Experiment077.ITEM.get()) && page.getCount() == 2, "应当产出两张 077。");
+        helper.assertTrue(
+                page.is(ExperimentRegistry.simpleItems().get(77).get()) && page.getCount() == 2, "应当产出两张 077。");
         var flesh = craft(helper, page, page, page, new ItemStack(LeatherBlocks.CARMINITED_LEATHER.get()));
         var chest = new ItemStack(Experiment079.ITEM.get());
-        chest.set(ModDataComponents.BOOK_ORIGIN, Origin.CHEST);
+        chest.set(DataComponentRegistry.BOOK_ORIGIN, Origin.CHEST);
         checkCopies(helper, flesh, chest, Experiment079.ITEM.get());
         helper.succeed();
     }
 
     private static void checkCopies(GameTestHelper helper, ItemStack blank, ItemStack chest, ItemLike book) {
-        var origin = ModDataComponents.BOOK_ORIGIN;
+        var origin = DataComponentRegistry.BOOK_ORIGIN;
         helper.assertTrue(blank.is(book.asItem()) && blank.get(origin) == Origin.BLANK, "空白书的来源有误。");
         helper.assertTrue(chest.is(book.asItem()) && chest.get(origin) == Origin.CHEST, "宝箱原本的来源有误。");
         var feather = new ItemStack(TFItems.RAVEN_FEATHER.get());
@@ -136,13 +135,13 @@ public final class ExperimentBookTests {
     public static void booksRequireTheCorrectMaterials(GameTestHelper helper) {
         var tower = new ItemStack(Experiment042.ITEM.get());
         var flesh = new ItemStack(Experiment079.ITEM.get());
-        var core = new ItemStack(Experiment058.ITEM.get());
+        var core = new ItemStack(ExperimentRegistry.simpleItems().get(58).get());
         var music = new ItemStack(Experiment055.ITEM.get());
-        var other = new ItemStack(Experiment072.ITEM.get());
+        var other = new ItemStack(ExperimentRegistry.simpleItems().get(72).get());
         var charm = new ItemStack(TFItems.CHARM_OF_LIFE_1.get());
         for (Origin origin : Origin.values()) {
-            tower.set(ModDataComponents.BOOK_ORIGIN, origin);
-            flesh.set(ModDataComponents.BOOK_ORIGIN, origin);
+            tower.set(DataComponentRegistry.BOOK_ORIGIN, origin);
+            flesh.set(DataComponentRegistry.BOOK_ORIGIN, origin);
             boolean written = origin != Origin.BLANK;
             helper.assertTrue(
                     craft(helper, tower, core, rune(TowerRune.ENCASED_FIRE_JET)).is(Experiment043.ITEM.get())

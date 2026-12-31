@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.livingarmor.content.LivingArmor;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.NightMothEntity;
 import com.dawnduskterminal.modules.equipment.item.NightMothItem;

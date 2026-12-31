@@ -10,7 +10,7 @@
     "fluid": {
       "type": "minecraft:simple_state_provider",
       "state": {
-        "Name": "dawnduskterminal:enthu_fluid",
+        "Name": "dawnduskterminal:passionate_twilight",
         "Properties": {
           "level": "0"
         }

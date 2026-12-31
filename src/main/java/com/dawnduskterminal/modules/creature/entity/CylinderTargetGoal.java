@@ -36,6 +36,8 @@ public final class CylinderTargetGoal<T extends LivingEntity> extends NearestAtt
 
     private static final int DEFAULT_RANDOM_INTERVAL = 10;
 
+    private final double searchRadiusLimit;
+
     /** 调用方附加的筛选条件，与阵营判定之类并列，可为空 */
     @Nullable
     private final Predicate<LivingEntity> filter;
@@ -50,7 +52,18 @@ public final class CylinderTargetGoal<T extends LivingEntity> extends NearestAtt
             int randomInterval,
             boolean mustSee,
             @Nullable Predicate<LivingEntity> filter) {
+        this(mob, targetType, randomInterval, mustSee, filter, Double.POSITIVE_INFINITY);
+    }
+
+    public CylinderTargetGoal(
+            Mob mob,
+            Class<T> targetType,
+            int randomInterval,
+            boolean mustSee,
+            @Nullable Predicate<LivingEntity> filter,
+            double searchRadiusLimit) {
         super(mob, targetType, randomInterval, mustSee, false, null);
+        this.searchRadiusLimit = searchRadiusLimit;
         this.filter = filter;
         // 距离交给 inRange：超类的 3D 球体会把圆柱内的目标剔掉，因此这里关掉它自己的距离判定
         this.targetConditions = TargetingConditions.forCombat().range(-1.0D).selector(this::acceptable);
@@ -98,7 +111,8 @@ public final class CylinderTargetGoal<T extends LivingEntity> extends NearestAtt
     /** 竖直方向与水平方向一样放宽到跟随范围，原版只放宽 4 格 */
     @Override
     protected AABB getTargetSearchArea(double distance) {
-        double range = this.followRange();
+        // 仅缩小候选检索范围，不改变锁定目标后的追击距离。
+        double range = Math.min(this.followRange(), this.searchRadiusLimit);
         return this.mob.getBoundingBox().inflate(range, range, range);
     }
 

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoRain;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -46,7 +46,7 @@ public abstract class FarmBlockMixin {
                             target =
                                     "Lnet/minecraft/server/level/ServerLevel;isRainingAt(Lnet/minecraft/core/BlockPos;)Z"))
     private boolean ddt$rainOnRosyFarmland(ServerLevel level, BlockPos pos, Operation<Boolean> original) {
-        if ((Object) this == RosyGround.ROSY_FARMLAND.get() && level.dimension().equals(ModDimensions.CHRONO)) {
+        if ((Object) this == RosyGround.ROSY_FARMLAND.get() && level.dimension().equals(DimensionRegistry.CHRONO)) {
             return ChronoRain.isExposed(level, pos);
         }
         return original.call(level, pos);

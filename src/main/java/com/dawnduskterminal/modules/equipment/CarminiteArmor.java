@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.equipment;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
+import com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -40,7 +40,7 @@ public final class CarminiteArmor {
         int pieces = 0;
         for (var stack : wearer.getArmorSlots()) {
             if (stack.getItem() instanceof ArmorItem armor
-                    && armor.getMaterial().is(ModArmorMaterials.CARMINITE.getKey())
+                    && armor.getMaterial().is(ArmorMaterialRegistry.CARMINITE.getKey())
                     && wearer.getItemBySlot(armor.getEquipmentSlot()) == stack) pieces++;
         }
         return pieces;

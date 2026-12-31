@@ -1,6 +1,6 @@
 package com.dawnduskterminal.structure;
 
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -71,6 +71,6 @@ public final class CampPlacement extends RandomSpreadStructurePlacement {
 
     @Override
     public StructurePlacementType<?> type() {
-        return ModStructures.CAMP_PLACEMENT.get();
+        return StructureRegistry.CAMP_PLACEMENT.get();
     }
 }

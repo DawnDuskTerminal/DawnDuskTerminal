@@ -2,7 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeCombat;
-import com.dawnduskterminal.registry.ModEffects;
+import com.dawnduskterminal.registry.EffectRegistry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -54,8 +54,8 @@ public final class VanillaSilenceTests {
             helper.assertTrue(played.isEmpty(), "沉默期间不应播放射击音效。");
             helper.assertTrue(shots(skeleton).isEmpty() && shots(pillager).isEmpty(), "沉默期间不应射出箭矢。");
             helper.assertTrue(CrossbowItem.isCharged(crossbow), "沉默期间应保留弩中的箭矢。");
-            skeleton.removeEffect(ModEffects.SILENCE);
-            pillager.removeEffect(ModEffects.SILENCE);
+            skeleton.removeEffect(EffectRegistry.SILENCE);
+            pillager.removeEffect(EffectRegistry.SILENCE);
             skeleton.performRangedAttack(target, 1);
             pillager.performRangedAttack(target, 1);
             helper.assertTrue(played.size() == 2, "解除沉默后应恢复两种射击音效。");
@@ -93,7 +93,7 @@ public final class VanillaSilenceTests {
         helper.assertFalse(goal.canContinueToUse(), "沉默期间应结束蓄力。");
         goal.stop();
         helper.assertTrue(shooter.getTarget() == target, "中断火球攻击应保留原有目标。");
-        shooter.removeEffect(ModEffects.SILENCE);
+        shooter.removeEffect(EffectRegistry.SILENCE);
         helper.assertTrue(goal.canUse(), "解除沉默后应能重新蓄力。");
         goal.start();
         for (int i = 0; i < releaseTick; i++) goal.tick();

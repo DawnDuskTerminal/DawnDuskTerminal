@@ -1,7 +1,7 @@
 package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -50,9 +50,9 @@ final class ChronoLoadingScreen extends ReceivingLevelScreen {
 
     static void register(RegisterDimensionTransitionScreenEvent event) {
         event.registerIncomingEffect(
-                ModDimensions.CHRONO, (ready, reason) -> new ChronoLoadingScreen(ready, reason, select(true)));
+                DimensionRegistry.CHRONO, (ready, reason) -> new ChronoLoadingScreen(ready, reason, select(true)));
         event.registerOutgoingEffect(
-                ModDimensions.CHRONO, (ready, reason) -> new ChronoLoadingScreen(ready, reason, select(false)));
+                DimensionRegistry.CHRONO, (ready, reason) -> new ChronoLoadingScreen(ready, reason, select(false)));
     }
 
     private ChronoLoadingScreen(BooleanSupplier levelReceived, Reason reason, Background background) {
@@ -84,7 +84,7 @@ final class ChronoLoadingScreen extends ReceivingLevelScreen {
         LocalPlayer source = client.player;
         boolean crossing = source != null
                 && client.level != null
-                && (source.level().dimension() == ModDimensions.CHRONO) != entering;
+                && (source.level().dimension() == DimensionRegistry.CHRONO) != entering;
         if (crossing
                 && source.level() != client.level
                 && pending != null

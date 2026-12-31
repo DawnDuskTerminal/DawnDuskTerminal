@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.creature.entity.GhaslimeEntity;
-import com.dawnduskterminal.modules.experiment.world.CageWander;
+import com.dawnduskterminal.modules.creature.ghast.GhaslimeEntity;
+import com.dawnduskterminal.modules.experiment.e010.CageWander;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.world.entity.monster.Slime;
 import org.spongepowered.asm.mixin.Final;

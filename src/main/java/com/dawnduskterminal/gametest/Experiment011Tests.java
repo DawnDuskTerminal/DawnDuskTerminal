@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.experiment.content.Experiment011;
-import com.dawnduskterminal.modules.experiment.entity.Experiment011PlateEntity;
+import com.dawnduskterminal.modules.experiment.e011.Experiment011PlateEntity;
+import com.dawnduskterminal.modules.experiment.e011.content.Experiment011;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -169,7 +169,7 @@ public final class Experiment011Tests {
         helper.succeed();
     }
 
-    /** 点某一格摆一只：走的是真的 {@link com.dawnduskterminal.modules.experiment.item.Experiment011Item#useOn} */
+    /** 点某一格摆一只：走的是真的 {@link com.dawnduskterminal.modules.experiment.e011.Experiment011Item#useOn} */
     private static InteractionResult place(ServerLevel level, BlockPos clicked, Direction face) {
         ItemStack stack = new ItemStack(Experiment011.ITEM.get());
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(clicked), face, clicked, false);

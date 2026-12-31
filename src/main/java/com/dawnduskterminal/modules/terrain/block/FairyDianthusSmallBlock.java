@@ -25,8 +25,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * 原位再跳一下；同一格永远同一个值，重进存档也一样。
  */
 public class FairyDianthusSmallBlock extends AbstractFairyDianthusBlock {
+    public static final String OFFSET_NAME = "offset";
+
     /** 偏移档位，对应 models/block/fairy_dianthus_small{,_1,_2,_3} */
-    public static final IntegerProperty OFFSET = IntegerProperty.create("offset", 0, 3);
+    public static final IntegerProperty OFFSET = IntegerProperty.create(OFFSET_NAME, 0, 3);
 
     /** 柱子的偏移档数 */
     public static final int OFFSETS = 4;

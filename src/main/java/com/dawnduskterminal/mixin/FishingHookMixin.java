@@ -3,7 +3,7 @@ package com.dawnduskterminal.mixin;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
 import com.dawnduskterminal.modules.equipment.entity.StringFishingHook;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import com.dawnduskterminal.world.HazardousFluid;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -86,7 +86,7 @@ public abstract class FishingHookMixin implements StringFishingHook {
             return true;
         }
         if (tag == FluidTags.WATER
-                && HazardousFluid.isPortalFluid(fluid)
+                && HazardousFluid.isUnstableLiquid(fluid)
                 && StringFishingHook.activeHand((FishingHook) (Object) this) != null) {
             ddt$portalFishing = true;
             return true;
@@ -98,7 +98,7 @@ public abstract class FishingHookMixin implements StringFishingHook {
     @WrapOperation(method = "getOpenWaterTypeForBlock", at = @At(value = "INVOKE", target = DDT_FLUID_CHECK))
     private boolean ddt$openWater(FluidState fluid, TagKey<Fluid> tag, Operation<Boolean> original) {
         return original.call(fluid, tag)
-                || (ddt$portalFishing && tag == FluidTags.WATER && HazardousFluid.isPortalFluid(fluid));
+                || (ddt$portalFishing && tag == FluidTags.WATER && HazardousFluid.isUnstableLiquid(fluid));
     }
 
     /** 原版另行检查水方块以决定是否生成鱼群接近浮漂时的粒子。 */
@@ -112,7 +112,9 @@ public abstract class FishingHookMixin implements StringFishingHook {
             require = 2)
     private boolean ddt$fishTrail(BlockState state, Block block, Operation<Boolean> original) {
         return original.call(state, block)
-                || (ddt$portalFishing && block == Blocks.WATER && HazardousFluid.isPortalFluid(state.getFluidState()));
+                || (ddt$portalFishing
+                        && block == Blocks.WATER
+                        && HazardousFluid.isUnstableLiquid(state.getFluidState()));
     }
 
     /** 等待、鱼群接近及咬钩时仅替换粒子类型，保留两侧尾流的方向和咬钩时的扩散速度。 */
@@ -127,9 +129,9 @@ public abstract class FishingHookMixin implements StringFishingHook {
             require = 6)
     private ParticleOptions ddt$fishingParticle(ParticleOptions original) {
         if (!ddt$portalFishing) return original;
-        if (original == ParticleTypes.SPLASH) return ModParticles.PORTAL_RAIN.get();
-        if (original == ParticleTypes.FISHING) return ModParticles.PORTAL_FISHING.get();
-        if (original == ParticleTypes.BUBBLE) return ModParticles.PORTAL_BUBBLE.get();
+        if (original == ParticleTypes.SPLASH) return ParticleRegistry.PORTAL_RAIN.get();
+        if (original == ParticleTypes.FISHING) return ParticleRegistry.PORTAL_FISHING.get();
+        if (original == ParticleTypes.BUBBLE) return ParticleRegistry.PORTAL_BUBBLE.get();
         return original;
     }
 

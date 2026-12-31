@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.GhastElite;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastElite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;

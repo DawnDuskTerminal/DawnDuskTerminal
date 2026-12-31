@@ -1,7 +1,7 @@
 package com.dawnduskterminal.debug;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import net.minecraft.core.BlockPos;
@@ -52,7 +52,7 @@ public final class ChronoParityProbe {
     }
 
     private static void run(MinecraftServer server) {
-        ServerLevel level = server.getLevel(ModDimensions.CHRONO);
+        ServerLevel level = server.getLevel(DimensionRegistry.CHRONO);
         if (level == null) {
             DawnDuskTerminal.LOGGER.error("DDT_CHRONO_PARITY chrono dimension is not loaded");
             server.halt(false);
@@ -127,7 +127,7 @@ public final class ChronoParityProbe {
                                 biomes.update(biomeLine.getBytes(StandardCharsets.UTF_8));
 
                                 // SURFACE 已经算完含水层，抽三层流体，重点看 c2me 的含水层优化有没有把
-                                // default_fluid（portal_fluid）或岩浆调色板改掉
+                                // default_fluid（unstable_liquid）或岩浆调色板改掉
                                 for (int fluidY : FLUID_SAMPLE_YS) {
                                     int y = Math.clamp(
                                             fluidY, level.getMinBuildHeight(), level.getMaxBuildHeight() - 1);

@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.terrain.block.FairyDianthusSmallBlock;
 import com.dawnduskterminal.modules.terrain.content.FairyDianthus;
 import com.dawnduskterminal.modules.terrain.content.Sands;
 import com.dawnduskterminal.modules.terrain.world.FairyDianthusFeature;
-import com.dawnduskterminal.registry.ModFeatures;
+import com.dawnduskterminal.registry.FeatureRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -225,7 +225,7 @@ public final class FairyDianthusTests {
             }
         }
 
-        FairyDianthusFeature feature = ModFeatures.FAIRY_DIANTHUS.get();
+        FairyDianthusFeature feature = FeatureRegistry.FAIRY_DIANTHUS.get();
         FairyDianthusFeature.Configuration config = new FairyDianthusFeature.Configuration(radius, 16, 3);
         boolean placed = feature.place(new FeaturePlaceContext<>(
                 Optional.empty(),

@@ -1,12 +1,12 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.experiment.world.Experiment056Melody;
-import com.dawnduskterminal.modules.experiment.world.music.HarmonyWalk;
-import com.dawnduskterminal.modules.experiment.world.music.PhraseGrammar;
-import com.dawnduskterminal.modules.experiment.world.music.StyleProfile;
-import com.dawnduskterminal.modules.experiment.world.music.StyleTable;
-import com.dawnduskterminal.modules.experiment.world.music.Texture;
+import com.dawnduskterminal.modules.experiment.e056.Experiment056Melody;
+import com.dawnduskterminal.modules.experiment.e056.music.HarmonyWalk;
+import com.dawnduskterminal.modules.experiment.e056.music.PhraseGrammar;
+import com.dawnduskterminal.modules.experiment.e056.music.StyleProfile;
+import com.dawnduskterminal.modules.experiment.e056.music.StyleTable;
+import com.dawnduskterminal.modules.experiment.e056.music.Texture;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.PaletteBiomeSource;
@@ -909,7 +909,7 @@ public final class Experiment056MusicTests {
             if (style == StyleTable.FLOATREES || style == StyleTable.UNDERGROUND) {
                 continue;
             }
-            var traits = com.dawnduskterminal.modules.experiment.world.music.StyleTraits.of(style);
+            var traits = com.dawnduskterminal.modules.experiment.e056.music.StyleTraits.of(style);
             Experiment056Melody melody = new Experiment056Melody();
             melody.setStyle(style);
             melody.setTexture(Texture.MELODY);
@@ -958,7 +958,7 @@ public final class Experiment056MusicTests {
     @GameTest(template = "ddt_empty")
     public static void cellEndsResolveToGoals(GameTestHelper helper) {
         StyleProfile style = StyleTable.JUNGLE;
-        var traits = com.dawnduskterminal.modules.experiment.world.music.StyleTraits.of(style);
+        var traits = com.dawnduskterminal.modules.experiment.e056.music.StyleTraits.of(style);
         Experiment056Melody melody = new Experiment056Melody();
         melody.setStyle(style);
         melody.setTexture(Texture.MELODY);

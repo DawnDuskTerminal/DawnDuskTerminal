@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.structure.BandProcessor;
 import com.dawnduskterminal.structure.MiningHutPlacer;
@@ -1851,7 +1851,7 @@ public final class StructureTemplateTests {
         }
         // 我们自己那几张表的内容：每个 item 都要能解析，而且不许嵌套引用别的表
         var experiments = new HashSet<ResourceLocation>();
-        ModExperiments.numberedItems().values().forEach(item -> experiments.add(item.getId()));
+        ExperimentRegistry.numberedItems().values().forEach(item -> experiments.add(item.getId()));
         var experiment115 = TFItems.EXPERIMENT_115.getId();
         // 三种空心矿山各有一张专属唱片，可据此检出误用其他规格战利品表的情况。
         var hillDiscs = Map.of(

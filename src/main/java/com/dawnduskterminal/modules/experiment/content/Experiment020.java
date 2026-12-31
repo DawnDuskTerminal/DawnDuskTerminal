@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.experiment.item.Experiment020Item;
 import net.minecraft.world.food.FoodProperties;
@@ -32,9 +32,6 @@ public final class Experiment020 {
      */
     public static final DeferredItem<Experiment020Item> ITEM =
             ITEMS.register(ID, () -> new Experiment020Item(new Item.Properties().food(EXPERIMENT_020_FOOD)));
-
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
 
     private Experiment020() {}
 }

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastFruity;
 import com.dawnduskterminal.modules.experiment.content.Experiment036;
 import com.dawnduskterminal.modules.experiment.content.Experiment041;
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeSlot;

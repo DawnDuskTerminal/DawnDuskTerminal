@@ -27,7 +27,7 @@ import net.minecraft.world.level.material.FluidState;
  *
  * <p>漂浮判定不用碰那些 {@code private} 方法：NeoForge 的 {@code IBoatExtension} 已经把原版那三处
  * {@code FluidTags.WATER} 抽成了一个 {@code canBoatInFluid(FluidState)} 钩子（默认实现是
- * {@code FluidState#supportsBoating}），覆写它就把水、岩浆与 {@code portal_fluid} 都算进来；
+ * {@code FluidState#supportsBoating}），覆写它就把水、岩浆与 {@code unstable_liquid} 都算进来；
  * 判定本身在 {@link BoatFloatingFluid}
  *
  * <p><b>免火是岩浆那一条的前提</b>：岩浆里的非生物实体照样走 {@code Entity#lavaHurt}——点燃 15 秒、
@@ -64,7 +64,7 @@ public class CanopyBoatEntity extends Boat {
                 Mth.ceil(hull.minY + 0.001) - 1,
                 Mth.ceil(hull.maxZ) - 1)) {
             FluidState fluid = level().getFluidState(pos);
-            if (HazardousFluid.isPortalFluid(fluid) && pos.getY() + fluid.getHeight(level(), pos) > hull.minY)
+            if (HazardousFluid.isUnstableLiquid(fluid) && pos.getY() + fluid.getHeight(level(), pos) > hull.minY)
                 return true;
         }
         return false;

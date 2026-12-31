@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.experiment.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.sounds.SoundSource;
@@ -58,7 +58,7 @@ public final class TowerToolTrapSound extends EntityBoundSoundInstance {
 
     private TowerToolTrapSound(Player player) {
         super(
-                ModSounds.TOWER_TOOL_TRAP_LOOP.get(),
+                SoundRegistry.TOWER_TOOL_TRAP_LOOP.get(),
                 SoundSource.PLAYERS,
                 0.0F,
                 GhastTrapProcess.SOUND_PITCH,

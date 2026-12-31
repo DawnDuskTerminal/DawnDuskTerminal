@@ -11,8 +11,8 @@ plugins {
 spotless {
     lineEndings = com.diffplug.spotless.LineEnding.UNIX
     java {
-        target 'src/main/java/**/*.java', 'src/test/java/**/*.java', 'src/ragdollDev/java/**/*.java',
-            'tools/animcheck/*.java', 'tools/ragdoll/RagdollPhysicsProbe.java', 'tools/density/*.java'
+        target 'src/main/java/**/*.java', 'src/test/java/**/*.java',
+            'tools/animcheck/*.java', 'tools/density/*.java'
         targetExclude 'src/main/java/com/dawnduskterminal/geckolib3/**',
             'src/main/java/com/dawnduskterminal/molang/**',
             'src/main/java/com/dawnduskterminal/frostfleee/**'
@@ -35,32 +35,10 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-def ragdollDevEnabled = providers.gradleProperty('ddt_ragdoll_dev').map { it.toBoolean() }.getOrElse(false)
-// 布娃娃开发 GameTest 与离线探针仍在显式启用的运行配置中使用。
-sourceSets {
-    ragdollProbe {
-        java {
-            srcDir 'tools/ragdoll'
-            include 'RagdollPhysicsProbe.java'
-        }
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-        runtimeClasspath += sourceSets.main.runtimeClasspath
-    }
-    ragdollDev {
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-    }
-}
-
-def ragdollNamespace = 'dawnduskterminalragdoll'
 def gameTestNamespaces = project.findProperty('gametest_namespaces') ?:
-    (ragdollDevEnabled ? ragdollNamespace : "${mod_id},dawnduskterminal056,dawnduskterminal057")
+    "${mod_id},dawnduskterminal056,dawnduskterminal057"
 def gameTestDirectory = project.file(providers.gradleProperty('gametest_directory')
-    .getOrElse(ragdollDevEnabled ? 'run/ragdoll-gametest' : 'run/gametest'))
-tasks.named('processRagdollDevResources') {
-    from('src/main/resources/data/dawnduskterminal/structure/ddt_empty.nbt') {
-        into "data/${ragdollNamespace}/structure"
-    }
-}
+    .getOrElse('run/gametest'))
 
 neoForge {
     version = project.neo_version
@@ -71,23 +49,9 @@ neoForge {
     }
 
     runs {
-        if (ragdollDevEnabled) {
-            configureEach {
-                // 仅为未指定模式的开发存档提供服务端默认值。
-                systemProperty 'ddt.ragdoll.serverDefault', 'true'
-            }
-        }
         client {
             client()
             gameDirectory = project.file('run/client')
-            if (ragdollDevEnabled) {
-                def instance = providers.gradleProperty('ddt_ragdoll_client').getOrElse('1')
-                if (!(instance in ['1', '2'])) {
-                    throw new GradleException('ddt_ragdoll_client 必须为 1 或 2')
-                }
-                gameDirectory = project.file("run/ragdoll-client-${instance}")
-                programArguments.addAll '--username', "RagdollTester${instance}".toString()
-            }
             // 开发客户端的堆必须显式给：不给 -Xmx 时 JVM 按物理内存的 1/4 取（16G 的机器上约 3.9G），
             // 而 Windows 的提交上限是「物理内存 + 页面文件」，本机页面文件只有 833M，上限约 16.6G。
             // 堆一路涨满之后 JVM 自己的原生分配（JIT arena、线程栈、mixin）就 malloc 失败，
@@ -109,7 +73,7 @@ neoForge {
         }
         server {
             server()
-            gameDirectory = project.file(ragdollDevEnabled ? 'run/ragdoll-server' : 'run/server')
+            gameDirectory = project.file('run/server')
             programArguments.addAll '--nogui'
         }
         data {
@@ -133,9 +97,6 @@ neoForge {
     mods {
         "dawnduskterminal" {
             sourceSet sourceSets.main
-            if (ragdollDevEnabled) {
-                sourceSet sourceSets.ragdollDev
-            }
         }
     }
 }
@@ -162,16 +123,6 @@ tasks.register('previewDensity', JavaExec) {
     mainClass = 'DensityPreview'
     args project.findProperty('densitySeed') ?: '0', project.findProperty('densityX') ?: '0',
         project.findProperty('densityZ') ?: '0', layout.buildDirectory.file('density/index.html').get().asFile
-}
-
-tasks.register('ragdollPhysicsProbe', JavaExec) {
-    group = 'verification'
-    description = '检查 Ragdoll 的阶梯碰撞、尸体堆叠与求解耗时'
-    classpath = sourceSets.ragdollProbe.runtimeClasspath
-    javaLauncher = javaToolchains.launcherFor(java.toolchain)
-    mainClass = 'RagdollPhysicsProbe'
-    workingDir = layout.buildDirectory.dir('ragdoll-probe').get().asFile
-    doFirst { workingDir.mkdirs() }
 }
 
 def animationFiles = sourceSets.main.resources.matching {
@@ -235,41 +186,9 @@ tasks.register('animatedStripTextureCheck', JavaExec) {
     mainClass = 'com.dawnduskterminal.client.animation.AnimatedStripTextureTest'
 }
 
-tasks.register('ragdollModeCheck', JavaExec) {
-    group = 'verification'
-    description = '检查布娃娃模式、存档与指令权限'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.modules.creature.entity.RagdollSettingsTest'
-}
-
-tasks.register('ragdollCollisionCheck', JavaExec) {
-    group = 'verification'
-    description = '检查布娃娃碰撞形状的贴合与穿透判定'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.modules.creature.entity.RagdollCollisionShapeTest'
-}
-
-tasks.register('ragdollPoseCheck', JavaExec) {
-    group = 'verification'
-    description = '检查服务端尸体姿态插值的相位与连续性'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.modules.creature.entity.RagdollPoseBlendTest'
-}
-
-tasks.register('frostfleeeSolverCheck', JavaExec) {
-    group = 'verification'
-    description = '验证 Frostfleee 胶囊碰撞、关节与服务端求解契约'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.modules.creature.entity.FrostfleeeSolverTest'
-}
-
 tasks.register('ragdollCheck', JavaExec) {
     group = 'verification'
-    description = '验证死亡击退、落地与墙面碰撞'
+    description = '验证 Frostfleee 碰撞、关节与本地死亡模拟'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.dawnduskterminal.modules.creature.client.DeathRagdollTest'
@@ -281,7 +200,7 @@ tasks.register('forestRangerBowPoseCheck', JavaExec) {
     description = '检查森林游侠左手与弓弦的对齐及臂长保持'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.modules.creature.client.ForestRangerBowPoseTest'
+    mainClass = 'com.dawnduskterminal.modules.creature.ranger.client.ForestRangerBowPoseTest'
     args layout.projectDirectory.dir('src/main/resources/assets/dawnduskterminal').asFile.absolutePath
 }
 
@@ -346,7 +265,7 @@ tasks.register('waterfallFadeCheck', JavaExec) {
     description = '检查瀑布在世界底界处的渐隐与区段间的透明度连续性'
     dependsOn tasks.named('testClasses')
     classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.dawnduskterminal.modules.portal.client.WaterfallFadeTest'
+    mainClass = 'com.dawnduskterminal.modules.fluid.client.WaterfallFadeTest'
 }
 
 tasks.register('frameMotionCheck', JavaExec) {
@@ -365,15 +284,13 @@ tasks.named('check') {
     dependsOn tasks.named('ysmHeadTrackingCheck')
     dependsOn tasks.named('lunarTreeCheck'), tasks.named('frameCheck'), tasks.named('animatedStripTextureCheck'),
         tasks.named('serverSessionCheck'), tasks.named('serverSessionFailureCheck'),
-        tasks.named('frostfleeeSolverCheck'), tasks.named('ragdollCheck'), tasks.named('ragdollModeCheck'), tasks.named('ragdollCollisionCheck'), tasks.named('ragdollPoseCheck'), tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
+        tasks.named('ragdollCheck'), tasks.named('contentIdCheck'), tasks.named('forestRangerBowPoseCheck')
 }
 
 repositories {
     mavenCentral {
         content {
-            onlyForConfigurations 'compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath',
-                'ragdollProbeCompileClasspath', 'ragdollProbeRuntimeClasspath', 'ragdollDevCompileClasspath',
-                'ragdollDevRuntimeClasspath'
+            onlyForConfigurations 'compileClasspath', 'runtimeClasspath', 'testCompileClasspath', 'testRuntimeClasspath'
             includeGroup 'org.slf4j'
         }
     }
@@ -1002,7 +919,7 @@ def verifyDistributionJar = tasks.register('verifyDistributionJar') {
 }
 tasks.register('localPlacementCheck', JavaExec) {
     group = 'verification'
-    description = '验证两种本地后端的遗体试放、绑定姿态与拒绝后的场景隔离'
+    description = '验证本地布偶的试放、绑定姿态与拒绝后的场景隔离'
     classpath = files(sourceSets.test.output, distributionJar, sourceSets.test.runtimeClasspath - sourceSets.main.output)
     mainClass = 'com.dawnduskterminal.modules.creature.client.LocalPlacementTest'
     jvmArgs '-Xcheck:jni'

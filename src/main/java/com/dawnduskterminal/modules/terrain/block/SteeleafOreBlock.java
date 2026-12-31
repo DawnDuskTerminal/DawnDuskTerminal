@@ -11,7 +11,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 public final class SteeleafOreBlock extends SnowyDirtBlock {
-    public static final BooleanProperty GRASS = BooleanProperty.create("grass");
+    public static final String GRASS_NAME = "grass";
+    public static final BooleanProperty GRASS = BooleanProperty.create(GRASS_NAME);
 
     public SteeleafOreBlock(Properties properties) {
         super(properties);

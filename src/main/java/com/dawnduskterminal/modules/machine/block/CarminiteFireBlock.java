@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.machine.block;
 
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.Util;
@@ -199,7 +199,7 @@ public class CarminiteFireBlock extends BaseFireBlock {
         if (level.isClientSide) {
             return;
         }
-        entity.hurt(level.damageSources().source(ModDamageTypes.CARMINITE_FIRE), DAMAGE);
+        entity.hurt(level.damageSources().source(DamageTypeRegistry.CARMINITE_FIRE), DAMAGE);
     }
 
     /**
@@ -315,7 +315,7 @@ public class CarminiteFireBlock extends BaseFireBlock {
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         for (int i = 0; i < EMBER_PARTICLES; i++) {
             level.addParticle(
-                    ModParticles.CARMINITE_EMBER.get(),
+                    ParticleRegistry.CARMINITE_EMBER.get(),
                     pos.getX() + 0.15D + random.nextDouble() * 0.7D,
                     pos.getY() + 0.1D + random.nextDouble() * 0.5D,
                     pos.getZ() + 0.15D + random.nextDouble() * 0.7D,

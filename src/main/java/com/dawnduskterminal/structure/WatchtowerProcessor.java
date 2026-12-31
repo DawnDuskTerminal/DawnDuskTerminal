@@ -1,6 +1,6 @@
 package com.dawnduskterminal.structure;
 
-import com.dawnduskterminal.registry.ModProcessors;
+import com.dawnduskterminal.registry.ProcessorRegistry;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -32,7 +32,7 @@ public final class WatchtowerProcessor extends StructureProcessor {
 
     @Override
     protected StructureProcessorType<?> getType() {
-        return ModProcessors.WATCHTOWER.get();
+        return ProcessorRegistry.WATCHTOWER.get();
     }
 
     @Override

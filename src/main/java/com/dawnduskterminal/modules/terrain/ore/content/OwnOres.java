@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.ore.content;
 
-import static com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres.BLOCKS;
-import static com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres.ITEMS;
+import static com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.terrain.block.DiracOreBlock;
 import net.minecraft.world.item.BlockItem;

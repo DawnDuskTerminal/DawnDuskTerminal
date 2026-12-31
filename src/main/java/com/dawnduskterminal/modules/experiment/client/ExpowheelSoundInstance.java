@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.experiment.client;
 
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelEntity;
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelRingEntity;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -26,8 +26,8 @@ public final class ExpowheelSoundInstance extends EntityBoundSoundInstance {
     ExpowheelSoundInstance(Entity wheel) {
         super(
                 wheel instanceof ExpowheelRingEntity ring && !ring.continuous()
-                        ? ModSounds.EXPOWHEEL_RING.get()
-                        : ModSounds.EXPOWHEEL_AMBIENT.get(),
+                        ? SoundRegistry.EXPOWHEEL_RING.get()
+                        : SoundRegistry.EXPOWHEEL_AMBIENT.get(),
                 SoundSource.PLAYERS,
                 VOLUME,
                 1.0F,

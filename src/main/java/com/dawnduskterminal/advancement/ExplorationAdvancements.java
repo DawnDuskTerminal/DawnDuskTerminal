@@ -2,7 +2,7 @@ package com.dawnduskterminal.advancement;
 
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.material.entity.CanopyBoatEntity;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoMusicRegion;
 import com.dawnduskterminal.world.ChronoRain;
 import com.dawnduskterminal.world.ChronoTerrain;
@@ -26,7 +26,7 @@ public final class ExplorationAdvancements {
 
     public static void tick(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        if (level.dimension() != ModDimensions.CHRONO) return;
+        if (level.dimension() != DimensionRegistry.CHRONO) return;
         // 短暂越过高度边界、进入群系或落地也应计入探索进度。
         if (player.getY() < -10) ChronoAdvancements.award(player, "deep_light");
         BlockPos pos = player.blockPosition();

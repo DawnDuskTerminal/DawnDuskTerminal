@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.ysm;
 
-import com.dawnduskterminal.modules.creature.content.TestGhast592;
+import com.dawnduskterminal.modules.creature.ghast.content.TestGhast592;
 
 import java.util.List;
 

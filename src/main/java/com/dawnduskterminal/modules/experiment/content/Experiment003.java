@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -25,9 +25,6 @@ public final class Experiment003 {
             ExperimentItemSupport.describe(tooltip, "item.dawnduskterminal.experiment_003.desc");
         }
     });
-
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
 
     private Experiment003() {}
 }

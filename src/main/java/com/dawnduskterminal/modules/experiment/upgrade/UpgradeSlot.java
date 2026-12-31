@@ -8,7 +8,7 @@ import com.dawnduskterminal.modules.experiment.content.Experiment040;
 import com.dawnduskterminal.modules.experiment.content.Experiment041;
 import com.dawnduskterminal.modules.experiment.content.Experiment050;
 import com.dawnduskterminal.modules.experiment.item.ExperimentArmorItem;
-import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
+import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import com.dawnduskterminal.modules.terrain.item.TowerRuneItem;
 import net.minecraft.ChatFormatting;
@@ -82,12 +82,12 @@ public final class UpgradeSlot {
     }
 
     public static ItemStack ingredient(ItemStack gear) {
-        var contents = gear.get(ModDataComponents.UPGRADE);
+        var contents = gear.get(DataComponentRegistry.UPGRADE);
         return contents == null ? ItemStack.EMPTY : contents.copyOne();
     }
 
     public static TowerRune get(ItemStack gear) {
-        var contents = gear.get(ModDataComponents.UPGRADE);
+        var contents = gear.get(DataComponentRegistry.UPGRADE);
         if (contents != null && contents.getSlots() == 1) {
             for (var stack : contents.nonEmptyItems()) {
                 if (stack.getItem() instanceof TowerRuneItem item && accepts(gear, item.rune())) return item.rune();
@@ -106,7 +106,7 @@ public final class UpgradeSlot {
                 || !accepts(gear, item.rune())) {
             return false;
         }
-        if (gear.has(ModDataComponents.UPGRADE)) {
+        if (gear.has(DataComponentRegistry.UPGRADE)) {
             if (click == null || get(gear) == TowerRune.NONE) return false;
             var previous = ingredient(gear);
             if (ItemStack.isSameItemSameComponents(previous, ingredient)) return false;
@@ -121,12 +121,12 @@ public final class UpgradeSlot {
                 if (slot < 0 || !inventory.add(slot, previous)) return false;
             }
         }
-        gear.set(ModDataComponents.UPGRADE, ItemContainerContents.fromItems(List.of(ingredient.split(1))));
+        gear.set(DataComponentRegistry.UPGRADE, ItemContainerContents.fromItems(List.of(ingredient.split(1))));
         return true;
     }
 
     public static ItemStack remove(ItemStack gear) {
-        var contents = gear.remove(ModDataComponents.UPGRADE);
+        var contents = gear.remove(DataComponentRegistry.UPGRADE);
         return contents == null ? ItemStack.EMPTY : contents.copyOne();
     }
 
@@ -159,12 +159,12 @@ public final class UpgradeSlot {
     // 铁砧与砂轮只保留第一件物品的组件，第二件上的符文必须先取下。
     @SubscribeEvent
     public static void anvil(AnvilUpdateEvent event) {
-        if (event.getRight().has(ModDataComponents.UPGRADE)) event.setCanceled(true);
+        if (event.getRight().has(DataComponentRegistry.UPGRADE)) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void grindstone(GrindstoneEvent.OnPlaceItem event) {
-        if (!event.getTopItem().isEmpty() && event.getBottomItem().has(ModDataComponents.UPGRADE))
+        if (!event.getTopItem().isEmpty() && event.getBottomItem().has(DataComponentRegistry.UPGRADE))
             event.setCanceled(true);
     }
 

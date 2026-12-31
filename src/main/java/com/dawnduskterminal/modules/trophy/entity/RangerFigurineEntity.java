@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.trophy.entity;
 
 import com.dawnduskterminal.modules.trophy.content.RangerFigurine;
-import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
+import com.dawnduskterminal.modules.trophy.registry.TrophyRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -127,7 +127,7 @@ public class RangerFigurineEntity extends Entity {
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         // 发射音效取石质音效组里的破坏声，与方块的石质音效同一套
         level.playSound(null, pos, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
-        RangerFigurineEntity entity = new RangerFigurineEntity(ModTrophies.RANGER_FIGURINE.get(), level);
+        RangerFigurineEntity entity = new RangerFigurineEntity(TrophyRegistry.RANGER_FIGURINE.get(), level);
         entity.setBlockState(state);
         entity.setPos(start.x, start.y, start.z);
         entity.xo = start.x;

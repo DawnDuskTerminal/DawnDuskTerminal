@@ -13,8 +13,5 @@ public final class Experiment070 {
 
     public static final DeferredItem<UnknownMeatItem> ITEM = ExperimentItemSupport.unknownMeat(ID);
 
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
-
     private Experiment070() {}
 }

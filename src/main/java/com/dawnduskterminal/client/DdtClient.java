@@ -7,27 +7,26 @@ import com.dawnduskterminal.client.model.HueBandModel;
 import com.dawnduskterminal.client.model.LoopTileModel;
 import com.dawnduskterminal.client.model.VerticalConnectedModel;
 import com.dawnduskterminal.modules.creature.client.DeathRagdoll;
-import com.dawnduskterminal.modules.creature.client.ForestRangerRenderer;
-import com.dawnduskterminal.modules.creature.client.GhaslimeRenderer;
-import com.dawnduskterminal.modules.creature.client.GhastEliteRenderer;
-import com.dawnduskterminal.modules.creature.client.GhastEliteTearParticles;
-import com.dawnduskterminal.modules.creature.client.GhastFruityRenderer;
-import com.dawnduskterminal.modules.creature.client.GhayelliupiterRenderer;
-import com.dawnduskterminal.modules.creature.client.GhayelliupiterSound;
-import com.dawnduskterminal.modules.creature.client.GoblinKnightRenderer;
-import com.dawnduskterminal.modules.creature.client.LivingArmorRenderer;
-import com.dawnduskterminal.modules.creature.client.MosquitoRenderer;
-import com.dawnduskterminal.modules.creature.client.RagdollDragClient;
-import com.dawnduskterminal.modules.creature.client.RangerInventoryScreen;
-import com.dawnduskterminal.modules.creature.client.SandmanRenderer;
-import com.dawnduskterminal.modules.creature.client.StringRenderer;
-import com.dawnduskterminal.modules.creature.client.TowerGhastRenderer;
-import com.dawnduskterminal.modules.creature.client.VirtualImageRenderer;
-import com.dawnduskterminal.modules.creature.content.ForestRanger;
-import com.dawnduskterminal.modules.creature.content.Ghaslime;
-import com.dawnduskterminal.modules.creature.content.GhastElite;
-import com.dawnduskterminal.modules.creature.content.Mosquito;
-import com.dawnduskterminal.modules.creature.content.SurfaceAnomaly;
+import com.dawnduskterminal.modules.creature.ghast.client.GhaslimeRenderer;
+import com.dawnduskterminal.modules.creature.ghast.client.GhastEliteRenderer;
+import com.dawnduskterminal.modules.creature.ghast.client.GhastEliteTearParticles;
+import com.dawnduskterminal.modules.creature.ghast.client.GhastFruityRenderer;
+import com.dawnduskterminal.modules.creature.ghast.client.GhayelliupiterRenderer;
+import com.dawnduskterminal.modules.creature.ghast.client.GhayelliupiterSound;
+import com.dawnduskterminal.modules.creature.ghast.client.TowerGhastRenderer;
+import com.dawnduskterminal.modules.creature.ghast.content.Ghaslime;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastElite;
+import com.dawnduskterminal.modules.creature.goblinknight.client.GoblinKnightRenderer;
+import com.dawnduskterminal.modules.creature.livingarmor.client.LivingArmorRenderer;
+import com.dawnduskterminal.modules.creature.mosquito.client.MosquitoRenderer;
+import com.dawnduskterminal.modules.creature.mosquito.content.Mosquito;
+import com.dawnduskterminal.modules.creature.ranger.client.ForestRangerRenderer;
+import com.dawnduskterminal.modules.creature.ranger.client.RangerInventoryScreen;
+import com.dawnduskterminal.modules.creature.ranger.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.surface.client.SandmanRenderer;
+import com.dawnduskterminal.modules.creature.surface.client.StringRenderer;
+import com.dawnduskterminal.modules.creature.surface.content.SurfaceAnomaly;
+import com.dawnduskterminal.modules.creature.virtualimage.client.VirtualImageRenderer;
 import com.dawnduskterminal.modules.equipment.client.DiracArmorTexture;
 import com.dawnduskterminal.modules.equipment.client.FacetedArmorModel;
 import com.dawnduskterminal.modules.equipment.client.FruitProjectileRenderer;
@@ -48,50 +47,62 @@ import com.dawnduskterminal.modules.equipment.entity.StringFishingHook;
 import com.dawnduskterminal.modules.equipment.item.NightMothItem;
 import com.dawnduskterminal.modules.experiment.block.Experiment059Block;
 import com.dawnduskterminal.modules.experiment.client.CarminiteParticle;
-import com.dawnduskterminal.modules.experiment.client.Experiment004Screen;
-import com.dawnduskterminal.modules.experiment.client.Experiment011PlateRenderer;
-import com.dawnduskterminal.modules.experiment.client.Experiment027Particle;
-import com.dawnduskterminal.modules.experiment.client.Experiment028Renderer;
-import com.dawnduskterminal.modules.experiment.client.Experiment045ShieldRenderer;
-import com.dawnduskterminal.modules.experiment.client.Experiment051Screen;
-import com.dawnduskterminal.modules.experiment.client.Experiment055Sounds;
-import com.dawnduskterminal.modules.experiment.client.Experiment056Renderer;
-import com.dawnduskterminal.modules.experiment.client.Experiment057BladeRenderer;
-import com.dawnduskterminal.modules.experiment.client.Experiment076ItemRenderer;
-import com.dawnduskterminal.modules.experiment.client.Experiment076Renderer;
-import com.dawnduskterminal.modules.experiment.client.Experiment115PillarModel;
-import com.dawnduskterminal.modules.experiment.client.Experiment115ShotRenderer;
+import com.dawnduskterminal.modules.experiment.client.ExperimentItemExtensions;
 import com.dawnduskterminal.modules.experiment.client.ExpowheelInput;
 import com.dawnduskterminal.modules.experiment.client.ExpowheelRenderer;
 import com.dawnduskterminal.modules.experiment.client.ExpowheelRingRenderer;
 import com.dawnduskterminal.modules.experiment.client.ExpowheelSounds;
 import com.dawnduskterminal.modules.experiment.client.JetFlameParticle;
-import com.dawnduskterminal.modules.experiment.client.JukeboxRequiemSounds;
-import com.dawnduskterminal.modules.experiment.client.RequiemNoteParticle;
-import com.dawnduskterminal.modules.experiment.client.RequiemSounds;
 import com.dawnduskterminal.modules.experiment.client.TowerArmorArt;
 import com.dawnduskterminal.modules.experiment.client.UpgradeAppearance;
 import com.dawnduskterminal.modules.experiment.client.UpgradeModel;
 import com.dawnduskterminal.modules.experiment.client.UpgradeTooltip;
 import com.dawnduskterminal.modules.experiment.client.model.ExperimentArmorModel;
-import com.dawnduskterminal.modules.experiment.content.Experiment004;
-import com.dawnduskterminal.modules.experiment.content.Experiment010;
-import com.dawnduskterminal.modules.experiment.content.Experiment028;
-import com.dawnduskterminal.modules.experiment.content.Experiment045;
 import com.dawnduskterminal.modules.experiment.content.Experiment047;
 import com.dawnduskterminal.modules.experiment.content.Experiment048;
 import com.dawnduskterminal.modules.experiment.content.Experiment049;
 import com.dawnduskterminal.modules.experiment.content.Experiment050;
-import com.dawnduskterminal.modules.experiment.content.Experiment051;
-import com.dawnduskterminal.modules.experiment.content.Experiment052;
-import com.dawnduskterminal.modules.experiment.content.Experiment056;
-import com.dawnduskterminal.modules.experiment.content.Experiment076;
-import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.e004.client.Experiment004Screen;
+import com.dawnduskterminal.modules.experiment.e004.content.Experiment004;
+import com.dawnduskterminal.modules.experiment.e010.content.Experiment010;
+import com.dawnduskterminal.modules.experiment.e011.client.Experiment011PlateRenderer;
+import com.dawnduskterminal.modules.experiment.e027.client.Experiment027Particle;
+import com.dawnduskterminal.modules.experiment.e028.client.Experiment028Renderer;
+import com.dawnduskterminal.modules.experiment.e028.content.Experiment028;
+import com.dawnduskterminal.modules.experiment.e045.client.Experiment045ShieldRenderer;
+import com.dawnduskterminal.modules.experiment.e045.content.Experiment045;
+import com.dawnduskterminal.modules.experiment.e051.client.Experiment051Screen;
+import com.dawnduskterminal.modules.experiment.e051.content.Experiment051;
+import com.dawnduskterminal.modules.experiment.e052.content.Experiment052;
+import com.dawnduskterminal.modules.experiment.e055.client.Experiment055Sounds;
+import com.dawnduskterminal.modules.experiment.e056.client.Experiment056Renderer;
+import com.dawnduskterminal.modules.experiment.e056.content.Experiment056;
+import com.dawnduskterminal.modules.experiment.e057.client.Experiment057BladeRenderer;
+import com.dawnduskterminal.modules.experiment.e076.client.Experiment076Renderer;
+import com.dawnduskterminal.modules.experiment.e076.content.Experiment076;
+import com.dawnduskterminal.modules.experiment.e095.client.JukeboxRequiemSounds;
+import com.dawnduskterminal.modules.experiment.e095.client.RequiemNoteParticle;
+import com.dawnduskterminal.modules.experiment.e095.client.RequiemSounds;
+import com.dawnduskterminal.modules.experiment.e115.client.Experiment115PillarModel;
+import com.dawnduskterminal.modules.experiment.e115.client.Experiment115ShotRenderer;
+import com.dawnduskterminal.modules.experiment.e115.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.experiment.entity.ExpowheelRingEntity;
+import com.dawnduskterminal.modules.fluid.block.CanocanGlassBlock;
+import com.dawnduskterminal.modules.fluid.client.CanocanRenderer;
+import com.dawnduskterminal.modules.fluid.client.PortalBubbleParticle;
+import com.dawnduskterminal.modules.fluid.client.PortalRainParticle;
+import com.dawnduskterminal.modules.fluid.client.UnstableLiquidExtensions;
+import com.dawnduskterminal.modules.fluid.client.WaterfallDustParticle;
+import com.dawnduskterminal.modules.fluid.client.WaterfallMesh;
+import com.dawnduskterminal.modules.fluid.client.WaterfallRenderer;
+import com.dawnduskterminal.modules.fluid.content.Canocan;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
+import com.dawnduskterminal.modules.fluid.content.Waterfall;
 import com.dawnduskterminal.modules.machine.client.CampCarminiteFireRenderer;
 import com.dawnduskterminal.modules.machine.client.E115RegeneratorScreen;
-import com.dawnduskterminal.modules.machine.client.ScorchingTwilightFluidExtensions;
+import com.dawnduskterminal.modules.machine.client.PassionateTwilightFluidExtensions;
 import com.dawnduskterminal.modules.machine.content.CampCarminiteFire;
 import com.dawnduskterminal.modules.machine.content.DroneBuilt;
 import com.dawnduskterminal.modules.machine.content.E115Regenerator;
@@ -100,17 +111,6 @@ import com.dawnduskterminal.modules.material.client.CanopyBoatRenderer;
 import com.dawnduskterminal.modules.material.content.CanopyBoat;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.modules.portal.block.CanocanGlassBlock;
-import com.dawnduskterminal.modules.portal.client.CanocanRenderer;
-import com.dawnduskterminal.modules.portal.client.PortalBubbleParticle;
-import com.dawnduskterminal.modules.portal.client.PortalFluidExtensions;
-import com.dawnduskterminal.modules.portal.client.PortalRainParticle;
-import com.dawnduskterminal.modules.portal.client.PortalWaterfallDustParticle;
-import com.dawnduskterminal.modules.portal.client.PortalWaterfallMesh;
-import com.dawnduskterminal.modules.portal.client.PortalWaterfallRenderer;
-import com.dawnduskterminal.modules.portal.content.Canocan;
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
-import com.dawnduskterminal.modules.portal.content.PortalWaterfall;
 import com.dawnduskterminal.modules.terrain.block.TowerWoodConnections;
 import com.dawnduskterminal.modules.terrain.client.CharnockiteLichenColors;
 import com.dawnduskterminal.modules.terrain.client.CountertopModel;
@@ -145,12 +145,11 @@ import com.dawnduskterminal.modules.trophy.client.RangerFigurineEntityRenderer;
 import com.dawnduskterminal.modules.trophy.content.ArmorStatue;
 import com.dawnduskterminal.modules.trophy.content.Paintings;
 import com.dawnduskterminal.modules.trophy.content.Trophies;
-import com.dawnduskterminal.modules.trophy.registry.ModTrophies;
-import com.dawnduskterminal.registry.ModBlockEntities;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModParticles;
-import com.dawnduskterminal.registry.ModPotions;
-import com.dawnduskterminal.registry.ModScorchingTwilight;
+import com.dawnduskterminal.modules.trophy.registry.TrophyRegistry;
+import com.dawnduskterminal.registry.BlockEntityRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.ParticleRegistry;
+import com.dawnduskterminal.registry.PotionRegistry;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoPlantTints;
 import net.minecraft.Util;
@@ -214,7 +213,8 @@ public final class DdtClient {
     private static void checkShaders(ClientTickEvent.Post event) {
         if (checkedShaders) return;
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.level == null || client.level.dimension() != ModDimensions.CHRONO) return;
+        if (client.player == null || client.level == null || client.level.dimension() != DimensionRegistry.CHRONO)
+            return;
         checkedShaders = true;
         for (String id : new String[] {"iris", "oculus"}) {
             var mod = ModList.get().getModContainerById(id);
@@ -248,7 +248,6 @@ public final class DdtClient {
             GhastEliteTearParticles.clear();
             GhayelliupiterSound.clear();
             GreatHornSound.clear();
-            RagdollDragClient.clear();
         });
         NeoForge.EVENT_BUS.addListener(DdtClient::checkShaders);
         NeoForge.EVENT_BUS.addListener(ChronoMusic::select);
@@ -265,11 +264,7 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::tick);
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::render);
         NeoForge.EVENT_BUS.addListener(DeathRagdoll::unload);
-        NeoForge.EVENT_BUS.addListener(RagdollDragClient::mouseButton);
-        NeoForge.EVENT_BUS.addListener(RagdollDragClient::key);
-        NeoForge.EVENT_BUS.addListener(RagdollDragClient::unload);
-        NeoForge.EVENT_BUS.addListener(RagdollDragClient::tick);
-        NeoForge.EVENT_BUS.addListener(RagdollDragClient::render);
+        NeoForge.EVENT_BUS.addListener(DeathRagdoll::beforeTick);
         NeoForge.EVENT_BUS.addListener(ContinuousYaw::onTick);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onTick);
         NeoForge.EVENT_BUS.addListener(GhayelliupiterSound::onTick);
@@ -281,7 +276,7 @@ public final class DdtClient {
         NeoForge.EVENT_BUS.addListener(WhiteLandHolySwordPose::renderBlades);
         NeoForge.EVENT_BUS.addListener(WhiteLandHolySwordPose::unload);
         NeoForge.EVENT_BUS.addListener(GhastEliteTearParticles::onUnload);
-        NeoForge.EVENT_BUS.addListener(PortalWaterfallMesh::addSectionGeometry);
+        NeoForge.EVENT_BUS.addListener(WaterfallMesh::addSectionGeometry);
         NeoForge.EVENT_BUS.addListener(WildVoidFog::distance);
         WildVoidArtifacts wildVoidArtifacts = new WildVoidArtifacts();
         NeoForge.EVENT_BUS.addListener(wildVoidArtifacts::tick);
@@ -360,34 +355,11 @@ public final class DdtClient {
         }
     };
 
-    /**
-     * 试验物品 045 的盾面渲染器：原版盾的物品渲染写死在 {@code BlockEntityWithoutLevelRenderer} 里，
-     * 判据是 {@code stack.is(Items.SHIELD)}，别的盾一律走不到那条分支；模型挂 {@code builtin/entity}
-     * 之后再从这里取自定义渲染器，才是原版给模组留的口子（{@code IClientItemExtensions#getCustomRenderer}）
-     *
-     * <p>渲染器懒创建：事件触发时 {@code Minecraft} 实例在，但第一帧之前没必要先烘一遍盾模型
-     *
-     * <p>绯色钼护甲也在这个事件里挂：护甲层通过 {@code IClientItemExtensions#getGenericArmorModel}
-     * 取每件物品的穿戴模型，与物品渲染器是同一张扩展表
-     */
+    /** 物品渲染器与护甲穿戴模型通过同一扩展事件注册。 */
     private static void registerItemExtensions(RegisterClientExtensionsEvent event) {
         event.registerItem(new ExpowheelRingRenderer.HandExtension(), ExpowheelFleshbook.RING.get());
         event.registerItem(new TearsOfBloodPose(), Weapons.TEARS_OF_BLOOD.get());
         event.registerItem(new GhastSpyglassScope(), GhastSpyglass.ITEM.get());
-        event.registerItem(
-                new IClientItemExtensions() {
-                    @Nullable
-                    private Experiment045ShieldRenderer renderer;
-
-                    @Override
-                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                        if (renderer == null) {
-                            renderer = new Experiment045ShieldRenderer();
-                        }
-                        return renderer;
-                    }
-                },
-                Experiment045.ITEM.get());
         event.registerItem(
                 new IClientItemExtensions() {
                     @Nullable
@@ -402,22 +374,7 @@ public final class DdtClient {
                     }
                 },
                 PhantomShield.ITEM.get());
-        // 试验物品 076 的物品图标与手持：静态烘焙模型换不了贴图，整个交给 BEWLR 每帧现画，
-        // 见 Experiment076ItemRenderer；世界里的方块那边是 Experiment076Renderer
-        event.registerItem(
-                new IClientItemExtensions() {
-                    @Nullable
-                    private Experiment076ItemRenderer renderer;
-
-                    @Override
-                    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                        if (renderer == null) {
-                            renderer = new Experiment076ItemRenderer();
-                        }
-                        return renderer;
-                    }
-                },
-                Experiment076.ITEM.get());
+        ExperimentItemExtensions.register(event);
         FacetedArmorModel.register(event);
         event.registerItem(
                 SCARLET_MOLYBDENUM_ARMOR,
@@ -832,34 +789,34 @@ public final class DdtClient {
                         .getColor());
         event.register(
                 potionColor,
-                ModPotions.STABILITY_POTION.get(),
-                ModPotions.STABILITY_SPLASH_POTION.get(),
-                ModPotions.STABILITY_LINGERING_POTION.get(),
-                ModPotions.COMPOUND_EROSION_POTION.get(),
-                ModPotions.COMPOUND_EROSION_SPLASH_POTION.get(),
-                ModPotions.COMPOUND_EROSION_LINGERING_POTION.get());
+                PotionRegistry.STABILITY_POTION.get(),
+                PotionRegistry.STABILITY_SPLASH_POTION.get(),
+                PotionRegistry.STABILITY_LINGERING_POTION.get(),
+                PotionRegistry.COMPOUND_EROSION_POTION.get(),
+                PotionRegistry.COMPOUND_EROSION_SPLASH_POTION.get(),
+                PotionRegistry.COMPOUND_EROSION_LINGERING_POTION.get());
     }
 
     /**
-     * 传送门流体的流动参数已经照抄了原版水（见 {@link com.dawnduskterminal.modules.portal.content.PortalFluid}），
+     * 不稳定液体的流动参数已经照抄了原版水（见 {@link com.dawnduskterminal.modules.fluid.content.UnstableLiquid}），
      * 这里是同一套照抄的渲染侧
      *
      * <p>原版把 {@code Fluids.WATER} 与 {@code Fluids.FLOWING_WATER} 以 {@link RenderType#translucent()}
      * 放进 {@code ItemBlockRenderTypes.TYPE_BY_FLUID}（在 {@code ItemBlockRenderTypes} 的静态初始化里），
      * {@code SectionCompiler} 再查这张表决定流体表面属于哪个区块渲染层
      *
-     * <p>不注册就会落到实体层，而实体层的着色器忽略 alpha 通道：{@code portal_fluid_still.png} 与
-     * {@code portal_fluid_flow.png} 的 alpha 统一是 230/255，这正是它们看起来半透明的原因，落到实体层
+     * <p>不注册就会落到实体层，而实体层的着色器忽略 alpha 通道：{@code unstable_liquid_still.png} 与
+     * {@code unstable_liquid_flow.png} 的 alpha 统一是 230/255，这正是它们看起来半透明的原因，落到实体层
      * 就会完全不透明
      *
      * <p>{@code setRenderLayer(Fluid, RenderType)} 只在客户端模组加载期（{@code ClientModLoader.isLoading()}）
      * 允许调用，所以这里是客户端 setup 监听，而不是更晚的客户端事件
      */
     private static void onClientSetup(FMLClientSetupEvent event) {
-        ItemBlockRenderTypes.setRenderLayer(PortalFluid.FLUID.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(PortalFluid.FLOWING.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(ModScorchingTwilight.SOURCE.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(ModScorchingTwilight.FLOWING.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(UnstableLiquid.SOURCE.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(UnstableLiquid.FLOWING.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(PassionateTwilight.SOURCE.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(PassionateTwilight.FLOWING.get(), RenderType.translucent());
         // 红篝火：原版把 minecraft:campfire / soul_campfire 以 cutout 写进 ItemBlockRenderTypes 的
         // TYPE_BY_BLOCK 里，火舌那两张贴图正是靠这一条才有透明度。本方块的模型只是继承了原版模板，
         // 渲染层却不在那张表里，不补这一行火舌就会落到 solid 上、透明像素变成不透明的黑块
@@ -901,7 +858,7 @@ public final class DdtClient {
         event.registerEntityRenderer(Weapons.NIGHT_MOTH_ENTITY.get(), NightMothRenderer::new);
         event.registerEntityRenderer(Weapons.FEATHER_FAN_PROJECTILE.get(), NoopRenderer::new);
         // 被红石信号甩出去的游侠雕像：按出发时的方块状态画一格方块，见 RangerFigurineEntityRenderer
-        event.registerEntityRenderer(ModTrophies.RANGER_FIGURINE.get(), RangerFigurineEntityRenderer::new);
+        event.registerEntityRenderer(TrophyRegistry.RANGER_FIGURINE.get(), RangerFigurineEntityRenderer::new);
         event.registerEntityRenderer(ArmorStatue.FALLING.get(), FallingArmorStatueRenderer::new);
         // 两瓶转换粉同样用投掷物渲染器：手上那张图标摆成朝镜头的面片，与喷溅药水一个观感
         event.registerEntityRenderer(Materials.POTENT_POWDER_PROJECTILE.get(), ThrownItemRenderer::new);
@@ -929,13 +886,13 @@ public final class DdtClient {
         event.registerBlockEntityRenderer(Experiment028.BLOCK_ENTITY.get(), Experiment028Renderer::new);
         event.registerBlockEntityRenderer(Canocan.BLOCK_ENTITY.get(), CanocanRenderer::new);
         event.registerBlockEntityRenderer(Experiment056.BLOCK_ENTITY.get(), Experiment056Renderer::new);
-        event.registerBlockEntityRenderer(PortalWaterfall.BLOCK_ENTITY.get(), PortalWaterfallRenderer::new);
+        event.registerBlockEntityRenderer(Waterfall.BLOCK_ENTITY.get(), WaterfallRenderer::new);
         // 红篝火火堆上那四格食材：自带的渲染器，照原版 CampfireRenderer 的摆法画
         event.registerBlockEntityRenderer(CampCarminiteFire.BLOCK_ENTITY.get(), CampCarminiteFireRenderer::new);
         // 向日葵：柱身与叶片按株底坐标现算并缓存，花盘每帧朝向太阳或月亮
-        event.registerBlockEntityRenderer(ModBlockEntities.SUNFLOWER.get(), SunflowerRenderer::new);
+        event.registerBlockEntityRenderer(BlockEntityRegistry.SUNFLOWER.get(), SunflowerRenderer::new);
         // 花盆里的向日葵与月葵：同一套几何，按一格高的那株画，花盆本身仍走方块模型
-        event.registerBlockEntityRenderer(ModBlockEntities.POTTED_FLOWER.get(), PottedFlowerRenderer::new);
+        event.registerBlockEntityRenderer(BlockEntityRegistry.POTTED_FLOWER.get(), PottedFlowerRenderer::new);
         // 鬼花射弹：昼、夜两个实体类型，各自一份贴图，自绘一个面向镜头的四边形
         event.registerEntityRenderer(
                 Sunflowers.GHOFLOWER_PROJECTILE.get(),
@@ -947,29 +904,30 @@ public final class DdtClient {
 
     /** 三种粒子共用一支实现，只差参数，见 {@link CarminiteParticle}；027 的红石点、043 的大火焰与 095 的音符各一支 */
     private static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(ModParticles.CARMINITE_BALL.get(), CarminiteParticle::ballProvider);
-        event.registerSpriteSet(ModParticles.CARMINITE_TRACE.get(), CarminiteParticle::traceProvider);
-        event.registerSpriteSet(ModParticles.CARMINITE_EFFECT.get(), CarminiteParticle::effectProvider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_BALL.get(), CarminiteParticle::ballProvider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_TRACE.get(), CarminiteParticle::traceProvider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_EFFECT.get(), CarminiteParticle::effectProvider);
         // 爆炸专用：同一套贴图、更慢的帧序，见 CarminiteParticle#blastProvider
-        event.registerSpriteSet(ModParticles.CARMINITE_BLAST.get(), CarminiteParticle::blastProvider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_BLAST.get(), CarminiteParticle::blastProvider);
         // 博览轮舞到点那一圈：同一套贴图，摩擦压到 0.8 让它自己停下来
-        event.registerSpriteSet(ModParticles.CARMINITE_RING.get(), CarminiteParticle::ringProvider);
-        event.registerSpriteSet(ModParticles.EXPERIMENT_027.get(), Experiment027Particle::provider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_RING.get(), CarminiteParticle::ringProvider);
+        event.registerSpriteSet(ParticleRegistry.EXPERIMENT_027.get(), Experiment027Particle::provider);
         // 砷铅铁余烬：火焰向上飘的星火与碎片拖的红线，见 CarminiteEmberParticle
-        event.registerSpriteSet(ModParticles.CARMINITE_EMBER.get(), CarminiteEmberParticle::provider);
+        event.registerSpriteSet(ParticleRegistry.CARMINITE_EMBER.get(), CarminiteEmberParticle::provider);
         event.registerSpriteSet(
-                ModParticles.EXPOWHEEL_RING_EMBER.get(), sprites -> CarminiteEmberParticle.provider(sprites, 0.42F));
-        event.registerSpriteSet(ModParticles.JET_FLAME.get(), JetFlameParticle::provider);
+                ParticleRegistry.EXPOWHEEL_RING_EMBER.get(),
+                sprites -> CarminiteEmberParticle.provider(sprites, 0.42F));
+        event.registerSpriteSet(ParticleRegistry.JET_FLAME.get(), JetFlameParticle::provider);
         // 095 那圈音符：物理照抄原版音符粒子，只是初速是服务端给的，见 RequiemNoteParticle
-        event.registerSpriteSet(ModParticles.REQUIEM_NOTE.get(), RequiemNoteParticle::provider);
+        event.registerSpriteSet(ParticleRegistry.REQUIEM_NOTE.get(), RequiemNoteParticle::provider);
         // 棱镜射线上的光点：带颜色、恒满亮的 SpellParticle，见 PrismTraceParticle
-        event.registerSpriteSet(ModParticles.PRISM_TRACE.get(), PrismTraceParticle.Provider::new);
-        // 雨点、垂钓时的水花和尾流共用紫色贴图，各自保留原有的运动规律。
-        event.registerSpriteSet(ModParticles.PORTAL_RAIN.get(), PortalRainParticle.Provider::new);
-        event.registerSpriteSet(ModParticles.PORTAL_FISHING.get(), WakeParticle.Provider::new);
-        event.registerSprite(ModParticles.PORTAL_BUBBLE.get(), PortalBubbleParticle::new);
-        event.registerSpriteSet(ModParticles.WHITE_LAND_SPLASH.get(), PortalRainParticle.Provider::new);
-        event.registerSpriteSet(ModParticles.PORTAL_WATERFALL_DUST.get(), PortalWaterfallDustParticle.Provider::new);
+        event.registerSpriteSet(ParticleRegistry.PRISM_TRACE.get(), PrismTraceParticle.Provider::new);
+        // 雨点与不稳定液体中垂钓时的水花和尾流共用紫色贴图，各自保留原有的运动规律。
+        event.registerSpriteSet(ParticleRegistry.PORTAL_RAIN.get(), PortalRainParticle.Provider::new);
+        event.registerSpriteSet(ParticleRegistry.PORTAL_FISHING.get(), WakeParticle.Provider::new);
+        event.registerSprite(ParticleRegistry.PORTAL_BUBBLE.get(), PortalBubbleParticle::new);
+        event.registerSpriteSet(ParticleRegistry.WHITE_LAND_SPLASH.get(), PortalRainParticle.Provider::new);
+        event.registerSpriteSet(ParticleRegistry.PORTAL_WATERFALL_DUST.get(), WaterfallDustParticle.Provider::new);
     }
 
     /**
@@ -983,7 +941,7 @@ public final class DdtClient {
     }
 
     private static void registerFluidExtensions(RegisterClientExtensionsEvent event) {
-        event.registerFluidType(PortalFluidExtensions.INSTANCE, PortalFluid.TYPE.get());
-        event.registerFluidType(ScorchingTwilightFluidExtensions.INSTANCE, ModScorchingTwilight.TYPE.get());
+        event.registerFluidType(UnstableLiquidExtensions.INSTANCE, UnstableLiquid.TYPE.get());
+        event.registerFluidType(PassionateTwilightFluidExtensions.INSTANCE, PassionateTwilight.FLUID_TYPE.get());
     }
 }

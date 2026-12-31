@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "dawnduskterminal:block/portal_fluid_still"
+    "layer0": "dawnduskterminal:block/unstable_liquid_still"
   }
 }

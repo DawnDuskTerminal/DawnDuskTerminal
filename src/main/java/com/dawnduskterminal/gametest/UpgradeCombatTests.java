@@ -11,8 +11,8 @@ import com.dawnduskterminal.modules.experiment.upgrade.UpgradeCombat;
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeSlot;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import com.dawnduskterminal.modules.terrain.content.TowerRunes;
-import com.dawnduskterminal.registry.ModEffects;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.EffectRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -232,7 +232,7 @@ public final class UpgradeCombatTests {
         Consumer<PlayLevelSoundEvent.AtEntity> listener = event -> {
             if (event.getEntity() == player
                     && event.getSound() != null
-                    && event.getSound().value() == ModSounds.TRAP_ON_3.get()) sounds.add(event);
+                    && event.getSound().value() == SoundRegistry.TRAP_ON_3.get()) sounds.add(event);
         };
         NeoForge.EVENT_BUS.addListener(PlayLevelSoundEvent.AtEntity.class, listener);
         try {
@@ -407,10 +407,10 @@ public final class UpgradeCombatTests {
                                     && particle.getParticle() == TFParticleType.HUGE_SMOKE.get()),
                     "空挥应当出现大烟雾粒子。");
             helper.assertTrue(
-                    animal.hasEffect(ModEffects.SMOKE)
-                            && enemy.hasEffect(ModEffects.SMOKE)
-                            && !smoke.hasEffect(ModEffects.SMOKE)
-                            && !beyond.hasEffect(ModEffects.SMOKE),
+                    animal.hasEffect(EffectRegistry.SMOKE)
+                            && enemy.hasEffect(EffectRegistry.SMOKE)
+                            && !smoke.hasEffect(EffectRegistry.SMOKE)
+                            && !beyond.hasEffect(EffectRegistry.SMOKE),
                     "烟雾应同时覆盖附近的动物与敌怪，施放者和范围外的生物不受影响。");
             UpgradeCombat.swing(fire);
             UpgradeCombat.swing(smoke);
@@ -513,7 +513,8 @@ public final class UpgradeCombatTests {
         var packets = UpgradePacketProbe.capture(player, () -> player.attack(primary));
         helper.assertTrue(primary.getHealth() == 3 && secondary.getHealth() == 9, "烟雾符文应保留原版横扫伤害。");
         helper.assertTrue(
-                primary.hasEffect(ModEffects.SMOKE) && secondary.hasEffect(ModEffects.SMOKE), "烟雾应覆盖横扫涉及的多个目标。");
+                primary.hasEffect(EffectRegistry.SMOKE) && secondary.hasEffect(EffectRegistry.SMOKE),
+                "烟雾应覆盖横扫涉及的多个目标。");
         helper.assertTrue(
                 packets.stream()
                                 .filter(packet -> packet instanceof ClientboundLevelParticlesPacket particle
@@ -531,17 +532,18 @@ public final class UpgradeCombatTests {
         var shooter = helper.spawn(EntityType.ZOMBIE, 9, 1, 4);
         shooter.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(9.0);
         player.attack(hit);
-        var smoke = shooter.getEffect(ModEffects.SMOKE);
+        var smoke = shooter.getEffect(EffectRegistry.SMOKE);
         helper.assertTrue(
-                smoke != null && smoke.getDuration() == 100 && hit.hasEffect(ModEffects.SMOKE), "five-second cloud");
+                smoke != null && smoke.getDuration() == 100 && hit.hasEffect(EffectRegistry.SMOKE),
+                "five-second cloud");
         helper.assertTrue(
-                shooter.getAttributeValue(Attributes.ATTACK_DAMAGE) == 5 && !player.hasEffect(ModEffects.SMOKE),
+                shooter.getAttributeValue(Attributes.ATTACK_DAMAGE) == 5 && !player.hasEffect(EffectRegistry.SMOKE),
                 "weakness");
         shooter.setNoAi(false);
         shooter.getRandom().setSeed(27);
         double previousX = shooter.getX() + 20;
         shooter.getMoveControl().setWantedPosition(previousX, shooter.getY(), shooter.getZ(), 1);
-        var effect = ModEffects.SMOKE.value();
+        var effect = EffectRegistry.SMOKE.value();
         helper.assertTrue(
                 effect.shouldApplyEffectTickThisTick(100, 0) && !effect.shouldApplyEffectTickThisTick(99, 0),
                 "烟雾应每十刻干扰一次移动选点。");
@@ -605,7 +607,7 @@ public final class UpgradeCombatTests {
         player.gameMode.useItem(player, level, food, hand);
         helper.assertTrue(player.isUsingItem(), "沉默不应妨碍进食。");
         player.stopUsingItem();
-        player.removeEffect(ModEffects.SILENCE);
+        player.removeEffect(EffectRegistry.SILENCE);
         player.setItemInHand(hand, bow);
         bow.releaseUsing(level, player, bow.getUseDuration(player) - 20);
         helper.assertTrue(arrows.getCount() == 2 && bow.getDamageValue() == 1, "解除沉默后应能正常射箭。");
@@ -644,7 +646,7 @@ public final class UpgradeCombatTests {
         arrow.setDeltaMovement(0, 0, 2);
         helper.assertTrue(level.addFreshEntity(arrow), "沉默前应能发射箭矢。");
         player.attack(attacker);
-        var silence = attacker.getEffect(ModEffects.SILENCE);
+        var silence = attacker.getEffect(EffectRegistry.SILENCE);
         helper.assertTrue(silence != null && silence.getDuration() == 180, "沉默应持续九秒。");
         helper.assertFalse(victim.hurt(attacker.damageSources().mobAttack(attacker), 2), "沉默期间不得造成近战伤害。");
         var next = new Arrow(level, attacker, new ItemStack(Items.ARROW), null);
@@ -656,7 +658,7 @@ public final class UpgradeCombatTests {
                         && victim.getLastDamageSource() != null
                         && victim.getLastDamageSource().getDirectEntity() == arrow,
                 "沉默前发射的箭矢仍应命中并造成伤害。");
-        attacker.removeEffect(ModEffects.SILENCE);
+        attacker.removeEffect(EffectRegistry.SILENCE);
         helper.assertTrue(
                 level.addFreshEntity(new Arrow(level, attacker, new ItemStack(Items.ARROW), null)), "沉默解除后应恢复射击。");
         victim.invulnerableTime = 0;

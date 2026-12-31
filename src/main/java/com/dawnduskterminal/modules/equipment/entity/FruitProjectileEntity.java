@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.equipment.entity;
 
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -669,7 +669,7 @@ public class FruitProjectileEntity extends ThrowableProjectile {
                     x,
                     y,
                     z,
-                    ModSounds.MELON_HIT.get(),
+                    SoundRegistry.MELON_HIT.get(),
                     SoundSource.PLAYERS,
                     BURST_SOUND_VOLUME,
                     Mth.nextFloat(this.random, 0.9F, 1.1F));

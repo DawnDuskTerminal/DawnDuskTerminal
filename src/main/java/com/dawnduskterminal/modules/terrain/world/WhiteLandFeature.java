@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.terrain.world;
 
-import com.dawnduskterminal.modules.experiment.content.Experiment115Pillar;
+import com.dawnduskterminal.modules.experiment.e115.content.Experiment115Pillar;
 import com.dawnduskterminal.modules.terrain.content.WhiteLand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

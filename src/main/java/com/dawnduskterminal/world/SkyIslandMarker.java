@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModDensityFunctions;
+import com.dawnduskterminal.registry.DensityFunctionRegistry;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -47,6 +47,6 @@ public record SkyIslandMarker(DensityFunction wrapped) implements DensityFunctio
 
     @Override
     public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-        return ModDensityFunctions.SKY_ISLAND_MARKER_CODEC;
+        return DensityFunctionRegistry.SKY_ISLAND_MARKER_CODEC;
     }
 }

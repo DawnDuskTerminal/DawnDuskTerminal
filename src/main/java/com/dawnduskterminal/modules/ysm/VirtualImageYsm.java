@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.ysm;
 
-import com.dawnduskterminal.modules.creature.content.VirtualImage;
+import com.dawnduskterminal.modules.creature.virtualimage.content.VirtualImage;
 
 import java.util.List;
 

@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "slices=8": {
+      "model": "dawnduskterminal:block/sus_cake_lamington_8_8"
+    },
+    "slices=7": {
+      "model": "dawnduskterminal:block/sus_cake_lamington_7_8"
+    },
+    "slices=6": {
+      "model": "dawnduskterminal:block/sus_cake_lamington_6_8"
+    },
+    "slices=5": {
+      "model": "dawnduskterminal:block/sus_cake_lamington_5_8"
+    },
+    "slices=4": {
+      "model": "dawnduskterminal:block/sus_cake_lamington_4_8"
+    },
+    "slices=3": {
+      "model": "dawnduskterminal:block/sus_cake_lamington_3_8"
+    },
+    "slices=2": {
+      "model": "dawnduskterminal:block/sus_cake_lamington_2_8"
+    },
+    "slices=1": {
+      "model": "dawnduskterminal:block/sus_cake_lamington_1_8"
+    }
+  }
+}

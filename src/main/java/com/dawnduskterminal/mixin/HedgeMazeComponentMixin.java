@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -27,7 +27,7 @@ public abstract class HedgeMazeComponentMixin {
             index = 4)
     private ResourceKey<LootTable> ddt$mazeLoot(
             WorldGenLevel level, BlockPos pos, Direction facing, boolean trapped, ResourceKey<LootTable> table) {
-        if (!level.getLevel().dimension().equals(ModDimensions.CHRONO)) {
+        if (!level.getLevel().dimension().equals(DimensionRegistry.CHRONO)) {
             return table;
         }
         if (table.equals(TFLootTables.HEDGE_MAZE)) {

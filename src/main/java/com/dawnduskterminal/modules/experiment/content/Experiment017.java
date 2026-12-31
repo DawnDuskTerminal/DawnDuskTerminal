@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.equipment.item.MeleeWeaponItem;
 import net.minecraft.world.item.Item;
@@ -23,9 +23,6 @@ public final class Experiment017 {
             ID,
             () -> new MeleeWeaponItem(
                     new Item.Properties().durability(250).attributes(ExperimentItemSupport.meleeAttributes()), 15));
-
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
 
     private Experiment017() {}
 }

@@ -1,10 +1,10 @@
 package com.dawnduskterminal.modules.trophy.content;
 
-import static com.dawnduskterminal.modules.trophy.registry.ModTrophies.ITEMS;
+import static com.dawnduskterminal.modules.trophy.registry.TrophyRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.trophy.entity.GhastPaintingEntity;
 import com.dawnduskterminal.modules.trophy.item.GhastPaintingItem;
-import com.dawnduskterminal.modules.trophy.registry.ModPaintingVariants;
+import com.dawnduskterminal.modules.trophy.registry.PaintingVariantRegistry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -17,7 +17,7 @@ import java.util.function.Supplier;
  * 奖杯模块的物品：三尊首领奖杯与十幅装饰画
  *
  * <p>画的物品形态一件只放自己那一幅，见 {@link GhastPaintingItem}；变体键与物品的对应关系在
- * {@link ModPaintingVariants}。
+ * {@link PaintingVariantRegistry}。
  */
 public final class Trophies {
 
@@ -40,56 +40,56 @@ public final class Trophies {
      * 里挑变体，这里的变体都不进那个标签
      */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_1 =
-            painting("painting_ghast_1", () -> Paintings.PAINTING_GHAST_1, () -> ModPaintingVariants.GHAST_1);
+            painting("painting_ghast_1", () -> Paintings.PAINTING_GHAST_1, () -> PaintingVariantRegistry.GHAST_1);
 
     /** 恶魂画 #2（2x3）的物品形态 */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_2 =
-            painting("painting_ghast_2", () -> Paintings.PAINTING_GHAST_2, () -> ModPaintingVariants.GHAST_2);
+            painting("painting_ghast_2", () -> Paintings.PAINTING_GHAST_2, () -> PaintingVariantRegistry.GHAST_2);
 
     /** 恶魂画 #2 的副幅（1x2）的物品形态 */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_2_SUB = painting(
-            "painting_ghast_2_sub", () -> Paintings.PAINTING_GHAST_2_SUB, () -> ModPaintingVariants.GHAST_2_SUB);
+            "painting_ghast_2_sub", () -> Paintings.PAINTING_GHAST_2_SUB, () -> PaintingVariantRegistry.GHAST_2_SUB);
 
     /** 恶魂画 #3（3x2，名字 Drop）的物品形态 */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_3 =
-            painting("painting_ghast_3", () -> Paintings.PAINTING_GHAST_3, () -> ModPaintingVariants.GHAST_3);
+            painting("painting_ghast_3", () -> Paintings.PAINTING_GHAST_3, () -> PaintingVariantRegistry.GHAST_3);
 
     /** 恶魂画 #4（2x3，名字 Ragdoll）的物品形态 */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_4 =
-            painting("painting_ghast_4", () -> Paintings.PAINTING_GHAST_4, () -> ModPaintingVariants.GHAST_4);
+            painting("painting_ghast_4", () -> Paintings.PAINTING_GHAST_4, () -> PaintingVariantRegistry.GHAST_4);
 
     /** 恶魂画 #5（2x3，名字 Bakery）的物品形态 */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_5 =
-            painting("painting_ghast_5", () -> Paintings.PAINTING_GHAST_5, () -> ModPaintingVariants.GHAST_5);
+            painting("painting_ghast_5", () -> Paintings.PAINTING_GHAST_5, () -> PaintingVariantRegistry.GHAST_5);
 
     /** 恶魂画 #6（2x3，名字 Butchess）的物品形态 */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_6 =
-            painting("painting_ghast_6", () -> Paintings.PAINTING_GHAST_6, () -> ModPaintingVariants.GHAST_6);
+            painting("painting_ghast_6", () -> Paintings.PAINTING_GHAST_6, () -> PaintingVariantRegistry.GHAST_6);
 
     /** 恶魂画 #7（2x3，名字 Maze）的物品形态 */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_7 =
-            painting("painting_ghast_7", () -> Paintings.PAINTING_GHAST_7, () -> ModPaintingVariants.GHAST_7);
+            painting("painting_ghast_7", () -> Paintings.PAINTING_GHAST_7, () -> PaintingVariantRegistry.GHAST_7);
 
     /** 恶魂画 #8（2x3，名字 Onesama）的物品形态 */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_8 =
-            painting("painting_ghast_8", () -> Paintings.PAINTING_GHAST_8, () -> ModPaintingVariants.GHAST_8);
+            painting("painting_ghast_8", () -> Paintings.PAINTING_GHAST_8, () -> PaintingVariantRegistry.GHAST_8);
 
     /** 恶魂画 #9（6x4，名字 Feuer）的物品形态，十幅里最大的一幅 */
     public static final DeferredItem<GhastPaintingItem> PAINTING_GHAST_9 =
-            painting("painting_ghast_9", () -> Paintings.PAINTING_GHAST_9, () -> ModPaintingVariants.GHAST_9);
+            painting("painting_ghast_9", () -> Paintings.PAINTING_GHAST_9, () -> PaintingVariantRegistry.GHAST_9);
 
     /**
      * 一幅画的物品形态：注册名、实体类型与变体三处一路传下去，免得三张表各写一份而走岔
      *
      * <p>后两个参数用 {@link Supplier} 而不是直接传值：物品注册跑在实体类型之前，
-     * 这一句若是当场取 {@code Paintings} 与 {@code ModPaintingVariants} 的字段，
+     * 这一句若是当场取 {@code Paintings} 与 {@code PaintingVariantRegistry} 的字段，
      * 就会把这两个类在本类的静态初始化中途拉起来，
      * 而它们反过来读本类的 {@code PAINTING_*}，那时还都是 null
      */
     private static DeferredItem<GhastPaintingItem> painting(
             String name,
             Supplier<DeferredHolder<EntityType<?>, EntityType<GhastPaintingEntity>>> type,
-            Supplier<ModPaintingVariants.Kind> kind) {
+            Supplier<PaintingVariantRegistry.Kind> kind) {
         return ITEMS.register(name, () -> new GhastPaintingItem(new Item.Properties(), type.get(), kind.get()));
     }
 

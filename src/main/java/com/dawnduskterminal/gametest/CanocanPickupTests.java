@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.experiment.content.Experiment028;
-import com.dawnduskterminal.modules.portal.content.Canocan;
+import com.dawnduskterminal.modules.experiment.e028.content.Experiment028;
+import com.dawnduskterminal.modules.fluid.content.Canocan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;

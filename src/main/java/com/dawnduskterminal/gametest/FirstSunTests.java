@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.AttachmentRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.ChronoMusicRegion;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -24,18 +24,18 @@ public final class FirstSunTests {
     @GameTest(template = "ddt_empty")
     public static void regularMusicGivesEachEligiblePoolOneSlot(GameTestHelper helper) {
         var exclusive = Map.of(
-                ChronoMusicRegion.POLAR_DAWN, ModSounds.MUSIC_POLAR_DAWN,
-                ChronoMusicRegion.POLAR_DUSK, ModSounds.MUSIC_POLAR_DUSK,
-                ChronoMusicRegion.SNOWY_SURFACE, ModSounds.MUSIC_SNOWY_SURFACE,
-                ChronoMusicRegion.CALM_SURFACE, ModSounds.MUSIC_CALM_SURFACE,
-                ChronoMusicRegion.SKY, ModSounds.MUSIC_SKY,
-                ChronoMusicRegion.UNDERGROUND, ModSounds.MUSIC_UNDERGROUND,
-                ChronoMusicRegion.DEEP, ModSounds.MUSIC_DEEP);
+                ChronoMusicRegion.POLAR_DAWN, SoundRegistry.MUSIC_POLAR_DAWN,
+                ChronoMusicRegion.POLAR_DUSK, SoundRegistry.MUSIC_POLAR_DUSK,
+                ChronoMusicRegion.SNOWY_SURFACE, SoundRegistry.MUSIC_SNOWY_SURFACE,
+                ChronoMusicRegion.CALM_SURFACE, SoundRegistry.MUSIC_CALM_SURFACE,
+                ChronoMusicRegion.SKY, SoundRegistry.MUSIC_SKY,
+                ChronoMusicRegion.UNDERGROUND, SoundRegistry.MUSIC_UNDERGROUND,
+                ChronoMusicRegion.DEEP, SoundRegistry.MUSIC_DEEP);
         for (var region : ChronoMusicRegion.values()) {
-            var pools = ModSounds.musicPools(region);
+            var pools = SoundRegistry.musicPools(region);
             var expected = region == ChronoMusicRegion.GENERAL
-                    ? Set.of(ModSounds.MUSIC_GENERAL, ModSounds.MUSIC_TWILIGHT)
-                    : Set.of(ModSounds.MUSIC_GENERAL, ModSounds.MUSIC_TWILIGHT, exclusive.get(region));
+                    ? Set.of(SoundRegistry.MUSIC_GENERAL, SoundRegistry.MUSIC_TWILIGHT)
+                    : Set.of(SoundRegistry.MUSIC_GENERAL, SoundRegistry.MUSIC_TWILIGHT, exclusive.get(region));
             helper.assertTrue(
                     pools.size() == expected.size() && expected.equals(Set.copyOf(pools)),
                     region + " 的常规曲库应各占一个名额，且不得包含首访事件。");
@@ -96,7 +96,7 @@ public final class FirstSunTests {
 
     @GameTest(template = "ddt_empty")
     public static void firstVisitPersistsPerPlayerAcrossReloadAndDeath(GameTestHelper helper) {
-        var visited = ModAttachments.VISITED_POLAR_DAWN.get();
+        var visited = AttachmentRegistry.VISITED_POLAR_DAWN.get();
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         var other = helper.makeMockPlayer(GameType.SURVIVAL);
         helper.assertFalse(player.getData(visited), "新玩家不应已有极昼到访记录。");

@@ -5,7 +5,7 @@ import com.dawnduskterminal.advancement.ChronoAdvancements;
 import com.dawnduskterminal.advancement.ExplorationAdvancements;
 import com.dawnduskterminal.modules.trophy.content.Trophies;
 import com.dawnduskterminal.progression.BossProgressTracker;
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import com.dawnduskterminal.world.SkyIslandDensity;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.advancements.Advancement;
@@ -45,7 +45,7 @@ public final class AdvancementTreeTests {
         ChronoAdvancements.restoreProgress(player);
         ExplorationAdvancements.tick(player);
         helper.assertFalse(done(player, "enter_chrono") || done(player, "deep_light"), "主世界的地下不应计入晨昏线探索。");
-        player.setData(ModAttachments.VISITED_POLAR_DAWN, true);
+        player.setData(AttachmentRegistry.VISITED_POLAR_DAWN, true);
         ChronoAdvancements.restoreProgress(player);
         helper.assertTrue(done(player, "enter_chrono") && done(player, "polar_dawn"), "极昼首访记录应当补发两项到访进度。");
         helper.assertFalse(done(player, "root") || done(player, "polar_dusk"), "极昼首访记录不能代替奖杯或极夜记录。");

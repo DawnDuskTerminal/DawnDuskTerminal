@@ -1,13 +1,13 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
+import com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry;
 import com.dawnduskterminal.modules.experiment.content.Experiment047;
 import com.dawnduskterminal.modules.experiment.content.Experiment048;
 import com.dawnduskterminal.modules.experiment.content.Experiment049;
 import com.dawnduskterminal.modules.experiment.content.Experiment050;
 import com.dawnduskterminal.modules.experiment.item.ExperimentArmorItem;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -36,7 +36,7 @@ import java.util.Map.Entry;
  * 试验物品 047~050 的规格
  *
  * <p>钉住：四个占位号已经让出、四件都是 {@code ExperimentArmorItem}、材质是
- * {@link com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials#EXPERIMENT_ARMOR}（护甲值与铁同级、每件 2 点韧性、
+ * {@link com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry#EXPERIMENT_ARMOR}（护甲值与铁同级、每件 2 点韧性、
  * 三样材料都能修、耐久倍率照铁）、穿戴贴图指向 {@code textures/entities/experiment_armor.png}
  */
 @GameTestHolder("dawnduskterminal")
@@ -61,7 +61,7 @@ public final class Experiment047Tests {
     public static void armorReplacesThePlaceholders(GameTestHelper helper) {
         for (int number : new int[] {47, 48, 49, 50}) {
             helper.assertFalse(
-                    ModExperiments.placeholders().containsKey(Integer.valueOf(number)),
+                    ExperimentRegistry.placeholders().containsKey(Integer.valueOf(number)),
                     "number " + number + " must not be a placeholder anymore, it has a real item now");
         }
 
@@ -84,7 +84,7 @@ public final class Experiment047Tests {
 
     @GameTest(template = "ddt_empty")
     public static void armorMatchesIronWithTwoToughness(GameTestHelper helper) {
-        ArmorMaterial material = ModArmorMaterials.EXPERIMENT_ARMOR.value();
+        ArmorMaterial material = ArmorMaterialRegistry.EXPERIMENT_ARMOR.value();
         int total = 0;
 
         for (Entry<Type, Item> entry : pieces().entrySet()) {

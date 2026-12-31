@@ -14,8 +14,5 @@ public final class Experiment050 {
 
     public static final DeferredItem<ExperimentArmorItem> ITEM = ExperimentItemSupport.armor(ID, ArmorItem.Type.BOOTS);
 
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
-
     private Experiment050() {}
 }

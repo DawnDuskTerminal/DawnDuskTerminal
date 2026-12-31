@@ -4,7 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
 import com.dawnduskterminal.modules.terrain.content.LichenTuft;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -30,7 +30,7 @@ public final class CharnockiteLichenPatchFeature extends Feature<NoneFeatureConf
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
         Block stone = TerrainStones.CHARNOCKITE.get();
-        if (!level.getLevel().dimension().equals(ModDimensions.CHRONO)) {
+        if (!level.getLevel().dimension().equals(DimensionRegistry.CHRONO)) {
             return false;
         }
 

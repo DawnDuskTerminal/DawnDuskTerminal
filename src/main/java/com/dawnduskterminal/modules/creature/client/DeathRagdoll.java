@@ -3,26 +3,14 @@ package com.dawnduskterminal.modules.creature.client;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoBone;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
-import com.dawnduskterminal.modules.creature.entity.HumanoidAppearance;
-import com.dawnduskterminal.modules.creature.entity.RagdollBackend;
-import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity;
-import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
-import com.dawnduskterminal.modules.creature.entity.RagdollPhysicsWorld;
-import com.dawnduskterminal.modules.creature.entity.RagdollSettings.Mode;
-import com.dawnduskterminal.modules.creature.network.DeathMotionPayload;
-import com.dawnduskterminal.modules.creature.network.RagdollClients;
-import com.dawnduskterminal.modules.creature.network.RagdollClients.Result;
-import com.dawnduskterminal.modules.creature.network.ZombieGear;
-import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
-import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -31,24 +19,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import java.util.EnumMap;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Stream;
+import java.util.Set;
 
 public final class DeathRagdoll {
     private static class Compatibility {
@@ -60,44 +46,43 @@ public final class DeathRagdoll {
     }
 
     private static final Map<Mob, DeathRagdoll> bodies = new IdentityHashMap<>();
-    private static final Map<Mob, Mode> routes = new IdentityHashMap<>();
-    private static final Map<Level, UUID> sessions = new IdentityHashMap<>();
-    private RagdollClients.Finished completion;
+    private static final Set<Mob> deaths = Collections.newSetFromMap(new IdentityHashMap<>());
     private ZombieGear gear;
+    private Map<EquipmentSlot, ItemStack> hands = Map.of();
+
+    public static ItemStack heldItem(Mob mob, EquipmentSlot slot) {
+        if (active(mob)) {
+            var item = bodyFor(mob).hands.get(slot);
+            if (item != null) return item;
+        }
+        return mob.getItemBySlot(slot);
+    }
 
     ZombieGear gear() {
         return gear;
-    }
-
-    /** 本地尸体沿用死亡时的持物。原实体掉落装备后，客户端同步的装备槽可能已经清空。 */
-    public static ItemStack heldItem(Mob mob, EquipmentSlot slot) {
-        var body = bodyFor(mob);
-        return body != null && body.gear != null && active(mob)
-                ? body.gear.slots().get(slot)
-                : mob.getItemBySlot(slot);
     }
 
     static boolean conflicts(String id) {
         return id.contains("ragdoll") || id.equals("physicsmod") || id.equals("physics_mod");
     }
 
-    private static final Map<Level, Map<RagdollBackend, LocalRagdollScene>> worlds = new IdentityHashMap<>();
-    static final int LIFETIME = RagdollClients.LOCAL_LIFETIME;
-    private static final double INPUT_CORPSE_RANGE = 2.0;
+    private static final Map<Level, LocalRagdollScene> worlds = new IdentityHashMap<>();
+    static final int LIFETIME = 200;
+    private static final int FLOATING_LIFETIME = 600;
     final LocalRagdollScene.LocalPose pose;
     private final RagdollRig rig;
     final LocalRagdollScene world;
     private final double height, rootY;
     private final float yaw;
     private boolean receivedPoof;
-    private boolean sawDeath;
     private int age;
     private float partial;
-    private RangerDeathPose.LocalSample transition;
+    private RangerPoseHistory.LocalSample transition;
     private float blend;
     private boolean firstRender = true;
     private AnimatedGeoModel skeleton;
     private final Quaternionf[] previous;
+    private AABB previousBounds;
     private Vec3 last;
 
     DeathRagdoll(LocalRagdollScene world, RagdollRig rig, double height, float yaw, Vec3 origin, Vec3 velocity) {
@@ -113,249 +98,102 @@ public final class DeathRagdoll {
         snapshot();
     }
 
-    private static LocalRagdollScene createWorld(Level level, RagdollBackend backend) {
-        return LocalRagdollScene.open(
-                backend,
-                (bounds, out) -> {
-                    for (var shape : level.getBlockCollisions(null, bounds)) {
-                        shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> out.accept(new AABB(x0, y0, z0, x1, y1, z1)));
-                    }
-                },
-                FMLPaths.GAMEDIR.get().resolve("ddt-" + backend.id()));
-    }
-
-    private static DeathRagdoll create(LocalRagdollScene world, Mob mob, Vec3 origin, Vec3 velocity) {
-        return new DeathRagdoll(world, RagdollRig.forMob(mob), mob.getBbHeight(), mob.yBodyRot, origin, velocity);
-    }
-
-    public static RagdollClients.Report probe(Level level, RagdollClients.Probe probe) {
-        if (probe.clear()) clear(level);
-        sessions.put(level, probe.session());
-        return new RagdollClients.Report(probe.session(), check(level));
-    }
-
-    private static Result check(Level level) {
-        if (Compatibility.CONFLICT != null) return Result.CONFLICTING_MOD;
-        try (var scene = createWorld(level, RagdollBackend.FROSTFLEEE)) {
-            scene.step();
-            return Result.AVAILABLE;
-        } catch (RuntimeException | LinkageError failure) {
-            DawnDuskTerminal.LOGGER.warn(
-                    "客户端世界 {} 的 {} 初始化检查失败。", level.dimension(), RagdollBackend.FROSTFLEEE, failure);
-            return Result.INITIALIZATION_FAILED;
-        }
-    }
-
-    private void finish(boolean failed) {
-        if (completion == null) return;
-        var done = completion;
-        completion = null;
-        notifyFinished(new RagdollClients.Finished(done.session(), done.ticket(), failed));
-    }
-
-    private static void notifyFinished(RagdollClients.Finished done) {
-        try {
-            if (Minecraft.getInstance().getConnection() != null) {
-                PacketDistributor.sendToServer(done);
+    private static LocalRagdollScene createWorld(Level level) {
+        return new FrostfleeeScene((bounds, out) -> {
+            for (var shape : level.getBlockCollisions(null, bounds)) {
+                shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> out.accept(new AABB(x0, y0, z0, x1, y1, z1)));
             }
-        } catch (RuntimeException disconnected) {
-            DawnDuskTerminal.LOGGER.warn("会话 {} 的死亡模拟回执发送失败。", done.session(), disconnected);
-        }
-    }
-
-    private void release(boolean failed) {
-        try {
-            pose.close();
-        } catch (RuntimeException | LinkageError failure) {
-            finish(true);
-            throw failure;
-        }
-        finish(failed);
+        });
     }
 
     public static void onLeave(EntityLeaveLevelEvent event) {
         if (!event.getLevel().isClientSide || !(event.getEntity() instanceof Mob mob)) return;
-        routes.remove(mob);
+        deaths.remove(mob);
         DeathRagdoll body = bodies.get(mob);
-        if (body != null && !body.receivedPoof) {
-            bodies.remove(mob);
-            try {
-                body.release(false);
-            } catch (RuntimeException | LinkageError failure) {
-                var scenes = worlds.get(event.getLevel());
-                if (scenes != null)
-                    scenes.entrySet().removeIf(entry -> {
-                        if (entry.getValue() != body.world) return false;
-                        DawnDuskTerminal.LOGGER.error(
-                                "客户端世界 {} 的 {} 遗体释放失败。", mob.level().dimension(), entry.getKey(), failure);
-                        fail(event.getLevel(), entry.getKey(), body.world);
-                        return true;
-                    });
-            }
-            releaseEmpty(event.getLevel());
+        if (body != null && !body.receivedPoof) release(mob);
+    }
+
+    private static void release(Mob mob) {
+        var body = bodies.remove(mob);
+        if (body == null) return;
+        try {
+            body.pose.close();
+            if (body.world.empty()) close(mob.level());
+        } catch (RuntimeException | LinkageError failure) {
+            DawnDuskTerminal.LOGGER.error("客户端世界 {} 的遗体释放失败。", mob.level().dimension(), failure);
+            close(mob.level());
         }
     }
 
     public static void unload(LevelEvent.Unload event) {
         if (!event.getLevel().isClientSide()) return;
-        clear((Level) event.getLevel());
+        deaths.removeIf(m -> m.level() == event.getLevel());
+        close((Level) event.getLevel());
     }
 
-    private static void clear(Level level) {
-        sessions.remove(level);
-        routes.keySet().removeIf(m -> m.level() == level);
-        var scenes = worlds.remove(level);
-        if (scenes == null) return;
-        bodies.values().removeIf(body -> scenes.containsValue(body.world));
-        scenes.forEach((backend, scene) -> close(level, backend, scene));
-    }
-
-    private static void close(Level level, RagdollBackend backend, LocalRagdollScene scene) {
+    private static void close(Level level) {
+        var scene = worlds.remove(level);
+        if (scene == null) return;
+        bodies.values().removeIf(body -> body.world == scene);
         try {
             scene.close();
         } catch (RuntimeException | LinkageError failure) {
-            DawnDuskTerminal.LOGGER.error("客户端世界 {} 的 {} 释放失败。", level.dimension(), backend, failure);
+            DawnDuskTerminal.LOGGER.error("客户端世界 {} 的死亡模拟场景释放失败。", level.dimension(), failure);
         }
     }
 
-    private static void fail(Level level, RagdollBackend backend, LocalRagdollScene scene) {
-        bodies.values().removeIf(body -> {
-            if (body.world != scene) return false;
-            body.finish(true);
-            return true;
-        });
-        close(level, backend, scene);
+    // 客户端收到死亡事件或同步生命值后，在原版推进死亡计时之前读取运动与装备。
+    public static void beforeTick(EntityTickEvent.Pre event) {
+        if (event.getEntity() instanceof Mob mob && mob.level().isClientSide) observe(mob);
     }
 
-    private static void releaseEmpty(Level level) {
-        var scenes = worlds.get(level);
-        if (scenes == null) return;
-        scenes.entrySet().removeIf(entry -> {
-            if (!entry.getValue().empty()) return false;
-            close(level, entry.getKey(), entry.getValue());
-            return true;
-        });
-        if (scenes.isEmpty()) worlds.remove(level);
+    // 试放失败或模拟结束后仍须记住本次死亡，直至复活或移除。
+    static <T> boolean deathStateChanged(Set<T> observed, T entity, boolean dying) {
+        return dying ? observed.add(entity) : observed.remove(entity);
     }
 
-    public static boolean acceptsLocal(Level level, DeathMotionPayload payload) {
-        return acceptsLocal(
-                sessions.get(level),
-                payload.session(),
-                payload.ticket(),
-                bodies.values().stream().map(body -> body.completion));
-    }
-
-    static boolean acceptsLocal(UUID current, UUID session, UUID ticket, Stream<RagdollClients.Finished> active) {
-        return session.equals(current)
-                && active.noneMatch(
-                        done -> done != null && session.equals(done.session()) && ticket.equals(done.ticket()));
-    }
-
-    public static void start(Mob mob, DeathMotionPayload payload) {
-        Level level = mob.level();
-        Mode mode = payload.mode();
-        if (!RagdollPhysicsWorld.supported(mob) || routes.putIfAbsent(mob, mode) != null) {
-            if (mode == Mode.CLIENT) {
-                notifyFinished(new RagdollClients.Finished(payload.session(), payload.ticket(), false));
-            }
+    private static void observe(Mob mob) {
+        if (mob.isRemoved()) return;
+        boolean dying = mob.isDeadOrDying();
+        if (!deathStateChanged(deaths, mob, dying)) return;
+        if (!dying) {
+            release(mob);
             return;
         }
-        if (mode != Mode.CLIENT) return;
-        Vec3 origin = payload.position(), velocity = payload.velocity();
-        RagdollBackend backend = payload.backend();
+        if (Compatibility.CONFLICT != null) return;
+        Level level = mob.level();
+        Vec3 origin = mob.position(), velocity = mob.getDeltaMovement();
         try {
-            var kind = RagdollBackend.Kind.of(mob);
-            backend.requireRoute(mode, kind, false);
-            if (kind.snapshotEquipment() != (payload.gear() != null)) {
-                throw new IllegalArgumentException("Mismatched corpse equipment");
-            }
-            if (Compatibility.CONFLICT != null)
-                throw new IllegalStateException("Conflicting mod: " + Compatibility.CONFLICT);
+            var kind = RagdollKind.of(mob);
+            if (kind == null) return;
+            if (kind.standardZombie() && !ZombieRagdollRenderer.ready()) return;
             if (!Double.isFinite(origin.lengthSqr())
                     || !Double.isFinite(velocity.lengthSqr())
                     || !Float.isFinite(mob.yBodyRot)) {
                 throw new IllegalArgumentException("Nonfinite death motion");
             }
-            var scenes = worlds.computeIfAbsent(level, ignored -> new EnumMap<>(RagdollBackend.class));
-            if (!scenes.isEmpty() && !scenes.containsKey(backend)) {
-                throw new IllegalStateException("Local corpses require mutual collision");
-            }
-            var world = scenes.computeIfAbsent(backend, engine -> createWorld(level, engine));
+            var world = worlds.computeIfAbsent(level, DeathRagdoll::createWorld);
             try {
-                DeathRagdoll body = create(world, mob, origin, velocity);
-                body.gear = payload.gear();
-                body.completion = new RagdollClients.Finished(payload.session(), payload.ticket(), false);
-                body.sawDeath = mob.isDeadOrDying();
+                DeathRagdoll body = new DeathRagdoll(
+                        world, RagdollRig.forMob(mob, kind), mob.getBbHeight(), mob.yBodyRot, origin, velocity);
+                if (kind.standardZombie()) body.gear = ZombieGear.capture(mob);
+                if (RangerPoseHistory.rangerRig(kind) != null) {
+                    // 掉落装备后的槽位同步不得清除遗体的持物。
+                    body.hands = Map.of(
+                            EquipmentSlot.MAINHAND, mob.getMainHandItem().copy(),
+                            EquipmentSlot.OFFHAND, mob.getOffhandItem().copy());
+                    RangerPoseHistory.observeDeath(mob);
+                }
                 bodies.put(mob, body);
             } catch (LocalPlacement.Occupied rejected) {
-                // 保留路由以去重，但没有可绘制的姿态，不隐藏原模型或抑制白烟。
-                releaseEmpty(level);
-                notifyFinished(new RagdollClients.Finished(payload.session(), payload.ticket(), false));
+                if (world.empty()) close(level);
             } catch (RuntimeException | LinkageError failure) {
-                // 原生构造中断后不能继续使用可能含有未登记刚体的场景。
-                scenes.remove(backend);
-                fail(level, backend, world);
+                close(level);
                 throw failure;
             }
         } catch (RuntimeException | LinkageError failure) {
-            DawnDuskTerminal.LOGGER.error("客户端世界 {} 的 {} 死亡模拟启动失败。", level.dimension(), backend, failure);
-            releaseEmpty(level);
-            notifyFinished(new RagdollClients.Finished(payload.session(), payload.ticket(), true));
+            DawnDuskTerminal.LOGGER.error("客户端世界 {} 的死亡模拟启动失败。", level.dimension(), failure);
         }
-    }
-
-    // 仅当附近存在已同步姿态的服务端尸体时补发输入，保留模式切换前已有尸体的交互。
-    static boolean shouldSendInput(boolean riding, boolean corpseNearby) {
-        return !riding && corpseNearby;
-    }
-
-    public static boolean shouldSendInput(LocalPlayer player) {
-        boolean corpseNearby = !player.level()
-                .getEntitiesOfClass(
-                        RagdollCorpseEntity.class,
-                        player.getBoundingBox().inflate(INPUT_CORPSE_RANGE),
-                        corpse -> !corpse.isRemoved() && corpse.currentPose() != null)
-                .isEmpty();
-        return shouldSendInput(player.isPassenger(), corpseNearby);
-    }
-
-    static boolean matchesCorpse(Frame pose, UUID source) {
-        return pose != null && pose.source().equals(source);
-    }
-
-    static boolean serverRoute(Mob mob) {
-        return routes.getOrDefault(mob, Mode.SERVER) == Mode.SERVER;
-    }
-
-    // 晚加入者可能没有死亡通知。隐藏原模型与抑制白烟均以实际可绘制的同源姿态为准。
-    static boolean hasServerCorpse(Mob mob) {
-        if (!serverRoute(mob)) return false;
-        var kind = RagdollBackend.Kind.of(mob);
-        if (kind == null || kind.serverSkeleton() == null) return false;
-        double range = kind == RagdollBackend.Kind.GHAST_ELITE ? 32 : 24;
-        return !mob.level()
-                .getEntitiesOfClass(
-                        RagdollCorpseEntity.class, mob.getBoundingBox().inflate(range), corpse -> {
-                            Frame pose = corpse.currentPose();
-                            if (corpse.isRemoved() || !matchesCorpse(pose, mob.getUUID())) return false;
-                            String id = kind.serverSkeleton().id();
-                            if (!id.equals(pose.skeleton().id())) return false;
-                            return switch (kind) {
-                                case FOREST_RANGER, TOWER_GHAST, TEST_GHAST_592, GOBLIN_KNIGHT ->
-                                    RangerCorpseRenderer.hasGeometry(pose);
-                                case GHAST_ELITE, GHAYELLIUPITER, GHASBIGAIL ->
-                                    GhastEliteCorpseRenderer.hasGeometry(pose);
-                                case GHASLIME, GHASLIME_HATCHLING -> true;
-                                case GHAST_FRUITY -> GhastFruityCorpseRenderer.hasGeometry(pose);
-                                case VIRTUAL_IMAGE -> FluidCorpseRenderer.hasGeometry();
-                                case LIVING_ARMOR, ZOMBIE, LOYAL_ZOMBIE -> {
-                                    var appearance = HumanoidAppearance.decode(pose.appearance());
-                                    yield appearance != null && appearance.kind == kind;
-                                }
-                            };
-                        })
-                .isEmpty();
     }
 
     public static boolean active(Mob mob) {
@@ -363,7 +201,8 @@ public final class DeathRagdoll {
     }
 
     public static boolean deferPoof(Mob mob) {
-        if (hasServerCorpse(mob)) return true;
+        // 死亡与白烟事件可能在同一客户端刻内到达，期间没有实体刻。
+        observe(mob);
         if (!active(mob)) return false;
         bodyFor(mob).receivedPoof = true;
         return true;
@@ -371,33 +210,27 @@ public final class DeathRagdoll {
 
     void snapshot() {
         last = center();
+        previousBounds = pose.renderBounds(last, height);
         for (int i = 0; i < previous.length; i++) previous[i].set(pose.rotation(i));
     }
 
     boolean expired() {
         if (pose.failed()) return true;
-        return ++age >= (rig.floating && !pose.sleeping() ? RagdollClients.FLOATING_LIFETIME : LIFETIME);
+        return ++age >= (rig.floating && !pose.sleeping() ? FLOATING_LIFETIME : LIFETIME);
     }
 
     public static void tick(LevelTickEvent.Post event) {
         Level level = event.getLevel();
         if (!level.isClientSide) return;
-        var scenes = worlds.get(level);
-        if (scenes == null) return;
-        var entries = scenes.entrySet().iterator();
-        while (entries.hasNext()) {
-            var entry = entries.next();
-            var world = entry.getValue();
-            try {
-                tickScene(level, world);
-            } catch (RuntimeException | LinkageError failure) {
-                var backend = entry.getKey();
-                DawnDuskTerminal.LOGGER.error("客户端世界 {} 的 {} 求解失败。", level.dimension(), backend, failure);
-                entries.remove();
-                fail(level, backend, world);
-            }
+        var world = worlds.get(level);
+        if (world == null) return;
+        try {
+            tickScene(level, world);
+            if (world.empty()) close(level);
+        } catch (RuntimeException | LinkageError failure) {
+            DawnDuskTerminal.LOGGER.error("客户端世界 {} 的死亡模拟求解失败。", level.dimension(), failure);
+            close(level);
         }
-        releaseEmpty(level);
     }
 
     private static void tickScene(Level level, LocalRagdollScene world) {
@@ -411,18 +244,9 @@ public final class DeathRagdoll {
             DeathRagdoll body = entry.getValue();
             if (body.world != world) continue;
             Mob mob = entry.getKey();
-            // 死亡通知可能先于生命值同步到达，只有观察到死亡后才判定复活。
-            if (mob.isDeadOrDying()) body.sawDeath = true;
-            if (body.sawDeath && mob.isAlive()) {
-                it.remove();
-                routes.remove(mob);
-                body.release(false);
-                continue;
-            }
             if (body.rig.floating && !body.pose.failed() && !body.pose.sleeping()) {
                 Vec3 head = body.position(0);
-                RagdollCorpseEntity.floatingParticles(
-                        level, head, head.subtract(body.last), body.rig.parts.getFirst().half);
+                floatingParticles(level, head, head.subtract(body.last), body.rig.parts.getFirst().half);
             }
             if (!body.expired()) continue;
             it.remove();
@@ -432,7 +256,7 @@ public final class DeathRagdoll {
                         level.dimension(),
                         world.getClass().getSimpleName(),
                         mob.getUUID());
-                body.release(true);
+                body.pose.close();
                 continue;
             }
             var random = level.random;
@@ -448,9 +272,24 @@ public final class DeathRagdoll {
                         random.nextGaussian() * .02,
                         random.nextGaussian() * .02);
             }
-            body.release(false);
+            body.pose.close();
         }
     }
+
+    private static void floatingParticles(Level level, Vec3 center, Vec3 movement, Vec3 half) {
+        if (movement.lengthSqr() == 0) return;
+        for (int i = 0; i < Math.ceil(half.x); i++) {
+            level.addParticle(
+                    DustParticleOptions.REDSTONE,
+                    center.x + (level.random.nextDouble() - .5) * half.x * 1.6,
+                    center.y + half.y * .65,
+                    center.z + (level.random.nextDouble() - .5) * half.z * 1.6,
+                    -movement.x * .2,
+                    .06,
+                    -movement.z * .2);
+        }
+    }
+
     // 服务端移除后仅保留客户端渲染所需的模型与装备，不将实体重新加入世界。
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || bodies.isEmpty()) return;
@@ -464,8 +303,7 @@ public final class DeathRagdoll {
             DeathRagdoll body = entry.getValue();
             if (!mob.isRemoved() || !body.receivedPoof || mob.level() != client.level) continue;
             Vec3 center = body.center();
-            double size = body.height * 2;
-            if (!event.getFrustum().isVisible(AABB.ofSize(center, size, size, size))) continue;
+            if (!event.getFrustum().isVisible(body.renderBounds(center))) continue;
             Vec3 offset = mob.getPosition(fraction).subtract(camera);
             stack.pushPose();
             try {
@@ -478,6 +316,10 @@ public final class DeathRagdoll {
                 stack.popPose();
             }
         }
+    }
+
+    AABB renderBounds(Vec3 center) {
+        return previousBounds.minmax(pose.renderBounds(center, height));
     }
 
     private Vec3 position(int i) {
@@ -498,17 +340,7 @@ public final class DeathRagdoll {
 
     AnimatedGeoModel skeleton(AnimatedGeoModel source, @Nullable YsmModel binding) {
         if (skeleton == null || skeleton.geoModel() != source.geoModel()) {
-            skeleton = new AnimatedGeoModel(source.geoModel());
-            for (var bone : skeleton.bones().values()) {
-                var original = source.bones().get(bone.getName());
-                bone.setHidden(original.isHidden(), original.childBonesAreHiddenToo());
-                bone.setCubesHidden(original.cubesAreHidden());
-                bone.setScale(original.getScale());
-                // 接管后不再执行活体的表情控制，默认隐藏项优先于新几何和攻击末帧的可见性。
-                if (binding != null && binding.hiddenBones().contains(bone.getName())) bone.setHidden(true);
-            }
-            if (binding == TowerGhastYsm.MAIN) TowerGhastRenderer.bindCorpse(skeleton);
-            if (binding == TestGhast592Ysm.MAIN) TestGhast592Pose.bindCorpse(skeleton);
+            skeleton = CorpseModels.local(source, binding);
             // 只有有效的手部交接才以绑定缩放为终点。无快照时仍保留原有的显隐与缩放。
             if (transition != null) transition.applyHands(skeleton, 1);
         }
@@ -525,8 +357,11 @@ public final class DeathRagdoll {
         return new Quaternionf(previous[index]).slerp(pose.rotation(index), partial);
     }
 
-    RangerDeathPose.RotationArc rotationArc(int index, Quaternionf from) {
-        return new RangerDeathPose.RotationArc(from, physicsRotation(index));
+    RangerPoseHistory.LocalSample localSample(RangerPoseHistory history, int appearance, long now) {
+        if (history.rejectLocal(appearance, center(), now)) return null;
+        var targets = new Quaternionf[previous.length];
+        for (int i = 0; i < targets.length; i++) targets[i] = physicsRotation(i);
+        return history.local(rig, targets, now);
     }
 
     private Quaternionf rotation(int index) {
@@ -537,14 +372,18 @@ public final class DeathRagdoll {
     public void transform(Mob mob, PoseStack stack) {
         if (firstRender) {
             firstRender = false;
-            if (RangerDeathPose.usesRig(mob)) transition = RangerDeathPose.local(mob, rig, this);
+            if (RangerPoseHistory.rangerRig(mob) != null) {
+                var history = RangerPoseHistory.takeLive(mob.getUUID());
+                if (history != null)
+                    transition = localSample(history, RangerPoseHistory.appearance(mob), Util.getMillis());
+            }
         } else if (transition != null) {
             updateTransition(transition, Util.getMillis());
         }
         transform(mob.getPosition(partial), stack, partial);
     }
 
-    void updateTransition(RangerDeathPose.LocalSample sample, long now) {
+    void updateTransition(RangerPoseHistory.LocalSample sample, long now) {
         blend = sample.alpha(now);
         transition = blend >= 1 ? null : sample;
     }
@@ -561,25 +400,7 @@ public final class DeathRagdoll {
 
     private Vector3f local(int index) {
         int parent = rig.joints.get(index - 1).a.index;
-        return localAngles(rotation(parent).invert().mul(rotation(index)));
-    }
-
-    static Vector3f localAngles(Quaternionf q) {
-        // JOML 1.10.5 的 getEulerAnglesZYX 并非 rotateZYX 的逆运算。以双精度展开旋转矩阵。
-        double x = q.x, y = q.y, z = q.z, w = q.w;
-        double norm = x * x + y * y + z * z + w * w;
-        if (!(norm > 0) || !Double.isFinite(norm)) return new Vector3f();
-        double m00 = w * w + x * x - y * y - z * z;
-        double m10 = 2 * (x * y + w * z);
-        double cosY = Math.hypot(m00, m10);
-        float ry = (float) Math.atan2(2 * (w * y - x * z), cosY);
-        if (cosY <= 1e-7 * norm) {
-            // 俯仰为正负直角时，固定 Z 角为零，将剩余旋转合并到 X 轴。
-            float rx = (float) Math.atan2(2 * (w * x - y * z), w * w - x * x + y * y - z * z);
-            return new Vector3f(rx, ry, 0);
-        }
-        float rx = (float) Math.atan2(2 * (w * x + y * z), w * w - x * x - y * y + z * z);
-        return new Vector3f(rx, ry, (float) Math.atan2(m10, m00));
+        return RagdollRotation.localAngles(rotation(parent).invert().mul(rotation(index)));
     }
 
     public void apply(HumanoidModel<?> model) {

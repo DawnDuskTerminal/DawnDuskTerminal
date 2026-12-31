@@ -56,7 +56,7 @@
                   {
                     "type": "minecraft:matching_fluids",
                     "fluids": [
-                      "dawnduskterminal:portal_fluid",
+                      "dawnduskterminal:unstable_liquid",
                       "minecraft:flowing_water"
                     ],
                     "offset": [
@@ -68,7 +68,7 @@
                   {
                     "type": "minecraft:matching_fluids",
                     "fluids": [
-                      "dawnduskterminal:portal_fluid",
+                      "dawnduskterminal:unstable_liquid",
                       "minecraft:flowing_water"
                     ],
                     "offset": [
@@ -80,7 +80,7 @@
                   {
                     "type": "minecraft:matching_fluids",
                     "fluids": [
-                      "dawnduskterminal:portal_fluid",
+                      "dawnduskterminal:unstable_liquid",
                       "minecraft:flowing_water"
                     ],
                     "offset": [
@@ -92,7 +92,7 @@
                   {
                     "type": "minecraft:matching_fluids",
                     "fluids": [
-                      "dawnduskterminal:portal_fluid",
+                      "dawnduskterminal:unstable_liquid",
                       "minecraft:flowing_water"
                     ],
                     "offset": [

@@ -1,14 +1,14 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.ForestRanger;
-import com.dawnduskterminal.modules.creature.content.GhastElite;
-import com.dawnduskterminal.modules.creature.content.GhastFruity;
-import com.dawnduskterminal.modules.creature.content.LivingArmor;
-import com.dawnduskterminal.modules.creature.content.Mosquito;
-import com.dawnduskterminal.modules.creature.content.Sandman;
-import com.dawnduskterminal.modules.creature.content.Strings;
-import com.dawnduskterminal.modules.creature.content.TestGhast592;
-import com.dawnduskterminal.modules.creature.content.TowerGhast;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastElite;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.ghast.content.TestGhast592;
+import com.dawnduskterminal.modules.creature.ghast.content.TowerGhast;
+import com.dawnduskterminal.modules.creature.livingarmor.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.mosquito.content.Mosquito;
+import com.dawnduskterminal.modules.creature.ranger.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.surface.content.Sandman;
+import com.dawnduskterminal.modules.creature.surface.content.Strings;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;

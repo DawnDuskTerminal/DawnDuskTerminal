@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoTerrain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +31,7 @@ public abstract class ChronoBottomFluidMixin {
             CallbackInfoReturnable<Boolean> cir) {
         if (target.getY() <= ChronoTerrain.BOTTOM_Y
                 && view instanceof Level level
-                && level.dimension().equals(ModDimensions.CHRONO)) {
+                && level.dimension().equals(DimensionRegistry.CHRONO)) {
             cir.setReturnValue(false);
         }
     }

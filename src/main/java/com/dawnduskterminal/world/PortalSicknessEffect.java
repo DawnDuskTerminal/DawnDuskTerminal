@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,7 +12,7 @@ public class PortalSicknessEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        if (entity.level().dimension() == ModDimensions.CHRONO) {
+        if (entity.level().dimension() == DimensionRegistry.CHRONO) {
             entity.hurt(entity.damageSources().magic(), 1.0F + amplifier);
         }
         return true;

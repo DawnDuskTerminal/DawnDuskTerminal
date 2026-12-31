@@ -1,20 +1,20 @@
 package com.dawnduskterminal.modules.experiment.upgrade;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.equipment.item.CarminiteStaffItem;
 import com.dawnduskterminal.modules.equipment.item.FireworkMachineBowItem;
 import com.dawnduskterminal.modules.equipment.item.FruitGunItem;
 import com.dawnduskterminal.modules.equipment.item.NightMothItem;
 import com.dawnduskterminal.modules.equipment.item.PrismStaffItem;
 import com.dawnduskterminal.modules.equipment.item.TearsOfBloodItem;
 import com.dawnduskterminal.modules.equipment.item.ThrustSpearItem;
+import com.dawnduskterminal.modules.experiment.e055.Experiment055Item;
+import com.dawnduskterminal.modules.experiment.e057.Experiment057Item;
+import com.dawnduskterminal.modules.experiment.e095.Experiment095Item;
+import com.dawnduskterminal.modules.experiment.item.CarminiteStaffItem;
 import com.dawnduskterminal.modules.experiment.item.Experiment043Item;
-import com.dawnduskterminal.modules.experiment.item.Experiment055Item;
-import com.dawnduskterminal.modules.experiment.item.Experiment057Item;
 import com.dawnduskterminal.modules.experiment.item.Experiment066Item;
-import com.dawnduskterminal.modules.experiment.item.Experiment095Item;
 import com.dawnduskterminal.modules.experiment.item.ExpowheelFleshbookItem;
-import com.dawnduskterminal.registry.ModEffects;
+import com.dawnduskterminal.registry.EffectRegistry;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -45,7 +45,7 @@ public final class SilenceEffect extends MobEffect {
     }
 
     public static boolean blocksLaunch(LivingEntity shooter) {
-        return shooter.hasEffect(ModEffects.SILENCE);
+        return shooter.hasEffect(EffectRegistry.SILENCE);
     }
 
     private static boolean isAttackItem(ItemStack stack) {

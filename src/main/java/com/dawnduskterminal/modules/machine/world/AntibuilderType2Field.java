@@ -1,7 +1,6 @@
 package com.dawnduskterminal.modules.machine.world;
 
-import com.dawnduskterminal.modules.creature.entity.DroneFields;
-import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity.HeldBlock;
+import com.dawnduskterminal.modules.creature.ghast.DroneFields;
 import com.dawnduskterminal.modules.machine.block.AntibuilderType2Block;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
@@ -138,7 +137,7 @@ public final class AntibuilderType2Field {
      * 核之前先问 {@code ChunkSource#hasChunk}，不会为了找方块把区块读进来
      */
     public static boolean covers(Level level, BlockPos at) {
-        if (DroneFields.covers(level, at, HeldBlock.ANTI_BUILDER, AntibuilderType2Block.MAX_RADIUS, null)) return true;
+        if (DroneFields.coversAntiBuilder(level, at, AntibuilderType2Block.MAX_RADIUS)) return true;
         Map<Long, Set<BlockPos>> buckets = CENTRES.get(level.dimension());
         if (buckets == null || buckets.isEmpty()) {
             return false;

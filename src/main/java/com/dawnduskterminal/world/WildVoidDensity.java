@@ -1,6 +1,6 @@
 package com.dawnduskterminal.world;
 
-import com.dawnduskterminal.registry.ModDensityFunctions;
+import com.dawnduskterminal.registry.DensityFunctionRegistry;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -226,7 +226,7 @@ public record WildVoidDensity(NoiseHolder noise, DensityFunction edgeNoise) impl
 
     @Override
     public KeyDispatchDataCodec<? extends DensityFunction> codec() {
-        return ModDensityFunctions.WILD_VOID_CODEC;
+        return DensityFunctionRegistry.WILD_VOID_CODEC;
     }
 
     record Region(int x, int z, double radius) {}

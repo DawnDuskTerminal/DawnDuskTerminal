@@ -3,8 +3,8 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.experiment.content.Experiment046;
 import com.dawnduskterminal.modules.experiment.item.ExperimentBookItem;
-import com.dawnduskterminal.modules.experiment.registry.ModDataComponents;
-import com.dawnduskterminal.registry.ModCreativeTabs;
+import com.dawnduskterminal.modules.experiment.registry.DataComponentRegistry;
+import com.dawnduskterminal.registry.CreativeTabRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -29,8 +29,8 @@ import java.util.List;
 public final class CreativeTabTests {
     @GameTest(template = "ddt_empty")
     public static void experimentTabSitsRightAfterMainTab(GameTestHelper helper) {
-        CreativeModeTab main = ModCreativeTabs.MAIN.get();
-        CreativeModeTab experiment = ModCreativeTabs.EXPERIMENT_ITEMS.get();
+        CreativeModeTab main = CreativeTabRegistry.MAIN.get();
+        CreativeModeTab experiment = CreativeTabRegistry.EXPERIMENT_ITEMS.get();
         helper.assertTrue(
                 experiment.tabsBefore.contains(DawnDuskTerminal.id("main")),
                 "experiment_items must declare dawnduskterminal:main as a tab before it, got " + experiment.tabsBefore);
@@ -53,7 +53,7 @@ public final class CreativeTabTests {
      */
     @GameTest(template = "ddt_empty")
     public static void experimentTabListsEveryNumberedItemInOrder(GameTestHelper helper) {
-        CreativeModeTab tab = ModCreativeTabs.EXPERIMENT_ITEMS.get();
+        CreativeModeTab tab = CreativeTabRegistry.EXPERIMENT_ITEMS.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
                 FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
         List<ItemStack> listed = List.copyOf(tab.getDisplayItems());
@@ -68,7 +68,7 @@ public final class CreativeTabTests {
             helper.assertTrue(stack.is(expected), "第 " + number + " 格应为 " + expected + "，实际为 " + stack + "。");
             if (number == 42 || number == 79) {
                 helper.assertTrue(
-                        stack.get(ModDataComponents.BOOK_ORIGIN) == ExperimentBookItem.Origin.CHEST,
+                        stack.get(DataComponentRegistry.BOOK_ORIGIN) == ExperimentBookItem.Origin.CHEST,
                         "第 " + number + " 格应当展示书籍原本。");
             }
         }
@@ -85,7 +85,7 @@ public final class CreativeTabTests {
      */
     @GameTest(template = "ddt_empty")
     public static void mainTabListsEveryStoneVariant(GameTestHelper helper) {
-        CreativeModeTab tab = ModCreativeTabs.MAIN.get();
+        CreativeModeTab tab = CreativeTabRegistry.MAIN.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
                 FeatureFlags.VANILLA_SET, true, helper.getLevel().registryAccess()));
         List<Item> listed =

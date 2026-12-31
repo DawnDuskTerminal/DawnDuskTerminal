@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * 当场做掉，所以方块落地就生效
  *
  * <p>客户端那颗 ticker 挂在方块的 {@code getTicker} 上，只负责把场的立方框画出来，与本类的数据无关，
- * 见 {@code world/CubeFieldMarker}
+ * 见 {@code common/CubeFieldMarker}
  */
 public class AntibuilderType2BlockEntity extends BlockEntity {
     public AntibuilderType2BlockEntity(BlockPos pos, BlockState state) {

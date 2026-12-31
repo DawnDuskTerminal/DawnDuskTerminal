@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.experiment.block.entity.Experiment004BlockEntity;
-import com.dawnduskterminal.modules.experiment.content.Experiment004;
+import com.dawnduskterminal.modules.experiment.e004.Experiment004BlockEntity;
+import com.dawnduskterminal.modules.experiment.e004.content.Experiment004;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;

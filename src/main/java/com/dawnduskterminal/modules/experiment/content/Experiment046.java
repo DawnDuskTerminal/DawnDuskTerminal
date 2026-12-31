@@ -1,9 +1,14 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
-import com.dawnduskterminal.modules.equipment.item.CarminiteStaffItem;
+import com.dawnduskterminal.modules.experiment.item.CarminiteStaffItem;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.neoforged.neoforge.event.AnvilUpdateEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 /**
@@ -22,8 +27,19 @@ public final class Experiment046 {
             () -> new CarminiteStaffItem(
                     new Item.Properties().durability(128).attributes(CarminiteStaffItem.createAttributes())));
 
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
-
     private Experiment046() {}
+
+    /** 创造模式下的铁砧会跳过附魔兼容性检查，因此须在计算结果前拒绝权杖的无限附魔。 */
+    public static void onAnvilUpdate(AnvilUpdateEvent event) {
+        if (!event.getLeft().is(ITEM.get())) {
+            return;
+        }
+        for (Holder<Enchantment> enchantment :
+                EnchantmentHelper.getEnchantmentsForCrafting(event.getRight()).keySet()) {
+            if (enchantment.is(Enchantments.INFINITY)) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+    }
 }

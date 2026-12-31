@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.block.entity;
 
 import com.dawnduskterminal.modules.terrain.entity.GhoflowerProjectile;
-import com.dawnduskterminal.registry.ModBlockEntities;
+import com.dawnduskterminal.registry.BlockEntityRegistry;
 import com.dawnduskterminal.world.GhoflowerSight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -102,7 +102,7 @@ public final class SunflowerBlockEntity extends BlockEntity {
     private UUID target;
 
     public SunflowerBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.SUNFLOWER.get(), pos, state);
+        super(BlockEntityRegistry.SUNFLOWER.get(), pos, state);
     }
 
     public int cachedKey() {

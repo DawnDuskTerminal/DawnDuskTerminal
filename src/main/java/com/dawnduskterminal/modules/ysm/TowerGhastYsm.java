@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.ysm;
 
-import com.dawnduskterminal.modules.creature.content.TowerGhast;
+import com.dawnduskterminal.modules.creature.ghast.content.TowerGhast;
 
 import java.util.List;
 import java.util.Map;

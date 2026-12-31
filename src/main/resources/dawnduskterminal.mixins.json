@@ -66,8 +66,6 @@
     "BlockStateUpdateSuppressMixin",
     "LevelShapeUpdateSuppressMixin",
     "FluidStateUpdateSuppressMixin",
-    "FluidWaterfallSpreadMixin",
-    "PortalWaterfallUpdateMixin",
     "PortalFluidLightUpdateMixin",
     "SeekerArrowMixin",
     "GhastlingShouldAttackMixin",
@@ -109,10 +107,6 @@
     "ExperimentArmorGlowMixin",
     "LevelRendererSkyAlignMixin",
     "LevelRendererRainTextureMixin",
-    "PortalWaterfallSurfaceMixin",
-    "PortalWaterfallSectionMixin",
-    "PortalWaterfallLiquidViewMixin",
-    "PortalWaterfallClientUpdateMixin",
     "LevelRendererJukeboxMixin"
   ],
   "injectors": {

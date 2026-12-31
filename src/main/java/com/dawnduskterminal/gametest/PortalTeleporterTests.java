@@ -1,19 +1,19 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.portal.block.NetherGateBlock;
 import com.dawnduskterminal.modules.portal.block.PortalBlock;
 import com.dawnduskterminal.modules.portal.content.NetherGate;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
 import com.dawnduskterminal.modules.portal.content.TwilightPoolPortal;
 import com.dawnduskterminal.modules.portal.logic.PortalShape;
 import com.dawnduskterminal.modules.portal.logic.PortalState;
 import com.dawnduskterminal.modules.portal.logic.PortalTeleporter;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
-import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.AttachmentRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
@@ -121,7 +121,7 @@ public final class PortalTeleporterTests {
             TestPlayer player = returningPlayer(chrono);
             Vec3 origin = new Vec3(CURRENT.getX() + 0.25D, CURRENT.getY(), CURRENT.getZ() + 0.75D);
             player.setData(
-                    ModAttachments.PORTAL_STATE,
+                    AttachmentRegistry.PORTAL_STATE,
                     new PortalState(Level.OVERWORLD.location().toString(), origin.x, origin.y, origin.z));
             // 平坦测试世界处处低于落地下限，回程搜索必然失败并落进不铺平台的分支
             helper.assertTrue(
@@ -150,7 +150,7 @@ public final class PortalTeleporterTests {
             PortalTeleporter.teleportEntity(player);
             assertLanding(helper, player, overworld, CURRENT);
             helper.assertTrue(
-                    player.getData(ModAttachments.PORTAL_STATE).equals(PortalState.empty()),
+                    player.getData(AttachmentRegistry.PORTAL_STATE).equals(PortalState.empty()),
                     "Returning without a record must not create one");
         });
         helper.succeed();
@@ -161,12 +161,12 @@ public final class PortalTeleporterTests {
         withWorlds(helper, (overworld, chrono) -> {
             TestPlayer player = returningPlayer(chrono);
             PortalState state = new PortalState(Level.NETHER.location().toString(), -32.25D, 64.75D, -48.25D);
-            player.setData(ModAttachments.PORTAL_STATE, state);
+            player.setData(AttachmentRegistry.PORTAL_STATE, state);
             prepareLanding(overworld, CURRENT);
             PortalTeleporter.teleportEntity(player);
             assertLanding(helper, player, overworld, CURRENT);
             helper.assertTrue(
-                    player.getData(ModAttachments.PORTAL_STATE).equals(state),
+                    player.getData(AttachmentRegistry.PORTAL_STATE).equals(state),
                     "A dimension mismatch must preserve the existing return record");
         });
         helper.succeed();
@@ -179,7 +179,7 @@ public final class PortalTeleporterTests {
             Vec3 origin = new Vec3(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
             player.setPos(origin);
             player.setData(
-                    ModAttachments.PORTAL_STATE,
+                    AttachmentRegistry.PORTAL_STATE,
                     new PortalState(
                             Level.OVERWORLD.location().toString(), RETURN.getX(), RETURN.getY(), RETURN.getZ()));
             prepareArrivalGroundAt(chrono, CURRENT.below(2));
@@ -188,7 +188,7 @@ public final class PortalTeleporterTests {
                     player.teleports == 1 && player.destination == chrono,
                     "Entering must teleport once to the chrono dimension");
             helper.assertTrue(
-                    player.getData(ModAttachments.PORTAL_STATE)
+                    player.getData(AttachmentRegistry.PORTAL_STATE)
                             .equals(new PortalState(
                                     Level.OVERWORLD.location().toString(), origin.x, origin.y, origin.z)),
                     "Entering must remember the original dimension and exact coordinates");
@@ -208,7 +208,7 @@ public final class PortalTeleporterTests {
         withWorlds(helper, (overworld, chrono) -> {
             prepareArrivalGroundAt(chrono, CURRENT.below(1));
             overworld.setBlockAndUpdate(CURRENT.below(), Blocks.STONE.defaultBlockState());
-            overworld.setBlockAndUpdate(CURRENT, PortalFluidBlock.BLOCK.get().defaultBlockState());
+            overworld.setBlockAndUpdate(CURRENT, UnstableLiquid.BLOCK.get().defaultBlockState());
             TestPlayer player = new TestPlayer(overworld);
             player.setPos(CURRENT.getX() + 0.5D, CURRENT.getY() + 0.25D, CURRENT.getZ() + 0.5D);
             BlockPos.MutableBlockPos touched =
@@ -269,7 +269,7 @@ public final class PortalTeleporterTests {
                     new ItemStack(Materials.ENCASED_DUST.get()));
             PortalBlock.tryIgnite(overworld, pool, item);
             helper.assertTrue(
-                    overworld.getBlockState(pool).is(PortalFluidBlock.BLOCK.get()),
+                    overworld.getBlockState(pool).is(UnstableLiquid.BLOCK.get()),
                     "The overworld water pool must open a portal");
             prepareArrivalGroundAt(chrono, chronoBase);
 
@@ -333,7 +333,7 @@ public final class PortalTeleporterTests {
     public static void arrivalGateAvoidsOceanSurface(GameTestHelper helper) {
         withWorlds(helper, (overworld, chrono) -> {
             BlockPos base = CURRENT.below(2);
-            BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+            BlockState portal = UnstableLiquid.BLOCK.get().defaultBlockState();
             for (int dx = -6; dx <= 6; dx++) {
                 for (int dz = -6; dz <= 6; dz++) {
                     BlockPos pos = base.offset(dx, 0, dz);
@@ -369,7 +369,7 @@ public final class PortalTeleporterTests {
                     player.teleports == 1 && player.destination == chrono,
                     "The arrival must still find the land beside the ocean");
             helper.assertTrue(
-                    chrono.getBlockState(base).is(PortalFluidBlock.BLOCK.get()),
+                    chrono.getBlockState(base).is(UnstableLiquid.BLOCK.get()),
                     "The arrival gate must not be built on the ocean column at the origin");
             helper.assertTrue(
                     player.landing != null
@@ -403,7 +403,7 @@ public final class PortalTeleporterTests {
     public static void arrivalGateFallsBackToSolidPlatformOverOcean(GameTestHelper helper) {
         withWorlds(helper, (overworld, chrono) -> {
             BlockPos base = CURRENT.below(2);
-            BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+            BlockState portal = UnstableLiquid.BLOCK.get().defaultBlockState();
             for (int dx = -64; dx <= 64; dx++) {
                 for (int dz = -64; dz <= 64; dz++) {
                     chrono.setBlockAndUpdate(base.offset(dx, 0, dz), portal);
@@ -452,15 +452,15 @@ public final class PortalTeleporterTests {
     }
 
     @GameTest(template = "ddt_empty", batch = "portal_teleporter")
-    public static void arrivalPortalIsBuiltBesideTerrainPortalFluid(GameTestHelper helper) {
+    public static void arrivalPortalIsBuiltBesideTerrainUnstableLiquid(GameTestHelper helper) {
         withWorlds(helper, (overworld, chrono) -> {
             TestPlayer player = new TestPlayer(overworld);
             player.setPos(CURRENT.getX() + 0.25D, CURRENT.getY() + 0.75D, CURRENT.getZ() + 0.75D);
             BlockPos base = CURRENT.below(2);
             prepareArrivalGroundAt(chrono, base);
-            // 晨昏线的天然液体就是传送门流体：在门位旁放一片超过水池上限、有地基和可种植池边的液体，
+            // 晨昏线的天然液体就是不稳定液体：在门位旁放一片超过水池上限、有地基和可种植池边的液体，
             // 它不能把到达门误认成已有门池
-            fillTerrainPortalFluid(chrono, base, base.offset(-8, 0, 0));
+            fillTerrainUnstableLiquid(chrono, base, base.offset(-8, 0, 0));
             PortalTeleporter.teleportEntity(player);
             assertArrivalGate(helper, chrono, base);
             assertOnGrassRing(helper, chrono, player, base);
@@ -500,7 +500,7 @@ public final class PortalTeleporterTests {
             var line = ChronoLineState.serverLine();
             BlockPos landing = BlockPos.containing(line.originX(), 64, line.originZ());
             prepareLanding(chrono, landing);
-            PortalState before = player.getData(ModAttachments.PORTAL_STATE);
+            PortalState before = player.getData(AttachmentRegistry.PORTAL_STATE);
             try {
                 int result = overworld
                         .getServer()
@@ -513,7 +513,7 @@ public final class PortalTeleporterTests {
             }
             assertLanding(helper, player, chrono, landing);
             helper.assertTrue(
-                    player.getData(ModAttachments.PORTAL_STATE).equals(before),
+                    player.getData(AttachmentRegistry.PORTAL_STATE).equals(before),
                     "The management command must not overwrite the portal return record");
         });
         helper.succeed();
@@ -575,7 +575,7 @@ public final class PortalTeleporterTests {
                         for (int z = 0; z < 2; z++)
                             chrono.setBlockAndUpdate(
                                     natural.offset(x, 0, z),
-                                    PortalFluidBlock.BLOCK.get().defaultBlockState());
+                                    UnstableLiquid.BLOCK.get().defaultBlockState());
                     touchGate(helper, chrono, natural, overworld);
                     var homePool = pool.north(8);
                     buildFlowerPool(chrono, homePool);
@@ -824,7 +824,7 @@ public final class PortalTeleporterTests {
         TestPlayer player = new TestPlayer(level);
         player.setPos(CURRENT.getX() + 0.25D, CURRENT.getY(), CURRENT.getZ() + 0.75D);
         player.setData(
-                ModAttachments.PORTAL_STATE,
+                AttachmentRegistry.PORTAL_STATE,
                 new PortalState(Level.OVERWORLD.location().toString(), -32.25D, 64.75D, -48.25D));
         return player;
     }
@@ -852,14 +852,14 @@ public final class PortalTeleporterTests {
     }
 
     /**
-     * 在门位旁铺一片 9 乘 9 的传送门流体，池底为霞土、池边为霞草。
+     * 在门位旁铺一片 9 乘 9 的不稳定液体，池底为霞土、池边为霞草。
      * 池内 81 格超过 {@code MAX_WATER} 的 64 格，且地基与池边都合格，因此唯一让
      * {@code isUsablePool} 拒绝它的理由就是水池上限
      */
-    private static void fillTerrainPortalFluid(TrackingLevel level, BlockPos base, BlockPos centre) {
+    private static void fillTerrainUnstableLiquid(TrackingLevel level, BlockPos base, BlockPos centre) {
         BlockState grass = RosyGround.ROSY_GRASS.get().defaultBlockState();
         BlockState dirt = RosyGround.ROSY_DIRT.get().defaultBlockState();
-        BlockState portal = PortalFluidBlock.BLOCK.get().defaultBlockState();
+        BlockState portal = UnstableLiquid.BLOCK.get().defaultBlockState();
         for (int dx = -5; dx <= 5; dx++) {
             for (int dz = -5; dz <= 5; dz++) {
                 boolean pool = dx >= -4 && dx <= 4 && dz >= -4 && dz <= 4;
@@ -878,7 +878,7 @@ public final class PortalTeleporterTests {
                 BlockPos floor = base.offset(dx, 0, dz);
                 if (pool) {
                     helper.assertTrue(
-                            level.getBlockState(floor).is(PortalFluidBlock.BLOCK.get())
+                            level.getBlockState(floor).is(UnstableLiquid.BLOCK.get())
                                     && PortalShape.isCompletePortalPart(level, floor),
                             "The arrival gate must be a complete 2 by 2 portal at " + floor);
                     helper.assertTrue(
@@ -970,19 +970,19 @@ public final class PortalTeleporterTests {
         try (var storage = LevelStorageSource.createDefault(Files.createTempDirectory("ddt-r01-worlds-"))
                         .createAccess("portal");
                 var overworld = new TrackingLevel(original, storage, Level.OVERWORLD);
-                var chrono = new TrackingLevel(original, storage, ModDimensions.CHRONO, stem)) {
+                var chrono = new TrackingLevel(original, storage, DimensionRegistry.CHRONO, stem)) {
             var levels = server.forgeGetWorldMap();
             ServerLevel previousOverworld = levels.put(Level.OVERWORLD, overworld);
-            ServerLevel previousChrono = levels.put(ModDimensions.CHRONO, chrono);
+            ServerLevel previousChrono = levels.put(DimensionRegistry.CHRONO, chrono);
             server.markWorldsDirty();
             try {
                 test.accept(overworld, chrono);
             } finally {
                 levels.put(Level.OVERWORLD, previousOverworld);
                 if (previousChrono == null) {
-                    levels.remove(ModDimensions.CHRONO);
+                    levels.remove(DimensionRegistry.CHRONO);
                 } else {
-                    levels.put(ModDimensions.CHRONO, previousChrono);
+                    levels.put(DimensionRegistry.CHRONO, previousChrono);
                 }
                 server.markWorldsDirty();
             }

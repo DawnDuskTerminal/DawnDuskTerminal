@@ -1,7 +1,7 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.machine.content.ScorchingTwilight;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.terrain.content.BlazingBlock;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.ChaosStone;
@@ -27,7 +27,7 @@ public final class FluidReactionTests {
 
     @GameTest(template = "ddt_empty")
     public static void portalFluidWithWater(GameTestHelper helper) {
-        helper.setBlock(PORTAL, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(PORTAL, UnstableLiquid.BLOCK.get());
         helper.setBlock(PORTAL.east(), Blocks.WATER);
         helper.assertBlockPresent(CanopyFrost.FRAGILE_CANOPY.get(), PORTAL);
         helper.assertBlockPresent(Blocks.WATER, PORTAL.east());
@@ -36,7 +36,7 @@ public final class FluidReactionTests {
 
     @GameTest(template = "ddt_empty")
     public static void portalFluidWithLava(GameTestHelper helper) {
-        helper.setBlock(PORTAL, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(PORTAL, UnstableLiquid.BLOCK.get());
         helper.setBlock(PORTAL.east(), Blocks.LAVA);
         helper.assertBlockPresent(ChaosStone.CHAOS_STONE.get(), PORTAL);
         helper.assertBlockPresent(Blocks.LAVA, PORTAL.east());
@@ -44,18 +44,18 @@ public final class FluidReactionTests {
     }
 
     @GameTest(template = "ddt_empty")
-    public static void portalFluidWithScorchingTwilight(GameTestHelper helper) {
-        helper.setBlock(PORTAL, PortalFluidBlock.BLOCK.get());
-        helper.setBlock(PORTAL.east(), ScorchingTwilight.BLOCK.get());
+    public static void portalFluidWithPassionateTwilight(GameTestHelper helper) {
+        helper.setBlock(PORTAL, UnstableLiquid.BLOCK.get());
+        helper.setBlock(PORTAL.east(), PassionateTwilight.BLOCK.get());
         helper.assertBlockPresent(TerrainStones.CANOPY_STONE.get(), PORTAL);
-        helper.assertBlockPresent(ScorchingTwilight.BLOCK.get(), PORTAL.east());
+        helper.assertBlockPresent(PassionateTwilight.BLOCK.get(), PORTAL.east());
         helper.succeed();
     }
 
-    /** enthu_fluid 加水生成极光方块，取不到暮色森林时退化为炽热方块 */
+    /** passionate_twilight 加水生成极光方块，取不到暮色森林时退化为炽热方块 */
     @GameTest(template = "ddt_empty")
     public static void scorchingTwilightWithWater(GameTestHelper helper) {
-        helper.setBlock(PORTAL, ScorchingTwilight.BLOCK.get());
+        helper.setBlock(PORTAL, PassionateTwilight.BLOCK.get());
         helper.setBlock(PORTAL.east(), Blocks.WATER);
         helper.assertBlockPresent(FluidReactions.auroraBlock(), PORTAL);
         helper.assertBlockPresent(Blocks.WATER, PORTAL.east());
@@ -64,7 +64,7 @@ public final class FluidReactionTests {
 
     @GameTest(template = "ddt_empty")
     public static void scorchingTwilightWithLava(GameTestHelper helper) {
-        helper.setBlock(PORTAL, ScorchingTwilight.BLOCK.get());
+        helper.setBlock(PORTAL, PassionateTwilight.BLOCK.get());
         helper.setBlock(PORTAL.east(), Blocks.LAVA);
         helper.assertBlockPresent(BlazingBlock.BLAZING_BLOCK.get(), PORTAL);
         helper.assertBlockPresent(Blocks.LAVA, PORTAL.east());
@@ -74,16 +74,16 @@ public final class FluidReactionTests {
     /** 流动的水与水源反应完全一致（不区分源与流动） */
     @GameTest(template = "ddt_empty")
     public static void portalFluidWithFlowingWater(GameTestHelper helper) {
-        helper.setBlock(PORTAL, PortalFluidBlock.BLOCK.get());
+        helper.setBlock(PORTAL, UnstableLiquid.BLOCK.get());
         helper.setBlock(PORTAL.east(), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 5));
         helper.assertBlockPresent(CanopyFrost.FRAGILE_CANOPY.get(), PORTAL);
         helper.succeed();
     }
 
-    /** 流动的传送门流体和源方块一样会触发反应 */
+    /** 流动的不稳定液体和源方块一样会触发反应 */
     @GameTest(template = "ddt_empty")
-    public static void flowingPortalFluidWithWater(GameTestHelper helper) {
-        helper.setBlock(PORTAL, PortalFluidBlock.BLOCK.get().defaultBlockState().setValue(LiquidBlock.LEVEL, 5));
+    public static void flowingUnstableLiquidWithWater(GameTestHelper helper) {
+        helper.setBlock(PORTAL, UnstableLiquid.BLOCK.get().defaultBlockState().setValue(LiquidBlock.LEVEL, 5));
         helper.setBlock(PORTAL.east(), Blocks.WATER);
         helper.assertBlockPresent(CanopyFrost.FRAGILE_CANOPY.get(), PORTAL);
         helper.succeed();

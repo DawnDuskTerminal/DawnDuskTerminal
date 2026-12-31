@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.client.model.VerticalConnection;
-import com.dawnduskterminal.modules.experiment.content.Experiment010;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.modules.experiment.e010.content.Experiment010;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.terrain.content.TowerWood;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,7 +29,7 @@ public final class Experiment010Tests {
         var pos = helper.absolutePos(CENTER);
         helper.setBlock(CENTER, state);
         helper.assertTrue(
-                ModExperiments.behaviorItems().get(10) == Experiment010.ITEM
+                ExperimentRegistry.behaviorItems().get(10) == Experiment010.ITEM
                         && block.asItem() == Experiment010.ITEM.get(),
                 "010 must place its own block");
         helper.assertTrue(block.getExplosionResistance() == 1200.0F, "Incorrect cage blast resistance");

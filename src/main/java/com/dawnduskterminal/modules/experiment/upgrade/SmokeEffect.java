@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.upgrade;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModEffects;
+import com.dawnduskterminal.registry.EffectRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
@@ -68,7 +68,7 @@ public final class SmokeEffect extends MobEffect {
                 || !(event.getEntity() instanceof Projectile shot)
                 || UpgradeCombat.alreadyFired(shot)
                 || !(shot.getOwner() instanceof LivingEntity owner)
-                || !owner.hasEffect(ModEffects.SMOKE)) return;
+                || !owner.hasEffect(EffectRegistry.SMOKE)) return;
         Vec3 motion = shot.getDeltaMovement();
         if (motion.lengthSqr() < 1.0E-8) return;
         Vec3 scattered = shot.getMovementToShoot(motion.x, motion.y, motion.z, 1.0F, INACCURACY);

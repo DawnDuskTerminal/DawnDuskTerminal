@@ -1,9 +1,9 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.LivingArmor;
-import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
-import com.dawnduskterminal.modules.creature.entity.LivingArmorLoadout;
+import com.dawnduskterminal.modules.creature.livingarmor.LivingArmorEntity;
+import com.dawnduskterminal.modules.creature.livingarmor.LivingArmorLoadout;
+import com.dawnduskterminal.modules.creature.livingarmor.content.LivingArmor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;

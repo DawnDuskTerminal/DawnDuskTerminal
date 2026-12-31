@@ -3,9 +3,9 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
 import com.dawnduskterminal.modules.equipment.entity.StringFishingHook;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
-import com.dawnduskterminal.registry.ModParticles;
+import com.dawnduskterminal.registry.ParticleRegistry;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -139,7 +139,7 @@ public final class StringFishingRodTests {
 
     @GameTest(template = "ddt_empty", skyAccess = true, timeoutTicks = 120)
     public static void offhandStringRodCatchesPortalLoot(GameTestHelper helper) {
-        checkCatch(helper, PortalFluidBlock.BLOCK.get(), InteractionHand.OFF_HAND);
+        checkCatch(helper, UnstableLiquid.BLOCK.get(), InteractionHand.OFF_HAND);
     }
 
     @GameTest(template = "ddt_empty", skyAccess = true, timeoutTicks = 120)
@@ -151,12 +151,12 @@ public final class StringFishingRodTests {
     public static void fishingParticlesFollowTheFluid(GameTestHelper helper) {
         checkFeedback(
                 helper,
-                PortalFluidBlock.BLOCK.get(),
+                UnstableLiquid.BLOCK.get(),
                 SoundEvents.ENDERMAN_TELEPORT,
                 Set.of(
-                        ModParticles.PORTAL_RAIN.get(),
-                        ModParticles.PORTAL_FISHING.get(),
-                        ModParticles.PORTAL_BUBBLE.get()));
+                        ParticleRegistry.PORTAL_RAIN.get(),
+                        ParticleRegistry.PORTAL_FISHING.get(),
+                        ParticleRegistry.PORTAL_BUBBLE.get()));
         checkFeedback(
                 helper,
                 Blocks.WATER,
@@ -205,7 +205,7 @@ public final class StringFishingRodTests {
 
     @GameTest(template = "ddt_empty")
     public static void vanillaCastIgnoresStringRodInOtherHand(GameTestHelper helper) {
-        var player = preparePool(helper, PortalFluidBlock.BLOCK.get());
+        var player = preparePool(helper, UnstableLiquid.BLOCK.get());
         player.setItemInHand(InteractionHand.OFF_HAND, StringFishingRod.ITEM.toStack());
         FishingHook hook = cast(helper, player, Items.FISHING_ROD, InteractionHand.MAIN_HAND);
         helper.assertFalse(StringFishingHook.isCast(player, player.getOffhandItem()), "副手的弦制钓鱼竿应当保持收竿状态。");

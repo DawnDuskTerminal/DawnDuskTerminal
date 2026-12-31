@@ -79,7 +79,8 @@ public class FairyDianthusBlock extends AbstractFairyDianthusBlock {
         }
     }
 
-    public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
+    public static final String PART_NAME = "part";
+    public static final EnumProperty<Part> PART = EnumProperty.create(PART_NAME, Part.class);
 
     public FairyDianthusBlock(Properties properties) {
         super(properties);

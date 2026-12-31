@@ -1,9 +1,9 @@
 package com.dawnduskterminal.modules.terrain.block;
 
-import com.dawnduskterminal.modules.experiment.content.Experiment052;
-import com.dawnduskterminal.modules.experiment.content.Experiment065;
-import com.dawnduskterminal.modules.experiment.content.Experiment069;
-import com.dawnduskterminal.modules.experiment.content.Experiment076;
+import com.dawnduskterminal.modules.experiment.e052.content.Experiment052;
+import com.dawnduskterminal.modules.experiment.e065.content.Experiment065;
+import com.dawnduskterminal.modules.experiment.e069.content.Experiment069;
+import com.dawnduskterminal.modules.experiment.e076.content.Experiment076;
 import com.dawnduskterminal.modules.machine.content.AntibuildBlockType2;
 import com.dawnduskterminal.modules.machine.content.AntibuilderType2;
 import com.dawnduskterminal.modules.machine.content.DroneBuilt;

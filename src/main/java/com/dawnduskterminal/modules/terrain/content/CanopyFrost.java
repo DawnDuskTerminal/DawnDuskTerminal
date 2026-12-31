@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.terrain.content;
 
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.BLOCKS;
-import static com.dawnduskterminal.modules.terrain.registry.ModTerrain.ITEMS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.terrain.registry.TerrainRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.terrain.TerrainProperties;
 import com.dawnduskterminal.modules.terrain.block.CanopyFrostLayerBlock;
@@ -45,7 +45,7 @@ public final class CanopyFrost {
                     .sound(SoundType.GLASS)
                     .noOcclusion());
 
-    // 原版雪层在方块光照高于 11 时融化。苍穹霜需保留在发光的传送门流体岸边。
+    // 原版雪层在方块光照高于 11 时融化。苍穹霜需保留在发光的不稳定液体岸边。
     public static final DeferredBlock<CanopyFrostLayerBlock> CANOPY_FROST =
             BLOCKS.registerBlock("canopy_frost", CanopyFrostLayerBlock::new, TerrainProperties.snowLayer());
 

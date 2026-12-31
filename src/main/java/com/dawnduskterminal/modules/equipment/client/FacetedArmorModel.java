@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.equipment.client;
 
-import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
+import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.PartPose;
@@ -28,7 +28,7 @@ public final class FacetedArmorModel implements IClientItemExtensions {
     private FacetedArmorModel() {}
 
     public static void register(RegisterClientExtensionsEvent event) {
-        Item[] armor = ModEquipment.sets().get("hui").items().stream()
+        Item[] armor = EquipmentRegistry.sets().get("hui").items().stream()
                 .map(holder -> holder.get())
                 .filter(ArmorItem.class::isInstance)
                 .toArray(Item[]::new);

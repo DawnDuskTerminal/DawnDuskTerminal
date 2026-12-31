@@ -5,7 +5,7 @@ import com.dawnduskterminal.modules.terrain.block.MimicBlock;
 import com.dawnduskterminal.modules.terrain.content.Lichen;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.ore.content.OverworldOres;
-import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -59,7 +59,7 @@ public final class MimicTests {
     public static void mimicsShareTheirDisguiseWithinEightBlockRegions(GameTestHelper helper) {
         BlockState shallow = placeMimic(helper, new BlockPos(3, 3, 3), TerrainStones.CANOPY_STONE.get());
         BlockState deep = placeMimic(helper, new BlockPos(10, 3, 10), TerrainStones.CHARNOCKITE.get());
-        var ores = ModChronoOres.canopyStoneOres();
+        var ores = ChronoOreRegistry.canopyStoneOres();
         // 使用无矿石的视图检查原点两侧的绝对坐标，避免读取测试模板以外的区块。
         var level = EmptyBlockGetter.INSTANCE;
         for (BlockPos region : BlockPos.betweenClosed(-1, -1, -1, 1, 1, 1)) {

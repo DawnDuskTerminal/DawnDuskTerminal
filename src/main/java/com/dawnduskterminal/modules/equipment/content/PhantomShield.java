@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.equipment.content;
 
-import static com.dawnduskterminal.modules.equipment.registry.ModEquipment.ITEMS;
+import static com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.equipment.item.PhantomShieldItem;
 import net.minecraft.core.component.DataComponents;

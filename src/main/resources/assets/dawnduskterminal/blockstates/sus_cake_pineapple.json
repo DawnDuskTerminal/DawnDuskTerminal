@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "slices=8": {
+      "model": "dawnduskterminal:block/sus_cake_pineapple_8_8"
+    },
+    "slices=7": {
+      "model": "dawnduskterminal:block/sus_cake_pineapple_7_8"
+    },
+    "slices=6": {
+      "model": "dawnduskterminal:block/sus_cake_pineapple_6_8"
+    },
+    "slices=5": {
+      "model": "dawnduskterminal:block/sus_cake_pineapple_5_8"
+    },
+    "slices=4": {
+      "model": "dawnduskterminal:block/sus_cake_pineapple_4_8"
+    },
+    "slices=3": {
+      "model": "dawnduskterminal:block/sus_cake_pineapple_3_8"
+    },
+    "slices=2": {
+      "model": "dawnduskterminal:block/sus_cake_pineapple_2_8"
+    },
+    "slices=1": {
+      "model": "dawnduskterminal:block/sus_cake_pineapple_1_8"
+    }
+  }
+}

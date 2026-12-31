@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.machine.content;
 
-import static com.dawnduskterminal.modules.machine.registry.ModMachines.BLOCKS;
+import static com.dawnduskterminal.modules.machine.registry.MachineRegistry.BLOCKS;
 
 import com.dawnduskterminal.modules.machine.block.CarminiteFireBlock;
 import net.minecraft.world.level.block.SoundType;

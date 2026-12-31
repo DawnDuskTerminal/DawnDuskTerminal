@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "slices=8": {
+      "model": "dawnduskterminal:block/sus_cake_red_velvet_8_8"
+    },
+    "slices=7": {
+      "model": "dawnduskterminal:block/sus_cake_red_velvet_7_8"
+    },
+    "slices=6": {
+      "model": "dawnduskterminal:block/sus_cake_red_velvet_6_8"
+    },
+    "slices=5": {
+      "model": "dawnduskterminal:block/sus_cake_red_velvet_5_8"
+    },
+    "slices=4": {
+      "model": "dawnduskterminal:block/sus_cake_red_velvet_4_8"
+    },
+    "slices=3": {
+      "model": "dawnduskterminal:block/sus_cake_red_velvet_3_8"
+    },
+    "slices=2": {
+      "model": "dawnduskterminal:block/sus_cake_red_velvet_2_8"
+    },
+    "slices=1": {
+      "model": "dawnduskterminal:block/sus_cake_red_velvet_1_8"
+    }
+  }
+}

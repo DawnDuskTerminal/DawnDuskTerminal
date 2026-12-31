@@ -4,7 +4,7 @@ import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.ore.content.OverworldOres;
 import com.dawnduskterminal.modules.terrain.ore.content.OwnOres;
-import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -36,14 +36,15 @@ import java.util.function.Supplier;
 
 public final class MimicBlock extends MultifaceBlock implements SimpleWaterloggedBlock {
     public static final MapCodec<MimicBlock> CODEC = simpleCodec(MimicBlock::new);
-    public static final BooleanProperty DEEP = BooleanProperty.create("deep");
+    public static final String DEEP_NAME = "deep";
+    public static final BooleanProperty DEEP = BooleanProperty.create(DEEP_NAME);
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final TagKey<Block> SUPPORTS =
             TagKey.create(Registries.BLOCK, DawnDuskTerminal.id("mimic_supports"));
     private static final TagKey<Block> ORE_SUPPORTS =
             TagKey.create(Registries.BLOCK, DawnDuskTerminal.id("mimic_ores"));
 
-    private static final List<Supplier<? extends Block>> SHALLOW_ORES = ModChronoOres.canopyStoneOres();
+    private static final List<Supplier<? extends Block>> SHALLOW_ORES = ChronoOreRegistry.canopyStoneOres();
 
     private static final List<Supplier<? extends Block>> DEEP_ORES = List.of(
             OverworldOres.CHARNOCKITE_COPPER_ORE,

@@ -2,7 +2,7 @@
   "parent": "dawnduskterminal:hire",
   "display": {
     "icon": {
-      "id": "dawnduskterminal:sus_bloodorange_cake"
+      "id": "dawnduskterminal:sus_cake_blood_orange"
     },
     "title": {
       "translate": "advancements.dawnduskterminal.ally.title"

@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
+import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
 import com.dawnduskterminal.modules.experiment.content.Experiment020;
 import com.dawnduskterminal.world.HuiArmor;
 import net.minecraft.core.BlockPos;
@@ -25,7 +25,7 @@ import twilightforest.init.TFBlocks;
 public final class HuiArmorTests {
     private static Player armored(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        var items = ModEquipment.sets().get("hui").items();
+        var items = EquipmentRegistry.sets().get("hui").items();
         var slots =
                 new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         for (int i = 0; i < slots.length; i++)

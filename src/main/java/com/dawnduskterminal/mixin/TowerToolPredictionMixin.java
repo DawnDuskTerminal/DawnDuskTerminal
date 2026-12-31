@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
+import com.dawnduskterminal.modules.experiment.e069.Experiment069Field;
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeTools;
-import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

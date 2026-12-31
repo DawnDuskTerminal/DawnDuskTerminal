@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.BLOCKS;
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.experiment.block.Experiment019Block;
 import net.minecraft.world.item.BlockItem;
@@ -61,9 +61,6 @@ public final class Experiment019 {
 
     /** 试验物品 019：那丛植物的物品形态，放下来就是 {@link #BLOCK} */
     public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK);
-
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
 
     private Experiment019() {}
 }

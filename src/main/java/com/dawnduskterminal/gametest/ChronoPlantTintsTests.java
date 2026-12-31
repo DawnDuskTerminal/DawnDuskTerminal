@@ -52,7 +52,7 @@ public final class ChronoPlantTintsTests {
             "frozen_ocean",
             "deep_frozen_ocean");
 
-    /** 河海类的紫色必须与 portal_fluid 的浸没雾色同一个值：0x7F159E（127, 21, 158） */
+    /** 河海类的紫色必须与 unstable_liquid 的浸没雾色同一个值：0x7F159E（127, 21, 158） */
     private static final int PORTAL_FOG = 0x7F159E;
 
     /**
@@ -137,9 +137,9 @@ public final class ChronoPlantTintsTests {
         helper.succeed();
     }
 
-    /** 两条河与九个海洋：草与树叶都固定 portal_fluid 的雾色，原色不参与计算 */
+    /** 两条河与九个海洋：草与树叶都固定 unstable_liquid 的雾色，原色不参与计算 */
     @GameTest(template = "ddt_empty")
-    public static void riversAndOceansUseThePortalFluidFogColour(GameTestHelper helper) {
+    public static void riversAndOceansUseTheUnstableLiquidFogColour(GameTestHelper helper) {
         helper.assertTrue(
                 ChronoPlantTints.PURPLE == PORTAL_FOG,
                 "the river and ocean tint must be the portal fluid fog colour " + Integer.toHexString(PORTAL_FOG)

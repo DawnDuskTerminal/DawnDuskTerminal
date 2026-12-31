@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.equipment.item;
 
 import com.dawnduskterminal.modules.equipment.network.WhiteLandHolySwordPayload;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -149,7 +149,7 @@ public final class WhiteLandHolySwordItem extends SwordItem {
         Vec3 tip = flight.getLocation();
         var source =
                 new DamageSource(
-                        server.registryAccess().holderOrThrow(ModDamageTypes.WHITE_LAND_HOLY_SWORD),
+                        server.registryAccess().holderOrThrow(DamageTypeRegistry.WHITE_LAND_HOLY_SWORD),
                         player,
                         player,
                         from) {

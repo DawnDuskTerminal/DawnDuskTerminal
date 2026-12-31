@@ -2,7 +2,7 @@
   "parent": "dawnduskterminal:canopy_ingot",
   "display": {
     "icon": {
-      "id": "dawnduskterminal:portal_bucket"
+      "id": "dawnduskterminal:unstable_liquid_bucket"
     },
     "title": {
       "translate": "advancements.dawnduskterminal.jar.title"
@@ -18,7 +18,7 @@
       "conditions": {
         "items": [
           {
-            "items": "dawnduskterminal:portal_bucket"
+            "items": "dawnduskterminal:unstable_liquid_bucket"
           }
         ]
       }

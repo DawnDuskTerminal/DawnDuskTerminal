@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.experiment.world.CageWander;
+import com.dawnduskterminal.modules.experiment.e010.CageWander;
 import net.minecraft.world.entity.monster.Ghast;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;

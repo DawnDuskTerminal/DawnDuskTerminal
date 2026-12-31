@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.machine.content;
 
-import static com.dawnduskterminal.modules.machine.registry.ModMachines.ITEMS;
+import static com.dawnduskterminal.modules.machine.registry.MachineRegistry.ITEMS;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;

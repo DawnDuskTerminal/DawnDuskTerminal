@@ -1,8 +1,8 @@
 package com.dawnduskterminal.client;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.ChronoMusicRegion;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -15,9 +15,9 @@ import net.neoforged.neoforge.client.event.SelectMusicEvent;
 
 /** 背景音乐由原版音乐管理器播放，场景变化只影响下一次抽取。 */
 public final class ChronoMusic {
-    private static final Music GENERAL = Musics.createGameMusic(ModSounds.MUSIC_GENERAL);
+    private static final Music GENERAL = Musics.createGameMusic(SoundRegistry.MUSIC_GENERAL);
     private static final RandomSource RANDOM = RandomSource.create();
-    private static final Music FIRST_SUN = new Music(ModSounds.MUSIC_FIRST_SUN, 0, 0, false);
+    private static final Music FIRST_SUN = new Music(SoundRegistry.MUSIC_FIRST_SUN, 0, 0, false);
     private static final FirstSunTransition TRANSITION = new FirstSunTransition();
 
     private ChronoMusic() {}
@@ -35,7 +35,7 @@ public final class ChronoMusic {
         SoundInstance playing = event.getPlayingMusic();
         if (client.player == null
                 || client.level == null
-                || !client.level.dimension().equals(ModDimensions.CHRONO)) {
+                || !client.level.dimension().equals(DimensionRegistry.CHRONO)) {
             if (playing != null && (TRANSITION.fading() || isChronoMusic(playing))) {
                 event.setMusic(null);
             }
@@ -65,7 +65,7 @@ public final class ChronoMusic {
                     return;
                 }
                 var region = ChronoMusicRegion.at(client.level, client.player.blockPosition());
-                var pool = Util.getRandom(ModSounds.musicPools(region), RANDOM);
+                var pool = Util.getRandom(SoundRegistry.musicPools(region), RANDOM);
                 event.setMusic(Musics.createGameMusic(pool));
             }
         }

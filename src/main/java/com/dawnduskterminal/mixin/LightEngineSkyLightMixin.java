@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import com.dawnduskterminal.world.ChronoLine;
 import com.dawnduskterminal.world.ChronoLineState;
 import com.dawnduskterminal.world.ChronoSkyLight;
@@ -42,7 +42,7 @@ public abstract class LightEngineSkyLightMixin {
         // 缓存能成立是因为光照引擎按维度各建一套，chunkSource 的 level 不会中途换维度
         this.ddt$chronoResolved = true;
         this.ddt$cachedLevel = this.chunkSource.getLevel() instanceof Level level ? level : null;
-        this.ddt$chrono = this.ddt$cachedLevel != null && this.ddt$cachedLevel.dimension() == ModDimensions.CHRONO;
+        this.ddt$chrono = this.ddt$cachedLevel != null && this.ddt$cachedLevel.dimension() == DimensionRegistry.CHRONO;
     }
 
     @Unique

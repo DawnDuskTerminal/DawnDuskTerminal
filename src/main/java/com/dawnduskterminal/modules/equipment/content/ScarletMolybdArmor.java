@@ -1,9 +1,9 @@
 package com.dawnduskterminal.modules.equipment.content;
 
-import static com.dawnduskterminal.modules.equipment.registry.ModEquipment.ITEMS;
+import static com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.equipment.item.ScarletMolybdArmorItem;
-import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
+import com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -13,7 +13,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
  */
 public final class ScarletMolybdArmor {
 
-    /** 这一档护甲的耐久倍率，数值与 {@code ModArmorMaterials} 里那套一致 */
+    /** 这一档护甲的耐久倍率，数值与 {@code ArmorMaterialRegistry} 里那套一致 */
     private static final int DURABILITY_FACTOR = 37;
 
     /** 四件的注册名前缀，部位名由 {@link ArmorItem.Type#getName()} 补上 */
@@ -29,7 +29,7 @@ public final class ScarletMolybdArmor {
         return ITEMS.register(
                 ID + "_" + type.getName(),
                 () -> new ScarletMolybdArmorItem(
-                        ModArmorMaterials.SCARLET_MOLYBDENUM,
+                        ArmorMaterialRegistry.SCARLET_MOLYBDENUM,
                         type,
                         new Item.Properties().durability(type.getDurability(DURABILITY_FACTOR))));
     }

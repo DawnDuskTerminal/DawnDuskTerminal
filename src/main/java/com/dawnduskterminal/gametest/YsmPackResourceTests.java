@@ -20,7 +20,7 @@ import com.dawnduskterminal.modules.ysm.StringYsm;
 import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * 实体模型与动画在 jar 里齐不齐、能不能被解析
@@ -70,6 +71,14 @@ public final class YsmPackResourceTests {
         checkBinding(helper, VirtualImageYsm.MAIN, 1);
         checkBinding(helper, ExpowheelYsm.MAIN, 1);
         checkBinding(helper, Experiment057BladeYsm.MAIN, 1);
+        for (YsmModel appearance : ForestRangerYsm.APPEARANCES) {
+            helper.assertTrue(
+                    YsmModel.builtIn(appearance.id()) == ForestRangerYsm.MAIN,
+                    "森林游侠的外观未映射到默认模型：" + appearance.geometry());
+        }
+        for (YsmModel form : List.of(StringYsm.MAIN, StringYsm.LARGE)) {
+            helper.assertTrue(YsmModel.builtIn(form.id()) == StringYsm.MAIN, "弦的形态未映射到默认模型：" + form.geometry());
+        }
         helper.succeed();
     }
 
@@ -101,8 +110,8 @@ public final class YsmPackResourceTests {
         checkGeometry(helper, packFile("tower_ghast", "models/main.json"));
         checkAnimations(helper, packFile("tower_ghast", "animations/main.animation.json"), 50);
         checkAnimations(helper, packFile("tower_ghast", "animations/extra.animation.json"), 22);
-        helper.assertTrue(ModSounds.TowerGhastVoices.EVENTS.size() == 12, "高塔恶魂应包含十二条手动语音。");
-        for (var sound : ModSounds.TowerGhastVoices.EVENTS.values()) {
+        helper.assertTrue(SoundRegistry.TowerGhastVoices.EVENTS.size() == 12, "高塔恶魂应包含十二条手动语音。");
+        for (var sound : SoundRegistry.TowerGhastVoices.EVENTS.values()) {
             helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(sound), "手动语音尚未注册：" + sound);
         }
         helper.succeed();

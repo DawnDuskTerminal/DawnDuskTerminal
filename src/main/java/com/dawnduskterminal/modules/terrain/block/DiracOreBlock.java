@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.terrain.block;
 
-import com.dawnduskterminal.modules.portal.content.PortalFluid;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * 狄拉克石是高硬度陷阱方块：用低于钻石级的镐挖不会掉落，而是把矿石「传送」走——末影人传送音效、传送门
- * 粒子，方块原地变成传送门流体
+ * 粒子，方块原地变成不稳定液体
  */
 public class DiracOreBlock extends Block {
     public DiracOreBlock(Properties properties) {
@@ -42,7 +42,7 @@ public class DiracOreBlock extends Block {
                         0.4,
                         0.05);
             }
-            level.setBlock(pos, PortalFluid.FLUID.get().defaultFluidState().createLegacyBlock(), 3);
+            level.setBlock(pos, UnstableLiquid.SOURCE.get().defaultFluidState().createLegacyBlock(), 3);
         }
     }
 }

@@ -1,6 +1,6 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -28,7 +28,7 @@ public final class PortalFluidLightTests {
     public static void sourceAndFlowingFluidEmitOnlyAtExposedFaces(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(CENTRE);
-        BlockState source = PortalFluidBlock.BLOCK.get().defaultBlockState();
+        BlockState source = UnstableLiquid.BLOCK.get().defaultBlockState();
         BlockState flow = source.setValue(LiquidBlock.LEVEL, 4);
         BlockState water = Blocks.WATER.defaultBlockState();
         for (BlockState fluid : new BlockState[] {source, flow}) {
@@ -60,7 +60,7 @@ public final class PortalFluidLightTests {
             level.setBlockAndUpdate(pos.relative(direction), Blocks.STONE.defaultBlockState());
         }
         BlockState slab = Blocks.STONE_SLAB.defaultBlockState();
-        BlockState source = PortalFluidBlock.BLOCK.get().defaultBlockState();
+        BlockState source = UnstableLiquid.BLOCK.get().defaultBlockState();
         BlockState shallow = source.setValue(LiquidBlock.LEVEL, 6);
         level.setBlockAndUpdate(pos.east(), slab.setValue(SlabBlock.TYPE, SlabType.BOTTOM));
         level.setBlockAndUpdate(pos, shallow);
@@ -89,7 +89,7 @@ public final class PortalFluidLightTests {
         BlockPos middle = helper.absolutePos(CENTRE);
         BlockState stone = Blocks.STONE.defaultBlockState();
         BlockState glass = Blocks.GLASS.defaultBlockState();
-        BlockState fluid = PortalFluidBlock.BLOCK.get().defaultBlockState();
+        BlockState fluid = UnstableLiquid.BLOCK.get().defaultBlockState();
         level.setBlockAndUpdate(middle.below(2), stone);
         level.setBlockAndUpdate(middle.above(2), glass);
         for (int y = -1; y <= 1; y++) {
@@ -129,7 +129,7 @@ public final class PortalFluidLightTests {
         BlockPos exposed = new BlockPos(chunkPos.getMaxBlockX(), corner.getY() + 5, chunkPos.getMinBlockZ() + 8);
         BlockPos enclosed = exposed.south(3);
         BlockState stone = Blocks.STONE.defaultBlockState();
-        BlockState fluid = PortalFluidBlock.BLOCK.get().defaultBlockState();
+        BlockState fluid = UnstableLiquid.BLOCK.get().defaultBlockState();
         for (BlockPos pos : new BlockPos[] {exposed, enclosed}) {
             for (Direction direction : Direction.values()) {
                 level.setBlockAndUpdate(pos.relative(direction), direction == Direction.UP ? fluid : stone);

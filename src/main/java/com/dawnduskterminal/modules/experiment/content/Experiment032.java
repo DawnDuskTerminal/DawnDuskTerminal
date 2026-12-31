@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.experiment.content;
 
-import static com.dawnduskterminal.modules.experiment.registry.ModExperiments.ITEMS;
+import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
 import com.dawnduskterminal.modules.equipment.item.ThrustSpearItem;
 import net.minecraft.world.item.Item;
@@ -17,9 +17,6 @@ public final class Experiment032 {
     /** 试验物品 032、033：按住右键架起来突刺的长矛，行为在 {@link ThrustSpearItem} */
     public static final DeferredItem<ThrustSpearItem> ITEM =
             ITEMS.register(ID, () -> new ThrustSpearItem(new Item.Properties().durability(250)));
-
-    /** 触发本类静态初始化：注册字段只有在这一刻才会进入注册表 */
-    public static void touch() {}
 
     private Experiment032() {}
 }

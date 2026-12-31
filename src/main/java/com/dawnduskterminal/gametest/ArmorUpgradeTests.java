@@ -10,7 +10,7 @@ import com.dawnduskterminal.modules.experiment.upgrade.TemporaryBuilder;
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeSlot;
 import com.dawnduskterminal.modules.terrain.block.TowerRune;
 import com.dawnduskterminal.modules.terrain.content.TowerRunes;
-import com.dawnduskterminal.registry.ModEffects;
+import com.dawnduskterminal.registry.EffectRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -520,7 +520,7 @@ public final class ArmorUpgradeTests {
         var source = player.damageSources().arrow(arrow, shooter);
         player.getRandom().setSeed(45L);
         ArmorUpgrades.afterDamage(new LivingDamageEvent.Post(player, new DamageContainer(source, 1)));
-        var effect = shooter.getEffect(ModEffects.SILENCE);
+        var effect = shooter.getEffect(EffectRegistry.SILENCE);
         helper.assertTrue(effect != null && effect.getDuration() == 180, "065 应使射弹的发射者沉默九秒。");
         helper.assertTrue(player.hurt(source, 1), "护甲反击不能消除已发射箭矢的伤害。");
         var next = new Arrow(EntityType.ARROW, helper.getLevel());

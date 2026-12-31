@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.equipment.crafting;
 
-import com.dawnduskterminal.registry.ModRecipeSerializers;
+import com.dawnduskterminal.registry.RecipeSerializerRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -32,7 +32,7 @@ public final class StringFishingRodRecipe extends ShapelessRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return ModRecipeSerializers.STRING_FISHING_ROD.get();
+        return RecipeSerializerRegistry.STRING_FISHING_ROD.get();
     }
 
     public static final class Serializer implements RecipeSerializer<StringFishingRodRecipe> {

@@ -1,7 +1,7 @@
 package com.dawnduskterminal.structure;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModStructures;
+import com.dawnduskterminal.registry.StructureRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
@@ -23,6 +23,6 @@ public final class TowerwoodHospitalStructure extends TowerwoodStructure {
 
     @Override
     public StructureType<?> type() {
-        return ModStructures.TOWERWOOD_HOSPITAL.get();
+        return StructureRegistry.TOWERWOOD_HOSPITAL.get();
     }
 }

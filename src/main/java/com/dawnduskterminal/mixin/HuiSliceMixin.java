@@ -1,7 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.experiment.block.Experiment114Block;
-import com.dawnduskterminal.modules.food.block.SusCakeBlock;
+import com.dawnduskterminal.modules.food.common.SlicedCakeBlock;
 import com.dawnduskterminal.world.HuiArmor;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -12,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import twilightforest.block.Experiment115Block;
 
-@Mixin({Experiment115Block.class, Experiment114Block.class, SusCakeBlock.class})
+@Mixin({Experiment115Block.class, SlicedCakeBlock.class})
 abstract class HuiSliceMixin {
     @WrapOperation(
             method = "useWithoutItem",

@@ -1,13 +1,13 @@
 package com.dawnduskterminal.modules.material.world;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import com.dawnduskterminal.modules.terrain.content.CanopyFrost;
 import com.dawnduskterminal.modules.terrain.content.RosyGround;
 import com.dawnduskterminal.modules.terrain.content.Sands;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.terrain.ore.content.OverworldOres;
-import com.dawnduskterminal.modules.terrain.ore.registry.ModChronoOres;
+import com.dawnduskterminal.modules.terrain.ore.registry.ChronoOreRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,7 +34,7 @@ import java.util.Map;
  *
  * <ul>
  *   <li>方块照 {@code docs/reference/worldgen/biomes.md} 附录那张「原版方块到模组方块」表，再加上
- *       {@link ModChronoOres#overworldOres()} 那十二块两档矿石；
+ *       {@link ChronoOreRegistry#overworldOres()} 那十二块两档矿石；
  *       岩浆（热情的暮光）不参与转换；模组独有的矿（赤钼、狄拉克、carid、易矿）与混乱石、
  *       炽热的方块没有对应物，保持原样
  *   <li>群系照「占位不改注册名」那条约定：副本的 ID 等于它顶替的原版群系，所以同一 ID 换命名空间即可；
@@ -109,7 +109,7 @@ public final class TransformationConversion {
             pair(Blocks.ICE, CanopyFrost.FROZEN_CANOPY.get());
             pair(Blocks.SNOW, CanopyFrost.CANOPY_FROST.get());
             pair(Blocks.SNOW_BLOCK, CanopyFrost.CANOPY_FROST_BLOCK.get());
-            pair(Blocks.WATER, PortalFluidBlock.BLOCK.get());
+            pair(Blocks.WATER, UnstableLiquid.BLOCK.get());
             // 岩浆与热情的暮光不做对应：这两样不在转换的范围内
             pair(Blocks.COPPER_ORE, OverworldOres.CANOPY_STONE_COPPER_ORE.get());
             pair(Blocks.IRON_ORE, OverworldOres.CANOPY_STONE_IRON_ORE.get());
@@ -170,7 +170,7 @@ public final class TransformationConversion {
      * @return 不管哪一瓶，易碎的苍穹都会被换掉，所以这里不会返 {@code null}
      */
     public static BlockState fragileCanopyMelt(boolean reversed) {
-        return reversed ? PortalFluidBlock.BLOCK.get().defaultBlockState() : Blocks.WATER.defaultBlockState();
+        return reversed ? UnstableLiquid.BLOCK.get().defaultBlockState() : Blocks.WATER.defaultBlockState();
     }
 
     /** 这一格是不是易碎的苍穹：{@link #fragileCanopyMelt} 只对它生效 */

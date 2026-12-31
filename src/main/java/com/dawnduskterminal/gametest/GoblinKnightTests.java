@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.GoblinKnight;
-import com.dawnduskterminal.modules.creature.entity.GoblinKnightEntity;
-import com.dawnduskterminal.modules.creature.entity.GoblinKnightEntity.Appearance;
+import com.dawnduskterminal.modules.creature.goblinknight.GoblinKnightEntity;
+import com.dawnduskterminal.modules.creature.goblinknight.GoblinKnightEntity.Appearance;
+import com.dawnduskterminal.modules.creature.goblinknight.content.GoblinKnight;
 import com.dawnduskterminal.modules.equipment.content.PhantomShield;
 import com.dawnduskterminal.modules.ysm.GoblinKnightYsm;
 import net.minecraft.core.BlockPos;

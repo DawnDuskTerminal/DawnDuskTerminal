@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.trophy.block;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
-import com.dawnduskterminal.modules.creature.entity.LivingArmorEntity;
+import com.dawnduskterminal.modules.creature.livingarmor.LivingArmorEntity;
 import com.dawnduskterminal.modules.trophy.block.entity.ArmorStatueBlockEntity;
 import com.dawnduskterminal.modules.trophy.entity.FallingArmorStatueEntity;
 import com.mojang.serialization.MapCodec;

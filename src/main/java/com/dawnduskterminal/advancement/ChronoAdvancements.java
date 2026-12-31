@@ -1,9 +1,9 @@
 package com.dawnduskterminal.advancement;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.registry.ModAttachments;
-import com.dawnduskterminal.registry.ModDimensions;
-import com.dawnduskterminal.registry.ModEffects;
+import com.dawnduskterminal.registry.AttachmentRegistry;
+import com.dawnduskterminal.registry.DimensionRegistry;
+import com.dawnduskterminal.registry.EffectRegistry;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,8 +30,8 @@ public final class ChronoAdvancements {
 
     /** 登录时只根据现存记录和所在维度补发可确认的进度。 */
     public static void restoreProgress(ServerPlayer player) {
-        boolean visitedDawn = Boolean.TRUE.equals(player.getExistingDataOrNull(ModAttachments.VISITED_POLAR_DAWN));
-        if (visitedDawn || player.level().dimension() == ModDimensions.CHRONO) {
+        boolean visitedDawn = Boolean.TRUE.equals(player.getExistingDataOrNull(AttachmentRegistry.VISITED_POLAR_DAWN));
+        if (visitedDawn || player.level().dimension() == DimensionRegistry.CHRONO) {
             award(player, "enter_chrono", "entered");
         }
         if (visitedDawn) award(player, "polar_dawn");
@@ -39,7 +39,7 @@ public final class ChronoAdvancements {
 
     public static void onEffectAdded(MobEffectEvent.Added event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
-                || !event.getEffectInstance().getEffect().is(ModEffects.STABILITY.getKey())) {
+                || !event.getEffectInstance().getEffect().is(EffectRegistry.STABILITY.getKey())) {
             return;
         }
         Entity source = event.getEffectSource();
@@ -52,13 +52,13 @@ public final class ChronoAdvancements {
     public static void onDrinkFinished(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || !(event.getItem().getItem() instanceof PotionItem)
-                || !player.hasEffect(ModEffects.STABILITY)) {
+                || !player.hasEffect(EffectRegistry.STABILITY)) {
             return;
         }
         for (var effect : event.getItem()
                 .getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY)
                 .getAllEffects()) {
-            if (effect.getEffect().is(ModEffects.STABILITY.getKey())) {
+            if (effect.getEffect().is(EffectRegistry.STABILITY.getKey())) {
                 award(player, "stability");
                 return;
             }

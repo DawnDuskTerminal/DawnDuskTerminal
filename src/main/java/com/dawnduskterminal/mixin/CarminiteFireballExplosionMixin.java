@@ -1,7 +1,7 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.modules.creature.entity.CarminiteFireball;
-import com.dawnduskterminal.modules.creature.entity.GhastKin;
+import com.dawnduskterminal.modules.creature.ghast.CarminiteFireball;
+import com.dawnduskterminal.modules.creature.ghast.GhastKin;
 import com.dawnduskterminal.modules.machine.content.CarminiteFire;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

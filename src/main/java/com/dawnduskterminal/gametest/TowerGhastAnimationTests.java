@@ -1,19 +1,19 @@
 package com.dawnduskterminal.gametest;
 
-import com.dawnduskterminal.modules.creature.content.ForestRanger;
-import com.dawnduskterminal.modules.creature.content.Ghasbigail;
-import com.dawnduskterminal.modules.creature.content.GhastElite;
-import com.dawnduskterminal.modules.creature.content.GhastFruity;
-import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
-import com.dawnduskterminal.modules.creature.content.GoblinKnight;
-import com.dawnduskterminal.modules.creature.content.Strings;
-import com.dawnduskterminal.modules.creature.content.TestGhast592;
-import com.dawnduskterminal.modules.creature.content.TowerGhast;
-import com.dawnduskterminal.modules.creature.content.VirtualImage;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
-import com.dawnduskterminal.modules.creature.entity.TowerGhastEntity;
-import com.dawnduskterminal.modules.experiment.content.Experiment057;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.ghast.TowerGhastEntity;
+import com.dawnduskterminal.modules.creature.ghast.content.Ghasbigail;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastElite;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.ghast.content.Ghayelliupiter;
+import com.dawnduskterminal.modules.creature.ghast.content.TestGhast592;
+import com.dawnduskterminal.modules.creature.ghast.content.TowerGhast;
+import com.dawnduskterminal.modules.creature.goblinknight.content.GoblinKnight;
+import com.dawnduskterminal.modules.creature.ranger.content.ForestRanger;
+import com.dawnduskterminal.modules.creature.surface.content.Strings;
+import com.dawnduskterminal.modules.creature.virtualimage.content.VirtualImage;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.e057.content.Experiment057;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -103,8 +103,7 @@ public final class TowerGhastAnimationTests {
         var source = other.createCommandSourceStack().withPermission(2).withSuppressedOutput();
         var dispatcher = helper.getLevel().getServer().getCommands().getDispatcher();
         var root = dispatcher.getRoot().getChild("ddt");
-        helper.assertTrue(
-                !root.canUse(source.withPermission(1)) && root.getChild("ragdoll") != null, "根命令必须保留权限限制与布娃娃子命令。");
+        helper.assertTrue(!root.canUse(source.withPermission(1)), "根命令必须保留权限限制。");
         for (String old : List.of("pack", "action", "roaming")) {
             helper.assertTrue(root.getChild(old) == null, "不应保留旧的顶级命令：" + old);
         }

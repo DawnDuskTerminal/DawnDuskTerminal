@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.equipment.content;
 
-import static com.dawnduskterminal.modules.equipment.registry.ModEquipment.ITEMS;
+import static com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry.ITEMS;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpyglassItem;

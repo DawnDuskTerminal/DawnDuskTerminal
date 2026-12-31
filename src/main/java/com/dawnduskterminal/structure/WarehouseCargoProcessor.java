@@ -1,6 +1,6 @@
 package com.dawnduskterminal.structure;
 
-import com.dawnduskterminal.registry.ModProcessors;
+import com.dawnduskterminal.registry.ProcessorRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelReader;
@@ -19,7 +19,7 @@ public final class WarehouseCargoProcessor extends StructureProcessor {
 
     @Override
     protected StructureProcessorType<?> getType() {
-        return ModProcessors.WAREHOUSE_CARGO.get();
+        return ProcessorRegistry.WAREHOUSE_CARGO.get();
     }
 
     @Override

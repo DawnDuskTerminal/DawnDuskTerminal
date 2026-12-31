@@ -1,6 +1,6 @@
 package com.dawnduskterminal.mixin;
 
-import com.dawnduskterminal.registry.ModDimensions;
+import com.dawnduskterminal.registry.DimensionRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -31,7 +31,7 @@ public abstract class ChronoRespawnScreenMixin {
         ClientLevel destination = args.get(1);
         ResourceKey<Level> from = Minecraft.getInstance().player.level().dimension();
         ResourceKey<Level> to = destination.dimension();
-        if (to != from && (from == ModDimensions.CHRONO || to == ModDimensions.CHRONO)) {
+        if (to != from && (from == DimensionRegistry.CHRONO || to == DimensionRegistry.CHRONO)) {
             args.set(3, to);
             args.set(4, from);
         }

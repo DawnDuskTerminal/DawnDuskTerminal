@@ -1,11 +1,11 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.experiment.content.Experiment069;
-import com.dawnduskterminal.modules.experiment.registry.ModExperiments;
+import com.dawnduskterminal.common.CubeFieldMarker;
+import com.dawnduskterminal.modules.experiment.e069.Experiment069Field;
+import com.dawnduskterminal.modules.experiment.e069.content.Experiment069;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.experiment.world.CubeField;
-import com.dawnduskterminal.modules.experiment.world.CubeFieldMarker;
-import com.dawnduskterminal.modules.experiment.world.Experiment069Field;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
@@ -63,7 +63,7 @@ public final class Experiment069Tests {
     @GameTest(template = "ddt_empty", batch = "ddt069_registration")
     public static void blockReplacesThePlaceholder(GameTestHelper helper) {
         helper.assertFalse(
-                ModExperiments.placeholders().containsKey(69),
+                ExperimentRegistry.placeholders().containsKey(69),
                 "number 69 must not be a placeholder anymore, it has a block now");
         Item item = Experiment069.ITEM.get();
         helper.assertTrue(
@@ -372,31 +372,39 @@ public final class Experiment069Tests {
     }
 
     /**
-     * 场的范围由反建器那一套框线粒子画出来：框住的必须正好是那 17 格方块
-     *
-     * <p>框线的十二条棱逐条核：两个端点都落在场最外层方块的外侧面上（中心外各 8.5 格 = 那一格往外的
-     * {@code -8} 与 {@code +9}），每条棱只差一个轴（都是棱，不是斜线），三条轴各四条。
-     * 粒子自身是客户端每 tick 一颗粉尘、每十次挑一次连画三组框线，且只在 16 格内有活着的玩家时画；
-     * 服务端那颗 ticker 必须是空的
+     * 分别以试验物品 069 的固定半径和反建器二型的最小半径验证框线是否随场的大小变化。
+     * 十二条棱的端点均须落在最外层方块的外侧面上，三个轴向各有四条棱。
+     * 试验物品 069 仅在客户端绘制框线，服务端不得注册方块实体刻更新。
      */
     @GameTest(template = "ddt_empty", batch = "ddt069_frame")
     public static void theFieldFrameIsDrawnOnTheClientOnly(GameTestHelper helper) {
+        assertFrameGeometry(helper, CubeField.RADIUS);
+        assertFrameGeometry(helper, 1);
+
+        BlockState state = Experiment069.BLOCK.get().defaultBlockState();
         helper.assertTrue(
-                CubeFieldMarker.halfExtent() == CubeField.RADIUS + 0.5D,
+                Experiment069.BLOCK.get().getTicker(helper.getLevel(), state, Experiment069.BLOCK_ENTITY.get()) == null,
+                "the field frame is drawn on the client only, the server must get no ticker at all");
+        helper.succeed();
+    }
+
+    private static void assertFrameGeometry(GameTestHelper helper, int radius) {
+        helper.assertTrue(
+                CubeFieldMarker.halfExtent(radius) == radius + 0.5D,
                 "the frame must sit on the outer face of the outermost field blocks, got "
-                        + CubeFieldMarker.halfExtent());
+                        + CubeFieldMarker.halfExtent(radius));
         helper.assertTrue(
                 CubeFieldMarker.outlineCount() == 12,
                 "the anti-builder traces twelve outlines, got " + CubeFieldMarker.outlineCount());
 
         BlockPos centre = helper.absolutePos(CENTRE);
-        double low = -CubeField.RADIUS;
-        double high = CubeField.RADIUS + 1;
+        double low = -radius;
+        double high = radius + 1;
         int top = 0;
         int bottom = 0;
         int vertical = 0;
         for (int outline = 0; outline < CubeFieldMarker.outlineCount(); outline++) {
-            double[] edge = CubeFieldMarker.edge(centre, outline);
+            double[] edge = CubeFieldMarker.edge(centre, outline, radius);
             helper.assertTrue(edge.length == 6, "outline " + outline + " must be one edge, got " + edge.length);
             for (int end = 0; end < 2; end++) {
                 double x = edge[end * 3] - centre.getX();
@@ -429,12 +437,6 @@ public final class Experiment069Tests {
                 top == 4 && bottom == 4 && vertical == 4,
                 "twelve outlines split into four on top, four on the bottom and four vertical, got " + top + " / "
                         + bottom + " / " + vertical);
-
-        BlockState state = Experiment069.BLOCK.get().defaultBlockState();
-        helper.assertTrue(
-                Experiment069.BLOCK.get().getTicker(helper.getLevel(), state, Experiment069.BLOCK_ENTITY.get()) == null,
-                "the field frame is drawn on the client only, the server must get no ticker at all");
-        helper.succeed();
     }
 
     /** 共享立方索引必须立即抑制更新，并且不受外部可变坐标影响。 */

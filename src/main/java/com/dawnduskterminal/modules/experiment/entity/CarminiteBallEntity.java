@@ -1,10 +1,11 @@
 package com.dawnduskterminal.modules.experiment.entity;
 
-import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
+import com.dawnduskterminal.modules.experiment.e052.content.Experiment052;
 import com.dawnduskterminal.modules.material.content.Materials;
-import com.dawnduskterminal.registry.ModDamageTypes;
-import com.dawnduskterminal.registry.ModParticles;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
+import com.dawnduskterminal.registry.ParticleRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -94,20 +95,7 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
                 firedFromWeapon);
         this.pickup = Pickup.DISALLOWED;
         this.setBaseDamage(BASE_DAMAGE);
-        this.setSoundEvent(ModSounds.CARMINITE_FIELD.get());
-    }
-
-    /** 读某个附魔的等级，没有武器来源或没附魔时是 0 */
-    public static int enchantmentLevel(@Nullable ItemStack stack, ResourceKey<Enchantment> enchantment) {
-        if (stack == null || stack.isEmpty()) {
-            return 0;
-        }
-        for (var entry : stack.getTagEnchantments().entrySet()) {
-            if (entry.getKey().is(enchantment)) {
-                return entry.getIntValue();
-            }
-        }
-        return 0;
+        this.setSoundEvent(SoundRegistry.CARMINITE_FIELD.get());
     }
 
     /** 渲染器（{@code ThrownItemRenderer}）要从这里拿外观。源 mod 的显示物品带附魔光效 */
@@ -129,10 +117,12 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
         this.applyLift();
         if (this.level().isClientSide) {
             double y = this.getY() + PARTICLE_Y_OFFSET;
-            this.level().addParticle(ModParticles.CARMINITE_TRACE.get(), this.getX(), y, this.getZ(), 0.0D, 0.0D, 0.0D);
+            this.level()
+                    .addParticle(ParticleRegistry.CARMINITE_TRACE.get(), this.getX(), y, this.getZ(), 0.0D, 0.0D, 0.0D);
             if (this.level().getGameTime() % BALL_PARTICLE_PERIOD == 0L) {
                 this.level()
-                        .addParticle(ModParticles.CARMINITE_BALL.get(), this.getX(), y, this.getZ(), 0.0D, 0.0D, 0.0D);
+                        .addParticle(
+                                ParticleRegistry.CARMINITE_BALL.get(), this.getX(), y, this.getZ(), 0.0D, 0.0D, 0.0D);
             }
         }
     }
@@ -185,7 +175,7 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
         LivingEntity owner = this.getOwner() instanceof LivingEntity living ? living : null;
         if (level instanceof ServerLevel server) {
             server.sendParticles(
-                    ModParticles.CARMINITE_BALL.get(),
+                    ParticleRegistry.CARMINITE_BALL.get(),
                     this.getX(),
                     this.getY() + PARTICLE_Y_OFFSET,
                     this.getZ(),
@@ -210,7 +200,7 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
                 this.getX(),
                 this.getY(),
                 this.getZ(),
-                ModSounds.CARMINITE_FIELD.get(),
+                SoundRegistry.CARMINITE_FIELD.get(),
                 SoundSource.NEUTRAL,
                 1.5F,
                 1.0F);
@@ -244,10 +234,10 @@ public class CarminiteBallEntity extends AbstractArrow implements ItemSupplier {
 
     /** 读附魔等级并截到原版上限 */
     private int enchantment(ResourceKey<Enchantment> enchantment, int max) {
-        return Math.min(max, enchantmentLevel(this.getWeaponItem(), enchantment));
+        return Math.min(max, EnchantableWeaponItem.enchantmentLevel(this.getWeaponItem(), enchantment));
     }
 
     private DamageSource fieldDamageSource() {
-        return this.damageSources().source(ModDamageTypes.CARMINITE_FIELD, this, this.getOwner());
+        return this.damageSources().source(DamageTypeRegistry.CARMINITE_FIELD, this, this.getOwner());
     }
 }

@@ -1,8 +1,7 @@
 package com.dawnduskterminal.modules.equipment.item;
 
-import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
-import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteTear;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -61,7 +60,7 @@ public final class TearsOfBloodItem extends EnchantableWeaponItem {
         }
         int elapsed = getUseDuration(stack, user) - remaining;
         int windowTick = elapsed % INTERVAL;
-        int multishot = Math.min(1, CarminiteBallEntity.enchantmentLevel(stack, Enchantments.MULTISHOT));
+        int multishot = Math.min(1, enchantmentLevel(stack, Enchantments.MULTISHOT));
         int shots = 10 + 5 * (quickCharge(stack) + multishot) / 2;
         if (windowTick == 0) {
             if (elapsed > 0) {
@@ -71,13 +70,13 @@ public final class TearsOfBloodItem extends EnchantableWeaponItem {
                 }
                 prepay(server, stack, player);
             }
-            player.setData(ModAttachments.TEARS_OF_BLOOD_CENTER_SHOT, server.random.nextInt(shots));
+            player.setData(AttachmentRegistry.TEARS_OF_BLOOD_CENTER_SHOT, server.random.nextInt(shots));
         }
         int shot = windowTick * shots / INTERVAL;
         if (windowTick == 0 || shot != (windowTick - 1) * shots / INTERVAL) {
-            boolean center = shot == player.getData(ModAttachments.TEARS_OF_BLOOD_CENTER_SHOT);
-            int power = Math.min(5, CarminiteBallEntity.enchantmentLevel(stack, Enchantments.POWER));
-            int piercing = Math.min(4, CarminiteBallEntity.enchantmentLevel(stack, Enchantments.PIERCING));
+            boolean center = shot == player.getData(AttachmentRegistry.TEARS_OF_BLOOD_CENTER_SHOT);
+            int power = Math.min(5, enchantmentLevel(stack, Enchantments.POWER));
+            int piercing = Math.min(4, enchantmentLevel(stack, Enchantments.PIERCING));
             GhastEliteTear.spawnRain(server, player, aim(server, player), center, power, piercing);
         }
         if (windowTick == INTERVAL - 1 && stack.getDamageValue() >= stack.getMaxDamage()) {

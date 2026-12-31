@@ -1,18 +1,18 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.GhastElite;
-import com.dawnduskterminal.modules.creature.content.GhastFruity;
-import com.dawnduskterminal.modules.creature.entity.AvoidHazardousFluidGoal;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteEntity;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteFireball;
-import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
-import com.dawnduskterminal.modules.creature.entity.GhastKin;
-import com.dawnduskterminal.modules.creature.entity.GhastVoice;
-import com.dawnduskterminal.modules.experiment.block.Experiment052Block;
-import com.dawnduskterminal.modules.experiment.content.Experiment052;
+import com.dawnduskterminal.modules.creature.ghast.AvoidHazardousFluidGoal;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteEntity;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteFireball;
+import com.dawnduskterminal.modules.creature.ghast.GhastFruityEntity;
+import com.dawnduskterminal.modules.creature.ghast.GhastKin;
+import com.dawnduskterminal.modules.creature.ghast.GhastVoice;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastElite;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastFruity;
+import com.dawnduskterminal.modules.experiment.e052.Experiment052Block;
+import com.dawnduskterminal.modules.experiment.e052.content.Experiment052;
 import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.LocalSpawnLimit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -312,7 +312,7 @@ public final class GhastFruityTests {
                 "the elite hitbox must match thehead (8x8x8), was " + elite.getBbWidth() + "x" + elite.getBbHeight());
         // getMaxSpawnClusterSize 未覆写，取值来自原版 Ghast 的 1
         helper.assertTrue(elite.getMaxSpawnClusterSize() == 1, "the elite must spawn one at a time");
-        // 转向与回避危险流体分别由一个 goal 承担：缺失时本体既不转身，也不回避 portal_fluid
+        // 转向与回避危险流体分别由一个 goal 承担：缺失时本体既不转身，也不回避 unstable_liquid
         helper.assertTrue(
                 elite.goalSelector.getAvailableGoals().stream()
                         .anyMatch(wrapped -> wrapped.getGoal().getFlags().contains(Goal.Flag.LOOK)),
@@ -323,7 +323,7 @@ public final class GhastFruityTests {
                 "the elite must register AvoidHazardousFluidGoal, otherwise it never retreats from hazardous fluid");
         // 音效取自项目自有的 ghast_universal 一组：常驻、受伤、死亡各一声
         helper.assertTrue(
-                invokeSound(elite, "getAmbientSound", new Class<?>[0]) == ModSounds.GHAST_UNIVERSAL_AMBIENT.get(),
+                invokeSound(elite, "getAmbientSound", new Class<?>[0]) == SoundRegistry.GHAST_UNIVERSAL_AMBIENT.get(),
                 "the elite ambient sound must be ghast_universal_ambient");
         helper.assertTrue(
                 invokeSound(
@@ -331,10 +331,10 @@ public final class GhastFruityTests {
                                 "getHurtSound",
                                 new Class<?>[] {DamageSource.class},
                                 helper.getLevel().damageSources().generic())
-                        == ModSounds.GHAST_UNIVERSAL_HURT.get(),
+                        == SoundRegistry.GHAST_UNIVERSAL_HURT.get(),
                 "the elite hurt sound must be ghast_universal_hurt");
         helper.assertTrue(
-                invokeSound(elite, "getDeathSound", new Class<?>[0]) == ModSounds.GHAST_UNIVERSAL_DEATH.get(),
+                invokeSound(elite, "getDeathSound", new Class<?>[0]) == SoundRegistry.GHAST_UNIVERSAL_DEATH.get(),
                 "the elite death sound must be ghast_universal_death");
         helper.assertTrue(
                 GhastEliteEntity.NATURAL_CAP == 1,

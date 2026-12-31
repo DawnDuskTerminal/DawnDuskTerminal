@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.portal.logic;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.portal.content.PortalFluidBlock;
+import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -64,8 +64,8 @@ public final class PortalShape {
         return this.onlyLiliesOfTheValley;
     }
 
-    public static boolean isPortalFluid(BlockState state) {
-        return state.is(PortalFluidBlock.BLOCK.get());
+    public static boolean isUnstableLiquid(BlockState state) {
+        return state.is(UnstableLiquid.BLOCK.get());
     }
 
     public static int countNeighbors(net.minecraft.world.level.LevelReader level, BlockPos pos) {
@@ -112,7 +112,7 @@ public final class PortalShape {
         if (!isPoolWater(level, seed)) {
             return Optional.empty();
         }
-        // 水池可能是更深水体的中间一层。取它所在水体最上面那层当门：如果就用种子那一层，填好的传送门流体
+        // 水池可能是更深水体的中间一层。取它所在水体最上面那层当门：如果就用种子那一层，填好的不稳定液体
         // 会被正上方那层水反应成 fragile_canopy（FluidInteractionRegistry 扫正上方与四个水平邻居，不扫正下方）
         BlockPos surface = seed;
         while (isPoolWater(level, surface.above())) {

@@ -3,16 +3,17 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.modules.equipment.content.ScarletMolybdArmor;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
-import com.dawnduskterminal.modules.equipment.item.CarminiteStaffItem;
+import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
 import com.dawnduskterminal.modules.equipment.item.ScarletMolybdArmorItem;
-import com.dawnduskterminal.modules.equipment.registry.ModArmorMaterials;
-import com.dawnduskterminal.modules.equipment.registry.ModEquipment;
-import com.dawnduskterminal.modules.equipment.registry.ModTiers;
+import com.dawnduskterminal.modules.equipment.registry.ArmorMaterialRegistry;
+import com.dawnduskterminal.modules.equipment.registry.EquipmentRegistry;
+import com.dawnduskterminal.modules.equipment.registry.TierRegistry;
 import com.dawnduskterminal.modules.experiment.content.Experiment046;
-import com.dawnduskterminal.modules.experiment.content.Experiment052;
-import com.dawnduskterminal.modules.experiment.content.Experiment072;
+import com.dawnduskterminal.modules.experiment.e052.content.Experiment052;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
 import com.dawnduskterminal.modules.experiment.entity.CarminiteFieldEntity;
+import com.dawnduskterminal.modules.experiment.item.CarminiteStaffItem;
+import com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry;
 import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.modules.terrain.content.SkygatePine;
@@ -125,7 +126,7 @@ public final class EquipmentTests {
                 helper,
                 Weapons.TEARS_OF_BLOOD.get(),
                 TFItems.FIERY_TEARS.get(),
-                Experiment072.ITEM.get(),
+                ExperimentRegistry.textured().get(72).get(),
                 LeatherBlocks.CARMINITED_LEATHER_ITEM.get(),
                 TFItems.LIFEDRAIN_SCEPTER.get(),
                 Items.AIR,
@@ -195,7 +196,7 @@ public final class EquipmentTests {
         ItemStack skin = new ItemStack(LeatherBlocks.CARMINITED_LEATHER_ITEM.get());
         var level = helper.getLevel();
         for (int i = 0; i < SLOTS.length; i++) {
-            ArmorItem item = ModEquipment.CARMINITED_LEATHER_ARMOR.get(i).get();
+            ArmorItem item = EquipmentRegistry.CARMINITED_LEATHER_ARMOR.get(i).get();
             helper.assertTrue(item.getType() == SLOTS[i], "leather armor slot " + i);
             String pattern = switch (item.getType()) {
                 case HELMET -> "###" + "# #";
@@ -227,7 +228,7 @@ public final class EquipmentTests {
 
     @GameTest(template = "ddt_empty")
     public static void scarletMolybdArmorMatchesT2(GameTestHelper helper) {
-        ArmorMaterial material = ModArmorMaterials.SCARLET_MOLYBDENUM.value();
+        ArmorMaterial material = ArmorMaterialRegistry.SCARLET_MOLYBDENUM.value();
         int defense = 0;
         for (ArmorItem.Type type : SLOTS) {
             defense += material.getDefense(type);
@@ -255,7 +256,7 @@ public final class EquipmentTests {
     @GameTest(template = "ddt_empty")
     public static void carminiteMeleePoison(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        for (var entry : ModEquipment.sets().get("carminite").items()) {
+        for (var entry : EquipmentRegistry.sets().get("carminite").items()) {
             if (entry.get() instanceof ArmorItem armor)
                 player.setItemSlot(armor.getEquipmentSlot(), new ItemStack(armor));
         }
@@ -440,9 +441,15 @@ public final class EquipmentTests {
                         .anyMatch(instance -> instance.enchantment.is(Enchantments.INFINITY)),
                 "the enchanting table must not offer infinity for the staff");
 
+        helper.assertTrue(
+                EnchantableWeaponItem.enchantmentLevel(null, Enchantments.POWER) == 0,
+                "a missing weapon must have no enchantments");
+        helper.assertTrue(
+                EnchantableWeaponItem.enchantmentLevel(ItemStack.EMPTY, Enchantments.POWER) == 0,
+                "an empty stack must have no enchantments");
         staff.enchant(enchantments.getHolderOrThrow(Enchantments.POWER), 3);
         helper.assertTrue(
-                CarminiteBallEntity.enchantmentLevel(staff, Enchantments.POWER) == 3,
+                EnchantableWeaponItem.enchantmentLevel(staff, Enchantments.POWER) == 3,
                 "power level must be readable from the weapon stack");
         helper.succeed();
     }
@@ -466,6 +473,10 @@ public final class EquipmentTests {
         AnvilMenu refused = anvilWith(helper, player, 1, Enchantments.INFINITY);
         refused.createResult();
         helper.assertTrue(refused.getSlot(2).getItem().isEmpty(), "a creative anvil must refuse infinity on the staff");
+
+        refused.setItem(0, 0, new ItemStack(Items.BOW));
+        refused.createResult();
+        helper.assertFalse(refused.getSlot(2).getItem().isEmpty(), "a bow must still accept the infinity book");
         helper.succeed();
     }
 
@@ -518,37 +529,39 @@ public final class EquipmentTests {
     /** 六套材料对标设定：天门松是铁，苍穹与砷铅铁是钻石，绯色钼与狄拉克是 T2，䤧是 T3 */
     @GameTest(template = "ddt_empty")
     public static void equipmentSetsMatchTheirVanillaTier(GameTestHelper helper) {
-        assertArmor(helper, ModArmorMaterials.SKYGATE_PINE.value(), 15, 0.0F, 9, "skygate_pine");
-        assertArmor(helper, ModArmorMaterials.CANOPY.value(), DIAMOND_DEFENSE, DIAMOND_TOUGHNESS, 10, "canopy");
-        assertArmor(helper, ModArmorMaterials.CARMINITE.value(), DIAMOND_DEFENSE, DIAMOND_TOUGHNESS, 10, "carminite");
+        assertArmor(helper, ArmorMaterialRegistry.SKYGATE_PINE.value(), 15, 0.0F, 9, "skygate_pine");
+        assertArmor(helper, ArmorMaterialRegistry.CANOPY.value(), DIAMOND_DEFENSE, DIAMOND_TOUGHNESS, 10, "canopy");
+        assertArmor(
+                helper, ArmorMaterialRegistry.CARMINITE.value(), DIAMOND_DEFENSE, DIAMOND_TOUGHNESS, 10, "carminite");
         assertArmor(
                 helper,
-                ModArmorMaterials.SCARLET_MOLYBDENUM.value(),
+                ArmorMaterialRegistry.SCARLET_MOLYBDENUM.value(),
                 T2_DEFENSE,
                 T2_TOUGHNESS,
                 15,
                 "scarlet molybdenum");
-        assertArmor(helper, ModArmorMaterials.DIRAC.value(), T2_DEFENSE, T2_TOUGHNESS, 15, "dirac");
-        assertArmor(helper, ModArmorMaterials.HUI.value(), T3_DEFENSE, T3_TOUGHNESS, 18, "hui");
+        assertArmor(helper, ArmorMaterialRegistry.DIRAC.value(), T2_DEFENSE, T2_TOUGHNESS, 15, "dirac");
+        assertArmor(helper, ArmorMaterialRegistry.HUI.value(), T3_DEFENSE, T3_TOUGHNESS, 18, "hui");
 
         helper.assertTrue(
-                ModTiers.SKYGATE_PINE.getUses() == 250 && ModTiers.SKYGATE_PINE.getSpeed() == 6.0F,
+                TierRegistry.SKYGATE_PINE.getUses() == 250 && TierRegistry.SKYGATE_PINE.getSpeed() == 6.0F,
                 "skygate pine tools must be iron tier");
         helper.assertTrue(
-                ModTiers.CANOPY.getUses() == 1561 && ModTiers.CANOPY.getSpeed() == 8.0F,
+                TierRegistry.CANOPY.getUses() == 1561 && TierRegistry.CANOPY.getSpeed() == 8.0F,
                 "canopy tools must be diamond tier");
         helper.assertTrue(
-                ModTiers.CARMINITE.getUses() == 1561 && ModTiers.CARMINITE.getSpeed() == 8.0F,
+                TierRegistry.CARMINITE.getUses() == 1561 && TierRegistry.CARMINITE.getSpeed() == 8.0F,
                 "carminite tools must be diamond tier");
         helper.assertTrue(
-                ModTiers.SCARLET_MOLYBDENUM.getUses() == 2031
-                        && ModTiers.SCARLET_MOLYBDENUM.getSpeed() == 9.0F
-                        && ModTiers.DIRAC.getUses() == 2031,
+                TierRegistry.SCARLET_MOLYBDENUM.getUses() == 2031
+                        && TierRegistry.SCARLET_MOLYBDENUM.getSpeed() == 9.0F
+                        && TierRegistry.DIRAC.getUses() == 2031,
                 "T2 tools must beat diamond in both durability and speed");
-        helper.assertTrue(ModTiers.HUI.getUses() == 2600 && ModTiers.HUI.getSpeed() == 10.0F, "T3 tools must beat T2");
+        helper.assertTrue(
+                TierRegistry.HUI.getUses() == 2600 && TierRegistry.HUI.getSpeed() == 10.0F, "T3 tools must beat T2");
 
         // 六套各五件工具加四件护甲
-        int registered = ModEquipment.sets().values().stream()
+        int registered = EquipmentRegistry.sets().values().stream()
                 .mapToInt(set -> set.items().size())
                 .sum();
         helper.assertTrue(registered == 54, "expected 54 equipment items, got " + registered);

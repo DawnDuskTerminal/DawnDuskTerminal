@@ -1,13 +1,15 @@
 package com.dawnduskterminal.modules.experiment.entity;
 
 import com.dawnduskterminal.common.VolleyDamage;
+import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
+import com.dawnduskterminal.modules.experiment.e057.Experiment057BladeEntity;
 import com.dawnduskterminal.modules.experiment.network.ExpowheelBurstPayload;
 import com.dawnduskterminal.modules.ysm.ExpowheelYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
-import com.dawnduskterminal.registry.ModParticles;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.ParticleRegistry;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -223,8 +225,8 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
 
     public static ExpowheelEntity launch(Level level, Player shooter, ItemStack weapon) {
         ExpowheelEntity wheel = new ExpowheelEntity(ExpowheelFleshbook.EXPOWHEEL.get(), level);
-        wheel.power = Math.min(5, CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.POWER));
-        wheel.sharpness = Math.min(5, CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.SHARPNESS));
+        wheel.power = Math.min(5, EnchantableWeaponItem.enchantmentLevel(weapon, Enchantments.POWER));
+        wheel.sharpness = Math.min(5, EnchantableWeaponItem.enchantmentLevel(weapon, Enchantments.SHARPNESS));
         wheel.speed *= 1.0D + 0.02D * wheel.power;
         Vec3 look = shooter.getViewVector(1.0F);
         Vec3 origin = shooter.getEyePosition().add(look.scale(SPAWN_OFFSET));
@@ -239,7 +241,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
                     shooter.getX(),
                     shooter.getEyeY(),
                     shooter.getZ(),
-                    ModSounds.EXPOWHEEL_SHOOT.get(),
+                    SoundRegistry.EXPOWHEEL_SHOOT.get(),
                     SoundSource.PLAYERS,
                     SHOOT_VOLUME,
                     1.0F);
@@ -276,7 +278,7 @@ public class ExpowheelEntity extends ThrowableProjectile implements YsmPackUser 
         super.tick();
         // 粒子在各自的客户端就地生成，两边都按同一个节拍
         if (this.level().isClientSide) {
-            spawnTrail(this, ModParticles.CARMINITE_EMBER.get(), TRAIL_PARTICLES_PER_TICK, 1.0);
+            spawnTrail(this, ParticleRegistry.CARMINITE_EMBER.get(), TRAIL_PARTICLES_PER_TICK, 1.0);
             return;
         }
         this.age++;

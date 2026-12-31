@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.experiment.crafting;
 
 import com.dawnduskterminal.modules.terrain.content.TowerRunes;
-import com.dawnduskterminal.registry.ModRecipeSerializers;
+import com.dawnduskterminal.registry.RecipeSerializerRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -32,7 +32,7 @@ public final class ExpowheelRingRecipe extends ShapedRecipe {
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return ModRecipeSerializers.EXPOWHEEL_RING.get();
+        return RecipeSerializerRegistry.EXPOWHEEL_RING.get();
     }
 
     public static final class Serializer implements RecipeSerializer<ExpowheelRingRecipe> {

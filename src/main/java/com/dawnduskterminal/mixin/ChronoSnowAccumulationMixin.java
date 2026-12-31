@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * <p>原版 {@code ServerLevel#tickPrecipitation} 每个被抽到的位置做四件事：冷群系把水面冻成冰、
  * 下雨时把雪层摞高、给炼药锅接水、扑灭火焰。前两件只看群系温度与降水类型，不看维度，
  * 于是本维度下雨时，雪原、冰刺、积雪山坡会凭空长出一层 {@code minecraft:snow}——
- * 与「这个维度的天气只有传送门流体的雨」直接冲突。
+ * 与「这个维度的天气只有不稳定液体的雨」直接冲突。
  *
  * <h2>为什么只掐这一处</h2>
  *

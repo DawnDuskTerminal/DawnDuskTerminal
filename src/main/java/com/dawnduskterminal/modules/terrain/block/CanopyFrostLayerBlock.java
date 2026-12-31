@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * }
  * </pre>
  *
- * <p>晨昏线维度的传送门流体表面与 {@code blazing_block} 均可发出 15 级方块光。
+ * <p>晨昏线维度的不稳定液体表面与 {@code blazing_block} 均可发出 15 级方块光。
  * 苍穹霜需要在这些光源附近保留，因此跳过原版雪层的融化判定。
  *
  * <p>只丢掉融化。雪层其余的一切（{@code LAYERS} 状态、形状、放置规则、方块与物品模型）都原样继承，

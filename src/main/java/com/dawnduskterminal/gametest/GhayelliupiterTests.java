@@ -1,13 +1,14 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.Ghasbigail;
-import com.dawnduskterminal.modules.creature.content.GhastFruity;
-import com.dawnduskterminal.modules.creature.content.Ghayelliupiter;
-import com.dawnduskterminal.modules.creature.entity.GhastEliteTear;
-import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity;
-import com.dawnduskterminal.modules.creature.entity.GhastFruityEntity.HeldBlock;
-import com.dawnduskterminal.modules.creature.entity.GhayelliupiterEntity;
+import com.dawnduskterminal.modules.creature.ghast.DroneFields;
+import com.dawnduskterminal.modules.creature.ghast.GhastEliteTear;
+import com.dawnduskterminal.modules.creature.ghast.GhastFruityEntity;
+import com.dawnduskterminal.modules.creature.ghast.GhastFruityEntity.HeldBlock;
+import com.dawnduskterminal.modules.creature.ghast.GhayelliupiterEntity;
+import com.dawnduskterminal.modules.creature.ghast.content.Ghasbigail;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.ghast.content.Ghayelliupiter;
 import com.dawnduskterminal.modules.machine.content.DroneBuilt;
 import com.dawnduskterminal.modules.machine.world.AntibuilderType2Field;
 import com.dawnduskterminal.world.LocalSpawnLimit;
@@ -53,7 +54,7 @@ public final class GhayelliupiterTests {
                     "两种白地均应启用独立的泪雨。");
             h.assertFalse(com.dawnduskterminal.world.ChronoRain.rainsAt(level, pos), "白地泪雨不得触发普通雨天判定。");
             h.assertTrue(
-                    com.dawnduskterminal.modules.creature.entity.GhastKin.usesCarminiteFire(shooter),
+                    com.dawnduskterminal.modules.creature.ghast.GhastKin.usesCarminiteFire(shooter),
                     "进入白地的恶果应当使用砷铅铁火焰。");
         }
         var shot = new LargeFireball(level, shooter, new Vec3(1, 0, 0), 1);
@@ -324,6 +325,11 @@ public final class GhayelliupiterTests {
             var drones = level.getEntitiesOfClass(
                     GhastFruityEntity.class, mother.getBoundingBox().inflate(15), d -> mother.owns(d.getUUID()));
             h.assertTrue(drones.size() == 1, "触须应当释放一架子机。");
+            int active = 0;
+            for (int arm = 1; arm < 4; arm++) {
+                if (mother.animating(arm)) active++;
+            }
+            h.assertTrue(mother.animating(0) && active == 1, "第一条触须仍在运动时，母机应当仅启动一条空闲触须。");
             h.assertTrue(drones.getFirst().isNoAi() && drones.getFirst().distanceTo(mother) < 7, "子机应先随触须从近处向外运动。");
         });
         h.runAfterDelay(18, () -> {
@@ -342,6 +348,47 @@ public final class GhayelliupiterTests {
             mother.discard();
             h.succeed();
         });
+    }
+
+    @GameTest(template = "ddt_large", batch = "ghay_carrier_chunks")
+    public static void carrierRecordsDrawingDroneChunkImmediately(GameTestHelper h) {
+        var level = h.getLevel();
+        var mother = Ghayelliupiter.MOTHER.get().create(level);
+        var drone = GhastFruity.GHASTFRUITY.get().create(level);
+        BlockPos center = h.absolutePos(new BlockPos(16, 14, 16));
+        int boundaryX = Math.floorDiv(center.getX() + 8, 16) * 16;
+        // 第四条触须从第 2 刻到第 3 刻的横向偏移由 0.98 格增至 1.03 格。
+        mother.setPos(boundaryX - 1, center.getY(), center.getZ());
+        mother.yBodyRot = 0;
+        drone.setPos(mother.position().add(.98, -3.10 - drone.getBbHeight() / 2, .98));
+        long before = ChunkPos.asLong(drone.blockPosition());
+        CompoundTag data = new CompoundTag();
+        mother.addAdditionalSaveData(data);
+        data.putUUID("Drone0", drone.getUUID());
+        data.putLongArray("DroneChunks", new long[] {before});
+        mother.readAdditionalSaveData(data);
+        CompoundTag droneData = drone.saveWithoutId(new CompoundTag());
+        droneData.putUUID("Carrier", mother.getUUID());
+        droneData.putInt("DrawArm", 3);
+        droneData.putInt("DrawTime", 2);
+        drone.load(droneData);
+        drone.setNoAi(true);
+        level.addFreshEntity(mother);
+        level.addFreshEntity(drone);
+
+        drone.tick();
+        long after = ChunkPos.asLong(drone.blockPosition());
+        h.assertTrue(before != after && drone.isNoAi(), "子机应在触须抽出期间跨越区块边界。");
+        CompoundTag saved = new CompoundTag();
+        mother.addAdditionalSaveData(saved);
+        long[] chunks = saved.getLongArray("DroneChunks");
+        h.assertTrue(chunks.length == 1 && chunks[0] == after, "母机应在子机跨越区块边界的当刻记录新区块。");
+        var restored = Ghayelliupiter.MOTHER.get().create(level);
+        restored.readAdditionalSaveData(saved);
+        h.assertTrue(restored.owns(drone.getUUID()), "恢复存档后，母机应保留子机的归属关系。");
+        drone.discard();
+        mother.discard();
+        h.succeed();
     }
 
     @GameTest(template = "ddt_large", batch = "ghay_carrier_chunks")
@@ -417,7 +464,7 @@ public final class GhayelliupiterTests {
         level.addFreshEntity(mother);
         h.runAfterDelay(2, () -> {
             var shots = level.getEntitiesOfClass(
-                    com.dawnduskterminal.modules.creature.entity.CarminiteFireball.class,
+                    com.dawnduskterminal.modules.creature.ghast.CarminiteFireball.class,
                     mother.getBoundingBox().inflate(5),
                     s -> s.getOwner() == mother);
             h.assertTrue(shots.size() == 1 && mother.isCharging(), "一次射击只能发出一枚火球，并且必须显示射击层。");
@@ -449,7 +496,26 @@ public final class GhayelliupiterTests {
         h.assertTrue(
                 AntibuilderType2Field.covers(level, pos.east(8)) && !AntibuilderType2Field.covers(level, pos.east(9)),
                 "移动反建器应当使用八格半径。");
+        var corner = pos.offset(8, 8, 8);
+        h.assertTrue(AntibuilderType2Field.covers(level, corner), "移动反建器应当覆盖立方体的角点。");
+        var victim = net.minecraft.world.entity.EntityType.PIG.create(level);
+        victim.setPos(pos.west(3).getCenter());
+        h.assertFalse(DroneFields.blocksAttack(level, pos, 0, victim), "移动反建器不应阻止攻击。");
+        var moved = pos.offset(16, 0, -16);
+        drone.setPos(moved.getCenter());
+        h.assertTrue(DroneFields.coversAntiBuilder(level, moved, 0), "跨区块定位后，反建器场应当立即生效。");
+        h.assertFalse(DroneFields.coversAntiBuilder(level, pos, 0), "原位置不应再受反建器场影响。");
+        drone.setHeldBlock(HeldBlock.FIELD_065);
+        h.assertFalse(DroneFields.active(level), "切换持块后，原区块与当前区块均不应残留反建器场。");
+        h.assertTrue(DroneFields.blocksAttack(level, moved, 0, victim), "切换持块后，065 应当立即生效。");
+        drone.setPos(pos.getCenter());
+        h.assertTrue(DroneFields.blocksAttack(level, pos, 0, victim), "返回原区块后，065 应当立即生效。");
+        drone.setHeldBlock(HeldBlock.NONE);
+        h.assertFalse(DroneFields.blocksAttack(level, pos, 0, victim), "放下方块后，065 应当立即失效。");
+        drone.setHeldBlock(HeldBlock.ANTI_BUILDER);
+        h.assertTrue(DroneFields.active(level), "重新持有反建器后，反建器场应当恢复。");
         drone.discard();
+        h.assertFalse(DroneFields.active(level), "移除最后一架持有反建器的子机后，反建器场应当关闭。");
         h.assertFalse(AntibuilderType2Field.covers(level, pos.east(8)), "子机移除后场应当消失。");
         var shield = GhastFruity.GHASTFRUITY.get().create(level);
         shield.setHeldBlock(HeldBlock.FIELD_065);
@@ -457,8 +523,9 @@ public final class GhayelliupiterTests {
         level.addFreshEntity(shield);
         var attacker = net.minecraft.world.entity.EntityType.PIG.create(level);
         attacker.setPos(pos.east(4).getCenter());
-        var victim = net.minecraft.world.entity.EntityType.PIG.create(level);
-        victim.setPos(pos.west(3).getCenter());
+        h.assertFalse(DroneFields.coversAntiBuilder(level, pos, 0), "移动的 065 不应产生反建器场。");
+        h.assertTrue(DroneFields.blocksAttack(level, corner, 8, victim), "移动的 065 应当阻止从角点发出的攻击。");
+        h.assertFalse(DroneFields.blocksAttack(level, pos, 0, shield), "移动的 065 不应保护自身。");
         var source = level.damageSources().mobAttack(attacker);
         h.assertFalse(victim.hurt(source, 2), "移动的 065 应当阻止范围内发出的攻击。");
         h.assertTrue(shield.hurt(source, 2), "持有 065 的子机必须可以受到攻击。");

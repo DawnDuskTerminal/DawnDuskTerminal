@@ -4,13 +4,23 @@ import com.dawnduskterminal.frostfleee.physics.Body;
 import com.dawnduskterminal.frostfleee.physics.Island;
 import com.dawnduskterminal.frostfleee.physics.Joint;
 import com.dawnduskterminal.frostfleee.physics.PhysicsWorld;
-import com.dawnduskterminal.modules.creature.entity.FrostfleeeSolver;
-import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 final class FrostfleeeScene implements LocalRagdollScene {
+    private static final double WAKE_MARGIN = .02;
+
+    private static AABB islandBounds(Island island) {
+        AABB bounds = null;
+        for (Body b : island.bodies) {
+            double x = b.extent(1, 0, 0), y = b.extent(0, 1, 0), z = b.extent(0, 0, 1);
+            AABB part = new AABB(b.x - x, b.y - y, b.z - z, b.x + x, b.y + y, b.z + z);
+            bounds = bounds == null ? part : bounds.minmax(part);
+        }
+        return bounds;
+    }
+
     final PhysicsWorld world = new PhysicsWorld();
     private final Terrain terrain;
 
@@ -37,9 +47,9 @@ final class FrostfleeeScene implements LocalRagdollScene {
             Vec3 h = part.half, p = part.bind;
             Body body = new Body().box(h.x, h.y, h.z, part.mass).position(p.x, p.y, p.z);
             if (rig.floating) {
-                body.gravityScale = RagdollSkeleton.FLOATING_GRAVITY_SCALE;
-                body.linearDrag = RagdollSkeleton.FLOATING_LINEAR_DRAG;
-                body.angularDrag = RagdollSkeleton.FLOATING_ANGULAR_DRAG;
+                body.gravityScale = .5;
+                body.linearDrag = .9;
+                body.angularDrag = 1.4;
             }
             parts[part.index] = body;
         }
@@ -56,7 +66,7 @@ final class FrostfleeeScene implements LocalRagdollScene {
                     .damping(j.damping);
         }
         var island = new Island(parts, joints);
-        // 与服务端一致：绑定姿态下就已经重叠的声明段对记下允许深度，不因模型画法而被拆开。
+        // 记录绑定姿态下允许重叠的段对及其深度，避免求解器将其拆开。
         island.ignoreOverlaps(rig::embedded);
         for (var part : rig.parts) {
             var p = part.position;
@@ -111,6 +121,23 @@ final class FrostfleeeScene implements LocalRagdollScene {
         }
 
         @Override
+        public AABB renderBounds(Vec3 center, double margin) {
+            double minX = center.x - margin, minY = center.y - margin, minZ = center.z - margin;
+            double maxX = center.x + margin, maxY = center.y + margin, maxZ = center.z + margin;
+            // 外接球覆盖两刻之间的任意旋转，逐段累积时无需创建临时包围盒。
+            for (Body b : island.bodies) {
+                double radius = Math.sqrt(b.hx * b.hx + b.hy * b.hy + b.hz * b.hz);
+                minX = Math.min(minX, b.x - radius);
+                minY = Math.min(minY, b.y - radius);
+                minZ = Math.min(minZ, b.z - radius);
+                maxX = Math.max(maxX, b.x + radius);
+                maxY = Math.max(maxY, b.y + radius);
+                maxZ = Math.max(maxZ, b.z + radius);
+            }
+            return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
+        }
+
+        @Override
         public Quaternionf rotation(int index) {
             Body b = island.bodies[index];
             return new Quaternionf((float) b.qx, (float) b.qy, (float) b.qz, (float) b.qw);
@@ -131,11 +158,11 @@ final class FrostfleeeScene implements LocalRagdollScene {
             int count = world.size();
             world.remove(island);
             if (world.size() == count) return;
-            var area = FrostfleeeSolver.islandBounds(island).inflate(FrostfleeeSolver.WAKE_MARGIN);
+            var area = islandBounds(island).inflate(WAKE_MARGIN);
             for (int i = 0; i < world.size(); i++) {
                 Island other = world.get(i);
                 if (other.failed || !other.asleep) continue;
-                if (FrostfleeeSolver.islandBounds(other).intersects(area)) other.wake();
+                if (islandBounds(other).intersects(area)) other.wake();
             }
         }
     }

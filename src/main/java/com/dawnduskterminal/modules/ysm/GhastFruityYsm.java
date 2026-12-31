@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.ysm;
 
-import com.dawnduskterminal.modules.creature.content.GhastFruity;
+import com.dawnduskterminal.modules.creature.ghast.content.GhastFruity;
 import net.minecraft.resources.ResourceLocation;
 
 public final class GhastFruityYsm {

@@ -1,8 +1,8 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.experiment.content.Experiment010;
-import com.dawnduskterminal.registry.ModPotions;
+import com.dawnduskterminal.modules.experiment.e010.content.Experiment010;
+import com.dawnduskterminal.registry.PotionRegistry;
 import com.dawnduskterminal.structure.HospitalProcessor;
 import com.dawnduskterminal.structure.TowerwoodHospitalStructure;
 import net.minecraft.core.BlockPos;
@@ -124,8 +124,8 @@ public final class TowerwoodHospitalTests {
                 counts[slot]++;
                 mask |= 1 << slot;
                 vanilla |= stack.is(Items.POTION);
-                modded |= stack.is(ModPotions.STABILITY_POTION.get())
-                        || stack.is(ModPotions.COMPOUND_EROSION_POTION.get());
+                modded |= stack.is(PotionRegistry.STABILITY_POTION.get())
+                        || stack.is(PotionRegistry.COMPOUND_EROSION_POTION.get());
             }
             patterns |= 1 << mask;
         }

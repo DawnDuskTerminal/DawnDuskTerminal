@@ -1,6 +1,6 @@
 package com.dawnduskterminal.crafting;
 
-import com.dawnduskterminal.registry.ModIngredients;
+import com.dawnduskterminal.registry.IngredientRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -44,6 +44,6 @@ public enum StrongSwordIngredient implements ICustomIngredient {
 
     @Override
     public IngredientType<?> getType() {
-        return ModIngredients.STRONG_SWORD.get();
+        return IngredientRegistry.STRONG_SWORD.get();
     }
 }

@@ -2,7 +2,7 @@ package com.dawnduskterminal.modules.equipment.client;
 
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.item.GreatHornItem;
-import com.dawnduskterminal.registry.ModSounds;
+import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.sounds.SoundSource;
@@ -19,7 +19,7 @@ public final class GreatHornSound extends EntityBoundSoundInstance {
     private final Player player;
 
     private GreatHornSound(Player player) {
-        super(ModSounds.GREAT_HORN.get(), SoundSource.PLAYERS, 0.0F, 1.0F, player, player.getId());
+        super(SoundRegistry.GREAT_HORN.get(), SoundSource.PLAYERS, 0.0F, 1.0F, player, player.getId());
         this.player = player;
         looping = true;
     }

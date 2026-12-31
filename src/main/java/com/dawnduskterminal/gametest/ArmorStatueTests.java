@@ -2,7 +2,7 @@ package com.dawnduskterminal.gametest;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
-import com.dawnduskterminal.modules.creature.content.LivingArmor;
+import com.dawnduskterminal.modules.creature.livingarmor.content.LivingArmor;
 import com.dawnduskterminal.modules.terrain.content.TerrainStones;
 import com.dawnduskterminal.modules.trophy.block.ArmorStatueBlock;
 import com.dawnduskterminal.modules.trophy.block.entity.ArmorStatueBlockEntity;

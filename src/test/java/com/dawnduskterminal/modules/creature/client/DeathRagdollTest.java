@@ -3,16 +3,14 @@ package com.dawnduskterminal.modules.creature.client;
 import com.dawnduskterminal.client.animation.YsmEntityRenderer;
 import com.dawnduskterminal.client.animation.YsmEntityRendererTest;
 import com.dawnduskterminal.client.animation.YsmPacksTest;
+import com.dawnduskterminal.frostfleee.physics.CapsuleCollisionTest;
+import com.dawnduskterminal.frostfleee.physics.JointTest;
 import com.dawnduskterminal.geckolib3.geo.animated.AnimatedGeoModel;
 import com.dawnduskterminal.geckolib3.geo.raw.pojo.Converter;
 import com.dawnduskterminal.geckolib3.geo.raw.tree.RawGeometryTree;
 import com.dawnduskterminal.geckolib3.geo.render.GeoBuilder;
-import com.dawnduskterminal.modules.creature.entity.RagdollBackend.Kind;
-import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Frame;
-import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Part;
-import com.dawnduskterminal.modules.creature.entity.RagdollCorpseEntity.Segment;
-import com.dawnduskterminal.modules.creature.entity.RagdollSkeleton;
-import com.dawnduskterminal.modules.creature.network.RagdollClients.Finished;
+import com.dawnduskterminal.modules.creature.ghast.client.GhaslimeModelTest;
+import com.dawnduskterminal.modules.creature.ghast.client.model.GhastFruityHeldBlock;
 import com.dawnduskterminal.modules.ysm.ForestRangerYsm;
 import com.dawnduskterminal.modules.ysm.GhasbigailYsm;
 import com.dawnduskterminal.modules.ysm.GhastEliteYsm;
@@ -36,10 +34,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Stream;
 
 public final class DeathRagdollTest {
     private static DeathRagdoll simulate(Vec3 v) {
@@ -106,11 +104,66 @@ public final class DeathRagdollTest {
         if (!visible.isEmpty()) throw new AssertionError("本地遗体未隐藏默认表情或特效：" + visible);
     }
 
+    private static void checkTowerCorpse() throws Exception {
+        var binding = TowerGhastYsm.MAIN;
+        var live = model(binding.geometry());
+        var original = live.bones().get("AllBody");
+        original.setScale(0, 0, 0);
+        var body = simulate(Vec3.ZERO);
+        var corpse = body.skeleton(live, binding);
+        if (corpse.geoModel() != live.geoModel() || corpse != body.skeleton(live, binding))
+            throw new AssertionError("高塔恶魂遗体未按当前几何复用骨架。");
+        var restored = corpse.bones().get("AllBody");
+        if (restored.getScaleX() != 1 || restored.getScaleY() != 1 || restored.getScaleZ() != 1)
+            throw new AssertionError("高塔恶魂遗体的人形缩放未完全恢复。");
+        if (original.getScaleX() != 0 || original.getScaleY() != 0 || original.getScaleZ() != 0)
+            throw new AssertionError("遗体改写了活体的人形缩放。");
+
+        var hidden = new HashSet<String>();
+        for (var name : live.bones().keySet()) {
+            if (name.startsWith("ysmGlow")) hidden.add(name);
+        }
+        if (hidden.isEmpty()) throw new AssertionError("高塔恶魂模型缺少发光骨骼。");
+        hidden.addAll(List.of(
+                "bra",
+                "Tri",
+                "Hat",
+                "LeftTear",
+                "RightTear",
+                "X",
+                "laugh",
+                "v",
+                "delta",
+                "Read",
+                "w",
+                "p",
+                "ForeType2",
+                "Bung"));
+        for (var root : live.topLevelBones()) {
+            if (!root.getName().equals("Root")) hidden.add(root.getName());
+        }
+        for (var name : hidden) {
+            var bone = corpse.bones().get(name);
+            if (bone == null || !bone.isHidden() || !bone.childBonesAreHiddenToo())
+                throw new AssertionError("本地遗体未隐藏完整分支：" + name);
+            var source = live.bones().get(name);
+            if (source.isHidden() || source.childBonesAreHiddenToo()) throw new AssertionError("遗体改写了活体分支的可见性：" + name);
+        }
+        var reloaded = model(binding.geometry());
+        var rebound = body.skeleton(reloaded, binding);
+        if (rebound == corpse
+                || rebound.geoModel() != reloaded.geoModel()
+                || !rebound.hat().isHidden()) throw new AssertionError("更换几何后未重新绑定高塔恶魂遗体。");
+        body.pose.close();
+    }
+
     private static void checkPose(String asset, Vec3 velocity) throws Exception {
         var binding = binding(asset);
         var live = model(binding.geometry());
         var body = simulate(velocity);
         if (binding == TestGhast592Ysm.MAIN) {
+            if (RangerPoseHistory.rangerRig(RagdollKind.TEST_GHAST_592) != RagdollSkeleton.TOWER_GHAST)
+                throw new AssertionError("测试恶魂592未使用高塔恶魂的姿态交接骨架。");
             var corpse = body.skeleton(live, binding);
             var bones = corpse.bones();
             if (bones.get("Allbody").getScaleY() != 1
@@ -131,8 +184,7 @@ public final class DeathRagdollTest {
             }
             for (int i = 0; i < skeleton.size(); i++) {
                 String bone = skeleton.bone(i).bone();
-                if (!live.bones().containsKey(bone.isEmpty() ? "UpperBody" : bone))
-                    throw new AssertionError("测试恶魂缺少绑定骨骼：" + bone);
+                if (!live.bones().containsKey(bone)) throw new AssertionError("测试恶魂缺少绑定骨骼：" + bone);
             }
         }
         float elbow = 0, knee = 0, spread = 0;
@@ -183,7 +235,7 @@ public final class DeathRagdollTest {
             mass += part.mass;
             momentum = momentum.add(new Vec3(part.vx, part.vy, part.vz).scale(part.mass));
         }
-        if (momentum.scale(1 / (20 * mass)).distanceTo(velocity) > 1e-7) throw new AssertionError("初始速度与同步速度不一致");
+        if (momentum.scale(1 / (20 * mass)).distanceTo(velocity) > 1e-7) throw new AssertionError("初始速度与观察到的速度不一致。");
         for (int tick = 0; tick < 200; tick++) {
             body.snapshot();
             world.step();
@@ -196,10 +248,19 @@ public final class DeathRagdollTest {
 
     private static void checkDrift() {
         var world = new FrostfleeeScene((bounds, out) -> {});
-        var body = new DeathRagdoll(world, RagdollRig.carrier(7), 7, 0, new Vec3(0, 60, 0), new Vec3(.3, 0, 0));
+        var rig = RagdollRig.carrier(7);
+        var body = new DeathRagdoll(world, rig, 7, 0, new Vec3(0, 60, 0), new Vec3(.3, 0, 0));
         double start = body.center().y;
         for (int tick = 0; tick < 100; tick++) {
+            body.snapshot();
+            double previousTop = body.center().y + 7;
             world.step();
+            var bounds = body.renderBounds(body.center());
+            if (bounds.maxY < previousTop) throw new AssertionError("插值裁剪范围未保留上一刻的外观余量。");
+            for (var part : rig.parts) {
+                double bottom = body.pose.position(part.index).y - part.half.length();
+                if (bounds.minY > bottom + 1e-8) throw new AssertionError("裁剪范围未覆盖母体分段的旋转半径。");
+            }
             if (body.expired()) throw new AssertionError("飞行遗体过早消散。");
         }
         double drop = start - body.center().y;
@@ -302,7 +363,7 @@ public final class DeathRagdollTest {
     }
 
     private static double rotationError(Quaternionf rotation) {
-        Vector3f angles = DeathRagdoll.localAngles(rotation);
+        Vector3f angles = RagdollRotation.localAngles(rotation);
         Quaternionf rendered = new Quaternionf().rotateZYX(angles.z, angles.y, angles.x);
         Quaternionf delta = new Quaternionf(rotation).invert().mul(rendered);
         return Math.toDegrees(2 * Math.atan2(Math.hypot(delta.x, Math.hypot(delta.y, delta.z)), Math.abs(delta.w)));
@@ -316,7 +377,7 @@ public final class DeathRagdollTest {
         double rootY = RagdollRig.humanoid(1.8, true, true).parts.getFirst().y;
         float bindY = RagdollSkeleton.FOREST_RANGER.bone(0).y();
         var center = new Vector3f(0, bindY + .01f, 0);
-        double height = RangerDeathPose.localRoot(center, new Quaternionf(), rootY).y - rootY;
+        double height = RangerPoseHistory.localRoot(center, new Quaternionf(), rootY).y - rootY;
         if (!(sword < .0001 && turn < .0001 && wrap < .0001 && Math.abs(height) < 1e-6))
             throw new AssertionError("交接误差：挥剑=" + sword + "，转身=" + turn + "，跨界=" + wrap + "，高度=" + height);
 
@@ -325,8 +386,8 @@ public final class DeathRagdollTest {
             if (!(rotationError(rotation) < .0001 && rotationError(rotation.mul(-1)) < .0001))
                 throw new AssertionError("俯仰角回写错误：" + pitch);
         }
-        if (!DeathRagdoll.localAngles(new Quaternionf(0, 0, 0, 0)).isFinite()
-                || !DeathRagdoll.localAngles(new Quaternionf(Float.NaN, 0, 0, 1))
+        if (!RagdollRotation.localAngles(new Quaternionf(0, 0, 0, 0)).isFinite()
+                || !RagdollRotation.localAngles(new Quaternionf(Float.NaN, 0, 0, 1))
                         .isFinite()) {
             throw new AssertionError("无效旋转产生了非有限角度。");
         }
@@ -335,50 +396,9 @@ public final class DeathRagdollTest {
         var tilt = new Quaternionf().rotateZYX(.5f, -.1f, .4f);
         var origin = new Vector3f(.2f, -.3f, .1f);
         var tiltedCenter = new Vector3f(0, bindY, 0).rotate(tilt).add(origin);
-        var root = RangerDeathPose.localRoot(tiltedCenter, tilt, rootY);
+        var root = RangerPoseHistory.localRoot(tiltedCenter, tilt, rootY);
         var rendered = root.add(new Vec3(new Vector3f(0, .01f - (float) rootY, 0).rotate(tilt)));
         if (!(rendered.distanceTo(new Vec3(origin)) < 1e-6)) throw new AssertionError("倾斜躯干的根位置错误。");
-    }
-
-    private static void checkServerHandoff() throws Exception {
-        var live = model("forest_ranger");
-        var other = new AnimatedGeoModel(live.geoModel());
-        live.head().setRotationY(.5f);
-        var history = new RangerDeathPose(live, RagdollSkeleton.FOREST_RANGER);
-        var origin = new Vec3(4, -60, 7);
-        var position = origin.add(.2, 0, .1);
-        var stack = new PoseStack();
-        if (history.hold(live, position, 0, 0, stack)) throw new AssertionError("无样本时不应保留姿态。");
-        if (!history.sample(origin, 90, 0, 0)) throw new AssertionError("未能采样游侠活体姿态。");
-        history.observeDeath(101, 0);
-        if (history.hold(live, position, 0, 101, stack)) throw new AssertionError("过期样本不应进入等待。");
-        if (!history.sample(origin, 90, 0, 200)) throw new AssertionError("未能更新活体姿态。");
-        history.observeDeath(300, 0);
-        if (history.hold(other, position, 0, 300, stack)
-                || history.hold(live, position, 1, 300, stack)
-                || history.hold(live, origin.add(3.01, 0, 0), 0, 300, stack))
-            throw new AssertionError("等待姿态与当前模型、外观或位置不符。");
-        for (long now : new long[] {300, 350, 450}) {
-            history.observeDeath(now, 0);
-            stack.pushPose();
-            if (!history.hold(live, position, 0, now, stack)) throw new AssertionError("等待期间未保留活体姿态。");
-            var point = stack.last().pose().transformPosition(new Vector3f(0, 1, 1));
-            if (!(point.distance(.8f, 1, -.1f) < 1e-6 && live.head().getRotationY() == .5f))
-                throw new AssertionError("等待期间的根变换或头部姿态错误。");
-            stack.popPose();
-        }
-        var skeleton = RagdollSkeleton.FOREST_RANGER;
-        var parts = Collections.nCopies(skeleton.size(), new Part(0, 0, 0, new Quaternionf()));
-        var physics = new Frame(skeleton, origin, parts, UUID.randomUUID(), 0, false);
-        history.beginBlend(physics, 450);
-        var start = history.blend(physics, 0);
-        var head = start.part(Segment.HEAD).rotation().transform(new Vector3f(0, 0, 1));
-        if (!(head.distance((float) Math.cos(.5), 0, (float) -Math.sin(.5)) < 1e-6))
-            throw new AssertionError("等待期间丢失了头部交接样本。");
-        var middle = history.blend(physics, .5f);
-        if (!(Math.abs(middle.part(Segment.TORSO).y() - (skeleton.bone(0).y() + .01f) / 2) < 1e-6))
-            throw new AssertionError("交接后躯干未向物理姿态过渡。");
-        if (history.hold(live, position, 0, 451, stack)) throw new AssertionError("重复观察死亡延长了等待时间。");
     }
 
     private static Quaternionf turn(float degrees) {
@@ -391,8 +411,10 @@ public final class DeathRagdollTest {
             throw new AssertionError("交接旋转与预期不符：" + degrees + "°，实际值为 " + actual);
     }
 
-    private static void checkLocalArc() {
+    private static void checkLocalArc() throws Exception {
         var body = simulate(Vec3.ZERO);
+        var history = new RangerPoseHistory(model("forest_ranger"), RagdollSkeleton.FOREST_RANGER);
+        if (!history.sample(Vec3.ZERO, 180, 0, 0)) throw new AssertionError("未能采样游侠活体姿态。");
         var torso = ((FrostfleeeScene) body.world).world.get(0).bodies[0];
         var before = turn(179);
         var after = turn(181);
@@ -401,9 +423,9 @@ public final class DeathRagdollTest {
         torso.rotation(0, 0, after.z, after.w);
         // 首次绘制时物理刻已跨过半周。取样分数不同，选取的方向也应不同。
         body.transform(Vec3.ZERO, new PoseStack(), .25f);
-        var forward = body.rotationArc(0, new Quaternionf());
+        var forward = body.localSample(history, 0, 0).rotations()[0];
         body.transform(Vec3.ZERO, new PoseStack(), .75f);
-        var reverse = body.rotationArc(0, new Quaternionf());
+        var reverse = body.localSample(history, 0, 0).rotations()[0];
         checkTurn(forward.blend(after, 0), 0);
         checkTurn(forward.blend(after, .75f), 135.75f);
         checkTurn(reverse.blend(before, .5f), -90.5f);
@@ -412,81 +434,13 @@ public final class DeathRagdollTest {
         checkTurn(forward.blend(turn(184), 1), 184);
         for (int sign : new int[] {-1, 1}) {
             var half = new Quaternionf(0, 0, sign, 0);
-            var arc = new RangerDeathPose.RotationArc(new Quaternionf().mul(-sign), half);
+            var arc = new RagdollRotation(new Quaternionf().mul(-sign), half);
             checkTurn(arc.blend(half, .5f), 90);
             checkTurn(arc.blend(after, .5f), 90.5f);
         }
-        var same = new RangerDeathPose.RotationArc(before, before);
+        var same = new RagdollRotation(before, before);
         checkTurn(same.blend(new Quaternionf(before).mul(-1), .5f), 179);
         checkTurn(same.blend(turn(179.001f), .5f), 179.0005f);
-    }
-
-    private static void checkServerArc() throws Exception {
-        var history = new RangerDeathPose(model("forest_ranger"), RagdollSkeleton.FOREST_RANGER);
-        if (!history.sample(Vec3.ZERO, 180, 0, 0)) throw new AssertionError("未能采样游侠活体姿态。");
-        var skeleton = RagdollSkeleton.FOREST_RANGER;
-        var target = turn(179);
-        var parts = new ArrayList<>(Collections.nCopies(skeleton.size(), new Part(0, 0, 0, target)));
-        var left = turn(-179);
-        parts.set(skeleton.index(Segment.LEFT_ARM), new Part(0, 0, 0, left));
-        var physics = new Frame(skeleton, Vec3.ZERO, parts, UUID.randomUUID(), 0, false);
-        history.beginBlend(physics, 0);
-        checkTurn(history.blend(physics, 0).part(Segment.RIGHT_ARM).rotation(), 0);
-        target.set(turn(181)).mul(-1);
-        left.set(turn(-181));
-        for (int i = 0; i < 2; i++) {
-            var middle = history.blend(physics, .5f);
-            checkTurn(middle.part(Segment.RIGHT_ARM).rotation(), 90.5f);
-            checkTurn(middle.part(Segment.LEFT_ARM).rotation(), -90.5f);
-        }
-        if (!target.equals(turn(181).mul(-1))) throw new AssertionError("交接改写了同步目标。");
-        target.set(turn(178));
-        checkTurn(history.blend(physics, .75f).part(Segment.RIGHT_ARM).rotation(), 133.5f);
-        target.set(turn(182));
-        checkTurn(history.blend(physics, 1).part(Segment.RIGHT_ARM).rotation(), 182);
-
-        // 物理目标自身越过半周，每帧前进 10°，并交替使用同一旋转的两种四元数表示。
-        target.set(turn(0));
-        history.beginBlend(physics, 0);
-        for (int frame = 0; frame <= 30; frame++) {
-            float degrees = frame * 10;
-            target.set(turn(degrees)).mul(frame % 2 == 0 ? 1 : -1);
-            var rendered = history.serverPose(physics, 4L * frame).frame();
-            checkTurn(rendered.part(Segment.RIGHT_ARM).rotation(), degrees * (frame / 30f));
-        }
-    }
-
-    private static void checkInputGate() {
-        if (DeathRagdoll.shouldSendInput(true, true))
-            throw new AssertionError("riding must not send an extra input packet");
-        if (DeathRagdoll.shouldSendInput(false, false))
-            throw new AssertionError("no nearby corpse must not send an input packet");
-        if (!DeathRagdoll.shouldSendInput(false, true))
-            throw new AssertionError("nearby corpse must send an input packet");
-    }
-
-    private static void checkServerCorpseMatch() {
-        UUID source = UUID.randomUUID();
-        Frame pose = new Frame(RagdollSkeleton.LIVING_ARMOR, Vec3.ZERO, List.of(), source, 0, false);
-        if (!DeathRagdoll.matchesCorpse(pose, source)) throw new AssertionError("matching source UUID was rejected");
-        if (DeathRagdoll.matchesCorpse(pose, UUID.randomUUID()))
-            throw new AssertionError("other source UUID was accepted");
-        if (DeathRagdoll.matchesCorpse(null, source)) throw new AssertionError("missing pose was accepted");
-    }
-
-    private static void checkLocalTicket() {
-        UUID session = UUID.randomUUID(), ticket = UUID.randomUUID(), other = UUID.randomUUID();
-        var active = new Finished(session, ticket, false);
-        // 原实体移除或编号被复用时，仅凭遗体持有的回执即可识别重复包。
-        if (DeathRagdoll.acceptsLocal(session, session, ticket, Stream.of(active)))
-            throw new AssertionError("活动遗体的重复包不得提前结算。");
-        if (!DeathRagdoll.acceptsLocal(session, session, other, Stream.of(active))
-                || !DeathRagdoll.acceptsLocal(other, other, ticket, Stream.of(active))
-                || !DeathRagdoll.acceptsLocal(session, session, ticket, Stream.empty()))
-            throw new AssertionError("没有对应遗体的有效票据仍须处理。");
-        if (DeathRagdoll.acceptsLocal(null, session, ticket, Stream.empty())
-                || DeathRagdoll.acceptsLocal(other, session, ticket, Stream.empty()))
-            throw new AssertionError("清场后不得处理失效会话的票据。");
     }
 
     private static void checkHeldBlockPose(float scale, float centerX, float centerY, float topX) {
@@ -494,7 +448,7 @@ public final class DeathRagdollTest {
         stack.translate(3, 5, 7);
         stack.mulPose(Axis.YP.rotationDegrees(90));
         stack.scale(scale, scale, scale);
-        GhastFruityRenderer.applyHeldBlockPose(stack);
+        GhastFruityHeldBlock.applyPose(stack);
         var pose = stack.last().pose();
         var center = pose.transformPosition(new Vector3f(.5f));
         var top = pose.transformPosition(new Vector3f(.5f, 1, .5f));
@@ -508,49 +462,49 @@ public final class DeathRagdollTest {
         head.setPos(8, 16, -4);
         head.zRot = (float) Math.PI / 2;
         var stack = new PoseStack();
-        LivingArmorCorpseRenderer.transformHeadItem(head, stack);
+        ZombieRagdollRenderer.transformHeadItem(head, stack);
         var origin = stack.last().pose().transformPosition(new Vector3f());
         if (origin.distance(.75f, 1, -.25f) > 1e-5f) throw new AssertionError("头饰未随头部旋转和平移。");
     }
 
-    private static void checkDragRange() {
-        var drag = new RagdollDragClient.Drag();
-        var eye = new Vec3(100, 64, -8);
-        var look = new Vec3(1, 0, 0);
-        var pose = new Frame(
-                RagdollSkeleton.FOREST_RANGER,
-                eye.add(1, 1.5, 0),
-                List.of(new Part(0, 0, 0, new Quaternionf()), new Part(1, -1.5f, 0, new Quaternionf())),
-                UUID.randomUUID(),
-                0,
-                false);
-        if (!drag.begin(pose, eye, look)) throw new AssertionError("应能抓住视线上的第二段。");
-        Vec3 boundary = eye.subtract(10, 0, 0);
-        if (!drag.heartbeat(pose, boundary) || !drag.inRange(pose, boundary))
-            throw new AssertionError("眼睛距选中段质心 12 格时应保持心跳和高亮。");
-        Vec3 beyond = boundary.subtract(.01, 0, 0);
-        if (drag.inRange(pose, beyond)) throw new AssertionError("插值帧中超距的分段不得高亮。");
-        if (!drag.heartbeat(pose, boundary)) throw new AssertionError("显示插值不得改变最新同步帧的续期判定。");
-        if (drag.heartbeat(pose, beyond)) throw new AssertionError("眼睛距选中段质心超过 12 格后不得续发心跳。");
-        if (drag.inRange(pose, beyond) || drag.inRange(pose, eye)) throw new AssertionError("超距后不得保留高亮。");
-        if (drag.heartbeat(pose, eye) || drag.begin(pose, eye, look)) throw new AssertionError("持续按住使用键靠近时不得自动重抓。");
-        drag.release();
-        if (!drag.begin(pose, eye, look) || !drag.heartbeat(pose, eye) || !drag.inRange(pose, eye))
-            throw new AssertionError("松开并重新按下使用键后应能重抓。");
-        if (drag.heartbeat(null, eye) || drag.begin(pose, eye, look)) throw new AssertionError("失去跟踪后不得自动重抓。");
+    private static void checkDeathTransitions() {
+        var observed = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        var mob = new Object();
+        if (DeathRagdoll.deathStateChanged(observed, mob, false)
+                || !DeathRagdoll.deathStateChanged(observed, mob, true)
+                || DeathRagdoll.deathStateChanged(observed, mob, true)
+                || !DeathRagdoll.deathStateChanged(observed, mob, false)
+                || !DeathRagdoll.deathStateChanged(observed, mob, true))
+            throw new AssertionError("每次死亡只能触发一次模拟，复活后应允许再次触发。");
+    }
+
+    private static void checkEligibility() {
+        if (RagdollKind.withinTerrainBudget(0, .5F)
+                || !RagdollKind.withinTerrainBudget(1, .5F)
+                || !RagdollKind.withinTerrainBudget(24, 12F)
+                || RagdollKind.withinTerrainBudget(25, 1F)) throw new AssertionError("恶魂史莱姆的模拟尺寸范围不符。");
+        for (float width : new float[] {-1, 0, Float.NaN, Float.POSITIVE_INFINITY, Math.nextUp(12F)}) {
+            if (RagdollKind.withinTerrainBudget(1, width)) throw new AssertionError("错误接受了实际宽度：" + width);
+        }
+        if (!DeathRagdoll.conflicts("physicsmod")
+                || !DeathRagdoll.conflicts("physics_mod")
+                || !DeathRagdoll.conflicts("another_ragdoll")
+                || DeathRagdoll.conflicts("dawnduskterminal")) throw new AssertionError("死亡表现冲突检测错误。");
     }
 
     public static void main(String[] args) throws Exception {
-        checkDragRange();
+        CapsuleCollisionTest.main(args);
+        JointTest.main(args);
+        checkDeathTransitions();
+        checkEligibility();
         YsmPacksTest.checkHeldBlockGeometry();
+        GhaslimeModelTest.check();
+        checkTowerCorpse();
         checkCorpseFaces();
         YsmEntityRendererTest.checkDeathRotation();
         RangerDeathPoseTest.check();
         checkLocalHandoff();
-        checkServerHandoff();
         checkLocalArc();
-        checkServerArc();
-        checkLocalTicket();
         checkHeadItemPose();
         checkHeldBlockPose(YsmEntityRenderer.modelScale(1, .5f, false), 2.375f, 4.875f, 2.125f);
         checkHeldBlockPose(YsmEntityRenderer.modelScale(1, 1, false), 1.75f, 4.75f, 1.25f);
@@ -559,10 +513,8 @@ public final class DeathRagdollTest {
         checkHeldBlockPose(YsmEntityRenderer.modelScale(1, 2, true), 1.75f, 4.75f, 1.25f);
         checkFrameMotion();
         checkDrift();
-        checkInputGate();
-        checkServerCorpseMatch();
-        if (LivingArmorCorpseRenderer.zombieTint(Kind.ZOMBIE) != -1
-                || LivingArmorCorpseRenderer.zombieTint(Kind.LOYAL_ZOMBIE) != 0xff3fff3f)
+        if (ZombieRagdollRenderer.zombieTint(RagdollKind.ZOMBIE) != -1
+                || ZombieRagdollRenderer.zombieTint(RagdollKind.LOYAL_ZOMBIE) != 0xff3fff3f)
             throw new AssertionError("两种成年僵尸的遗体着色不符。");
         checkRig(RagdollRig.humanoid(1.8, true, true), 10, 1.8);
         var knight = RagdollRig.goblinKnight();

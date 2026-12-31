@@ -9,7 +9,7 @@ import org.joml.Quaterniond;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 本地后端均使用定向盒。试放只查询分离轴，不向求解器登记临时刚体。 */
+/** 本地模拟使用定向盒。试放只查询分离轴，不向求解器登记临时刚体。 */
 final class LocalPlacement {
     private static final double EPSILON = 1e-7;
     private final LocalRagdollScene.Terrain terrain;
@@ -74,7 +74,7 @@ final class LocalPlacement {
         return true;
     }
 
-    /** 绑定姿态下本来就重叠的部件对：模型画法如此，与服务端 ignoreOverlaps 的判据一致。 */
+    /** 绑定姿态下允许部分部件重叠，判据与求解器一致。 */
     private boolean[][] embeddedPairs(RagdollRig rig) {
         boolean[][] pairs = new boolean[rig.parts.size()][rig.parts.size()];
         for (int i = 0; i < pairs.length; i++) {
@@ -85,7 +85,7 @@ final class LocalPlacement {
         return pairs;
     }
 
-    // 与各后端的关节过滤一致，闭环的首尾段同样相邻。
+    // 闭环的首尾段同样相邻，与求解器的关节过滤规则一致。
     private static boolean linked(RagdollRig rig, RagdollRig.Body a, RagdollRig.Body b) {
         for (var joint : rig.joints) {
             if ((joint.a == a && joint.b == b) || (joint.a == b && joint.b == a)) return true;

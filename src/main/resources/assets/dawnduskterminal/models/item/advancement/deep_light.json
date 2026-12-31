@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "dawnduskterminal:block/enthu_fluid_still"
+    "layer0": "dawnduskterminal:block/passionate_twilight_still"
   }
 }

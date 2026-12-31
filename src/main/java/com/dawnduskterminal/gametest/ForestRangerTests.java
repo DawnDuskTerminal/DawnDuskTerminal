@@ -1,14 +1,15 @@
 package com.dawnduskterminal.gametest;
 
 import com.dawnduskterminal.DawnDuskTerminal;
-import com.dawnduskterminal.modules.creature.content.ForestRanger;
 import com.dawnduskterminal.modules.creature.entity.CylinderTargetGoal;
-import com.dawnduskterminal.modules.creature.entity.ForestRangerEntity;
-import com.dawnduskterminal.modules.creature.entity.RangerInventoryMenu;
+import com.dawnduskterminal.modules.creature.ranger.ForestRangerEntity;
+import com.dawnduskterminal.modules.creature.ranger.RangerInventoryMenu;
+import com.dawnduskterminal.modules.creature.ranger.content.ForestRanger;
 import com.dawnduskterminal.modules.trophy.content.RangerFigurine;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,8 +22,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -30,6 +34,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -62,6 +67,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -190,6 +196,20 @@ public final class ForestRangerTests {
             int[] prices = {32, 8, 8, 6, 6, 4, 2, 1};
             int[] health = {30, 30, 32, 34, 36, 40, 45, 50};
             for (int i = 0; i < 8; i++) {
+                if (i == 3) {
+                    player.closeContainer();
+                    ranger.setHealth(20);
+                    var tag = ranger.saveWithoutId(new CompoundTag());
+                    helper.assertTrue(
+                            tag.getCompound("RangerContract").getLong("Expires") == level.getGameTime() + 3 * 24000L,
+                            "前三次雇佣应累加三天。");
+                    tag.getCompound("RangerContract").putLong("Expires", level.getGameTime());
+                    ranger.load(tag);
+                    helper.assertTrue(ranger.getMaxHealth() == 30 && ranger.getHealth() == 20, "加载过期契约时应恢复野生上限且不得治疗。");
+                    player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(TFItems.STEELEAF_AXE.get()));
+                    ranger.interact(player, InteractionHand.MAIN_HAND);
+                    menu = (MerchantMenu) player.containerMenu;
+                }
                 var sorted = ranger.getOffers();
                 for (int k = 1; k < sorted.size(); k++)
                     helper.assertTrue(value(sorted.get(k - 1)) <= value(sorted.get(k)), "雇佣应参与全表排序。");
@@ -226,10 +246,19 @@ public final class ForestRangerTests {
             neighbor.setTradingPlayer(null);
             var beforeCake = ranger.saveWithoutId(new CompoundTag());
             helper.assertTrue(
-                    beforeCake.getCompound("RangerContract").getLong("Expires") == level.getGameTime() + 8 * 24000L,
-                    "每次雇佣应累加一天。");
+                    beforeCake.getCompound("RangerContract").getLong("Expires") == level.getGameTime() + 5 * 24000L,
+                    "期满后再次雇佣应从当前时刻起每次累加一天。");
             menu.setSelectionHint(ranger.getOffers().indexOf(service(ranger)));
-            menu.getSlot(0).set(new ItemStack(TFItems.EXPERIMENT_115.get()));
+            var specialCake = new ItemStack(TFItems.EXPERIMENT_115.get());
+            var twoCosts = new MerchantOffer(
+                    new ItemCost(Items.CAKE),
+                    Optional.of(new ItemCost(Items.EMERALD)),
+                    service(ranger).getResult().copy(),
+                    1,
+                    0,
+                    0);
+            helper.assertFalse(twoCosts.satisfiedBy(specialCake, ItemStack.EMPTY), "特殊蛋糕不得免除第二项付款。");
+            menu.getSlot(0).set(specialCake);
             menu.slotsChanged(player.getInventory());
             menu.clicked(2, 0, ClickType.PICKUP, player);
             var contract = ranger.saveWithoutId(new CompoundTag()).getCompound("RangerContract");
@@ -327,9 +356,113 @@ public final class ForestRangerTests {
             }
             restored.hurt(level.damageSources().playerAttack(player), 10);
             helper.assertTrue(restored.getTarget() == player && !restored.requiresCustomPersistence(), "高额误伤应立即解除雇佣。");
+            helper.assertTrue(restored.getMaxHealth() == 30 && restored.getHealth() == 30, "解约时应将生命值限制在野生上限内。");
+            restored.load(restored.saveWithoutId(new CompoundTag()));
+            helper.assertTrue(restored.getMaxHealth() == 30, "解约后读档应保留野生上限。");
         } finally {
             helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void missingRangerHistoryDefaultsToFirstHire(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var ranger = ForestRanger.FOREST_RANGER.get().create(level);
+        var tag = ranger.saveWithoutId(new CompoundTag());
+        var contract = new CompoundTag();
+        contract.putUUID("Owner", player.getUUID());
+        contract.putLong("Expires", level.getGameTime() + 24000L);
+        tag.put("RangerContract", contract);
+        ranger.load(tag);
+        helper.assertTrue(ranger.requiresCustomPersistence() && ranger.getMaxHealth() == 30, "缺少历史时应按首次雇佣恢复契约。");
+
+        var attack = level.damageSources().playerAttack(player);
+        helper.assertTrue(ranger.hurt(attack, 2) && ranger.requiresCustomPersistence(), "首次轻微误伤不应解除雇佣。");
+        ranger.invulnerableTime = 0;
+        helper.assertTrue(ranger.hurt(attack, 2) && !ranger.requiresCustomPersistence(), "第二次轻微误伤应解除雇佣。");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void rangerHealthDropsOnExpiry(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var ranger = ForestRanger.FOREST_RANGER.get().create(level);
+        var tag = ranger.saveWithoutId(new CompoundTag());
+        var contract = permanentContract(UUID.randomUUID());
+        contract.putBoolean("Permanent", false);
+        contract.putLong("Expires", level.getGameTime() + 1);
+        tag.put("RangerContract", contract);
+        ranger.load(tag);
+        helper.assertTrue(ranger.getMaxHealth() == 50, "第八次雇佣应将生命上限提高至 50。");
+        ranger.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, 100));
+        ranger.setHealth(50);
+        helper.runAfterDelay(2, () -> {
+            ranger.tick();
+            helper.assertTrue(ranger.getMaxHealth() == 34 && ranger.getHealth() == 34, "期满时应保留生命提升效果并按实际上限限制生命值。");
+            helper.succeed();
+        });
+    }
+
+    private static CompoundTag permanentContract(UUID owner) {
+        var contract = new CompoundTag();
+        contract.putUUID("Owner", owner);
+        contract.putBoolean("Permanent", true);
+        var history = new ListTag();
+        var entry = new CompoundTag();
+        entry.putUUID("Player", owner);
+        entry.putInt("Hires", 8);
+        history.add(entry);
+        contract.put("History", history);
+        return contract;
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void onlyPermanentRangerSurvivesPeacefulAfterReload(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var type = ForestRanger.FOREST_RANGER.get();
+        var wild = type.create(level);
+        var hired = type.create(level);
+        var tag = hired.saveWithoutId(new CompoundTag());
+        var contract = new CompoundTag();
+        contract.putUUID("Owner", UUID.randomUUID());
+        contract.putLong("Expires", level.getGameTime() + 24000L);
+        tag.put("RangerContract", contract);
+        hired.load(tag);
+        helper.assertTrue(hired.requiresCustomPersistence(), "临时雇佣应在读档后生效。");
+
+        tag.put("RangerContract", permanentContract(contract.getUUID("Owner")));
+        var pack = NonNullList.withSize(35, ItemStack.EMPTY);
+        pack.set(34, new ItemStack(Items.APPLE, 7));
+        tag.put("RangerPack", ContainerHelper.saveAllItems(new CompoundTag(), pack, level.registryAccess()));
+        var ally = type.create(level);
+        ally.load(tag);
+        ally.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        var restored = type.create(level);
+        restored.load(ally.saveWithoutId(new CompoundTag()));
+
+        var worldData = level.getServer().getWorldData();
+        var difficulty = worldData.getDifficulty();
+        try {
+            worldData.setDifficulty(Difficulty.PEACEFUL);
+            wild.checkDespawn();
+            hired.checkDespawn();
+            restored.checkDespawn();
+        } finally {
+            worldData.setDifficulty(difficulty);
+        }
+        helper.assertTrue(wild.isRemoved(), "和平难度下应清除野生游侠。");
+        helper.assertTrue(hired.isRemoved(), "和平难度下应清除临时受雇的游侠。");
+        helper.assertFalse(restored.isRemoved(), "和平难度下不得清除读档后永久结盟的游侠。");
+        pack.clear();
+        ContainerHelper.loadAllItems(
+                restored.saveWithoutId(new CompoundTag()).getCompound("RangerPack"), pack, level.registryAccess());
+        helper.assertTrue(
+                restored.getOffhandItem().is(Items.SHIELD)
+                        && pack.get(34).is(Items.APPLE)
+                        && pack.get(34).getCount() == 7,
+                "永久结盟的游侠应保留副手盾牌与背包中的七个苹果。");
         helper.succeed();
     }
 
@@ -694,27 +827,10 @@ public final class ForestRangerTests {
     public static void hiredRangerDefendsEmployer(GameTestHelper helper) {
         var level = helper.getLevel();
         ForestRangerEntity ranger = spawnRanger(helper);
-        GameProfile profile = new GameProfile(UUID.randomUUID(), "ranger-employer");
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
-        ServerPlayer owner = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
-        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), owner, cookie) {
-            @Override
-            public void send(Packet<?> packet) {}
-        };
-        owner.setPos(ranger.position().add(1, 0, 0));
-        level.addNewPlayer(owner);
+        ServerPlayer owner = addEmployer(ranger, "ranger-employer");
         try {
             CompoundTag saved = ranger.saveWithoutId(new CompoundTag());
-            CompoundTag contract = new CompoundTag();
-            contract.putUUID("Owner", owner.getUUID());
-            contract.putBoolean("Permanent", true);
-            ListTag history = new ListTag();
-            CompoundTag entry = new CompoundTag();
-            entry.putUUID("Player", owner.getUUID());
-            entry.putInt("Hires", 8);
-            history.add(entry);
-            contract.put("History", history);
-            saved.put("RangerContract", contract);
+            saved.put("RangerContract", permanentContract(owner.getUUID()));
             ranger.load(saved);
             Player attacker = helper.makeMockPlayer(GameType.SURVIVAL);
             attacker.setPos(ranger.position().add(5, 0, 0));
@@ -733,10 +849,74 @@ public final class ForestRangerTests {
                     ranger.canAttack(zombie), "hired ranger must retaliate against employer's steeleaf attacker");
             attacker.discard();
             zombie.discard();
+
+            // 牛不会触发主动索敌，雇主离开后也不会因钢叶装备而受到保护。
+            Mob cow = still(helper.spawn(EntityType.COW, new BlockPos(8, 4, 4)));
+            owner.tickCount = 1;
+            owner.setLastHurtByMob(null);
+            owner.setLastHurtMob(cow);
+            ranger.targetSelector.tick();
+            helper.assertTrue(ranger.getTarget() == cow, "hired ranger must start assisting the employer");
+            ranger.setTarget(null);
+            ranger.targetSelector.tick();
+            helper.assertTrue(ranger.getTarget() == cow, "hired ranger must resume pursuit of the assisted target");
         } finally {
             level.removePlayerImmediately(owner, Entity.RemovalReason.DISCARDED);
         }
+        ranger.targetSelector.tick();
+        helper.assertTrue(ranger.getTarget() == null, "hired ranger must stop assisting after the employer leaves");
         helper.succeed();
+    }
+
+    private static ServerPlayer addEmployer(ForestRangerEntity ranger, String name) {
+        var level = (net.minecraft.server.level.ServerLevel) ranger.level();
+        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer owner = new ServerPlayer(level.getServer(), level, profile, cookie.clientInformation());
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), owner, cookie) {
+            @Override
+            public void send(Packet<?> packet) {}
+        };
+        owner.setPos(ranger.position().add(1, 0, 0));
+        level.addNewPlayer(owner);
+        return owner;
+    }
+
+    @GameTest(template = "ddt_empty")
+    public static void hiredRangerTracksCombatPerEmployer(GameTestHelper helper) {
+        var ranger = spawnRanger(helper);
+        var first = addEmployer(ranger, "ranger-first");
+        var second = addEmployer(ranger, "ranger-second");
+        try {
+            int x = 7;
+            for (var owner : new ServerPlayer[] {first, second}) {
+                var attacker = still(helper.spawn(EntityType.COW, new BlockPos(x, 4, 4)));
+                var victim = still(helper.spawn(EntityType.COW, new BlockPos(x++, 4, 6)));
+                owner.tickCount = 10;
+                owner.setLastHurtByMob(attacker);
+                owner.setLastHurtMob(victim);
+                var saved = ranger.saveWithoutId(new CompoundTag());
+                saved.put("RangerContract", permanentContract(owner.getUUID()));
+                ranger.load(saved);
+                ranger.targetSelector.tick();
+                helper.assertTrue(ranger.getTarget() == attacker, "游侠应优先防卫当前雇主。");
+                restartTargetSelection(ranger);
+                helper.assertTrue(ranger.getTarget() == victim, "游侠应处理当前雇主的助攻事件，不得重复防卫。");
+            }
+            restartTargetSelection(ranger);
+            helper.assertTrue(ranger.getTarget() == null, "游侠不得重复处理同一雇主的助攻事件。");
+        } finally {
+            helper.getLevel().removePlayerImmediately(first, Entity.RemovalReason.DISCARDED);
+            helper.getLevel().removePlayerImmediately(second, Entity.RemovalReason.DISCARDED);
+        }
+        helper.succeed();
+    }
+
+    private static void restartTargetSelection(ForestRangerEntity ranger) {
+        ranger.targetSelector.disableControlFlag(Goal.Flag.TARGET);
+        ranger.targetSelector.tick();
+        ranger.targetSelector.enableControlFlag(Goal.Flag.TARGET);
+        ranger.targetSelector.tick();
     }
 
     @GameTest(template = "ddt_empty", batch = "ranger_steeleaf", timeoutTicks = 150)
@@ -798,6 +978,27 @@ public final class ForestRangerTests {
         helper.assertTrue(!CylinderTargetGoal.inRange(ranger, probe, range), "101 blocks horizontally is out of range");
         probe.setPos(ranger.getX(), ranger.getY() + 101.0D, ranger.getZ());
         helper.assertTrue(!CylinderTargetGoal.inRange(ranger, probe, range), "101 blocks vertically is out of range");
+        helper.succeed();
+    }
+
+    @GameTest(template = "ddt_large")
+    public static void cylinderTargetGoalLimitsCandidateSearch(GameTestHelper helper) {
+        ForestRangerEntity ranger = spawnRanger(helper);
+        Mob near = still(helper.spawn(EntityType.IRON_GOLEM, new BlockPos(5, 4, 4)));
+        Mob far = still(helper.spawn(EntityType.IRON_GOLEM, new BlockPos(5, 24, 4)));
+        near.setPos(ranger.getX(), ranger.getY() + 16, ranger.getZ());
+        far.setPos(ranger.getX(), ranger.getY() + 24, ranger.getZ());
+        var goal = new CylinderTargetGoal<>(
+                ranger,
+                Mob.class,
+                0,
+                false,
+                candidate -> {
+                    helper.assertTrue(candidate != far, "不得将远处的目标传入近距离筛选条件。");
+                    return candidate == near;
+                },
+                16);
+        helper.assertTrue(goal.canUse(), "检索范围应包含与游侠相距 16 格的目标。");
         helper.succeed();
     }
 

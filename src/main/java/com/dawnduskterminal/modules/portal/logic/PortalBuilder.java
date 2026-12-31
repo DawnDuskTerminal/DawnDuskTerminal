@@ -1,6 +1,6 @@
 package com.dawnduskterminal.modules.portal.logic;
 
-import com.dawnduskterminal.registry.ModAttachments;
+import com.dawnduskterminal.registry.AttachmentRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -24,11 +24,11 @@ public final class PortalBuilder {
         }
         List<BlockPos> targets = new ArrayList<>();
         for (BlockPos pos : found.get().waterBlocks()) {
-            if (!PortalShape.isPortalFluid(level.getBlockState(pos))) {
+            if (!PortalShape.isUnstableLiquid(level.getBlockState(pos))) {
                 targets.add(pos);
             }
         }
-        // 先把整池水清空再灌传送门流体。不能边清边灌：传送门流体一碰到水就被 FluidReactions 变成
+        // 先把整池水清空再灌不稳定液体。不能边清边灌：不稳定液体一碰到水就被 FluidReactions 变成
         // fragile_canopy（走 LiquidBlock#onPlace 立即生效），先灌好的那些邻居还是水，会被反应吃掉
         for (BlockPos pos : targets) {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -51,9 +51,9 @@ public final class PortalBuilder {
     }
 
     public static void rememberOrigin(net.minecraft.world.entity.player.Player player) {
-        PortalState state = player.getData(ModAttachments.PORTAL_STATE);
+        PortalState state = player.getData(AttachmentRegistry.PORTAL_STATE);
         player.setData(
-                ModAttachments.PORTAL_STATE,
+                AttachmentRegistry.PORTAL_STATE,
                 state.withReturn(
                         player.level().dimension().location().toString(), player.getX(), player.getY(), player.getZ()));
     }

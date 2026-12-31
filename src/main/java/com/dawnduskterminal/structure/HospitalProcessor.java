@@ -1,8 +1,8 @@
 package com.dawnduskterminal.structure;
 
-import com.dawnduskterminal.modules.experiment.content.Experiment010;
-import com.dawnduskterminal.registry.ModPotions;
-import com.dawnduskterminal.registry.ModProcessors;
+import com.dawnduskterminal.modules.experiment.e010.content.Experiment010;
+import com.dawnduskterminal.registry.PotionRegistry;
+import com.dawnduskterminal.registry.ProcessorRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,7 +37,7 @@ public final class HospitalProcessor extends StructureProcessor {
 
     @Override
     protected StructureProcessorType<?> getType() {
-        return ModProcessors.HOSPITAL.get();
+        return ProcessorRegistry.HOSPITAL.get();
     }
 
     @Override
@@ -90,11 +90,11 @@ public final class HospitalProcessor extends StructureProcessor {
 
     private static ItemStack bottle(Holder<Potion> potion) {
         var type = potion.value();
-        if (type == ModPotions.STABILITY.get() || type == ModPotions.LONG_STABILITY.get()) {
-            return PotionContents.createItemStack(ModPotions.STABILITY_POTION.get(), potion);
+        if (type == PotionRegistry.STABILITY.get() || type == PotionRegistry.LONG_STABILITY.get()) {
+            return PotionContents.createItemStack(PotionRegistry.STABILITY_POTION.get(), potion);
         }
-        if (type == ModPotions.COMPOUND_EROSION.get() || type == ModPotions.LONG_COMPOUND_EROSION.get()) {
-            return PotionContents.createItemStack(ModPotions.COMPOUND_EROSION_POTION.get(), potion);
+        if (type == PotionRegistry.COMPOUND_EROSION.get() || type == PotionRegistry.LONG_COMPOUND_EROSION.get()) {
+            return PotionContents.createItemStack(PotionRegistry.COMPOUND_EROSION_POTION.get(), potion);
         }
         return PotionContents.createItemStack(Items.POTION, potion);
     }

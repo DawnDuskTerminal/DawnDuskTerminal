@@ -1,7 +1,7 @@
 package com.dawnduskterminal.modules.material.content;
 
-import static com.dawnduskterminal.modules.material.registry.ModMaterials.BLOCKS;
-import static com.dawnduskterminal.modules.material.registry.ModMaterials.ITEMS;
+import static com.dawnduskterminal.modules.material.registry.MaterialRegistry.BLOCKS;
+import static com.dawnduskterminal.modules.material.registry.MaterialRegistry.ITEMS;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;

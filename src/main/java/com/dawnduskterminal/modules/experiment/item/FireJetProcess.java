@@ -1,12 +1,11 @@
 package com.dawnduskterminal.modules.experiment.item;
 
-import com.dawnduskterminal.modules.creature.entity.GhastKin;
+import com.dawnduskterminal.modules.creature.ghast.GhastKin;
 import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
-import com.dawnduskterminal.modules.experiment.entity.CarminiteBallEntity;
 import com.dawnduskterminal.modules.experiment.particle.JetFlameParticleOptions;
 import com.dawnduskterminal.modules.machine.block.CarminiteFireBlock;
 import com.dawnduskterminal.modules.machine.content.CarminiteFire;
-import com.dawnduskterminal.registry.ModDamageTypes;
+import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -90,9 +89,9 @@ public final class FireJetProcess {
         ItemStack weapon = itemDriven ? owner.getItemInHand(hand) : ItemStack.EMPTY;
         this.flameBonus = Math.min(
                 3,
-                CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.FLAME)
-                        + CarminiteBallEntity.enchantmentLevel(weapon, Enchantments.FIRE_ASPECT));
-        this.fireReact = Math.min(3, CarminiteBallEntity.enchantmentLevel(weapon, EnchantableWeaponItem.FIRE_REACT));
+                EnchantableWeaponItem.enchantmentLevel(weapon, Enchantments.FLAME)
+                        + EnchantableWeaponItem.enchantmentLevel(weapon, Enchantments.FIRE_ASPECT));
+        this.fireReact = Math.min(3, EnchantableWeaponItem.enchantmentLevel(weapon, EnchantableWeaponItem.FIRE_REACT));
         this.aimed = !itemDriven || this.holdsTheItem();
         this.updateAim();
     }
@@ -284,7 +283,7 @@ public final class FireJetProcess {
         if (this.fireReact == 0 || !(this.owner instanceof Player player)) return;
         spawnFireReactRing(level, player);
         double reach = player.entityInteractionRange();
-        DamageSource source = level.damageSources().source(ModDamageTypes.FIRE_REACT, player);
+        DamageSource source = level.damageSources().source(DamageTypeRegistry.FIRE_REACT, player);
         for (LivingEntity target : level.getEntitiesOfClass(
                 LivingEntity.class,
                 player.getBoundingBox().inflate(reach),
@@ -337,7 +336,7 @@ public final class FireJetProcess {
 
     private void damage() {
         this.damagePulses++;
-        DamageSource source = this.level.damageSources().source(ModDamageTypes.EXPERIMENT_043, this.owner);
+        DamageSource source = this.level.damageSources().source(DamageTypeRegistry.EXPERIMENT_043, this.owner);
         boolean burnOwner = !this.aimed;
         AABB broad = new AABB(this.muzzle, this.muzzle.add(this.direction.scale(14.0))).inflate(6.0);
         List<LivingEntity> targets = this.level.getEntitiesOfClass(
