@@ -91,6 +91,7 @@ final class RagdollRig {
     final Map<String, Integer> names = new HashMap<>();
     private final java.util.Set<Long> embedded = new java.util.HashSet<>();
     final double scale;
+    float entityScale = 1;
     boolean floating, carrier;
 
     RagdollRig floating() {
@@ -138,16 +139,23 @@ final class RagdollRig {
             case GHAYELLIUPITER -> carrier(height);
             case GHASBIGAIL -> drone(height);
             case GHASLIME, GHASLIME_HATCHLING -> slime(mob.getBbWidth(), kind == RagdollKind.GHASLIME_HATCHLING);
-            case FOREST_RANGER -> humanoid(height, true, true);
-            case GOBLIN_KNIGHT -> goblinKnight();
+            case FOREST_RANGER, GOBLIN_KNIGHT -> rangerRig(kind, mob.getScale());
             case TOWER_GHAST, TEST_GHAST_592 -> humanoid(height, true, true).floating();
             case LIVING_ARMOR, VIRTUAL_IMAGE, ZOMBIE, LOYAL_ZOMBIE -> humanoid(height, false, false);
         };
     }
 
-    static RagdollRig goblinKnight() {
-        var rig = new RagdollRig(1);
+    static RagdollRig rangerRig(RagdollKind kind, float entityScale) {
+        var rig =
+                kind == RagdollKind.GOBLIN_KNIGHT ? goblinKnight(entityScale) : humanoid(1.8 * entityScale, true, true);
+        rig.entityScale = entityScale;
+        return rig;
+    }
+
+    private static RagdollRig goblinKnight(double scale) {
+        var rig = new RagdollRig(scale);
         double u = RagdollSkeleton.KNIGHT_UNIT;
+        double hingeUnit = u * scale;
         Body torso = rig.knightPart(0, "body", 3.625, 5.3, 3, 30, 0);
         Body head = rig.knightPart(1, "head", 4.5, 4.95, 4.5, 8, 0);
         rig.ball(torso, head, 0, 24.62 * u, .158 * u, true)
@@ -163,7 +171,7 @@ final class RagdollRig {
                     .swing(-2.45, 2.45, -2.45, 2.45)
                     .twist(-1, 1)
                     .damping(3);
-            rig.joints.add(Joint.hinge(arm, fore, side * 2.40484 * u, 18.82674 * u, .16 * u)
+            rig.joints.add(Joint.hinge(arm, fore, side * 2.40484 * hingeUnit, 18.82674 * hingeUnit, .16 * hingeUnit)
                     .twist(-1.55, 0)
                     .damping(3));
             Body leg = rig.knightPart(i + 4, prefix + "leg", 1.85, 3.03, 1.85, 9, 0);
@@ -172,7 +180,7 @@ final class RagdollRig {
                     .swing(-2.09, .35, -.79, .79)
                     .twist(-.52, .52)
                     .damping(3);
-            rig.joints.add(Joint.hinge(leg, shin, side * 2.672 * u, 7.885 * u, .02 * u)
+            rig.joints.add(Joint.hinge(leg, shin, side * 2.672 * hingeUnit, 7.885 * hingeUnit, .02 * hingeUnit)
                     .twist(0, 1.55)
                     .damping(3));
         }
@@ -189,8 +197,8 @@ final class RagdollRig {
                 .rotateZ(-roll)
                 .add(sx, sy, 0);
         Body body = part(name, bind.x, bind.y, bind.z, w * u, h * u, d * u, mass);
-        body.x = bone.x();
-        body.y = bone.y();
+        body.x = bone.x() * scale;
+        body.y = bone.y() * scale;
         body.local.rotationZ(roll);
         return body;
     }

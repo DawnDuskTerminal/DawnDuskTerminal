@@ -31,6 +31,7 @@ import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
 import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 import com.dawnduskterminal.molang.runtime.Function;
+import com.dawnduskterminal.molang.runtime.binding.ValueConversions;
 import com.dawnduskterminal.registry.AttachmentRegistry;
 import com.google.gson.JsonParser;
 import net.minecraft.nbt.CompoundTag;
@@ -137,7 +138,45 @@ public final class AnimationControllerTest {
             }}
             """.formatted(TIMED, TIMED, TIMED);
 
+    private static void checkMolangEvaluation() throws Exception {
+        var rig = new Rig("script", 0);
+        var inner = new MolangParser(Map.of()).parseExpressionUnsafe("t.a=(t.a ?? 0)+1;return t.a;");
+        Function nested = (ctx, args) -> inner.evalAsDouble(rig.evaluator);
+        Function values = (ctx, args) -> List.of(1D, 2D, 3D);
+        var parser = new MolangParser(Map.of("probe", name -> name.equals("values") ? values : nested));
+        var failures = new ArrayList<String>();
+        record Case(String source, int expected) {}
+        for (var test : List.of(
+                new Case("t.a=4;v.saved=t.a;return temp.a;", 4),
+                new Case("return (t.other ?? 0)+v.saved;", 4),
+                new Case("1?{1?{return 7;};v.saved=8;};return 9;", 7),
+                new Case("return v.saved;", 4),
+                new Case("t.a=5;return probe.nested(0)+probe.nested(0)+t.a;", 7),
+                new Case("loop(1,{1?{return 7;};});return 9;", 7),
+                new Case("return loop(1,{return 7;});return 9;", 7),
+                new Case("return loop(1,{return 0;})+5;return 9;", 0),
+                new Case("return for_each(t.x,probe.values(0),{t.x==2?{1?{return t.x;};};});return 9;", 2),
+                new Case("loop(2,{loop(2,{return 0;});return 8;});return 9;", 0),
+                new Case("loop(2,{probe.nested(0);});return 9;", 9),
+                new Case("t.i=0;loop(4,{t.i=t.i+1;t.i==2?{break;};});return t.i;", 2),
+                new Case("t.i=0;loop(3,{loop(2,{break;});t.i=t.i+1;1?{continue;};t.i=9;});return t.i;", 3),
+                new Case("for_each(t.x,probe.values(0),{t.x==1?{continue;};return t.x;});return 9;", 2),
+                new Case("v.n=0;return ((v.n=v.n+1)>0)!=((v.n=v.n+1)>2);", 1),
+                new Case("return v.n;", 2),
+                new Case("return (1<2)!=(1>2);", 1),
+                new Case("return 1==(1<2);", 1),
+                new Case("return (1<2)!=(2>1);", 0),
+                new Case("return (1<2)==(2>1);", 1))) {
+            Object result = parser.parseExpressionUnsafe(test.source()).evalUnsafe(rig.evaluator);
+            if (ValueConversions.asFloat(result) != test.expected()) {
+                failures.add(test.source() + " expected " + test.expected() + ", got " + result);
+            }
+        }
+        check(failures.isEmpty(), failures.toString());
+    }
+
     public static void run() throws Exception {
+        checkMolangEvaluation();
         transitionTimeline();
         committedPose();
         handClips();

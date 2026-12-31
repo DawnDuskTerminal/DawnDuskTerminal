@@ -10,10 +10,10 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -34,8 +34,8 @@ import java.util.Locale;
  * </ul>
  *
  * <p>进程内的 JNI 崩溃（SIGSEGV 之类）无法被 Java 捕获 为了不让一次崩溃变成每次启动都崩溃
- * 加载前会在配置目录写一个 crash marker 正常退出时由 deleteOnExit 清掉
- * 下次启动看到 marker 就直接禁用 native 并提示删除路径
+ * 加载前会在配置目录创建并锁定本进程的运行标记，正常退出时将其删除。
+ * 下次启动发现失锁的标记时禁用 native 并提示删除路径。
  *
  * <p>客户端渲染线程每次批处理只做一次 JNI 调用 顶点变换由库内的 C++ 线程池分块完成
  */
@@ -72,9 +72,9 @@ public final class NativeMesh {
     private static final String DISABLE_PROPERTY = "dawnduskterminal.disableNative";
     private static final String FORCE_PROPERTY = "dawnduskterminal.forceNative";
     private static final String DISABLE_ENV = "DAWNDUSKTERMINAL_DISABLE_NATIVE";
-    private static final String CRASH_MARKER_NAME = "dawnduskterminal-native.crash-marker";
 
     private static volatile boolean ready;
+    // 仅保留首次禁用原生路径的原因，避免后续错误覆盖最初的诊断信息。
     private static volatile Failure failure;
     private static volatile String kernel = "";
     private static long sharedPool;
@@ -114,17 +114,6 @@ public final class NativeMesh {
             return;
         }
 
-        Path marker = crashMarkerPath();
-        if (marker != null && Files.isRegularFile(marker) && !Boolean.getBoolean(FORCE_PROPERTY)) {
-            fail(
-                    Stage.CRASH_GUARD,
-                    "检测到上次运行留下的崩溃标记 " + marker
-                            + " 本次已强制走 Java 路径 确认 native 稳定后删除该文件即可重新启用"
-                            + " 或用 -D" + FORCE_PROPERTY + "=true 单次跳过",
-                    null);
-            return;
-        }
-
         Platform platform = platform();
         if (platform == null) {
             fail(
@@ -136,51 +125,37 @@ public final class NativeMesh {
         }
 
         String resource = "/native/" + platform.key() + "/" + platform.library();
-        try (InputStream input = NativeMesh.class.getResourceAsStream(resource)) {
-            if (input == null) {
-                fail(Stage.MISSING, "jar 里缺少 native 网格内核 " + resource, null);
+        NativeMeshGuard guard = null;
+        try {
+            guard = new NativeMeshGuard(FMLPaths.CONFIGDIR.get());
+            Path file;
+            // 同时冷启动时只发布一次，避免后到的进程替换已经映射的同一份库。
+            try (InputStream input = NativeMesh.class.getResourceAsStream(resource);
+                    var gate = guard.openGate();
+                    var ignored = gate.lock()) {
+                if (input == null) {
+                    fail(Stage.MISSING, "jar 里缺少 native 网格内核 " + resource, null);
+                    return;
+                }
+                file = cacheLibrary(platform, input.readAllBytes());
+            }
+            Path stale = guard.acquire(Boolean.getBoolean(FORCE_PROPERTY));
+            if (stale != null) {
+                fail(
+                        Stage.CRASH_GUARD,
+                        "检测到上次运行留下的崩溃标记 " + stale + "。本次使用 Java 路径，可用 -D" + FORCE_PROPERTY + "=true 单次跳过。",
+                        null);
                 return;
             }
-            // 不再用临时目录：deleteOnExit 钩子逆序执行 删目录时 dll 还在里面 Windows 上 dll 也被映射着
-            // 结果每次启动都残留一份。改成按平台与模组版本落的稳定缓存目录，同版本直接复用
-            Path directory = nativeCacheDirectory(platform);
-            Files.createDirectories(directory);
-            Path file = directory.resolve(platform.library());
-            Path checksum = directory.resolve(platform.library() + ".sha256");
-            byte[] library = input.readAllBytes();
-            // 只比长度会放过同长度的坏库：缓存文件与 jar 里的资源必须逐字节一致才复用
-            String expected = sha256(library);
-            if (!cachedLibraryMatches(file, expected)) {
-                try {
-                    Files.write(file, library, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
-                } catch (IOException writeFailure) {
-                    // 另一个实例正映射着同名 dll 时覆盖会失败，但复用前仍要确认内容没被动过
-                    if (!cachedLibraryMatches(file, expected)) {
-                        throw writeFailure;
-                    }
-                    DawnDuskTerminal.LOGGER.warn(
-                            "DawnDuskTerminal 无法覆盖 native 缓存 {}，复用已有文件: {}", file, writeFailure.toString());
-                }
-            }
-            writeChecksumIfNeeded(checksum, expected);
-
-            // 先落标记再碰 native 这样连 System.load 期间的硬崩溃也能在下次启动被识别
-            createMarker(marker);
 
             try {
                 System.load(file.toAbsolutePath().toString());
             } catch (Throwable throwable) {
-                removeMarker(marker);
                 fail(Stage.LOAD, "加载 " + resource + " 失败", throwable);
                 return;
             }
 
-            if (!verifyAbi()) {
-                removeMarker(marker);
-                return;
-            }
-            if (!probe()) {
-                removeMarker(marker);
+            if (!verifyAbi() || !probe()) {
                 return;
             }
 
@@ -192,8 +167,11 @@ public final class NativeMesh {
                     ABI_VERSION,
                     kernel);
         } catch (Throwable throwable) {
-            removeMarker(marker);
             fail(Stage.LOAD, "准备 native 网格内核 " + resource + " 失败", throwable);
+        } finally {
+            if (!ready && guard != null) {
+                guard.close();
+            }
         }
     }
 
@@ -224,7 +202,7 @@ public final class NativeMesh {
         return null;
     }
 
-    /** 稳定缓存目录 平台与模组版本各一层 同版本启动直接复用 不随进程退出留下新副本 */
+    /** 平台与模组版本确定缓存根目录，同版本的不同内核再按内容摘要隔离。 */
     private static Path nativeCacheDirectory(Platform platform) {
         return FMLPaths.CONFIGDIR
                 .get()
@@ -247,10 +225,43 @@ public final class NativeMesh {
         return version.replaceAll("[^A-Za-z0-9._+-]", "_");
     }
 
+    private static Path cacheLibrary(Platform platform, byte[] library) throws IOException {
+        String expected = sha256(library);
+        Path directory = nativeCacheDirectory(platform).resolve(expected);
+        Files.createDirectories(directory);
+        Path file = directory.resolve(platform.library());
+        if (cachedLibraryMatches(file, expected)) {
+            return file;
+        }
+
+        Path temporary = Files.createTempFile(directory, platform.library(), ".tmp");
+        try {
+            Files.write(temporary, library, LinkOption.NOFOLLOW_LINKS);
+            if (!cachedLibraryMatches(temporary, expected)) {
+                throw new IOException("临时内核文件校验失败：" + temporary);
+            }
+            try {
+                Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException publicationFailure) {
+                // Windows 可能拒绝替换另一进程已经映射的库。
+                if (!cachedLibraryMatches(file, expected)) {
+                    throw publicationFailure;
+                }
+                return file;
+            }
+            if (!cachedLibraryMatches(file, expected)) {
+                throw new IOException("发布后的内核文件校验失败：" + file);
+            }
+            return file;
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
     /** 缓存库与 jar 内资源逐字节一致才允许交给 System.load */
     private static boolean cachedLibraryMatches(Path file, String expected) {
         try {
-            return Files.isRegularFile(file) && expected.equals(sha256(file));
+            return Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) && expected.equals(sha256(file));
         } catch (IOException exception) {
             return false;
         }
@@ -264,7 +275,7 @@ public final class NativeMesh {
 
     private static String sha256(Path file) throws IOException {
         MessageDigest digest = sha256Digest();
-        try (InputStream stream = Files.newInputStream(file)) {
+        try (InputStream stream = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
             byte[] buffer = new byte[8192];
             int read;
             while ((read = stream.read(buffer)) != -1) {
@@ -279,24 +290,6 @@ public final class NativeMesh {
             return MessageDigest.getInstance("SHA-256");
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 is not available", exception);
-        }
-    }
-
-    /** .sha256 只是给人看的旁路文件 复用判断始终以缓存库本身的摘要为准 */
-    private static void writeChecksumIfNeeded(Path path, String expected) {
-        try {
-            if (Files.isRegularFile(path)
-                    && expected.equals(
-                            Files.readString(path, StandardCharsets.UTF_8).trim())) {
-                return;
-            }
-        } catch (IOException ignored) {
-            // 读不到就重写
-        }
-        try {
-            Files.writeString(path, expected + System.lineSeparator(), StandardCharsets.UTF_8);
-        } catch (IOException exception) {
-            DawnDuskTerminal.LOGGER.warn("DawnDuskTerminal 无法写入 native 校验文件 {}: {}", path, exception.toString());
         }
     }
 
@@ -435,42 +428,6 @@ public final class NativeMesh {
         return buffer;
     }
 
-    private static Path crashMarkerPath() {
-        try {
-            return FMLPaths.CONFIGDIR.get().resolve(CRASH_MARKER_NAME);
-        } catch (Throwable throwable) {
-            DawnDuskTerminal.LOGGER.warn("DawnDuskTerminal 无法定位配置目录 native 崩溃标记不会启用: {}", throwable.toString());
-            return null;
-        }
-    }
-
-    private static void createMarker(Path marker) {
-        if (marker == null) {
-            return;
-        }
-        try {
-            Files.writeString(
-                    marker,
-                    "DawnDuskTerminal native mesh kernel was active.\n"
-                            + "Delete this file to retry native rendering after a crash.\n",
-                    StandardCharsets.UTF_8);
-            marker.toFile().deleteOnExit();
-        } catch (Throwable throwable) {
-            DawnDuskTerminal.LOGGER.warn("DawnDuskTerminal 无法写入 native 崩溃标记 {}: {}", marker, throwable.toString());
-        }
-    }
-
-    private static void removeMarker(Path marker) {
-        if (marker == null) {
-            return;
-        }
-        try {
-            Files.deleteIfExists(marker);
-        } catch (Throwable throwable) {
-            DawnDuskTerminal.LOGGER.warn("DawnDuskTerminal 无法删除 native 崩溃标记 {}: {}", marker, throwable.toString());
-        }
-    }
-
     private static synchronized void fail(Stage stage, String detail, Throwable cause) {
         ready = false;
         if (failure == null) {
@@ -539,7 +496,7 @@ public final class NativeMesh {
     }
 
     /**
-     * flags 低三位依次表示法线在 X Y Z 轴为负时是否取反
+     * 各非空顶点区间不得重叠。flags 低三位依次表示法线在 X、Y、Z 轴为负时是否取反。
      */
     public static long createMesh(float[] vertices, int[] offsets, int[] counts, int[] flags) {
         requireReady();
@@ -571,7 +528,7 @@ public final class NativeMesh {
      * @throws NativeMeshException native 不可用或返回错误码 调用方应回退 Java 路径
      *
      * <p>矩阵 法线 piece id 三个入参都是直接缓冲区 且容量按 count 截断
-     * 缓冲区里前 count 段之外的内容不会被读到
+     * 缓冲区里前 count 段之外的内容不会被读到。非空 piece 不得重复提交，输出缓冲区必须可写。
      */
     public static int transform(
             long pool,
@@ -582,6 +539,9 @@ public final class NativeMesh {
             int count,
             ByteBuffer output) {
         requireReady();
+        if (output != null && output.isReadOnly()) {
+            throw runtimeFailure("变换输出缓冲区为只读", null);
+        }
         int result;
         try {
             result = nativeTransform(pool, mesh, matrices, normals, pieceIds, count, output);

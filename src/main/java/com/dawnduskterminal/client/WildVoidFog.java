@@ -27,6 +27,7 @@ final class WildVoidFog {
     private static final int[] QUART_Y = {-4, 0, 4};
     private static final double[] WEIGHT_Y = {1, 2, 1};
 
+    // 同一世界内按方块位置复用采样结果，切换世界后即使坐标相同也须重新采样。
     private static Level cachedLevel;
     private static BlockPos cachedPos = BlockPos.ZERO;
     private static double cachedPresence;

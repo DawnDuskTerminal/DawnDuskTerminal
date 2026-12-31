@@ -9,6 +9,7 @@ final class YsmHeadTracking {
     @Nullable
     private IBone head;
 
+    // 保存叠加视线前的动画角度，下一帧求值前先恢复，避免视线偏转逐帧累积。
     private float animatedPitch;
     private float animatedYaw;
 

@@ -23,6 +23,7 @@ public final class WaterfallRenderer implements BlockEntityRenderer<WaterfallBlo
     private static final int PARTICLES_PER_TICK = 24;
     private static final double PARTICLE_DISTANCE_SQUARED = 32 * 32;
 
+    // 所有锚点共享每刻的尘粒配额。切换世界时即使游戏时间相同，也须重新分配配额。
     private WeakReference<ClientLevel> particleLevel = new WeakReference<>(null);
     private long budgetTick = Long.MIN_VALUE;
     private int particlesLeft;

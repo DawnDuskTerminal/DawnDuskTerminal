@@ -236,6 +236,61 @@ tasks.register('contentIdCheck', JavaExec) {
     }
 }
 
+// 平台判断须与 NativeMesh 一致。参数错误会禁用内核，因此每个用例须在独立进程中运行。
+def meshOs = System.getProperty('os.name', '').toLowerCase(Locale.ROOT)
+def meshArch = System.getProperty('os.arch', '').toLowerCase(Locale.ROOT)
+def meshArm64 = meshArch.contains('aarch64') || meshArch.contains('arm64')
+def meshX64 = meshArch.contains('x86_64') || meshArch.contains('amd64') || meshArch == 'x64'
+def meshSupported = meshOs.contains('win') ? meshX64 && !meshArm64 :
+    (meshOs.contains('mac') || meshOs.contains('linux')) && (meshX64 || meshArm64)
+
+['overlap', 'duplicate', 'readonly', 'handles', 'concurrency'].each { testCase ->
+    def boundaryCheck = tasks.register("nativeMesh${testCase.capitalize()}Check", JavaExec) {
+        group = 'verification'
+        description = "检查原生网格内核的参数边界：${testCase}"
+        dependsOn tasks.named('testClasses')
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = testCase == 'concurrency' ? 'com.dawnduskterminal.client.NativeMeshConcurrencyTest' :
+            'com.dawnduskterminal.client.NativeMeshBoundaryTest'
+        args testCase
+        onlyIf('当前平台支持原生网格内核') { meshSupported }
+        workingDir temporaryDir
+        systemProperty 'java.io.tmpdir', temporaryDir.absolutePath
+    }
+    tasks.named('check') { dependsOn boundaryCheck }
+}
+
+def chronoFoliageColorsCheck = tasks.register('chronoFoliageColorsCheck', JavaExec) {
+    group = 'verification'
+    description = '检查晨昏线维度的树叶与草地着色'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.client.ChronoFoliageColorsTest'
+    enableAssertions = true
+}
+
+def chronoWeatherRendererCheck = tasks.register('chronoWeatherRendererCheck', JavaExec) {
+    group = 'verification'
+    description = '检查晨昏线降水的顶点偏移、透明度与贴图重载'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.client.ChronoWeatherRendererTest'
+    enableAssertions = true
+}
+
+def nativeMeshBatchCheck = tasks.register('nativeMeshBatchCheck', JavaExec) {
+    group = 'verification'
+    description = '检查原生网格批处理与异常恢复'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.dawnduskterminal.client.NativeMeshBatchTest'
+    onlyIf('当前平台支持原生网格内核') { meshSupported }
+    workingDir temporaryDir
+    systemProperty 'java.io.tmpdir', temporaryDir.absolutePath
+}
+
+tasks.named('check') { dependsOn chronoFoliageColorsCheck, chronoWeatherRendererCheck, nativeMeshBatchCheck }
+
 tasks.register('ysmHeadTrackingCheck', JavaExec) {
     group = 'verification'
     description = '检查头部动画姿势与实体视线的叠加'
@@ -927,6 +982,29 @@ tasks.register('localPlacementCheck', JavaExec) {
     doFirst { workingDir.mkdirs() }
 }
 tasks.named('check') { dependsOn 'localPlacementCheck' }
+
+tasks.register('blockTextureMipCheck') {
+    group = 'verification'
+    description = '检查四分条、封装塔木梁横栏杆与台阶侧面贴图是否支持四级 mipmap'
+    def blocks = layout.projectDirectory.dir('src/main/resources/assets/dawnduskterminal/textures/block')
+    def names = ['birch', 'blazing', 'canopy', 'towerbeam'].collectMany { wood ->
+        ["${wood}_quarter_strip_end", "${wood}_quarter_strip_long"]
+    }
+    names += ['bottom', 'end', 'side', 'top'].collect { "refined_quarter_strip_${it}" }
+    names += ['encased_towerbeam_banister_end', 'encased_towerbeam_banister_long', 'encased_towerbeam_slab_side']
+    def textures = names.collect { blocks.file("${it}.png").asFile }
+    inputs.files(textures)
+    doLast {
+        def invalid = textures.findAll { texture ->
+            def image = javax.imageio.ImageIO.read(texture)
+            image == null || image.width % 16 != 0 || image.height % 16 != 0
+        }
+        if (invalid) {
+            throw new GradleException("以下贴图的宽度和高度必须为 16 的正整数倍：${invalid*.name}")
+        }
+    }
+}
+tasks.named('check') { dependsOn 'blockTextureMipCheck' }
 
 // 使用小型构造产物检查失败路径，不改写或删除正式 jar。
 def distributionCheckDirectory = layout.buildDirectory.dir('distribution-check-test').get().asFile

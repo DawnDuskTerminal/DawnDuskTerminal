@@ -13,6 +13,7 @@ public final class FrameMotion {
     private double lastTick;
     private double speed;
     private float yaw;
+    // 只有同段样本才能插值，避免补发事件时将瞬移或长时间采样中断误算为连续运动。
     private long segment;
     private boolean pausedDrift;
 

@@ -106,6 +106,7 @@ public interface YsmPackUser {
         if (key == null || !OPTION.matcher(key).matches() || !Float.isFinite((float) value)) return false;
         if (key.startsWith("roaming.")) key = key.substring("roaming.".length());
         if (key.isEmpty()) return false;
+        // 客户端在序号变化时重建整组选项，因此修改单项时也须保留其余已同步的值。
         Map<String, Double> values = parseRoaming(roamingBlob());
         values.put(key, value);
         if (values.size() > 64) return false;

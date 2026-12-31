@@ -188,16 +188,39 @@ public abstract class YsmEntityRenderer<T extends Mob, A extends YsmAnimatable<T
         if (hand.isEmpty()) {
             return false;
         }
-        ILocationBone locator = hand.getLast();
-        if (locator.getScaleX() == 0.0F && locator.getScaleY() == 0.0F && locator.getScaleZ() == 0.0F) {
-            return false;
+        // 与几何绘制保持一致：平面仍可见，退化为线或点的骨骼及其子树不可见。
+        boolean planar = false;
+        for (ILocationBone bone : hand) {
+            int axes =
+                    (bone.getScaleX() == 0 ? 0 : 1) + (bone.getScaleY() == 0 ? 0 : 1) + (bone.getScaleZ() == 0 ? 0 : 1);
+            if (axes < 2) return false;
+            if (axes == 2) planar = true;
         }
-        if (RenderUtils.prepMatrixForLocator(poseStack, hand)) {
+        if (planar) {
+            preparePlanarLocator(poseStack, hand);
+        } else if (RenderUtils.prepMatrixForLocator(poseStack, hand)) {
             return false;
         }
         poseStack.translate(0.0D, -0.0625D, -0.1D);
         poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
         return true;
+    }
+
+    private static void preparePlanarLocator(PoseStack poseStack, List<? extends ILocationBone> hand) {
+        for (int i = 0; i < hand.size(); i++) {
+            var bone = hand.get(i);
+            RenderUtils.translateMatrixToBone(poseStack, bone);
+            RenderUtils.translateAndRotateMatrixForBone(poseStack, bone);
+            float x = bone.getScaleX();
+            float y = bone.getScaleY();
+            float z = bone.getScaleZ();
+            // 仅将零轴压缩应用于顶点，以免法线变换计算零的倒数。
+            poseStack.scale(x == 0 ? 1 : x, y == 0 ? 1 : y, z == 0 ? 1 : z);
+            if (x == 0 || y == 0 || z == 0) {
+                poseStack.last().pose().scale(x == 0 ? 0 : 1, y == 0 ? 0 : 1, z == 0 ? 0 : 1);
+            }
+            if (i < hand.size() - 1) RenderUtils.translateAwayFromPivotPoint(poseStack, bone);
+        }
     }
 
     @Override

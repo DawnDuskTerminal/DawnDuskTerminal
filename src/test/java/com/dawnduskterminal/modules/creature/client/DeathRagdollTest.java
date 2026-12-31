@@ -19,6 +19,7 @@ import com.dawnduskterminal.modules.ysm.GhayelliupiterYsm;
 import com.dawnduskterminal.modules.ysm.GoblinKnightYsm;
 import com.dawnduskterminal.modules.ysm.TestGhast592Ysm;
 import com.dawnduskterminal.modules.ysm.TowerGhastYsm;
+import com.dawnduskterminal.modules.ysm.VirtualImageYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -497,11 +498,13 @@ public final class DeathRagdollTest {
         JointTest.main(args);
         checkDeathTransitions();
         checkEligibility();
+        YsmPacksTest.checkPackCaches();
         YsmPacksTest.checkHeldBlockGeometry();
         GhaslimeModelTest.check();
         checkTowerCorpse();
         checkCorpseFaces();
         YsmEntityRendererTest.checkDeathRotation();
+        YsmEntityRendererTest.checkLayers(model(VirtualImageYsm.MAIN.geometry()));
         RangerDeathPoseTest.check();
         checkLocalHandoff();
         checkLocalArc();
@@ -517,7 +520,7 @@ public final class DeathRagdollTest {
                 || ZombieRagdollRenderer.zombieTint(RagdollKind.LOYAL_ZOMBIE) != 0xff3fff3f)
             throw new AssertionError("两种成年僵尸的遗体着色不符。");
         checkRig(RagdollRig.humanoid(1.8, true, true), 10, 1.8);
-        var knight = RagdollRig.goblinKnight();
+        var knight = RagdollRig.rangerRig(RagdollKind.GOBLIN_KNIGHT, 1);
         var head = knight.parts.get(knight.names.get("head"));
         checkRig(knight, 10, head.y + head.half.y);
         checkRig(RagdollRig.humanoid(1.8, false, true), 10, 1.8);

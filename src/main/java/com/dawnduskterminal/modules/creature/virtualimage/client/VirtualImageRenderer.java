@@ -15,6 +15,7 @@ import com.dawnduskterminal.modules.creature.virtualimage.content.VirtualImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import it.unimi.dsi.fastutil.floats.FloatConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -71,6 +72,24 @@ public final class VirtualImageRenderer {
 
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(VirtualImage.VIRTUAL_IMAGE.get(), Renderer::new);
+    }
+
+    /** 按本体、盔甲的顺序绘制虚像，回调参数为当前层的不透明度。 */
+    public static void renderLayers(AnimatedGeoModel model, float swing, FloatConsumer draw) {
+        AnimatedGeoBone leftArm = model.bones().get("left_arm");
+        float rotation = leftArm.getRotationX();
+        try {
+            if (swing != 0.0F) leftArm.setRotationX(rotation - 105.0F * Mth.DEG_TO_RAD * swing);
+            Renderer.setArmorHidden(model, true);
+            draw.accept(1.0F);
+            Renderer.setBodyCubesHidden(model, true);
+            Renderer.setArmorHidden(model, false);
+            draw.accept(ARMOR_ALPHA);
+        } finally {
+            Renderer.setBodyCubesHidden(model, false);
+            Renderer.setArmorHidden(model, true);
+            leftArm.setRotationX(rotation);
+        }
     }
 
     private static final class Renderer extends YsmEntityRenderer<VirtualImageEntity, Animatable> {
@@ -160,46 +179,26 @@ public final class VirtualImageRenderer {
             this.ragdoll = DeathRagdoll.active(entity);
             this.jitterTime = entity.tickCount + partialTick;
             this.jitterFrame++;
-            AnimatedGeoBone leftArm = model.bones().get("left_arm");
-            float leftArmRotation = leftArm.getRotationX();
             float leftSwing = entity.swingingArm == InteractionHand.OFF_HAND ? entity.getAttackAnim(partialTick) : 0.0F;
             float leftUse = entity.getReplayUsedHand() == InteractionHand.OFF_HAND ? 0.55F : 0.0F;
-            if (!ragdoll)
-                leftArm.setRotationX(leftArmRotation - 105.0F * Mth.DEG_TO_RAD * Math.max(leftSwing, leftUse));
-            setArmorHidden(model, true);
-            super.render(
+            float swing = ragdoll ? 0.0F : Math.max(leftSwing, leftUse);
+            renderLayers(
                     model,
-                    entity,
-                    partialTick,
-                    type,
-                    poseStack,
-                    bufferSource,
-                    buffer,
-                    packedLight,
-                    packedOverlay,
-                    red,
-                    green,
-                    blue,
-                    1.0F);
-            setBodyCubesHidden(model, true);
-            setArmorHidden(model, false);
-            super.render(
-                    model,
-                    entity,
-                    partialTick,
-                    type,
-                    poseStack,
-                    bufferSource,
-                    buffer,
-                    packedLight,
-                    packedOverlay,
-                    red,
-                    green,
-                    blue,
-                    ARMOR_ALPHA);
-            setBodyCubesHidden(model, false);
-            setArmorHidden(model, true);
-            leftArm.setRotationX(leftArmRotation);
+                    swing,
+                    opacity -> super.render(
+                            model,
+                            entity,
+                            partialTick,
+                            type,
+                            poseStack,
+                            bufferSource,
+                            buffer,
+                            packedLight,
+                            packedOverlay,
+                            red,
+                            green,
+                            blue,
+                            opacity));
         }
 
         /**

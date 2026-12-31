@@ -24,6 +24,7 @@ public final class DiracArmorTexture extends DynamicTexture implements Tickable 
             DawnDuskTerminal.MOD_ID + ":dirac",
             Codec.intRange(1, 200).fieldOf("frametime").codec());
 
+    // 每帧均从原始像素计算颜色，避免上一帧的变色结果累积到下一帧。
     private final int[] base;
     private final int frameTicks;
     private int ticks;

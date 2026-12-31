@@ -26,6 +26,7 @@ import java.util.UUID;
 public final class GhastEliteTearParticles {
     private static final Map<UUID, Tear> TEARS = new HashMap<>();
     private static final int MAX_VISUALS = 8192;
+    // 粒子归属于具体的客户端世界实例，即使重新进入同一维度也须清除旧实例的粒子。
     private static ClientLevel world;
 
     private GhastEliteTearParticles() {}
@@ -40,6 +41,7 @@ public final class GhastEliteTearParticles {
             return;
         }
         Tear tear = TEARS.get(payload.id());
+        // 同一游戏刻内可能先同步位置再通知破碎，因此只丢弃严格早于当前状态的消息。
         if (tear != null && payload.gameTime() < tear.stateTime) {
             return;
         }

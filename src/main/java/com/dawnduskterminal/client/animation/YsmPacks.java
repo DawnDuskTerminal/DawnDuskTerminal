@@ -70,10 +70,14 @@ public final class YsmPacks {
     private static final String ANIMATION_SUFFIX = ".animation";
 
     private static final Map<ResourceLocation, YsmPack> PACKS = new HashMap<>();
+    static final int MISSING_PACK_LIMIT = 128;
+    // 缺失记录按访问顺序单独淘汰，避免反复查询同一缺失包，也不挤占已加载的包。
+    private static final LinkedHashMap<ResourceLocation, YsmPack> MISSING_PACKS = new LinkedHashMap<>(16, 0.75f, true);
     private static final Map<YsmModel, YsmPack> BUILT_INS = new HashMap<>();
     /** 仅跟踪本代仍有使用方的网格，不延长渲染器或几何的生命周期。 */
     private static final Set<NativeGeoMesh> NATIVE_MESHES = Collections.newSetFromMap(new WeakHashMap<>());
 
+    // 清理资源后递增，供仍存活的渲染器识别并丢弃指向旧网格的缓存。
     private static long generation;
 
     static long generation() {
@@ -84,7 +88,22 @@ public final class YsmPacks {
 
     public static YsmPack get(ResourceLocation id) {
         YsmModel model = YsmModel.builtIn(id);
-        return model == null ? PACKS.computeIfAbsent(id, YsmPacks::load) : get(model);
+        return model == null ? external(id, YsmPacks::load) : get(model);
+    }
+
+    static YsmPack external(ResourceLocation id, Function<ResourceLocation, YsmPack> loader) {
+        YsmPack pack = PACKS.get(id);
+        if (pack != null) return pack;
+        pack = MISSING_PACKS.get(id);
+        if (pack != null) return pack;
+        pack = loader.apply(id);
+        if (pack.model() == null || pack.texture() == null) {
+            MISSING_PACKS.put(id, pack);
+            if (MISSING_PACKS.size() > MISSING_PACK_LIMIT) MISSING_PACKS.pollFirstEntry();
+        } else {
+            PACKS.put(id, pack);
+        }
+        return pack;
     }
 
     private static YsmPack get(YsmModel model) {
@@ -155,6 +174,7 @@ public final class YsmPacks {
             NATIVE_MESHES.clear();
         }
         PACKS.clear();
+        MISSING_PACKS.clear();
         BUILT_INS.clear();
         GeckoLibCache.getInstance().invalidate();
         generation++;
@@ -552,13 +572,19 @@ public final class YsmPacks {
 
     /** 动画，按文件缓存；单条片段解析失败只丢掉那一条 */
     public static AnimationFile animations(ResourceLocation file) {
+        return animations(file, YsmPacks::readJson);
+    }
+
+    static AnimationFile animations(ResourceLocation file, Function<ResourceLocation, JsonObject> reader) {
         AnimationFile cached = GeckoLibCache.getInstance().getAnimations().get(file);
         if (cached != null) {
             return cached;
         }
         AnimationFile result = new AnimationFile();
-        JsonObject json = readJson(file);
-        if (json != null) {
+        JsonObject json = reader.apply(file);
+        if (json != null && json.has("animations") && !json.get("animations").isJsonObject()) {
+            DawnDuskTerminal.LOGGER.error("动画文件 {} 的 animations 字段必须是对象。", file);
+        } else if (json != null) {
             MolangParser parser = GeckoLibCache.getInstance().parser;
             for (Map.Entry<String, JsonElement> entry : JsonAnimationUtils.getAnimations(json)) {
                 String name = entry.getKey();

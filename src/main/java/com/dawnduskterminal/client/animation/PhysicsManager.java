@@ -19,6 +19,7 @@ public class PhysicsManager {
     private final class Channel {
         final IPhysics physics;
         double time;
+        // 补发事件的采样时刻可能早于当前帧，因此事件驱动的通道不能随帧提前积分。
         boolean eventDriven;
 
         Channel(IPhysics physics, double time, boolean eventDriven) {

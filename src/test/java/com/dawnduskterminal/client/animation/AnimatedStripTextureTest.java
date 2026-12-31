@@ -222,6 +222,7 @@ public final class AnimatedStripTextureTest {
         private final Map<ResourceLocation, AbstractTexture> images = new HashMap<>();
         private int registrations;
         private int releases;
+        // 取值 1 和 2 分别在注册前后抛出异常，以覆盖贴图所有权转移前后的清理路径。
         private int failure;
         private DynamicTexture dynamic;
         private NativeImage pixels;

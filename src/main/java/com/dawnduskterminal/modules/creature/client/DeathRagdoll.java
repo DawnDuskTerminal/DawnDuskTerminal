@@ -79,9 +79,11 @@ public final class DeathRagdoll {
     private float partial;
     private RangerPoseHistory.LocalSample transition;
     private float blend;
+    // 仅在首次绘制遗体时尝试接收活体姿态，避免后续帧重新开始过渡。
     private boolean firstRender = true;
     private AnimatedGeoModel skeleton;
     private final Quaternionf[] previous;
+    // 裁剪范围须合并模拟前后的包围盒，以覆盖绘制时的插值位置。
     private AABB previousBounds;
     private Vec3 last;
 
@@ -395,7 +397,10 @@ public final class DeathRagdoll {
         Vec3 offset = root.subtract(origin);
         stack.translate(offset.x, offset.y, offset.z);
         stack.mulPose(rotation(0));
-        stack.translate(0, -rootY, 0);
+        // 模型随后会独立上移，实体比例仅作用于模型和手部挂点，不改变该偏移量。
+        float scale = rig.entityScale;
+        stack.translate(0, -rootY + (1 - scale) * RangerPoseHistory.RENDER_OFFSET_Y, 0);
+        if (scale != 1) stack.scale(scale, scale, scale);
     }
 
     private Vector3f local(int index) {

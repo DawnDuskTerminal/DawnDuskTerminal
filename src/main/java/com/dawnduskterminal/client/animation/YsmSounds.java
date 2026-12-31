@@ -22,6 +22,7 @@ final class YsmSounds<T extends YsmAnimatable<?>> implements AnimationController
     private final Function<SoundKeyframeEvent<T>, Voice> prepare;
     private final List<Playing> playing = new ArrayList<>();
     private long tick;
+    // 此计数仅限制当前动画实例，所有实例共享的每刻配额由实体音效层另行检查。
     private int started;
 
     interface Voice {

@@ -159,6 +159,10 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
     /** 已经处理过的外观开关序号 */
     private int seenRoaming;
 
+    // 首次取得模型包时即使同步序号仍为零，也须读取当前漫游状态。
+    private boolean roamingInitialized;
+    private boolean warnedInvalidTowerForm;
+
     private Map<String, Double> syncedRoaming = Map.of();
     /** 已经处理过的动作序号 */
     private int seenAction;
@@ -270,7 +274,8 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
 
     final void syncUser(YsmPackUser user) {
         int roamingSeq = user.roamingSeq();
-        if (this.pack != null && roamingSeq != this.seenRoaming) {
+        if (this.pack != null && (!this.roamingInitialized || roamingSeq != this.seenRoaming)) {
+            this.roamingInitialized = true;
             this.seenRoaming = roamingSeq;
             this.syncedRoaming = new HashMap<>();
             YsmPackUser.parseRoaming(user.roamingBlob()).forEach((key, value) -> {
@@ -278,7 +283,7 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
                 if (option == null) {
                     DawnDuskTerminal.LOGGER.warn("模型包 {} 没有声明外观开关 {}", this.packId(), key);
                 } else {
-                    this.syncedRoaming.put(option.variable(), value);
+                    this.syncedRoaming.put(option.variable(), syncedValue(option, value));
                 }
             });
             this.applySyncedRoaming();
@@ -294,6 +299,25 @@ public abstract class YsmAnimatable<M extends Entity> extends AnimatableEntity<M
                 this.playOnce(key);
             }
         }
+    }
+
+    private double syncedValue(YsmPack.RoamingOption option, double value) {
+        if ("roaming.type".equals(option.variable())
+                && TowerGhastYsm.MAIN.id().equals(packId())
+                && "range".equals(option.type())
+                && option.min() == 0
+                && option.max() == 2
+                && option.step() == 1
+                && value != 0
+                && value != 1
+                && value != 2) {
+            if (!warnedInvalidTowerForm) {
+                warnedInvalidTowerForm = true;
+                DawnDuskTerminal.LOGGER.warn("模型包 {} 收到无效的形态值 {}，已恢复为形态 0。", packId(), value);
+            }
+            return 0;
+        }
+        return value;
     }
 
     private void applySyncedRoaming() {

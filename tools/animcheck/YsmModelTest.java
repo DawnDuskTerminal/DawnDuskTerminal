@@ -316,6 +316,7 @@ final class YsmModelTest {
                     "walk".equals(aliases.extraClip("button")) && "id1".equals(aliases.extraClip("id1")),
                     "button priority");
             checkTowerSize(aliases, "size2=1.5", 0);
+            checkTowerForms(pack, aliases);
         } else {
             require(pack.roamingOption("hat") == null, "undeclared option");
         }
@@ -419,29 +420,77 @@ final class YsmModelTest {
 
     private static void checkTowerSize(YsmPack pack, String roaming, float expected) {
         var sync = new Sync(0, roaming.isEmpty() ? 0 : 1, roaming, pack.id().toString(), 0, "");
-        var animation = new YsmAnimatable<Entity>(null, pack) {
-            @Override
-            protected String mainClip(AnimationEvent<YsmAnimatable<Entity>> event) {
-                return null;
-            }
-
-            @Override
-            protected void beforeEvaluation() {
-                syncUser(sync);
-                super.beforeEvaluation();
-            }
-
-            float rootScale(int tick) {
-                var event = new AnimationEvent<>(this, 0, 0, 0, false, List.of());
-                var context = new AnimationContext<>(null, this, event, new EntityModelData());
-                require(submitFrame(context, event, tick, false, Vec3.ZERO, 0), "skipped tower frame");
-                return getCurrentModel().bones().get("Root").getScaleX();
-            }
-        };
-        float first = animation.rootScale(0);
+        var animation = new TowerAnimation(pack);
+        float first = animation.rootScale(sync, 0);
         require(first == expected, "first Root scale: " + pack.id() + " " + roaming + " got " + first);
         animation.setRoaming("roaming.size", 0.5);
-        require(animation.rootScale(1) == 0.5F, "overwrote explicit tower scale after initialization");
+        require(animation.rootScale(sync, 1) == 0.5F, "overwrote explicit tower scale after initialization");
+    }
+
+    private static void checkTowerForms(YsmPack pack, YsmPack aliases) {
+        var animation = new TowerAnimation(pack);
+        animation.checkForm(0, "type=1;size2=1.5", "Ghast");
+        animation.checkForm(1, "type=0.5;size2=1.5", "Root");
+        animation.checkForm(2, "type=2;size2=1.5", "Experiment115");
+        animation.checkForm(3, "roaming.type=-1;size2=1.5", "Root");
+        animation.checkForm(4, "type=0;size2=1.5", "Root");
+        new TowerAnimation(pack).checkForm(0, "type=3;size2=1.5", "Root");
+
+        var alias = new TowerAnimation(aliases);
+        alias.rootScale(new Sync(0, 0, ""), 0);
+        alias.setRoaming("roaming.size", 1.5);
+        alias.checkForm(1, "type=1", "Ghast");
+        alias.checkForm(2, "type=0.5", "");
+        var custom = new YsmPack(
+                pack.id(),
+                pack.models(),
+                pack.animations(),
+                pack.textures(),
+                pack.defaultTexture(),
+                1,
+                1,
+                pack.extraAnimations(),
+                List.of(new YsmPack.RoamingOption("roaming.type", "range", "形态", 0, 2, 0.5)));
+        new TowerAnimation(custom).checkForm(0, "type=0.5", "");
+    }
+
+    private static final class TowerAnimation extends YsmAnimatable<Entity> {
+        // 测试没有宿主实体，因此将本帧的同步快照留到求值前注入。
+        private Sync sync;
+
+        TowerAnimation(YsmPack pack) {
+            super(null, pack);
+        }
+
+        @Override
+        protected String mainClip(AnimationEvent<YsmAnimatable<Entity>> event) {
+            return null;
+        }
+
+        @Override
+        protected void beforeEvaluation() {
+            syncUser(sync);
+            super.beforeEvaluation();
+        }
+
+        float rootScale(Sync sync, int tick) {
+            this.sync = sync;
+            var event = new AnimationEvent<>(this, 0, 0, 0, false, List.of());
+            var context = new AnimationContext<>(null, this, event, new EntityModelData());
+            require(submitFrame(context, event, tick, false, Vec3.ZERO, 0), "skipped tower frame");
+            return getCurrentModel().bones().get("Root").getScaleX();
+        }
+
+        void checkForm(int tick, String roaming, String visible) {
+            float root = rootScale(new Sync(0, tick, roaming, packId().toString(), 0, ""), tick);
+            if (visible.equals("Root")) require(root == 1.5F, "lost tower size: " + roaming);
+            for (String name : List.of("Root", "Ghast", "Experiment115")) {
+                var bone = getCurrentModel().bones().get(name);
+                require(bone != null, "missing tower bone: " + name);
+                float scale = bone.getScaleX();
+                require(visible.equals(name) ? scale > 0 : scale == 0, roaming + " " + name + " scale: " + scale);
+            }
+        }
     }
 
     private static void checkSelection(YsmPack pack, YsmModel model) {

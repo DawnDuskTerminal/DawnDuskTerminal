@@ -12,6 +12,8 @@ public class VariableStorage implements ITempVariableStorage, IScopedVariableSto
     private static final int SCOPED_INIT_CAPACITY = 16;
 
     private Object[] stackFrame = new Object[TEMP_INIT_CAPACITY];
+    private int frameBase;
+    private int frameEnd;
     private final PooledStringHashMap<VariableValueHolder> scopedMap = new PooledStringHashMap<>(SCOPED_INIT_CAPACITY);
     private PooledStringHashMap<VariableValueHolder> publicMap = new PooledStringHashMap<>();
 
@@ -29,15 +31,31 @@ public class VariableStorage implements ITempVariableStorage, IScopedVariableSto
     }
 
     @Override
+    public int pushTempFrame() {
+        int previousBase = frameBase;
+        frameBase = frameEnd;
+        return previousBase;
+    }
+
+    @Override
+    public void popTempFrame(int previousBase) {
+        Arrays.fill(stackFrame, frameBase, frameEnd, null);
+        frameEnd = frameBase;
+        frameBase = previousBase;
+    }
+
+    @Override
     public Object getTemp(int index) {
-        ensureStackFrameSize(index + 1);
-        return stackFrame[index];
+        int slot = frameBase + index;
+        return slot < frameEnd ? stackFrame[slot] : null;
     }
 
     @Override
     public void setTemp(int index, Object value) {
-        ensureStackFrameSize(index + 1);
-        stackFrame[index] = value;
+        int slot = frameBase + index;
+        ensureStackFrameSize(slot + 1);
+        stackFrame[slot] = value;
+        frameEnd = Math.max(frameEnd, slot + 1);
     }
 
     @Override
@@ -65,6 +83,7 @@ public class VariableStorage implements ITempVariableStorage, IScopedVariableSto
     // 注意 this.publicMap 线程安全
     public void initialize(@Nullable PooledStringHashSet publicVariableNames) {
         Arrays.fill(stackFrame, null);
+        frameBase = frameEnd = 0;
         scopedMap.clear();
 
         PooledStringHashMap<VariableValueHolder> newPublicMap = new PooledStringHashMap<>();

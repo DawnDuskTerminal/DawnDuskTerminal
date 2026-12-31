@@ -38,7 +38,9 @@ import java.util.Map;
  * 不稳定液体另换竖直下落贴图，热情暮光、水与岩浆各自沿用自身的流动贴图
  */
 public final class WaterfallMesh implements AddSectionGeometryEvent.AdditionalSectionRenderer {
+    // 流体渲染补丁只应读取当前构建线程的瀑布视图，离开该区段的渲染调用时须恢复先前的视图。
     private static final ThreadLocal<RenderView> ACTIVE_VIEW = new ThreadLocal<>();
+    // 每格从低位起依次存放总长度、深度与流体编号。前两项各占六位，须能容纳瀑布的最大长度。
     private static final int FADE_BITS = 6;
     private static final int FADE_MASK = (1 << FADE_BITS) - 1;
     private static final int FLUID_BITS = 2;

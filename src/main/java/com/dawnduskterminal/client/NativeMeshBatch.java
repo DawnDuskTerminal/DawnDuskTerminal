@@ -54,21 +54,22 @@ public final class NativeMeshBatch {
     private int[] lights = new int[INITIAL_CAPACITY];
     private int[] overlays = new int[INITIAL_CAPACITY];
     private int[] colours = new int[INITIAL_CAPACITY];
+    // Java 端保留同一批次的部件编号，回读顶点时据此将批次下标映射到模型部件。
     private int[] pieceIdValues = new int[INITIAL_CAPACITY];
     private VertexConsumer[] buffers = new VertexConsumer[INITIAL_CAPACITY];
 
     private ByteBuffer output;
     private FloatBuffer outputFloats;
 
-    public NativeMeshBatch() {
-        allocateInputs(INITIAL_CAPACITY);
-    }
-
     public void begin(NativeGeoMesh mesh) {
         if (mesh == null || mesh.handle() == 0L) {
             throw new NativeMesh.NativeMeshException(NativeMesh.ERROR_INVALID_HANDLE, "native 网格句柄无效");
         }
         ensurePool();
+        // 最后创建的视图就绪后，三个输入缓冲区均可复用。
+        if (this.pieceIds == null) {
+            allocateInputs(this.pieceIdValues.length);
+        }
         reset();
         this.mesh = mesh;
         this.active = true;

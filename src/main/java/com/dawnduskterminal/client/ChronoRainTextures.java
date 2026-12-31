@@ -6,8 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 
-import javax.annotation.Nullable;
-
 /**
  * 晨昏线维度的雨丝贴图：把原版的 {@code rain.png} 换成转好色相的那一张
  *
@@ -40,19 +38,15 @@ public final class ChronoRainTextures {
      */
     public static final ResourceLocation RAIN = DawnDuskTerminal.id("textures/environment/chrono_rain.png");
 
-    /** 原版雨丝贴图的路径，照抄 {@code LevelRenderer.RAIN_LOCATION} */
+    /** 白色之地使用此泪滴贴图。 */
     public static final ResourceLocation TEARS = DawnDuskTerminal.id("textures/environment/white_land_rain.png");
 
     private static final ResourceLocation VANILLA_RAIN =
             ResourceLocation.withDefaultNamespace("textures/environment/rain.png");
 
-    /** 贴图在不在资源包里，第一次用到时查一次，见 {@code ddt$available} */
-    @Nullable
-    private static Boolean available;
-
     private ChronoRainTextures() {}
 
-    /** 换贴图时把原版雨丝换成本模组那一张；别的路径、别的维度一律原样返回 */
+    /** 仅当最近一次资源重载确认雨丝贴图可用时，才替换晨昏线维度的原版雨丝。 */
     public static ResourceLocation swap(ResourceLocation original) {
         if (!VANILLA_RAIN.equals(original)) {
             return original;
@@ -61,29 +55,6 @@ public final class ChronoRainTextures {
         if (level == null || !level.dimension().equals(DimensionRegistry.CHRONO)) {
             return original;
         }
-        return ddt$available() ? RAIN : original;
-    }
-
-    /**
-     * 贴图真的在资源包里？
-     *
-     * <p>打包漏了这张图时 {@code TextureManager} 会拿紫黑格子顶上，雨会变成一格一格的马赛克；
-     * 这里先查一次资源表，查不到就退回原版贴图并告警一次。结果缓存：资源包在运行期不会凭空多出文件
-     */
-    private static boolean ddt$available() {
-        Boolean cached = available;
-        if (cached == null) {
-            cached = Minecraft.getInstance()
-                    .getResourceManager()
-                    .getResource(RAIN)
-                    .isPresent();
-            available = cached;
-            if (!cached) {
-                DawnDuskTerminal.LOGGER.warn(
-                        "DawnDuskTerminal {} is missing from the resource pack, the rain keeps the vanilla texture",
-                        RAIN);
-            }
-        }
-        return cached;
+        return ChronoWeatherRenderer.rainAvailable() ? RAIN : original;
     }
 }

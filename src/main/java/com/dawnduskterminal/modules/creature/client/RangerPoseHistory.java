@@ -29,13 +29,14 @@ import java.util.WeakHashMap;
 final class RangerPoseHistory {
     private static final RagdollSkeleton SKELETON = RagdollSkeleton.FOREST_RANGER;
     private static final int SEGMENTS = SKELETON.size();
-    private static final float RENDER_OFFSET_Y = 0.01F;
+    static final float RENDER_OFFSET_Y = 0.01F;
     private static final float BLEND_MILLIS = 120.0F;
     private static final Map<UUID, RangerPoseHistory> LIVE = new WeakHashMap<>();
     private final AnimatedGeoModel model;
     private final Matrix4f[] inverseBind = new Matrix4f[SEGMENTS];
     private final PoseStack stack = new PoseStack();
     private final RagdollSkeleton skeleton;
+    // 先在备用样本中采集整套姿态，全部骨骼通过校验后才交换引用，避免采样中断破坏上一次有效姿态。
     private Sample latest;
     private Sample spare;
     private long deathSeen = -1;
@@ -204,7 +205,9 @@ final class RangerPoseHistory {
                 hipOffsets[index] = hipOffset(i);
             }
         }
-        Vec3 rootOffset = localRoot(skeleton, from.centers[0], rotations[0].from(), rig.parts.getFirst().y);
+        float scale = rig.entityScale;
+        var center = new Vector3f(from.centers[0]).mul(scale).add(0, (1 - scale) * RENDER_OFFSET_Y, 0);
+        Vec3 rootOffset = localRoot(skeleton, center, rotations[0].from(), rig.parts.getFirst().y, scale);
         return new LocalSample(from.origin.add(rootOffset), rotations, hipOffsets, from.details, now);
     }
 
@@ -227,13 +230,15 @@ final class RangerPoseHistory {
     }
 
     static Vec3 localRoot(Vector3f center, Quaternionfc rotation, double rootY) {
-        return localRoot(SKELETON, center, rotation, rootY);
+        return localRoot(SKELETON, center, rotation, rootY, 1);
     }
 
-    private static Vec3 localRoot(RagdollSkeleton skeleton, Vector3f center, Quaternionfc rotation, double rootY) {
+    private static Vec3 localRoot(
+            RagdollSkeleton skeleton, Vector3f center, Quaternionfc rotation, double rootY, float scale) {
         // 本地模型从刚体中心回退 rootY，再由活体渲染器上移。
         var bind = skeleton.bone(Segment.TORSO);
-        var offset = new Vector3f(-bind.x(), (float) rootY - RENDER_OFFSET_Y - bind.y(), -bind.z());
+        var offset =
+                new Vector3f(-bind.x() * scale, (float) rootY - RENDER_OFFSET_Y - bind.y() * scale, -bind.z() * scale);
         return new Vec3(offset.rotate(rotation).add(center));
     }
 

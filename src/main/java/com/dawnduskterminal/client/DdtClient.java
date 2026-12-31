@@ -344,6 +344,7 @@ public final class DdtClient {
         modBus.addListener(ChronoLoadingScreen::register);
         modBus.addListener(DdtClient::registerMenuScreens);
         modBus.addListener(YsmEntityReload::register);
+        modBus.addListener(ChronoWeatherRenderer::register);
     }
 
     /**

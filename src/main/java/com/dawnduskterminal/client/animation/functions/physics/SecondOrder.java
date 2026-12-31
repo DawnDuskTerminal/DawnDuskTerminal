@@ -8,6 +8,7 @@ import net.minecraft.util.Mth;
  * <a href="https://www.youtube.com/watch?v=KPoeNZZ6H4s">Giving Personality to Procedural Animations using Math</a>
  */
 public class SecondOrder implements IPhysics {
+    // 此处保留上次积分采用的输入，不能随新参数一起覆盖，否则无法估算输入变化率。
     private float inputFunction;
     private float lastSimulation;
     private float lastSimulationDot = 0;
@@ -39,6 +40,7 @@ public class SecondOrder implements IPhysics {
         float inputFunctionDot = (input - this.inputFunction) / timeStep;
         this.inputFunction = input;
 
+        // 输入变化率按完整采样间隔计算，仅将积分过程拆成不超过稳定步长的子步。
         float maxTimeStep = (float) Math.sqrt(4 * k2 + k1 * k1) - k1;
         int cycleTime = (int) Math.ceil(timeStep / maxTimeStep);
         timeStep = timeStep / cycleTime;

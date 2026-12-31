@@ -2,6 +2,8 @@ package com.dawnduskterminal.geckolib3.core.molang.value;
 
 import com.dawnduskterminal.geckolib3.core.molang.binding.variable.ScopedVariableBinding;
 import com.dawnduskterminal.geckolib3.core.molang.builtin.MathBinding;
+import com.dawnduskterminal.geckolib3.core.molang.context.IContext;
+import com.dawnduskterminal.geckolib3.core.molang.storage.ITempVariableStorage;
 import com.dawnduskterminal.molang.parser.ast.*;
 import com.dawnduskterminal.molang.runtime.AssignableVariable;
 import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
@@ -89,6 +91,17 @@ public class MolangValue implements IValue {
 
     @Override
     public Object evalUnsafe(ExpressionEvaluator<?> evaluator) throws Exception {
+        ITempVariableStorage storage = evaluator.entity() instanceof IContext<?> context ? context.tempStorage() : null;
+        if (storage == null) return evaluateProgram(evaluator);
+        int previousBase = storage.pushTempFrame();
+        try {
+            return evaluateProgram(evaluator);
+        } finally {
+            storage.popTempFrame(previousBase);
+        }
+    }
+
+    private Object evaluateProgram(ExpressionEvaluator<?> evaluator) {
         Object lastResult = 0d;
 
         for (Expression expression : expressions) {

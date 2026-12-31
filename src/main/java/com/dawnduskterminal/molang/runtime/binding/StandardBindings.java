@@ -26,6 +26,7 @@ package com.dawnduskterminal.molang.runtime.binding;
 
 import com.dawnduskterminal.molang.parser.ast.*;
 import com.dawnduskterminal.molang.runtime.AssignableVariable;
+import com.dawnduskterminal.molang.runtime.ExpressionEvaluator;
 import com.dawnduskterminal.molang.runtime.Function;
 
 import java.util.Arrays;
@@ -50,18 +51,9 @@ public final class StandardBindings {
         int n = Math.min((int) Math.round(args.getAsDouble(ctx, 0)), MAX_LOOP_ROUND);
         Object expr = args.getExpression(1);
 
-        if (expr instanceof ExecutionScopeExpression) {
-            Function callable = ((ExecutionScopeExpression) expr).buildFunction((ExpressionVisitor<?>) ctx);
-            if (callable != null) {
-                for (int i = 0; i < n; i++) {
-                    Object value = callable.evaluate(ctx, Function.EMPTY_ARGUMENT);
-                    if (value == StatementExpression.Op.BREAK) {
-                        break;
-                    }
-                    // (not necessary, callable already exits when returnValue
-                    //  is set to any non-null value)
-                    // if (value == StatementExpression.Op.CONTINUE) continue;
-                }
+        if (expr instanceof ExecutionScopeExpression body && ctx instanceof ExpressionEvaluator<?> evaluator) {
+            for (int i = 0; i < n; i++) {
+                if (!evaluator.evalLoopBody(body)) break;
             }
         }
         return null;
@@ -99,19 +91,10 @@ public final class StandardBindings {
 
         final Expression expr = args.getExpression(2);
 
-        if (expr instanceof ExecutionScopeExpression) {
-            Function callable = ((ExecutionScopeExpression) expr).buildFunction((ExpressionVisitor<?>) ctx);
-            if (callable != null) {
-                for (final Object val : arrayIterable) {
-                    // set 'val' as current value
-                    // eval (objectExpr.propertyName = val)
-                    variableAccess.assign(ctx, val);
-                    final Object returnValue = callable.evaluate(ctx, Function.EMPTY_ARGUMENT);
-
-                    if (returnValue == StatementExpression.Op.BREAK) {
-                        break;
-                    }
-                }
+        if (expr instanceof ExecutionScopeExpression body && ctx instanceof ExpressionEvaluator<?> evaluator) {
+            for (final Object val : arrayIterable) {
+                variableAccess.assign(ctx, val);
+                if (!evaluator.evalLoopBody(body)) break;
             }
         }
         return null;

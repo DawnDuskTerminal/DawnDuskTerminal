@@ -16,9 +16,12 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
 /**
  * 晨昏线按贴图分批绘制降水。各批共用同一顶点缓冲区，须逐批上传。
@@ -59,14 +62,16 @@ public final class ChronoWeatherRenderer {
                 float f = j - 16;
                 float f1 = i - 16;
                 float f2 = Mth.sqrt(f * f + f1 * f1);
+                if (f2 == 0.0F) continue;
                 RAIN_SIZE_X[i << 5 | j] = -f1 / f2;
                 RAIN_SIZE_Z[i << 5 | j] = f / f2;
             }
         }
     }
 
-    /** 贴图是否齐全，第一次用到时查一次 */
-    private static Boolean available;
+    private record TextureAvailability(boolean rain, boolean all) {}
+
+    private static volatile TextureAvailability availability = new TextureAvailability(false, false);
 
     private ChronoWeatherRenderer() {}
 
@@ -120,6 +125,7 @@ public final class ChronoWeatherRenderer {
         for (int z = z0 - radius; z <= z0 + radius; z++) {
             for (int x = x0 - radius; x <= x0 + radius; x++) {
                 int index = (z - z0 + 16) * 32 + x - x0 + 16;
+                if (x == x0 && z == z0) continue;
                 int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
                 if (surface >= y0 + radius) continue;
                 int lower = Math.max(y0 - radius, surface);
@@ -177,12 +183,11 @@ public final class ChronoWeatherRenderer {
             int x = x0 + (index & 31) - 16;
             int z = z0 + (index >> 5) - 16;
             int lower = LOWER[index];
-            float jitterX = RAIN_SIZE_X[index] * 0.5F;
-            float jitterZ = RAIN_SIZE_Z[index] * 0.5F;
+            float jitterX = jitterX(index);
+            float jitterZ = jitterZ(index);
             double dx = (double) x + 0.5 - camX;
             double dz = (double) z + 0.5 - camZ;
-            float fade = (float) Math.sqrt(dx * dx + dz * dz) / (float) radius;
-            float alpha = ((1.0F - fade * fade) * (snow ? 0.3F : 0.5F) + 0.5F) * rainLevel;
+            float alpha = alpha(dx, dz, radius, snow, rainLevel);
             int light = LevelRenderer.getLightColor(level, pos.set(x, Math.max(lower, y0), z));
             if (snow) {
                 int sky = (light >> 16 & 65535) * 3 + 240 >> 2;
@@ -220,23 +225,42 @@ public final class ChronoWeatherRenderer {
         BufferUploader.drawWithShader(buffer.buildOrThrow());
     }
 
-    /** 五张雪片与雨丝都在资源包里？缺任何一张就整体退回原版 */
-    private static boolean available() {
-        Boolean cached = available;
-        if (cached == null) {
-            var resources = Minecraft.getInstance().getResourceManager();
-            boolean all = resources.getResource(ChronoRainTextures.RAIN).isPresent();
-            all &= resources.getResource(ChronoRainTextures.TEARS).isPresent();
-            for (ChronoSnowPalette.Variant variant : ChronoSnowPalette.VARIANTS) {
-                all &= resources.getResource(variant.texture()).isPresent();
-            }
-            cached = all;
-            available = cached;
-            if (!cached) {
-                DawnDuskTerminal.LOGGER.warn(
-                        "DawnDuskTerminal weather textures are missing from the resource pack, vanilla weather stays");
-            }
+    static float jitterX(int index) {
+        return RAIN_SIZE_X[index] * 0.5F;
+    }
+
+    static float jitterZ(int index) {
+        return RAIN_SIZE_Z[index] * 0.5F;
+    }
+
+    static float alpha(double dx, double dz, int radius, boolean snow, float rainLevel) {
+        float fade = (float) Math.sqrt(dx * dx + dz * dz) / (float) radius;
+        float alpha = ((1.0F - fade * fade) * (snow ? 0.3F : 0.5F) + 0.5F) * rainLevel;
+        return Mth.clamp(alpha, 0.0F, 1.0F);
+    }
+
+    static void register(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) ChronoWeatherRenderer::reload);
+    }
+
+    static void reload(ResourceProvider resources) {
+        boolean rain = resources.getResource(RAIN.texture).isPresent();
+        boolean all = rain & resources.getResource(TEARS.texture).isPresent();
+        for (Batch batch : SNOW) {
+            all &= resources.getResource(batch.texture).isPresent();
         }
-        return cached;
+        availability = new TextureAvailability(rain, all);
+        if (!all) {
+            DawnDuskTerminal.LOGGER.warn(
+                    "DawnDuskTerminal weather textures are missing from the resource pack, vanilla weather stays");
+        }
+    }
+
+    static boolean available() {
+        return availability.all();
+    }
+
+    static boolean rainAvailable() {
+        return availability.rain();
     }
 }

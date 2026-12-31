@@ -38,6 +38,7 @@ final class YsmHandAnimations {
     private final YsmAnimatable<?> animatable;
     private final LivingEntity entity;
     private final Map<String, List<TagClip>> tags = new HashMap<>();
+    // 标签索引仅对构建它的动画文件实例有效，同名资源重新加载后也须重建。
     private AnimationFile indexedFile;
     private final SwingState swingState = new SwingState();
 

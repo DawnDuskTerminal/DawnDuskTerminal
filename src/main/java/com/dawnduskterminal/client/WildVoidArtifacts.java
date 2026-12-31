@@ -79,6 +79,7 @@ final class WildVoidArtifacts {
     private LocalPlayer activePlayer;
     private long phaseNanos;
     private long lastFrameNanos;
+    // 两帧之间任一输入事件均可置位，后续事件不得覆盖已经记录的输入。
     private boolean inputSinceFrame;
     private LoadedArea area;
     private SpriteRegion[] spriteRegions;
@@ -89,6 +90,7 @@ final class WildVoidArtifacts {
     private long lastTimeSeed;
     private long playbackTick;
     private Pose lastPose;
+    // 姿态触发临时变体时仍保留基础网格，以便恢复原有碎面而无须重新生成。
     private List<Face> baseMesh = List.of();
     private List<Face> mesh = List.of();
 

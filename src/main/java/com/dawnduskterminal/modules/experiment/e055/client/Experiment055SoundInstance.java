@@ -38,6 +38,7 @@ public final class Experiment055SoundInstance extends EntityBoundSoundInstance {
     private final Runnable onNearEnd;
 
     private int age;
+    // 两段声音在交接期间重叠播放，旧实例在剩余各刻不得再次触发回调。
     private boolean handedOver;
     private boolean queued = true;
 

@@ -9,6 +9,7 @@
 #endif
 
 #include <jni.h>
+#include <algorithm>
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
@@ -842,9 +843,13 @@ static void pinCurrentThread(int, int) {}
 template <typename T>
 class HandleTable {
 public:
+    // 网格和线程池分别使用奇数与偶数，防止传错句柄时命中另一张表中的有效对象。
+    explicit HandleTable(jlong first) : next(first) {}
+
     jlong add(std::shared_ptr<T> value) {
         std::lock_guard<std::mutex> lock(mutex);
-        const jlong handle = next++;
+        const jlong handle = next;
+        next += 2;
         entries.emplace(handle, std::move(value));
         return handle;
     }
@@ -869,11 +874,11 @@ public:
 private:
     mutable std::mutex mutex;
     std::unordered_map<jlong, std::shared_ptr<T>> entries;
-    jlong next = 1;
+    jlong next;
 };
 
 HandleTable<Mesh>& meshHandles() {
-    static HandleTable<Mesh> table;
+    static HandleTable<Mesh> table(1);
     return table;
 }
 
@@ -918,6 +923,11 @@ public:
 
         // 渲染线程之外也允许调用 这里串行化 避免两个 job 互相覆盖共享字段
         std::lock_guard<std::mutex> serialized(runMutex);
+
+        if (mesh->pieces.size() > claimCapacity) {
+            claims = std::make_unique<std::atomic<std::uint64_t>[]>(mesh->pieces.size());
+            claimCapacity = mesh->pieces.size();
+        }
 
         auto latch = std::make_shared<std::latch>(static_cast<std::ptrdiff_t>(workers.size()));
         {
@@ -1023,6 +1033,11 @@ private:
         if (piece.count <= 0) {
             return;
         }
+        // 同一批次中只有首次取得该编号的线程可以写入。批次之间由 runMutex 与 latch 隔离。
+        if (claims[pieceId].exchange(generation, std::memory_order_relaxed) == generation) {
+            invalid.store(true, std::memory_order_relaxed);
+            return;
+        }
         const std::size_t offset = static_cast<std::size_t>(piece.offset);
         kernel(mesh->vertices.data() + offset, piece.count,
                matrices + static_cast<std::size_t>(batchIndex) * kMatrixFloats,
@@ -1033,6 +1048,8 @@ private:
     std::vector<std::jthread> workers;
     int workerCount;
     std::mutex runMutex;
+    std::unique_ptr<std::atomic<std::uint64_t>[]> claims;
+    std::size_t claimCapacity = 0;
     std::mutex mutex;
     std::condition_variable startCv;
     const Mesh* jobMesh = nullptr;
@@ -1049,7 +1066,7 @@ private:
 };
 
 HandleTable<Pool>& poolHandles() {
-    static HandleTable<Pool> table;
+    static HandleTable<Pool> table(2);
     return table;
 }
 
@@ -1211,11 +1228,16 @@ Java_com_dawnduskterminal_client_NativeMesh_nativeCreateMesh(
         }
 
         const int vertexCount = static_cast<int>(mesh->vertices.size());
+        std::vector<std::pair<int, int>> ranges;
+        ranges.reserve(mesh->pieces.size());
         for (jsize i = 0; i < pieceCount; ++i) {
             const int offset = static_cast<int>(offsetSource.get()[i]);
             const int count = static_cast<int>(countSource.get()[i]);
             if (offset < 0 || count < 0 || offset > vertexCount || count > vertexCount - offset) {
                 return 0;
+            }
+            if (count > 0) {
+                ranges.emplace_back(offset, offset + count);
             }
             ddt::Piece& piece = mesh->pieces[static_cast<std::size_t>(i)];
             piece.offset = offset;
@@ -1223,6 +1245,13 @@ Java_com_dawnduskterminal_client_NativeMesh_nativeCreateMesh(
             piece.flags = static_cast<int>(flagSource.get()[i]) & (ddt::kFlipX | ddt::kFlipY | ddt::kFlipZ);
         }
 
+        // 仅在创建时检查非空区间，保留调用方的编号顺序。
+        std::sort(ranges.begin(), ranges.end());
+        for (std::size_t i = 1; i < ranges.size(); ++i) {
+            if (ranges[i].first < ranges[i - 1].second) {
+                return 0;
+            }
+        }
         return ddt::meshHandles().add(std::move(mesh));
     } catch (...) {
         return 0;

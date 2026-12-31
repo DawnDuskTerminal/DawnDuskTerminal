@@ -24,6 +24,7 @@
 
 package com.dawnduskterminal.molang.runtime;
 
+import com.dawnduskterminal.molang.parser.ast.ExecutionScopeExpression;
 import com.dawnduskterminal.molang.parser.ast.Expression;
 import com.dawnduskterminal.molang.parser.ast.ExpressionVisitor;
 import com.dawnduskterminal.molang.runtime.binding.ObjectBinding;
@@ -103,5 +104,8 @@ public /* sealed */ interface ExpressionEvaluator<TEntity> /* permits Expression
      * @since 3.0.0
      */
     @Nullable Object popReturnValue();
+
+    /** 执行一次循环体。若允许进入下一轮，则返回 true。 */
+    boolean evalLoopBody(@NotNull ExecutionScopeExpression body);
 
 }

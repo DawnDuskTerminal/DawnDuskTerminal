@@ -25,6 +25,7 @@ public final class JukeboxRequiemSound extends AbstractTickableSoundInstance {
 
     private final BlockPos pos;
     private final int track;
+    // 排队当刻声音可能尚未激活，此时不能因检测不到播放状态而重复排队。
     private final int queuedAt = Minecraft.getInstance().gui.getGuiTicks();
     private int ticksPlayed;
 

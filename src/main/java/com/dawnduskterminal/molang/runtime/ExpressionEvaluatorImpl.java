@@ -116,6 +116,8 @@ public final class ExpressionEvaluatorImpl<TEntity> implements ExpressionEvaluat
                     return false;
                 if (right instanceof Number) {
                     return ValueConversions.asFloat(right) == ValueConversions.asFloat(left);
+                } else if (right instanceof Boolean) {
+                    return equalsBoolean(left, (Boolean) right);
                 } else if (right instanceof String) {
                     return right.equals(left);
                 }
@@ -130,6 +132,8 @@ public final class ExpressionEvaluatorImpl<TEntity> implements ExpressionEvaluat
                     return true;
                 if (right instanceof Number) {
                     return ValueConversions.asFloat(right) != ValueConversions.asFloat(left);
+                } else if (right instanceof Boolean) {
+                    return !equalsBoolean(left, (Boolean) right);
                 } else if (right instanceof String) {
                     return !right.equals(left);
                 }
@@ -142,6 +146,11 @@ public final class ExpressionEvaluatorImpl<TEntity> implements ExpressionEvaluat
 
     public ExpressionEvaluatorImpl(final @Nullable TEntity entity) {
         this.entity = entity;
+    }
+
+    private static boolean equalsBoolean(Object left, Boolean right) {
+        return (left instanceof Boolean || left instanceof Number)
+                && ValueConversions.asFloat(left) == ValueConversions.asFloat(right);
     }
 
     private static Evaluator bool(BooleanOperator op) {
@@ -202,7 +211,23 @@ public final class ExpressionEvaluatorImpl<TEntity> implements ExpressionEvaluat
 
     @Override
     public Object visitExecutionScope(@NotNull ExecutionScopeExpression executionScope) {
-        return buildExecutionScopeFunction(executionScope).evaluate(this, Function.EMPTY_ARGUMENT);
+        // 条件块与循环体均与外层程序共享控制流。
+        Object lastResult = null;
+        for (Expression expression : executionScope.expressions()) {
+            lastResult = eval(expression);
+            if (returnValue != null) return returnValue;
+        }
+        return lastResult;
+    }
+
+    @Override
+    public boolean evalLoopBody(@NotNull ExecutionScopeExpression body) {
+        visitExecutionScope(body);
+        // 当前循环只处理 break 和 continue，return 由外层程序处理。
+        if (returnValue == StatementExpression.Op.BREAK || returnValue == StatementExpression.Op.CONTINUE) {
+            return popReturnValue() == StatementExpression.Op.CONTINUE;
+        }
+        return returnValue == null;
     }
 
     @Override
@@ -266,7 +291,9 @@ public final class ExpressionEvaluatorImpl<TEntity> implements ExpressionEvaluat
             case ARITHMETICAL_NEGATION:
                 return -ValueConversions.asFloat(value);
             case RETURN: {
-                this.returnValue = value;
+                if (this.returnValue == null) {
+                    this.returnValue = value;
+                }
                 return 0D;
             }
             default:
