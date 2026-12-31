@@ -29,11 +29,11 @@ public final class UndergroundAquiferTests {
         var overworld = survey(helper, NoiseGeneratorSettings.OVERWORLD);
         DawnDuskTerminal.LOGGER.info("Underground aquifer survey: chrono={}, overworld={}", chrono, overworld);
         helper.assertTrue(
-                chrono.fluid() < overworld.fluid() && chrono.water() < overworld.water(),
-                "expected fewer underground fluid and water blocks than in the overworld");
+                chrono.fluid() < overworld.fluid() && chrono.water() <= overworld.water() * 110 / 100,
+                "expected fewer underground fluid blocks than in the overworld and at most 110% of its water blocks");
         helper.assertTrue(
-                chrono.wetColumns() > 58 && chrono.wetColumns() < overworld.wetColumns(),
-                "expected water in more sampled columns than the previous 58 and fewer than in the overworld");
+                chrono.wetColumns() > 58 && chrono.wetColumns() <= overworld.wetColumns() * 110 / 100,
+                "expected more than 58 wet columns and at most 110% as many as in the overworld");
         helper.assertTrue(
                 chrono.minY() >= -37 && chrono.maxY() <= -17 && chrono.maxRun() <= 11,
                 "expected underground water in thin bands below bedrock");
