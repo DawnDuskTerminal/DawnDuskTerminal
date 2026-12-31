@@ -14,6 +14,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -82,6 +83,23 @@ public final class RangerFigurineTests {
                             + level.getBlockState(landed));
             helper.succeed();
         });
+    }
+
+    /** 落点位于发射列时，雕像应当落回原位，不得穿过支撑方块落至下层。 */
+    @GameTest(template = "ddt_empty", batch = "ranger_figurine_origin")
+    public static void originColumnLandingStaysOnItsFloor(GameTestHelper helper) throws ReflectiveOperationException {
+        BlockPos statue = new BlockPos(5, 5, 5);
+        helper.setBlock(statue.below(4), Blocks.STONE);
+        helper.setBlock(statue.below(), Blocks.STONE);
+        helper.setBlock(statue, RangerFigurine.BLOCK.get().defaultBlockState());
+        BlockPos origin = helper.absolutePos(statue);
+
+        var groundSpot = RangerFigurineEntity.class.getDeclaredMethod(
+                "groundSpot", Level.class, BlockPos.class, int.class, int.class);
+        groundSpot.setAccessible(true);
+        BlockPos landing = (BlockPos) groundSpot.invoke(null, helper.getLevel(), origin, origin.getX(), origin.getZ());
+        helper.assertTrue(origin.equals(landing), "expected landing at " + origin + ", got " + landing);
+        helper.succeed();
     }
 
     /** 8 格内的最近活物是目标：抛物线砸在它身上，伤害类型是 falling_anvil，随后方块落在它站的那一格 */

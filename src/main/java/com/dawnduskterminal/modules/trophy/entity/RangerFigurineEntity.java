@@ -270,7 +270,7 @@ public class RangerFigurineEntity extends Entity {
             if (origin.distSqr(new BlockPos(x, origin.getY(), z)) > RANDOM_RADIUS * RANDOM_RADIUS) {
                 continue;
             }
-            BlockPos spot = groundSpot(level, x, origin.getY(), z);
+            BlockPos spot = groundSpot(level, origin, x, z);
             if (spot != null) {
                 return spot;
             }
@@ -295,12 +295,13 @@ public class RangerFigurineEntity extends Entity {
         return nearest;
     }
 
-    /** 这一列里最高的一处可落脚地面：本格是软方块，脚下那一格有碰撞箱 */
+    /** 搜索本列最高的可落脚位置。发射时雕像将移除，故仅将其原位视为空气，仍要求下方有支撑。 */
     @Nullable
-    private static BlockPos groundSpot(Level level, int x, int aroundY, int z) {
+    private static BlockPos groundSpot(Level level, BlockPos origin, int x, int z) {
+        int aroundY = origin.getY();
         for (int y = aroundY + RANDOM_SCAN; y >= aroundY - RANDOM_SCAN; y--) {
             BlockPos candidate = new BlockPos(x, y, z);
-            if (!isSoft(level, candidate)) {
+            if (!candidate.equals(origin) && !isSoft(level, candidate)) {
                 continue;
             }
             BlockPos below = candidate.below();
