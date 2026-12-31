@@ -12,8 +12,9 @@
 
 运行时必须安装暮色森林 1.21.1。
 构建期由 CurseMaven 解析 `curse.maven:the-twilight-forest-227639:7797302`，对应 4.8.3345。
-暮色森林的 modmaven 不提供该版本的有效文件，`exclusiveContent` 将 CurseMaven 限定于 `curse.maven` 组。
-Java 直接引用 `TFEntities`、`TFBlocks`、`TFSounds`、`TFConfig` 等类型和常量，签名变化须在编译期暴露。
+暮色森林的 modmaven 自 2024-07-06 起停止更新，该版本在此源中只有空目录。
+构建仅对 `curse.maven` 组使用 CurseMaven，编译与开发运行均自动解析依赖，无需在 `libs/` 放置 jar。
+Java 代码直接引用暮色森林的类型与常量，签名变化须在编译期暴露。
 只有数据包定义、没有编译期常量的 ID 使用字符串。
 
 ## Bedrock 动画运行时
@@ -36,7 +37,7 @@ Jade 为模仿者提供可选的名称提示集成，因此同时列为编译期
 | CurseMaven | 拼音搜索、OpenYSM 非官方 NeoForge 移植 |
 | Modrinth Maven | 其余开发模组 |
 
-挂载使用 `tasks.named('runClient') { classpathProvider.from(...) }`。
+挂载须经运行任务自身的 classpath provider 注入。
 不能改为工程级 `runtimeOnly`，否则会影响其他运行目标。
 `additionalRuntimeClasspathConfiguration` 仅写入 legacy classpath，不能保证 FML 识别模组。
 直接修改 run 的 `classpath` 会被执行时的 provider 覆盖。
@@ -56,16 +57,17 @@ OpenYSM 使用 CurseForge 的第三方移植，不能当作官方 NeoForge 产�
 ## 构建与运行
 
 在仓库根目录执行命令。
-首次构建需要下载并反编译 Minecraft。
+首次构建需要下载并反编译 Minecraft，首次运行 `runServer` 还需下载额外资源。
 
 | 命令 | 作用与目录 |
 |---|---|
-| `./gradlew build` | 构建单个全平台 jar，输出 `build/libs/` |
+| `./gradlew build` | 生成 `build/libs/dawnduskterminal-<version>.jar` |
 | `./gradlew runClient` | 开发客户端，目录 `run/client` |
 | `./gradlew runServer` | 开发服务端，目录 `run/server` |
 | `./gradlew runData` | 数据生成，目录 `run/data`，产出 `src/generated/resources` |
 | `./gradlew runGameTestServer` | 默认游戏测试，目录 `run/gametest` |
 
+本模组只分发一个 jar，其中包含[五个平台的原生网格内核](native.md#五平台单文件构建)和[内嵌 c2me](#c2me-分发约束)。
 资源改动若被判为 `UP-TO-DATE`，须检查最终 jar 内的实际内容，不能只依据任务状态验收。
 测试命名空间、模板和场地清理见 [游戏内测试](testing.md#游戏内测试)。
 
@@ -93,13 +95,13 @@ NeoForm 依赖元数据及 LWJGL native 包按平台变化，须补齐 Linux、W
 这些检查已纳入 `build`，预期的故障注入会输出错误日志，但检查本身应正常退出。
 同一客户端的跨世界切换仍须单独验证，不能以这些检查代替。
 
-`./gradlew contentIdCheck` 检查每个 `modules/<模块>/content/` 下的内容类都声明了 `public static final String ID`。
-例外表在 `src/test/java/com/dawnduskterminal/common/ContentIdTest.java`，理由写在该处。
+`./gradlew contentIdCheck` 检查每个内容模块的内容定义都声明公开的内容标识。
+一文件注册多件互不相关内容的集合类可记入例外表，理由写在该处。
 
 ## 格式化
 
 Spotless 使用 palantir-java-format，规则为 120 列、4 空格缩进，并移除未使用的 import。
-`geckolib3/` 与 `molang/` 是上游代码，不参与格式化，不得实施纯排版修改。
+Spotless 排除 `geckolib3/`、`molang/` 与 `frostfleee/` 三处上游代码，不得对其进行纯排版修改。
 
 ```bash
 ./gradlew spotlessApply
@@ -138,7 +140,7 @@ HTTPS 使用对应的 `systemProp.https.proxyHost` 与 `systemProp.https.proxyPo
 ### runClient 启动失败
 
 先读取 Gradle 错误，区分工具链、wrapper 下载与 native 构建失败。
-当前 wrapper 为 Gradle 8.14.3；升级时须确认发行版可下载、缓存可用，并保留下载超时与重试配置。
+当前 wrapper 为 Gradle 8.14.8；升级时须确认发行版可下载、缓存可用，并保留下载超时与重试配置。
 `installZig` 与 `buildNative` 位于 `processResources` 上游，失败会阻止客户端任务启动。
 Zig 下载恢复与交叉编译约束见 [native 网格内核](native.md#native-网格内核)。
 
@@ -157,7 +159,7 @@ Windows 提交上限受物理内存与页面文件共同限制，Java 堆之外�
 其余限制为 `-XX:ReservedCodeCacheSize=256m` 与 `-XX:MaxDirectMemorySize=1G`。
 堆上限可用 `-Pddt_client_heap=4G` 调整，不能只扩大堆而耗尽系统提交余量。
 页面文件宜交给系统管理，或按工作负载提供充足空间，例如 8 至 16 GB。
-直接缓冲上限使相关耗尽表现为可诊断的 `OutOfMemoryError`，`NativeMeshBatch` 本身复用缓冲。
+直接缓冲上限使相关耗尽表现为可诊断的 `OutOfMemoryError`，native 网格批量提交本身复用缓冲。
 
 ## 指令
 
@@ -167,6 +169,10 @@ Windows 提交上限受物理内存与页面文件共同限制，Java 堆之外�
 模型包命令见 [模型包切换](ysm/model-packs.md#模型包切换)。
 
 ## 移植脚本
+
+**警告：** `tools/port_overworld_worldgen.py` 默认先删除其负责的生成目录，再重新写入资源。
+日常校验须使用 `--check`，重新移植仅可在可丢弃的隔离副本中进行。
+完整说明见[世界生成移植与实现](../reference/worldgen/implementation.md)。
 
 | 脚本 | 职责 |
 |---|---|
@@ -182,10 +188,27 @@ Windows 提交上限受物理内存与页面文件共同限制，Java 堆之外�
 
 ## CI
 
-`build.yml` 在 main、版本标签及 PR 上执行构建、完整产物检查与动画静态校验，并上传 jar。
+推送至 `main` 或向 `main` 提交 PR 时，`build.yml` 与 `gametest.yml` 均会运行。
+两个工作流均支持手动触发，推送 `v*` 标签还会触发 `build.yml`。
+`build.yml` 在 Ubuntu 上使用 Python 3 与 JDK 21，从仓库根目录运行工具测试。
+检出代码后，工作流先执行 `python3 tools/check_docs.py`，本地也可从仓库根目录运行同一命令。
+
+- 检查根目录、`docs/` 和 `tools/` 的 Markdown 本地链接及标题锚点，不访问外部网站。
+- `docs/` 下的文档每行不得超过 120 列，每份不得超过 300 行。
+- 配置键与当前配置定义核对，模组注册名与数据包、资源和源码中的声明核对。
+  静态检查不能替代游戏加载时的注册表校验。
+- 历史快照 `plan.md` 只检查链接和锚点，不用当前实现判断历史记录。
+
+错误会使检查失败；无法核实的命令、构建参数与示例标识只产生警告。
+诊断包含相对路径和行号，修改后重新运行检查即可。
+
+工作流再执行 `python3 -m unittest discover -s tools -p 'test_*.py' -v` 运行单元测试。
+声音生命周期测试有独立入口，须另行执行 `python3 tools/test_experiment_sounds.py`。
+随后，工作流执行动画静态校验、构建与完整产物检查，并上传 jar。
 动画检查命令为 `./gradlew animationCheck animationCheckTest`，不替代客户端运行验收。
-`gametest.yml` 在 PR 上分别运行无外部 c2me 与安装同版本外部 c2me 的默认 GameTest。
-expo 与 native 批次各使用独立 runner 和游戏进程，单独记录结果与日志。
+
+`gametest.yml` 分别在未安装外部 c2me 和安装同版本外部 c2me 的环境中运行默认 GameTest。
+`expo`、`native` 与 `worldgensurvey` 批次各使用独立的 runner 和游戏进程，单独记录结果与日志。
 外部 c2me 从 `c2me_version` 解析并经过现有依赖校验，不单独维护下载地址。
 
 `release.yml` 在 main 与 `v*` 标签推送时发布，也支持手动触发。
@@ -198,17 +221,17 @@ PR 的 concurrency 启用 `cancel-in-progress`，其他触发不采用该取消�
 
 ### c2me 分发约束
 
-`patchC2me` 从 `c2me_version` 解析并嵌入官方 jar，保留官方全部模块。
+构建按 `c2me_version` 从 Modrinth Maven 解析官方 jar，`patchC2me` 原样复制该文件，保留全部模块。
 手写 `META-INF/jarjar/metadata.json`，嵌套 jar 位于 `META-INF/jars/`。
 不能换成配置期无法解析本地补丁 jar 的 ModDevGradle `jarJar` 配置。
 玩家额外安装同版本 c2me 由 JarJar 协商去重，该组合已验证能启动、生成和正常停服。
 
-固定种子专用服务器对照确认地形高度、群系与流体指纹一致。
-开发 classpath 的差异不能作为移除官方模块的依据。
+固定种子的专用服务器对照实验表明，安装与不安装官方 c2me 时，地形高度、群系与流体指纹逐字节一致。
+开发环境中出现的 15 列差异源于开发类路径的组合，不能据此移除官方模块。
 需要重跑生产对照时，在临时专用服务器设置 `DDT_CHRONO_PARITY=1` 或 `-Dddt.chronoParity=true`。
-`ChronoParityProbe` 写出 `ddt-chrono-fingerprint.txt` 后停服，不对既有世界执行破坏性清理。
+启用后探针写出 `ddt-chrono-fingerprint.txt` 并停服，不对既有世界执行破坏性清理。
 
-c2me 本体采用 MIT，嵌套 jar 保留许可证。
+c2me 本体采用 MIT，嵌套 jar 保留 `LICENSE-MIT.txt`。
 `c2me-opts-accel-opencl` 及官方 1.21.1 OpenCL devbuild 为 ARR，不得内置或随产物分发。
 官方 devbuild 还要求 Java 25、只支持服务端，并有驱动黑名单，不承诺开箱可用。
 不得强行绕过黑名单，驱动编译阶段可能导致 JVM 原生崩溃。
@@ -216,7 +239,7 @@ c2me 本体采用 MIT，嵌套 jar 保留许可证。
 ## 常见问题与注意事项
 
 世界生成硬约束见 [修改地形的注意事项](../reference/worldgen/implementation.md#修改地形的注意事项)。
-`default_fluid=portal_fluid`、真实存在的特征引用、`ore_veins_enabled=true` 与密度函数字段 `argument` 均须保留。
+`default_fluid=unstable_liquid`、真实存在的特征引用、`ore_veins_enabled=true` 与密度函数字段 `argument` 均须保留。
 修改烘焙天光后旧区块需要重新计算。
 需要重新生成世界时，先取得备份与删除确认；不得自动删除 `run/<端>/world`。
 
@@ -224,7 +247,6 @@ c2me 本体采用 MIT，嵌套 jar 保留许可证。
 
 模块与注册入口见 [架构总览](../architecture.md#目录与模块职责)。
 世界生成数据放在 `src/main/resources/data/dawnduskterminal/worldgen/`。
-新特征注册于 `ModFeatures`。
-矿石注册于 `ModChronoOres`，资源生成脚本见 [主世界矿石](../reference/worldgen/ores.md#主世界矿石)。
+新特征与矿石沿用现有的注册入口，矿石资源生成脚本见 [主世界矿石](../reference/worldgen/ores.md#主世界矿石)。
 新画的变体、实体、物品与贴图配对见 [恶魂画](../modules/trophy/paintings.md)，不得在 Java 中重复声明尺寸。
-配置位于 `DdtConfig`，指令位于 `DdtCommands`，进度数据位于 `data/dawnduskterminal/advancement/`。
+配置与指令分别见 [配置项](configuration.md) 与[指令](#指令)，进度数据位于 `data/dawnduskterminal/advancement/`。

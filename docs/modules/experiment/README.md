@@ -2,37 +2,26 @@
 
 [返回模块文档](../README.md)
 
-编号 001 至 115 的试验物品，以及它们的方块、方块实体、界面与音效协议。
-
-## 组织方式
-
-Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
-
-| 子目录 | 职责 |
-|---|---|
-| `content/` | 每号一个内容类 `Experiment0NN`，声明 `ID` 并注册全部形式 |
-| `registry/` | `ModExperiments` 持五张注册表与编号索引；另含 `ModDataComponents`、`ModJukeboxSongs` |
-| `block/`、`block/entity/` | 有方块形态的那几号与它们的方块实体；`InstrumentTier` 是乐器档位 |
-| `item/` | 有行为的物品类与几段持续过程 |
-| `upgrade/` | 高塔装备的多功能槽位、符文效果与装卸规则 |
-| `entity/` | 砷铅铁弹、场、碎片、盘子与飞刃等射弹 |
-| `inventory/` | 004 与 051 的菜单 |
-| `network/` | 055、056 与镇魂曲的音效与射线同步负载 |
-| `particle/` | 喷火器的粒子类型与选项 |
-| `world/` | 005 与 069 的场、076 的反应表；`world/music/` 是 056 的曲式与乐句生成 |
-| `client/` | 界面、渲染器、音效实例与粒子 |
+本模块负责试验物品 001 至 114 及其方块、方块实体、界面与音效协议。
+高塔装备的多功能槽位支持装卸符文，符文效果取决于装备与符文的组合。
 
 ## 注册与资源约定
 
-`ModExperiments.register(bus)` 按编号升序调用各内容类的 `touch()`。
-`./gradlew contentIdCheck` 检查各内容类是否声明 `public static final String ID`。
-`behaviorItems()` 收录有独立行为的物品。
-`simpleItems()` 合并 32 项有独立图标的 `textured()` 条目和 38 项使用 `experiment_temp.png` 的 `placeholders()` 条目。
-`ExperimentItemTests#placeholderTableMatchesTheIcons` 核对编号物品的模型和图标表。
+编号清单按升序登记主物品，同时确定各项的分类和展示顺序。
+无特殊行为且无外部代码依赖其注册字段的物品只需在清单中声明，无需各设独立内容类。
+其余物品由独立内容类声明，须公开注册名并通过 `./gradlew contentIdCheck` 检查。
 
-`ModCreativeTabs` 按 `numberedItems()` 的顺序显示 001 至 114，115 直接引用暮色森林的 `TFItems.EXPERIMENT_115`。
-`withTabsBefore(dawnduskterminal:main)` 确保试验物品栏位于主栏目之后。
-未声明相对位置的栏目由 NeoForge 按注册名字母序排列，注册顺序不能保证栏目相邻。
+除内容入口外，同一编号至少有两个专属实现时才建立 `eNNN/`，否则沿用原有分层。
+共用实现不计入数量，仍留在原目录；模块注册表仍位于 `experiment/registry/`。
+编号目录下的内容入口、客户端实现与网络实现分别位于 `content/`、`client/` 与 `network/`。
+其余专属实现位于编号目录根部或按职责划分的子包中。
+
+简单物品按图标分为两类：32 项有独立图标，38 项使用占位图标 `experiment_temp.png`。
+物品模型与图标表须与上述分类一致。
+
+试验物品栏按编号显示 001 至 114，115 直接引用暮色森林的试验物品 115。
+`e115/` 仅存放本模组的柱饰实现。
+试验物品栏位于主栏目之后；未声明相对位置的栏目按注册名字母序排列，注册顺序不能保证栏目相邻。
 博览之环、博览轮舞、可疑蛋糕与 115 再生机没有独立试验序号，位于主栏目。
 试验物品栏中每个编号仅占一格，042 与 079 均只显示可供抄写和合成的原本。
 制作方法见[书籍与符文配方](../../reference/crafting/recipes.md#书籍与符文)。
@@ -49,7 +38,7 @@ Java 路径均相对于 `src/main/java/com/dawnduskterminal/`。
 | 物品模型 | `assets/dawnduskterminal/models/item/` |
 | 方块战利品表 | `data/dawnduskterminal/loot_table/blocks/` |
 
-测试类位于 `gametest/`，隔离要求见 [游戏内测试](../../development/testing.md#游戏内测试)。
+游戏内测试的隔离要求见 [游戏内测试](../../development/testing.md#游戏内测试)。
 模型原件及动画约束见 [Bedrock / YSM 动画运行时](../../development/ysm/runtime.md)。
 
 ## 详细说明

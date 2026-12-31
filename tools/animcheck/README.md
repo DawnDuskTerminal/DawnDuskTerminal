@@ -25,7 +25,7 @@ Windows PowerShell：
 任务复用工程的 Java 21 toolchain 与 ModDevGradle 提供的客户端编译类路径。
 无需指定 JDK 安装路径、NeoForge jar 版本或类路径分隔符，也无需启动客户端。
 工具源码独立编译至 `build/classes/java/animcheck/`，不进入玩家 jar。
-这两个任务仅作为本地入口，不接入默认 `check` 或 CI。
+这两个任务不属于默认的 `check`，构建工作流 `build.yml` 在构建前显式运行这两个任务。
 
 ## 输入与覆盖范围
 

@@ -6,39 +6,34 @@
 
 ## 内容
 
-| 注册名 | 类 |
+| 注册名 | 说明 |
 |---|---|
-| 各类粉尘、宝石、锭、皮革、肉块与砷铅铁球 | `modules/material/content/Materials` `ITEMS` |
-| `potent_transformation_powder`、`reversed_transformation_powder` | `modules/material/content/Materials` |
-| 两种恶魂皮方块 | `modules/material/content/LeatherBlocks` |
-| 活性恶魂皮家具 | `modules/material/content/CarminitedLeather` |
-| `canopy_boat` | `modules/material/content/CanopyBoat` |
-| 不稳定液体的渔获及备用物品 | `modules/material/content/Materials` |
+| 各类粉尘、宝石、锭、皮革、肉块与砷铅铁球 | 原料与中间产物，用于合成与炼制 |
+| `potent_transformation_powder`、`reversed_transformation_powder` | 强效与逆转转换粉 |
+| 两种恶魂皮方块 | 恶魂皮方块，同名方块物品共用注册名和 `block.` 翻译键 |
+| 活性恶魂皮家具 | 床、桌子、门、活板门与墙 |
+| `canopy_boat` | 苍穹船 |
+| 不稳定液体的渔获及备用物品 | 五种专属渔获与四种备用物品 |
 
-原料与中间产物主要用于合成与炼制，其他用途由物品类与数据包配方定义。
-恶魂皮方块与同名方块物品共用注册名和 `block.` 翻译键。
-
-## 注册与入口
-
-- 注册表：`modules/material/registry/ModMaterials`，持 `BLOCKS`、`ITEMS` 与 `ENTITIES` 三张表。
-- `CanopyBoat` 与 `CarminitedLeather` 声明各自的 `ID`，其余内容类为集合类。
+原料与中间产物的其他用途由数据包配方定义。
+苍穹船与活性恶魂皮家具分别声明注册名，其余材料按类别集中注册。
 
 ## 机制
 
-| 子目录 | 职责 |
+| 关注点 | 负责的部分 |
 |---|---|
-| `block/` | 活性恶魂皮床与桌子 |
-| `entity/` | 苍穹船实体与转换粉投射物 |
-| `item/` | 船物品、转换粉物品、恶魂肉物品 |
-| `world/` | 转换粉的爆炸与方块转换 |
-| `client/` | 苍穹船的渲染器 |
+| 活性恶魂皮家具 | 床的睡眠与重生规则、桌面的支撑能力、门与活板门的开合方式 |
+| 转换粉 | 投掷、爆炸与方块转换 |
+| 苍穹船 | 放置、液体承载与乘员保护 |
+| 物品 | 苍穹船、转换粉与恶魂肉 |
+| 客户端 | 苍穹船的渲染 |
+
+在晨昏线维度乘坐浮于不稳定液体上的苍穹船时，玩家可获得 `sail_sea` 进度。
 
 ## 不稳定液体的渔获
 
-[弦制钓鱼竿](../equipment/README.md#机制)在不稳定液体的源头和流动部分均可使用。
-战利品表位于 `data/dawnduskterminal/loot_table/gameplay/fishing/portal.json`。
-每次成功收竿时抽取一个物品。
-本模组新增的五种渔获均可食用，每份恢复 2 点饥饿值和 1.2 点饱和度。
+[弦制钓鱼竿](../equipment/README.md#其他手持物品)在不稳定液体的源头和流动部分均可使用。
+每次成功收竿时，按下表权重抽取一个物品。
 
 | 物品 | 注册名 | 权重 |
 |---|---|---:|
@@ -50,8 +45,8 @@
 | 紫颂果 | `minecraft:chorus_fruit` | 7 |
 | 末影珍珠 | `minecraft:ender_pearl` | 3 |
 
-`reserved_01` 至 `reserved_04` 是材料栏中的普通备用物品。
-备用物品不进入渔获表。
+前五种渔获均可食用，每份恢复 2 点饥饿值和 1.2 点饱和度。
+`reserved_01` 至 `reserved_04` 是材料栏中的普通备用物品，不进入渔获表。
 
 ## 活性恶魂皮与绯色钼粒
 

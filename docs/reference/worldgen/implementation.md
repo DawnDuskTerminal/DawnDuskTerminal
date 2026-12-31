@@ -4,140 +4,113 @@
 
 ## 移植文件
 
-`tools/port_overworld_worldgen.py` 从 Gradle 缓存中的反编译客户端 jar 里抽取原版的
-`density_function`、`noise` 与 `noise_settings`，并在改写命名空间后写入本模组。
+晨昏线的地形以原版主世界数据为起点，现有数据还包含自建群系、密度函数、特征与地表规则。
+移植脚本从 Gradle 缓存中的客户端 jar 提取原版数据，不能据此重建当前维度。
 
-`density_function/` 目录包含 `overworld/` 子目录。
+日常只在仓库根目录执行只读校验：
 
-`noise/` 目录存放移植过来的噪声参数。
-其中只有 `noise/temperature.json` 的 `firstOctave` 经过手工调整。
+```sh
+python tools/port_overworld_worldgen.py --check
+```
 
-`multi_noise_biome_source_parameter_list/` 目录存放原版主世界与下界的多噪声参数表副本。
+校验检查现有密度函数与噪声设置中的引用，以及维度噪声设置中残留的调色板源方块。
+校验通过不代表群系、特征和结构的全部引用都能在运行时解析。
 
-`configured_carver/` 目录存放洞穴与峡谷的配置。
+**省略 `--check` 会先清空输出目录，自建数据也会丢失。**
+受影响的目录包括密度函数、噪声、噪声设置、配置特征、放置特征、群系、雕刻器和多噪声参数表。
+脚本还会重建原版命名空间下的群系标签目录。
+如需比对移植基线，只能在可丢弃的隔离副本中重新移植，逐项核对差异，不得整目录覆盖现有数据。
 
-`configured_feature/` 与 `placed_feature/` 目录存放移植过来的特征。
+## 种子派生与移植边界
 
-移植脚本把群系中的放置特征引用，以及放置特征中的配置特征引用，都改写到 `dawnduskterminal:` 命名空间。
+引擎依据世界种子和噪声参数的完整注册名派生噪声场。
+即使参数相同，将注册名从 `minecraft:` 改为 `dawnduskterminal:` 也会改变对应的噪声场。
+因此，同一种子下的晨昏线地形并非主世界在相同坐标处的复制品。
 
-`configured_feature` 内部嵌套的引用不在改写范围之内。
-因此 `random_selector` 中 `feature` 与 `default` 两个键指向原版的部分需要手工补齐，详见「已知问题」。
+以下部分不随数据包命名空间改变：
+
+| 部分 | 原版边界 |
+|---|---|
+| `minecraft:old_blended_noise` 基础三维噪声 | 引擎使用 `minecraft:terrain` 播种。 |
+| 含水层与矿脉的位置随机源 | 引擎分别使用 `minecraft:aquifer` 与 `minecraft:ore` 播种。 |
+| `minecraft:zero`、`minecraft:y` 与混合辅助函数 | 这些内置密度函数不引入独立的噪声场。 |
+
+排查地形差异时，先核对世界种子、噪声注册名与参数，再检查密度函数和维度噪声设置。
+若地形轮廓正确而方块不符，参照[地形方块对照](../../modules/terrain/palette.md#地形方块对照)区分生成阶段。
 
 ## 标签
 
-`tags/worldgen/biome/palette_biomes.json` 列出全部群系副本。
+`dawnduskterminal:palette` 群系源依据主世界气候参数与扩展气候表选择模组群系。
+调试界面与群系定位命令显示模组注册名，例如 `dawnduskterminal:plains`。
+`dawnduskterminal:palette_biomes` 列出群系源使用的模组群系。
 
-`tags/block/` 下是本模组的方块标签，供移植过的特征引用。
-
-`data/minecraft/tags/worldgen/biome/` 把副本挂入结构生成与刷怪规则所用的标签。
-
-`data/minecraft/tags/block/` 把模组方块加入原版的石类、土类、沙类与树叶等标签。
-
-`data/twilightforest/tags/worldgen/biome/` 把副本挂入暮色森林结构的群系标签，目前仅有 `valid_hollow_tree_biomes`。
+原版群系标签通过合并纳入模组群系，供结构选址与刷怪规则使用。
+结构缺失时，除核对群系注册名外，还应检查结构要求的群系标签是否包含该群系。
+暮色森林的空心树另受 `twilightforest:valid_hollow_tree_biomes` 限制。
+模组方块标签供移植特征使用，原版方块标签则补入相应的石材、土壤、沙与树叶等方块。
 
 ## 世界生成补丁
 
-数据包无法覆盖的原版硬编码由 Mixin 接管，补丁分组见 [架构总览](../../architecture.md#mixin)。
+数据包无法覆盖的原版行为由补丁接管，分组见[架构总览](../../architecture.md#补丁)。
+多处补丁依据维度噪声设置中的默认流体识别晨昏线，因此必须保留 `dawnduskterminal:unstable_liquid`。
 
-原版 `createFluidPicker` 写死的 `y < -54` 岩浆带不再替换：
-`ChronoAquifer` 在 y<0 的非含水带位置直接给空气，那一段落不成方块。
-底层岩浆层由 `ChronoAquifer` 给出，详见 [高度](terrain.md#高度)。
+- 底层岩浆由模组含水层直接生成，不是将原版 Y < −54 的岩浆带整体替换。
+    深部岩浆含水层另按调色板替换流体，详见[高度](terrain.md#高度)。
+- 大矿脉中的花岗岩与凝灰岩由补丁替换，详见[主世界矿石](ores.md#主世界矿石)。
+- 晨昏线的温度偏移由群系源处理，详见[温度映射与极温气候表](biomes.md#温度映射与极温气候表)。
 
-`LavaAquiferPaletteMixin` 负责处理深部岩浆含水层。
-
-`NoiseChunkVeinPaletteMixin` 负责处理大矿脉的花岗岩与凝灰岩，详见 [主世界矿石](ores.md#主世界矿石)。
-
-`SkyIslandDensityMixin` 在 `RandomState` 构造时为温度路由中的 `ChronoTemperature` 绑定世界种子。
-群系源再合成基础温度，详见 [温度映射与极温气候表](biomes.md#温度映射与极温气候表)。
-
-废弃矿井不再是「在原版结构上叠 mixin」，而是原版两份类的**副本**：`structure/ChronoMineshaftStructure`
-与 `structure/ChronoMineshaftPieces` 照原版逐行搬运（只改包名、注册名与下面几处刻意偏离），
-`structure/ChronoMineshaftWoods` 负责四套木材。副本自己能做的事绝不叠 mixin：
-原版的 `MineshaftHeightMixin`、`MineshaftChestLootMixin` 与四个木材 mixin 都已删除。
-
-与原版相比，木材改为按地表群系选取，详见 [废弃矿井](structures.md#废弃矿井)。
-其余改动包括：y 带限制在 `-64 ~ -10`、
-群系名单用整张调色板（矿井不再由地下群系决定生不生）、
-战利品表换成 `dawnduskterminal:chests/chrono_mineshaft`、箱车挪到铺完地板之后（概率仍按原版的 1/100）、
-`wood` 记在 NBT 上、`MineShaftPiece` 的构造函数可见性放开给测试。
-
-识别维度统一依靠噪声设置的 `default_fluid` 是否为 `portal_fluid`。
+[废弃矿井](structures.md#废弃矿井)使用独立的结构副本，不依赖原版矿井的高度、木材或战利品补丁。
+矿井结构件的高度范围为 Y=−62 至 −10，下方预留一层地板。
+木材按地表群系选取，种类保存在结构数据中。
+铺设地板后，以原版的 1/100 概率生成宝箱矿车。
+宝箱矿车使用 `dawnduskterminal:chests/chrono_mineshaft` 战利品表。
 
 ## 生成缓存
 
-### 温度缓存
-`PaletteBiomeSource` 按线程缓存十六个基础温度值，键为 `(quartX, quartZ)`。
-晨昏线法向距离与二维温度噪声均只取决于水平坐标。
+### 温度采样
 
-原版 `LevelChunkSection#fillBiomesFromNoise` 的循环顺序是 x 在外层、y 在中层、z 在内层。
-十六个槽位可以同时容纳一个区块的全部水平群系采样位置。
-当采样器或晨昏线变化时，整个缓存表失效。
-因此不会跨区块混用数值，也不会持有旧 `NoiseChunk` 的函数图。
-
-同一处查询按持有者身份直映射到调色板副本，不再逐次展开 `Holder#unwrapKey` 并拼出资源位置。
+内置的 `dawnduskterminal:temperature_detail` 是二维噪声，绑定世界种子后在区块内按平面缓存。
+群系源按当前三维坐标采样原始温度，仅应用一次晨昏线偏移，不在线程内按列缓存温度。
+奇异性引起的额外偏移仅用于判定极昼带与极夜带，不改变基础温度。
+改用三维温度时，应替换 `noise_settings/chrono.json` 中的整个温度节点，不再使用二维缓存。
+群系查询直接将原版群系映射到对应的调色板副本，无须逐次拼接注册名。
 
 ### 二维噪声的缓存
-`y_scale` 为 0 的噪声与 y 无关，包一层 `minecraft:flat_cache` 后由 `NoiseChunk` 按区块列缓存，
-每个区块只算 5×5 个角点。
-`overworld/jagged`（十六个振幅）与群系源的 `vegetation` 各自属于这一类。
-前者在 `sloped_cheese` 的 `interpolated` 子树内按角点求值，未缓存时每个区块约一千次，
-折算下来是密度图里最贵的一项二维噪声。
-后者由 `Climate.Sampler` 每次群系查询都会取用，未缓存时每个区块一千五百余次。
 
-温度不在此列：群系源已按列缓存偏移后的温度，再套 `flat_cache` 只会多算一遍。
+内置的 `overworld/jagged` 与 `vegetation` 均使用 `minecraft:flat_cache`。
+这些噪声与高度无关，区块噪声采样器为每项缓存 5×5 个水平采样点。
+结构判定使用独立的气候采样器，不依赖上述区块缓存。
 
-## 已知问题
-
-`data/dawnduskterminal/tags/worldgen/biome/` 下的旧标签只保留 `palette_biomes` 一项。
+## 特征引用排查
 
 ### 引用指向哪个注册表
 
-`random_selector` 的两个位置看起来相似，但指向的注册表不同：
+移植脚本改写群系到放置特征、放置特征到配置特征的引用，不递归改写配置特征内的嵌套引用。
+若同一片林地中部分树下出现原版泥土而非霞土，应检查随机选择器是否仍指向原版特征。
+原版引用本身可以解析，因此注册表加载成功并不能排除此类错误。
 
-| 形态 | 指向 |
+| 随机选择器中的引用形式 | 目标注册表 |
 |---|---|
-| `{"feature": "X", "placement": [...]}` 里的 `X` | `configured_feature` |
-| 裸字符串 `"default": "X"` 或不在内联对象里的 `"feature": "X"` | `placed_feature` |
+| 内联放置特征 `{"feature": "X", "placement": [...]}` 中的 `X` | `configured_feature` |
+| 直接指定的 `"default": "X"` 或候选项 `"feature": "X"` | `placed_feature` |
 
-移植脚本只改动了「群系 → 放置特征」与「放置特征 → 配置特征」两层，`configured_feature` 内部的引用未被改动。
+应按目标注册表核对副本是否存在，再修正引用的命名空间。
 
-后果不是报错，而是静默出现。
-模组副本把树下的土换成了 `dawnduskterminal:rosy_dirt`，原版那一份则不会替换，
-所以同一片林子里一半的树长在霞土上，另一半长在原版泥土上。
+### 未发现数据引用的特征
 
-该问题已经补齐，具体有两项：
+在仓库根目录执行以下命令，检查已有模组副本却仍指向原版的引用，并列出未发现数据引用的副本：
 
-- 内联对象中指向原版的配置特征引用已改为模组副本。
-- 裸字符串所指向的原版放置特征在模组中补上了对应的 `placed_feature` 副本，再把引用指向该副本。
-  这类特征有 11 个，例如 `birch_bees_0002`、`oak_bees_002`、`jungle_tree`。
+```sh
+uv run tools/check_worldgen_refs.py --list-dead
+```
 
-模组目前剩下 `swamp_oak` 一个 `configured_feature` 副本没有任何引用者。
-
-`birch_tall` 也应当计入，但它有一份属于自己的 `placed_feature` 引用着。
-那份 `placed_feature` 已经没有群系需要，工具的字符串匹配识别不出这种间接孤儿。
-
-`tools/check_worldgen_refs.py --list-dead` 会打印上述判定结果。
-
-该命令同时会打印 `swamp_oak` 与 `birch_tall` 这两个名字。
-
-### 没人引用的放置特征
-
-有 18 个放置特征副本没有任何群系引用：
-`ore_coal_lower`、`ore_coal_upper`、`ore_copper`、`ore_copper_large`、`ore_gold`、`ore_gold_extra`、
-`ore_gold_lower`、`ore_iron_middle`、`ore_iron_small`、`ore_iron_upper`、`bamboo_light`、
-`dark_forest_vegetation`、`flower_flower_forest`、`flower_swamp`、`red_mushroom_swamp`、
-`trees_swamp`、`forest_flowers`、`patch_grass_forest`。
-
-这些特征位于原版主世界的群系中，而本维度的群系特征表已经整份换成暮色森林内容，脚本为 `tools/port_tf_biomes.py`。
-因此煤、铜、金、铁四种矿在本维度不会生成，改由暮色森林的浆果矿与本模组自有的矿替代。
-
-这是设计上的选择，并非 bug；
-但副本本身属于移植残留，是否删除尚未确定。
+工具检查模组的配置特征、放置特征、群系与群系修改器，不检查运行时代码引用。
+列入结果不等于运行时不会使用，未列入也不代表能从群系沿引用链到达。
+例如，配置特征可能只被一个未接入群系的放置特征引用。
+判断矿石或植被能否生成时，还需核对群系实际加载的特征、放置条件及运行时生成逻辑。
 
 ## 修改地形的注意事项
 
-改动世界生成后，建议删除 `run/<端>/world` 并重新生成。
-
+改动世界生成后，建议使用新存档验证，避免旧区块影响判断。
 天光会被烘焙进区块，因此改动天光后，旧存档需要重新计算。
-
-`AquiferTests` 与 `WorldgenTests` 会对调色板与流体作出断言，改动之前应先查看相关测试。
+游戏测试会对调色板与流体作出断言，改动之前应先查看相关测试。
