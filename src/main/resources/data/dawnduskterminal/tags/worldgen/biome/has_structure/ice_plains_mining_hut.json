@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "dawnduskterminal:snowy_taiga",
+    "dawnduskterminal:snowy_slopes",
+    "dawnduskterminal:grove",
+    "dawnduskterminal:ice_spikes",
+    "dawnduskterminal:frozen_peaks",
+    "dawnduskterminal:jagged_peaks"
+  ]
+}

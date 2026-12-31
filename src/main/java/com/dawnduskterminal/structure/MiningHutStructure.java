@@ -263,7 +263,8 @@ public class MiningHutStructure extends Structure {
      * 读到圈外直接抛 {@code Requested chunk unavailable during world generation}，
      * 那个异常会打断整个区块的生成，单人游戏里就是被集成服务端踢回主菜单。
      * 原版的两种 {@code afterPlace}（{@code WoodlandMansionStructure}、{@code DesertPyramidStructure}）
-     * 也只扫 {@code box}，这里照做：每根柱子、每条绳梯由它自己所在的那个区块负责接。
+     * 也只扫 {@code box}。每根柱子、每条绳梯由它所在的区块负责写入。
+     * 地形支撑还会读取房间和紧贴外墙的一列，距柱位最远 7 格，限于相邻一圈区块。
      */
     @Override
     public void afterPlace(
@@ -283,18 +284,26 @@ public class MiningHutStructure extends Structure {
 
     /** 柱子与绳梯往下接：只看落在 {@code box}（当前区块）那一截里的件 */
     private void extendSupports(WorldGenLevel level, BoundingBox box, PiecesContainer pieces, ChunkPos chunkPos) {
+        GroundedPosts grounded = this.posts && GroundedPosts.appliesTo(this.templates)
+                ? new GroundedPosts(this.templates, pieces)
+                : null;
         for (StructurePiece piece : pieces.pieces()) {
             if (!(piece instanceof PoolElementStructurePiece pool)) {
                 continue;
             }
             // 浮空建筑不往下接柱子；绳子照接，不然底层那根吊不到地面
-            if (!this.posts && pool.getElement().toString().contains("post/column")) {
+            boolean column = pool.getElement().toString().contains("post/column");
+            if (!this.posts && column) {
                 continue;
             }
             // 一个件出意外只让它自己短一截：整段收尾抛出去会让 `applyBiomeDecoration` 整步作废，
             // 结果是玩家被集成服务端踢出去，还要留下半成品的结构区块
             try {
-                extendSupport(level, box, piece, pool);
+                if (column && grounded != null) {
+                    grounded.place(level, box, piece.getBoundingBox());
+                } else {
+                    extendSupport(level, box, piece, pool);
+                }
             } catch (RuntimeException error) {
                 DawnDuskTerminal.LOGGER.warn(
                         "DawnDuskTerminal mining hut structure failed to extend {} at chunk {}, leaving it short",
@@ -2071,7 +2080,9 @@ public class MiningHutStructure extends Structure {
             if (!posts.add(BlockPos.asLong(x, top, z))) {
                 continue;
             }
-            place(context, pieces, piece("post/column"), Rotation.NONE, new BlockPos(x, top, z));
+            // 按地形补柱时仅记录柱位，避免无法接地时留下悬空的单格柱头。
+            var phase = GroundedPosts.appliesTo(this.templates) ? BandProcessor.Phase.AIR : BandProcessor.Phase.SOLID;
+            placeAll(context, pieces, piece("post/column"), Rotation.NONE, new BlockPos(x, top, z), phase);
         }
     }
 

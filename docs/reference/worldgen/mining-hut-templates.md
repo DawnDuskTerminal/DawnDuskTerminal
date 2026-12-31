@@ -76,7 +76,7 @@ data/dawnduskterminal/structure/
 | `wall/<large 或 small>_<door 或 plain>_<n>` | 两列：压在框架线上的墙身 / 外装饰 | 5 | `+4` |
 | `parapet/<5 或 7>` | 女儿墙，同长度的变体共用一份；两列（框列 + 外沿） | 2 | `+9` |
 | `edge/<5 或 7>` | 墙底下那一条地板外伸；只剩最外那一列 | 1 | `+3` |
-| `post/column` | 1×1×1 去皮原木柱的锚点，往下的部分由 `afterPlace` 接 | — | — |
+| `post/column` | 1×1×1 支撑柱的锚点，材质由家族模板决定，往下的部分由 `afterPlace` 接 | — | — |
 | `post/well` | 1×1×1 的一格绳：绳梯房井口下面那一小段，往下由 `afterPlace` 照横截面铺 | 1 | — |
 | `post/well_ladder` | 2×1×1：一格梯子（局部 `1,0,0`）+ 并排一格橡木活板门（局部 `0,0,0`） | 1 | — |
 
@@ -199,7 +199,8 @@ data/dawnduskterminal/structure/
 | `/ddt pieces <结构> <目录>` | 只摆一个分类，例如 `/ddt pieces mining_hut room` |
 
 `<结构>` 只接受 `dawnduskterminal:mining_hut` 类型的结构。
-可选 ID 为 `mining_hut`、`mining_hut_upper`、`towerwood_mining_hut` 和 `towerwood_mining_hut_upper`。
+暮色橡木与塔木可选 `mining_hut`、`mining_hut_upper`、`towerwood_mining_hut` 和 `towerwood_mining_hut_upper`。
+其余六种可用的结构 ID 见[群系变体](mining-hut-assembly.md#群系变体)。
 结构件由代码按目录取名；jigsaw 结构需要从模板池递归推导结构件，不在此命令的支持范围内。
 `<目录>` 使用 `MiningHutStructure.PIECE_DIRS` 中的九个名称，并提供补全。
 目录摆位由 `MiningHutPlacer.layout` 计算，不访问世界，由两项测试直接检查。

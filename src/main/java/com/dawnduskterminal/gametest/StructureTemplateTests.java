@@ -1139,8 +1139,17 @@ public final class StructureTemplateTests {
         try (var storage = LevelStorageSource.createDefault(Files.createTempDirectory("ddt-r02-assembly-"))
                 .createAccess("templates")) {
             var manager = new CountingTemplateManager(level.getServer().getResourceManager(), storage, level);
-            for (String name :
-                    List.of("mining_hut", "mining_hut_upper", "towerwood_mining_hut", "towerwood_mining_hut_upper")) {
+            for (String name : List.of(
+                    "mining_hut",
+                    "mining_hut_upper",
+                    "towerwood_mining_hut",
+                    "towerwood_mining_hut_upper",
+                    "canopy_mining_hut",
+                    "snowy_mining_hut",
+                    "ice_plains_mining_hut",
+                    "frozen_mining_hut",
+                    "desert_mining_hut",
+                    "mangrove_mining_hut")) {
                 Structure structure = level.registryAccess()
                         .registryOrThrow(Registries.STRUCTURE)
                         .get(DawnDuskTerminal.id(name));
