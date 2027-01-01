@@ -4,6 +4,7 @@ import com.dawnduskterminal.modules.equipment.network.WhiteLandHolySwordPayload;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -23,19 +24,22 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.BlockCollisions;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
 import javax.annotation.Nullable;
 import java.util.List;
 
-public final class WhiteLandHolySwordItem extends SwordItem {
+public final class WhiteLandHolySwordItem extends MeleeWeaponItem {
     public static final float TICKS_PER_BLADE = 1.25F;
     public static final float BLADE_LIFETIME = 2.5F;
     private static final double ORIGIN_RADIUS = 0.6;
@@ -44,7 +48,21 @@ public final class WhiteLandHolySwordItem extends SwordItem {
     private static final double GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
     public WhiteLandHolySwordItem(Properties properties) {
-        super(Tiers.DIAMOND, properties.attributes(createAttributes(Tiers.DIAMOND, 3, -2.4F)));
+        super(
+                properties
+                        .component(DataComponents.TOOL, SwordItem.createToolProperties())
+                        .attributes(SwordItem.createAttributes(Tiers.DIAMOND, 3, -2.4F)),
+                10);
+    }
+
+    @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+        return !player.isCreative();
+    }
+
+    @Override
+    public boolean canPerformAction(ItemStack stack, ItemAbility ability) {
+        return ItemAbilities.DEFAULT_SWORD_ACTIONS.contains(ability) || super.canPerformAction(stack, ability);
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.dawnduskterminal.modules.experiment.content;
 
 import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
+import com.dawnduskterminal.modules.experiment.item.ExperimentRepair;
 import com.dawnduskterminal.modules.experiment.upgrade.TowerGuard;
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeSlot;
 import net.minecraft.network.chat.Component;
@@ -32,6 +33,11 @@ public final class Experiment037 {
                             Tiers.DIAMOND,
                             new Item.Properties()
                                     .attributes(PickaxeItem.createAttributes(Tiers.DIAMOND, 1.0F, -2.8F))) {
+                        @Override
+                        public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+                            return ExperimentRepair.isIngredient(ingredient);
+                        }
+
                         @Override
                         public void appendHoverText(
                                 ItemStack stack,

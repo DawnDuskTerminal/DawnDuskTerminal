@@ -131,6 +131,11 @@ public class CarminiteStaffItem extends Item {
     }
 
     @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+        return ExperimentRepair.isIngredient(ingredient);
+    }
+
+    @Override
     public void appendHoverText(
             ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);

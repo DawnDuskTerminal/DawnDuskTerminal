@@ -131,6 +131,7 @@ public final class DawnDuskTerminal {
         }));
 
         NeoForge.EVENT_BUS.addListener(Experiment046::onAnvilUpdate);
+        NeoForge.EVENT_BUS.addListener(DdtServerEvents::onAnvilUpdate);
         if (GameTestHooks.isGametestEnabled()) {
             NeoForge.EVENT_BUS.addListener(ChunkLoadProgress::onChunkLoad);
         }
@@ -190,9 +191,11 @@ public final class DawnDuskTerminal {
         // 虚像只在河海类群系里刷：落点群系的怪物表里没写它就否决，见 VirtualImageSpawns
         NeoForge.EVENT_BUS.addListener(VirtualImageSpawns::onPositionCheck);
         NeoForge.EVENT_BUS.addListener(LocalSpawnLimit::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener(com.dawnduskterminal.film.FilmServer::onServerTick);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             DdtClient.init(modBus);
+            com.dawnduskterminal.film.FilmClient.init();
         }
 
         container.registerConfig(ModConfig.Type.COMMON, DdtConfig.SPEC);

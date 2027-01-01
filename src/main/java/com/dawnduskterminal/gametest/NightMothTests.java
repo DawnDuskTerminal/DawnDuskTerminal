@@ -142,7 +142,7 @@ public final class NightMothTests {
         helper.assertTrue(moth.getOwner() == player && moth.getDeltaMovement().y > 0.54, "小飞蛾应当沿使用者的视线向上发射。");
         helper.assertTrue(moth.getHealth() == 2 && moth.getMaxHealth() == 2, "小飞蛾应当具有两点生命值。");
         helper.assertTrue(stack.getDamageValue() == 2, "每次释放小飞蛾应当消耗两点耐久度。");
-        helper.assertTrue(item.isValidRepairItem(stack, new ItemStack(TFItems.TORCHBERRIES.get())), "夜蛾应当可用火炬浆果修复。");
+        helper.assertFalse(item.isValidRepairItem(stack, new ItemStack(TFItems.TORCHBERRIES.get())), "夜蛾不再使用铁砧与火炬浆果修复");
         helper.succeedWhen(() -> {
             helper.assertTrue(moth.isRemoved(), "小飞蛾应当在寿命结束时消失，当前已飞行 " + moth.tickCount + " 刻。");
             helper.assertTrue(moth.tickCount == 100, "小飞蛾的寿命应当为一百刻。");

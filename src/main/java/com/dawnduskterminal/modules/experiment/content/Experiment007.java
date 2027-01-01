@@ -24,12 +24,12 @@ public final class Experiment007 {
      * 面板才会像 036、057 那样直接报「4 攻击伤害 / 5 攻击速度」；换个自定义 ID 就退化成「+3 / +1」，
      * 见 {@code ItemStack#addModifierTooltip}（{@code ItemStack.java:809}）
      *
-     * <p>耐久为 250，附魔值为 15，近战附魔遵循原版剑的规则。
+     * <p>没有耐久属性，每格只放一件，附魔值为 15，近战附魔遵循原版剑的规则。
      */
     public static final DeferredItem<Item> ITEM = ITEMS.register(
             ID,
             () -> new MeleeWeaponItem(
-                    new Item.Properties().durability(250).attributes(ExperimentItemSupport.meleeAttributes()), 15));
+                    new Item.Properties().stacksTo(1).attributes(ExperimentItemSupport.meleeAttributes()), 15));
 
     private Experiment007() {}
 }

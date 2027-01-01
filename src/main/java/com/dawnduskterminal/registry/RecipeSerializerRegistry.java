@@ -3,6 +3,7 @@ package com.dawnduskterminal.registry;
 import com.dawnduskterminal.DawnDuskTerminal;
 import com.dawnduskterminal.crafting.TagSmeltingRecipe;
 import com.dawnduskterminal.modules.equipment.content.StringFishingRod;
+import com.dawnduskterminal.modules.equipment.crafting.NightMothRecipe;
 import com.dawnduskterminal.modules.equipment.crafting.StringFishingRodRecipe;
 import com.dawnduskterminal.modules.experiment.content.ExpowheelFleshbook;
 import com.dawnduskterminal.modules.experiment.crafting.BookRepairRecipe;
@@ -63,6 +64,9 @@ public final class RecipeSerializerRegistry {
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<BookRepairRecipe>>
             BOOK_REPAIR = SERIALIZERS.register(
                     "book_repair", () -> new SimpleCraftingRecipeSerializer<>(BookRepairRecipe::new));
+
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<NightMothRecipe>> NIGHT_MOTH =
+            SERIALIZERS.register("night_moth", NightMothRecipe.Serializer::new);
 
     private RecipeSerializerRegistry() {}
 

@@ -3,6 +3,7 @@ package com.dawnduskterminal.modules.creature.surface;
 import com.dawnduskterminal.modules.creature.entity.FriendlyFaction;
 import com.dawnduskterminal.modules.creature.surface.content.Strings;
 import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
+import com.dawnduskterminal.modules.material.entity.CanopyBoatEntity;
 import com.dawnduskterminal.modules.ysm.StringYsm;
 import com.dawnduskterminal.modules.ysm.YsmModel;
 import com.dawnduskterminal.modules.ysm.YsmPackUser;
@@ -221,6 +222,10 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
     private double anchorY;
     private double anchorZ;
     private boolean hasAnchor;
+
+    /** 主动攻击过本实体的苍穹船乘员，仅对其开放反击。 */
+    @Nullable
+    private LivingEntity canopyBoatProvoker;
 
     public StringEntity(EntityType<? extends StringEntity> type, Level level) {
         super(type, level);
@@ -517,6 +522,13 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
             // 低空飞行型不夹位置：高度交给 FlyingMoveControl 与行为层给的目标点
             case FLYER -> {}
         }
+        if (this.canopyBoatProvoker != null
+                && (!this.canopyBoatProvoker.isAlive() || this.canopyBoatProvoker.isRemoved())) {
+            this.canopyBoatProvoker = null;
+        }
+        if (this.isProtectedTarget(this.getTarget())) {
+            this.setTarget(null);
+        }
         tickRainClear();
         tickAmbientSound();
     }
@@ -770,7 +782,7 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
      * 低空飞行型不看流体，空中与岸上一律算；游动型出不了水，只打泡在流体里的目标
      */
     public boolean isValidPrey(LivingEntity target) {
-        if (!target.isAlive() || !isPreyType(target)) {
+        if (!target.isAlive() || !isPreyType(target) || this.isProtectedTarget(target)) {
             return false;
         }
         Level level = target.level();
@@ -780,6 +792,26 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
             case FLYER -> true;
             case SWIMMER -> isUnstableLiquid(level, feet);
         };
+    }
+
+    /**
+     * 是否处于苍穹船的保护之下：船体本身与船上任意一层乘客都算
+     *
+     * <p>船不是活体，常规目标选择器不会直接选中它；这里同时挡住船体和乘员，
+     * 既用于索敌判定，也用于攻击结算。
+     */
+    public static boolean isShieldedByCanopyBoat(@Nullable Entity target) {
+        return target != null && target.getRootVehicle() instanceof CanopyBoatEntity;
+    }
+
+    /** 未被主动攻击时，苍穹船及其乘员受保护；被攻击后只对该攻击者解除保护。 */
+    private boolean isProtectedTarget(@Nullable Entity target) {
+        return isShieldedByCanopyBoat(target) && target != this.canopyBoatProvoker;
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        return super.canAttack(target) && !this.isProtectedTarget(target);
     }
 
     /** 可猎的类别：非创造与旁观的玩家，以及会攻击敌怪的友善阵营 */
@@ -997,6 +1029,9 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
      */
     @Override
     public boolean doHurtTarget(Entity target) {
+        if (this.isProtectedTarget(target)) {
+            return false;
+        }
         float damage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
         boolean hurt = target.hurt(this.damageSources().mobAttack(this), damage);
         if (hurt) {
@@ -1020,6 +1055,14 @@ public class StringEntity extends PathfinderMob implements Enemy, YsmPackUser {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
+        if (hurt
+                && !this.level().isClientSide
+                && source.getEntity() instanceof LivingEntity attacker
+                && isShieldedByCanopyBoat(attacker)
+                && isPreyType(attacker)) {
+            this.canopyBoatProvoker = attacker;
+            this.setTarget(attacker);
+        }
         if (hurt
                 && !this.level().isClientSide
                 && this.kind == Kind.SURFACE

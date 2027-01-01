@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.experiment.e095;
 
+import com.dawnduskterminal.common.WeaponDamage;
 import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -71,5 +72,6 @@ public class Experiment095Item extends EnchantableWeaponItem {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("item.dawnduskterminal.experiment_095.desc")
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(WeaponDamage.line(RequiemProcess.DAMAGE_PER_BLOCK * RequiemProcess.RADIUS));
     }
 }

@@ -25,7 +25,7 @@ public final class Experiment046 {
     public static final DeferredItem<CarminiteStaffItem> ITEM = ITEMS.register(
             ID,
             () -> new CarminiteStaffItem(
-                    new Item.Properties().durability(128).attributes(CarminiteStaffItem.createAttributes())));
+                    new Item.Properties().durability(256).attributes(CarminiteStaffItem.createAttributes())));
 
     private Experiment046() {}
 

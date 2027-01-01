@@ -23,7 +23,7 @@ public final class WhiteLandHolySword {
                     .noCollission()
                     .pushReaction(PushReaction.DESTROY));
     public static final DeferredItem<WhiteLandHolySwordItem> ITEM =
-            EquipmentRegistry.ITEMS.register(ID, () -> new WhiteLandHolySwordItem(new Item.Properties()));
+            EquipmentRegistry.ITEMS.register(ID, () -> new WhiteLandHolySwordItem(new Item.Properties().stacksTo(1)));
 
     public static void touch() {}
 

@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.equipment.item;
 
+import com.dawnduskterminal.common.WeaponDamage;
 import com.dawnduskterminal.modules.equipment.network.PrismBeamPayload;
+import com.dawnduskterminal.modules.material.content.Materials;
 import com.dawnduskterminal.registry.SoundRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -135,11 +137,17 @@ public class PrismStaffItem extends EnchantableWeaponItem {
     }
 
     @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+        return ingredient.is(Materials.SKY_SLICES.get());
+    }
+
+    @Override
     public void appendHoverText(
             ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(
                 Component.translatable("item.dawnduskterminal.prism_staff.desc").withStyle(ChatFormatting.GRAY));
+        tooltip.add(WeaponDamage.line(BEAM_DAMAGE + WeaponDamage.enchantmentLevel(stack, Enchantments.POWER)));
     }
 
     /** 打一发：主射线、终点效果、分叉、最后把粒子包的参数发出去 */

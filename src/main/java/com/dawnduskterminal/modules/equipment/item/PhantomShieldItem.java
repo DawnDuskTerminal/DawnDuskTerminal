@@ -5,12 +5,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TooltipFlag;
+import twilightforest.init.TFItems;
 
 import java.util.List;
 
 public final class PhantomShieldItem extends ShieldItem {
     public PhantomShieldItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+        return ingredient.is(TFItems.KNIGHTMETAL_INGOT.get());
     }
 
     @Override

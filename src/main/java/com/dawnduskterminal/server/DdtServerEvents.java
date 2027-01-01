@@ -8,12 +8,14 @@ import com.dawnduskterminal.modules.creature.ghast.DroneFields;
 import com.dawnduskterminal.modules.creature.ghast.GhastEliteEntity;
 import com.dawnduskterminal.modules.creature.surface.SurfaceAnomalySpawner;
 import com.dawnduskterminal.modules.creature.virtualimage.VirtualImageRecording;
+import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.item.FruitGunItem;
 import com.dawnduskterminal.modules.experiment.e055.BeetrootProcess;
 import com.dawnduskterminal.modules.experiment.e065.Experiment065Field;
 import com.dawnduskterminal.modules.experiment.e069.Experiment069Field;
 import com.dawnduskterminal.modules.experiment.e076.Experiment076Reaction;
 import com.dawnduskterminal.modules.experiment.e095.RequiemProcess;
+import com.dawnduskterminal.modules.experiment.item.ExperimentRepair;
 import com.dawnduskterminal.modules.experiment.item.FireJetProcess;
 import com.dawnduskterminal.modules.experiment.item.GhastTrapProcess;
 import com.dawnduskterminal.modules.fluid.content.PassionateTwilight;
@@ -25,6 +27,7 @@ import com.dawnduskterminal.modules.portal.logic.PortalRoute;
 import com.dawnduskterminal.modules.portal.logic.PortalTrigger;
 import com.dawnduskterminal.network.FirstSunPayload;
 import com.dawnduskterminal.progression.BossProgressTracker;
+import com.dawnduskterminal.progression.BossRematch;
 import com.dawnduskterminal.registry.AttachmentRegistry;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
 import com.dawnduskterminal.world.ChronoCold;
@@ -39,7 +42,9 @@ import com.dawnduskterminal.world.StringSpawner;
 import com.dawnduskterminal.world.structure.StructureExclusions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +66,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.event.AnvilUpdateEvent;
 import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -76,6 +82,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import twilightforest.init.TFItems;
 import twilightforest.init.TFMobEffects;
 
 import java.util.List;
@@ -88,6 +95,41 @@ public final class DdtServerEvents {
     private static volatile boolean restartRequired;
 
     private DdtServerEvents() {}
+
+    /** 铁砧：高塔工具、护甲与 046 的分级维修，以及死人羽扇用尸化精华直接补满。 */
+    public static void onAnvilUpdate(AnvilUpdateEvent event) {
+        ItemStack left = event.getLeft();
+        ItemStack right = event.getRight();
+        if (!left.isDamageableItem() || !left.isDamaged() || right.isEmpty()) {
+            return;
+        }
+        int restore;
+        if (ExperimentRepair.isTarget(left)) {
+            restore = ExperimentRepair.restoreAmount(left.getMaxDamage(), right);
+        } else if (left.is(Weapons.DEAD_MANS_FEATHER_FAN.get()) && right.is(TFItems.EXANIMATE_ESSENCE.get())) {
+            restore = left.getMaxDamage();
+        } else {
+            return;
+        }
+        if (restore <= 0) {
+            return;
+        }
+        ItemStack output = left.copyWithCount(1);
+        output.setDamageValue(Math.max(0, left.getDamageValue() - restore));
+        String name = event.getName();
+        if (name != null && !name.isBlank()) {
+            if (!name.equals(left.getHoverName().getString())) {
+                output.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+            }
+        } else if (left.has(DataComponents.CUSTOM_NAME)) {
+            output.remove(DataComponents.CUSTOM_NAME);
+        }
+        event.setOutput(output);
+        event.setCost(left.getOrDefault(DataComponents.REPAIR_COST, 0)
+                + right.getOrDefault(DataComponents.REPAIR_COST, 0)
+                + 1);
+        event.setMaterialCost(1);
+    }
 
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
         if (restartRequired) {
@@ -144,6 +186,7 @@ public final class DdtServerEvents {
         ChronoRain.tickPlayerTears(event.getServer());
         SurfaceAnomalySpawner.tick(event.getServer());
         BossProgressTracker.finishDeaths();
+        BossRematch.tick(event.getServer());
     }
 
     /**
@@ -368,6 +411,9 @@ public final class DdtServerEvents {
         // 死亡事件两端都会发，附件只能由服务端写
         if (dead.level().isClientSide) {
             return;
+        }
+        if (dead.level() instanceof ServerLevel serverLevel) {
+            BossRematch.onBossKilled(serverLevel, dead);
         }
         if (!(dead.getKillCredit() instanceof Player killer)) {
             return;

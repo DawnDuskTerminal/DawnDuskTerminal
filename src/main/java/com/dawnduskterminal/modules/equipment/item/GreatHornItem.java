@@ -1,10 +1,12 @@
 package com.dawnduskterminal.modules.equipment.item;
 
+import com.dawnduskterminal.common.WeaponDamage;
 import com.dawnduskterminal.mixin.CrumbleHornItemAccess;
 import com.dawnduskterminal.modules.equipment.network.GreatHornSmashPayload;
 import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -13,12 +15,15 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
+import twilightforest.init.TFItems;
 import twilightforest.item.CrumbleHornItem;
 
 import java.util.HashSet;
@@ -28,11 +33,24 @@ import java.util.Set;
 /** 大号角沿用暮色森林的方块粉碎逻辑，每次粉碎时对同一区域内的生物造成伤害。 */
 public final class GreatHornItem extends CrumbleHornItem {
     public static final int CHARGE_TICKS = 10;
+    public static final float DAMAGE = 3.0F;
     private static final int PULSE_INTERVAL = 5;
     private static final int RADIUS = 2;
 
     public GreatHornItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+        return ingredient.is(TFItems.KNIGHTMETAL_INGOT.get());
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(WeaponDamage.line(DAMAGE));
     }
 
     @Override
@@ -69,7 +87,7 @@ public final class GreatHornItem extends CrumbleHornItem {
         for (LivingEntity target : level.getEntitiesOfClass(
                 LivingEntity.class, area, entity -> entity != user && entity.isAlive() && !entity.isSpectator())) {
             BlockPos ground = target.getOnPos();
-            if (target.hurt(source, 3.0F) && impacts.add(ground)) {
+            if (target.hurt(source, DAMAGE) && impacts.add(ground)) {
                 level.playSound(null, ground.above(), SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1.0F, 1.0F);
             }
         }

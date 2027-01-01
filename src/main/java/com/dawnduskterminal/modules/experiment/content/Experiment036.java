@@ -2,6 +2,7 @@ package com.dawnduskterminal.modules.experiment.content;
 
 import static com.dawnduskterminal.modules.experiment.registry.ExperimentRegistry.ITEMS;
 
+import com.dawnduskterminal.modules.experiment.item.ExperimentRepair;
 import com.dawnduskterminal.modules.experiment.upgrade.TowerGuard;
 import com.dawnduskterminal.modules.experiment.upgrade.TrapItemPull;
 import com.dawnduskterminal.modules.experiment.upgrade.UpgradeSlot;
@@ -43,6 +44,11 @@ public final class Experiment036 {
                     new SwordItem(
                             Tiers.DIAMOND,
                             new Item.Properties().attributes(SwordItem.createAttributes(Tiers.DIAMOND, 3.0F, -2.4F))) {
+                        @Override
+                        public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+                            return ExperimentRepair.isIngredient(ingredient);
+                        }
+
                         @Override
                         public void appendHoverText(
                                 ItemStack stack,

@@ -15,7 +15,7 @@ public final class Experiment033 {
     public static final String ID = "experiment_033";
 
     public static final DeferredItem<ThrustSpearItem> ITEM =
-            ITEMS.register(ID, () -> new ThrustSpearItem(new Item.Properties().durability(250)));
+            ITEMS.register(ID, () -> new ThrustSpearItem(new Item.Properties().stacksTo(1)));
 
     private Experiment033() {}
 }

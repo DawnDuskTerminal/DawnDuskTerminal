@@ -51,11 +51,11 @@ public final class Weapons {
                     .rarity(Rarity.UNCOMMON)));
 
     public static final DeferredItem<TearsOfBloodItem> TEARS_OF_BLOOD =
-            ITEMS.register("tears_of_blood", () -> new TearsOfBloodItem(new Item.Properties().durability(200)));
+            ITEMS.register("tears_of_blood", () -> new TearsOfBloodItem(new Item.Properties().durability(512)));
 
     public static final DeferredItem<NightMothItem> NIGHT_MOTH = ITEMS.register(
             "night_moth",
-            () -> new NightMothItem(new Item.Properties().durability(256).rarity(Rarity.RARE)));
+            () -> new NightMothItem(new Item.Properties().durability(512).rarity(Rarity.RARE)));
 
     public static final DeferredItem<DeadMansFeatherFanItem> DEAD_MANS_FEATHER_FAN = ITEMS.register(
             "dead_mans_feather_fan",

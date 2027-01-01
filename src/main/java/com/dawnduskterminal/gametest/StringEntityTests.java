@@ -3,6 +3,8 @@ package com.dawnduskterminal.gametest;
 import com.dawnduskterminal.modules.creature.surface.StringEntity;
 import com.dawnduskterminal.modules.creature.surface.content.Strings;
 import com.dawnduskterminal.modules.fluid.content.UnstableLiquid;
+import com.dawnduskterminal.modules.material.content.CanopyBoat;
+import com.dawnduskterminal.modules.material.entity.CanopyBoatEntity;
 import com.dawnduskterminal.registry.DamageTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -144,6 +146,59 @@ public final class StringEntityTests {
         helper.assertFalse(
                 flyer.isValidPrey(zombie) || swimmer.isValidPrey(zombie),
                 "no string variant may target anything but a player");
+        helper.succeed();
+    }
+
+    /**
+     * 苍穹船及其乘员不受「弦」主动敌视，船体也不会被「弦」打伤。
+     *
+     * <p>飞行型本来不看流体条件，所以先在船外确认它是合法目标，再让同一目标上船，
+     * 断言索敌、攻击许可与实际伤害三处都改为拒绝，并确认目标栏被清空。
+     * 乘员主动攻击后，只对该乘员解除保护。
+     */
+    @GameTest(template = "ddt_empty")
+    public static void canopyBoatAndRidersAreNotPrey(GameTestHelper helper) {
+        StringEntity flyer = variant(helper, false, 1.0F);
+        flyer.setKind(StringEntity.Kind.FLYER);
+        BlockPos absolute = helper.absolutePos(new BlockPos(4, 2, 4));
+        flyer.moveTo(absolute.getX() + 0.5D, absolute.getY(), absolute.getZ() + 0.5D, 0.0F, 0.0F);
+        helper.getLevel().addFreshEntity(flyer);
+
+        Player rider = playerAt(helper, new BlockPos(8, 1, 8));
+        helper.assertTrue(flyer.isValidPrey(rider), "a player outside the boat must be valid prey");
+
+        CanopyBoatEntity boat = helper.spawn(CanopyBoat.CANOPY_BOAT_ENTITY.get(), 4, 2, 4);
+        helper.assertTrue(rider.startRiding(boat), "the player must board the canopy boat");
+        helper.assertTrue(rider.getRootVehicle() == boat, "the player must sit on the canopy boat");
+
+        helper.assertFalse(flyer.isValidPrey(rider), "a rider on the canopy boat must not be prey");
+        helper.assertFalse(flyer.canAttack(rider), "the string must not be allowed to attack a canopy boat rider");
+        float riderHealth = rider.getHealth();
+        helper.assertFalse(flyer.doHurtTarget(rider), "the string must not hurt a canopy boat rider");
+        helper.assertTrue(rider.getHealth() == riderHealth, "the rider must keep its health");
+
+        helper.assertFalse(flyer.doHurtTarget(boat), "the string must not hurt the canopy boat itself");
+        helper.assertTrue(boat.getDamage() == 0.0F, "the canopy boat must stay undamaged, got " + boat.getDamage());
+
+        flyer.setTarget(rider);
+        flyer.tick();
+        helper.assertFalse(flyer.getTarget() == rider, "the string must drop a target protected by the canopy boat");
+
+        helper.assertTrue(
+                flyer.hurt(helper.getLevel().damageSources().playerAttack(rider), 1.0F),
+                "the rider's attack must damage the string");
+        helper.assertTrue(flyer.isValidPrey(rider), "the string may retaliate against the rider that attacked it");
+        helper.assertTrue(flyer.canAttack(rider), "the string may attack the rider that attacked it");
+        flyer.setTarget(rider);
+        flyer.tick();
+        helper.assertTrue(flyer.getTarget() == rider, "the string must keep the rider that attacked it");
+        float beforeRetaliation = rider.getHealth();
+        helper.assertTrue(flyer.doHurtTarget(rider), "the string must be able to hurt the rider that attacked it");
+        helper.assertTrue(rider.getHealth() < beforeRetaliation, "the retaliatory hit must hurt the rider");
+
+        flyer.discard();
+        rider.discard();
+        boat.discard();
         helper.succeed();
     }
 

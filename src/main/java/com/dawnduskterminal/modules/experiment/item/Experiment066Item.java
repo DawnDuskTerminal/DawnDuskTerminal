@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.experiment.item;
 
+import com.dawnduskterminal.common.WeaponDamage;
 import com.dawnduskterminal.modules.equipment.item.EnchantableWeaponItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -25,11 +26,11 @@ import java.util.List;
  *
  * <p>场不挑对象：怪物、动物、玩家都会中招（不绕无敌帧、也不绕玩家），所以这本书也能装到敌怪身上去打玩家；
  * 要区分敌我只是施放者这边的事。冷却 {@value #COOLDOWN_TICKS} tick = 整段
- * {@link GhastTrapProcess#TOTAL_TICKS} tick 再多 3 秒；翻一次扣 1 点耐久，64 点。与喷火器一样不用
+ * {@link GhastTrapProcess#TOTAL_TICKS} tick 再多 3 秒；翻一次扣 1 点耐久，256 点。与喷火器一样不用
  * {@code startUsingItem}：按一下就走完，不需要按住
  */
 public class Experiment066Item extends EnchantableWeaponItem {
-    public static final int DURABILITY = 64;
+    public static final int DURABILITY = 256;
     /** 冷却：整段 120 tick 再加 3 秒 */
     public static final int COOLDOWN_TICKS = GhastTrapProcess.TOTAL_TICKS + 60;
 
@@ -59,5 +60,6 @@ public class Experiment066Item extends EnchantableWeaponItem {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("item.dawnduskterminal.experiment_066.desc")
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(WeaponDamage.line(GhastTrapProcess.DAMAGE));
     }
 }

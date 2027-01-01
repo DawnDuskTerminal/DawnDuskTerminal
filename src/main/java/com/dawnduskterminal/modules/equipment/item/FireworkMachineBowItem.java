@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.equipment.item;
 
+import com.dawnduskterminal.common.WeaponDamage;
 import com.dawnduskterminal.modules.equipment.client.FireworkMachineBowBob;
+import com.dawnduskterminal.modules.terrain.content.SkygatePine;
 import com.dawnduskterminal.registry.SoundRegistry;
 import com.dawnduskterminal.world.MachinebowFireworks;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -229,6 +231,11 @@ public class FireworkMachineBowItem extends Item {
     }
 
     @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+        return ingredient.is(SkygatePine.SKYGATE_PINE_LOG_ITEM.get());
+    }
+
+    @Override
     public void appendHoverText(
             ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
@@ -236,6 +243,11 @@ public class FireworkMachineBowItem extends Item {
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.dawnduskterminal.firework_machinebow.desc2")
                 .withStyle(ChatFormatting.GRAY));
+        int power = WeaponDamage.enchantmentLevel(stack, Enchantments.POWER);
+        double damage =
+                (MachinebowFireworks.EXPLOSION_BASE_DAMAGE + MachinebowFireworks.DAMAGE_PER_STAR * MAX_ROCKET_STARS)
+                        * (1.0D + POWER_DAMAGE_PER_LEVEL * power);
+        tooltip.add(WeaponDamage.line(damage));
     }
 
     /** 发射间隔：0.5 秒起，快速装填每级减 2 tick，最快 0.2 秒 */

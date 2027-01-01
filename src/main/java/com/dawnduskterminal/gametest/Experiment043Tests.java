@@ -57,8 +57,8 @@ public final class Experiment043Tests {
                 stack.getMaxStackSize() == 1,
                 "dawnduskterminal:experiment_043 is damageable, it must not stack, got " + stack.getMaxStackSize());
         helper.assertTrue(
-                stack.getMaxDamage() == 64,
-                "dawnduskterminal:experiment_043 must have 64 uses, got " + stack.getMaxDamage());
+                stack.getMaxDamage() == 256,
+                "dawnduskterminal:experiment_043 must have 256 uses, got " + stack.getMaxDamage());
         helper.assertTrue(
                 BuiltInRegistries.PARTICLE_TYPE.containsKey(DawnDuskTerminal.id("particle_jet_flame")),
                 "dawnduskterminal:particle_jet_flame must be registered");

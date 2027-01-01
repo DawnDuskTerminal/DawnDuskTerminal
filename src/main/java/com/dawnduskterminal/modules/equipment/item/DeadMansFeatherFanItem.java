@@ -1,21 +1,28 @@
 package com.dawnduskterminal.modules.equipment.item;
 
+import com.dawnduskterminal.common.WeaponDamage;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.FeatherFanProjectile;
 import com.dawnduskterminal.modules.experiment.upgrade.SilenceEffect;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import twilightforest.dispenser.FeatherFanDispenseBehavior;
 import twilightforest.init.TFDataAttachments;
+import twilightforest.init.TFItems;
 import twilightforest.item.PeacockFanItem;
+
+import java.util.List;
 
 /** 死人羽扇保留孔雀羽扇的全部扇风效果，并在每次使用时发射一批射弹。 */
 public final class DeadMansFeatherFanItem extends PeacockFanItem {
@@ -27,6 +34,18 @@ public final class DeadMansFeatherFanItem extends PeacockFanItem {
 
     public DeadMansFeatherFanItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+        return ingredient.is(TFItems.EXANIMATE_ESSENCE.get());
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(WeaponDamage.line(8.0D));
     }
 
     @Override

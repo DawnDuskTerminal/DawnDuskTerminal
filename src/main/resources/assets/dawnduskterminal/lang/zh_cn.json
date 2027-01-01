@@ -1,5 +1,6 @@
 {
   "subtitles.dawnduskterminal.trap_on_3": "恶魂陷阱启动",
+  "tooltip.dawnduskterminal.damage": "%s点伤害",
   "effect.dawnduskterminal.smoke": "烟雾",
   "effect.dawnduskterminal.silence": "沉默",
   "block.dawnduskterminal.experiment_047_barrier": "临时砷铅铁屏障",
@@ -358,7 +359,9 @@
   "block.dawnduskterminal.ghoflower": "鬼花",
   "block.dawnduskterminal.moonflower": "月葵",
   "item.dawnduskterminal.ghoflower": "鬼花",
+  "item.dawnduskterminal.ghoflower.damage": "离太阳越近，伤害越高",
   "item.dawnduskterminal.lunarghoflower": "月鬼花",
+  "item.dawnduskterminal.lunarghoflower.damage": "离月亮越近，伤害越高",
   "block.dawnduskterminal.lunarghoflower": "月鬼花",
   "block.dawnduskterminal.sunflower_stem": "向日葵茎",
   "block.dawnduskterminal.moonflower_stem": "月葵茎",

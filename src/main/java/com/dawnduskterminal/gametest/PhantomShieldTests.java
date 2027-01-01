@@ -32,7 +32,12 @@ public final class PhantomShieldTests {
         helper.assertTrue(stack.getMaxStackSize() == 1, "shield stack size");
         helper.assertTrue(stack.is(Tags.Items.TOOLS_SHIELD), "shield tag");
         helper.assertTrue(stack.canPerformAction(ItemAbilities.SHIELD_BLOCK), "shield ability");
-        helper.assertTrue(stack.getItem().isValidRepairItem(stack, new ItemStack(Items.OAK_PLANKS)), "plank repair");
+        helper.assertTrue(
+                stack.getItem()
+                        .isValidRepairItem(stack, new ItemStack(twilightforest.init.TFItems.KNIGHTMETAL_INGOT.get())),
+                "knightmetal repair");
+        helper.assertFalse(
+                stack.getItem().isValidRepairItem(stack, new ItemStack(Items.OAK_PLANKS)), "no plank repair");
         var enchantments = helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
         helper.assertTrue(
                 stack.supportsEnchantment(enchantments.getHolderOrThrow(Enchantments.UNBREAKING)), "unbreaking");

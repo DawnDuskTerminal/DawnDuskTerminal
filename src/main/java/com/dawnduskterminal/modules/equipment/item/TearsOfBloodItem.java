@@ -1,20 +1,27 @@
 package com.dawnduskterminal.modules.equipment.item;
 
+import com.dawnduskterminal.common.WeaponDamage;
 import com.dawnduskterminal.modules.creature.ghast.GhastEliteTear;
+import com.dawnduskterminal.modules.material.content.LeatherBlocks;
 import com.dawnduskterminal.registry.AttachmentRegistry;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 public final class TearsOfBloodItem extends EnchantableWeaponItem {
     private static final int INTERVAL = 20;
@@ -90,6 +97,23 @@ public final class TearsOfBloodItem extends EnchantableWeaponItem {
             user.onEquippedItemBroken(this, LivingEntity.getSlotForHand(user.getUsedItemHand()));
             stack.shrink(1);
         }
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+        return ingredient.is(LeatherBlocks.CARMINITED_LEATHER_ITEM.get());
+    }
+
+    /** 单次直击伤害，力量附魔每级加 1 点，最高按 5 级计。 */
+    public static double directDamage(ItemStack stack) {
+        return GhastEliteTear.DAMAGE + Math.min(5, WeaponDamage.enchantmentLevel(stack, Enchantments.POWER));
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(WeaponDamage.line(directDamage(stack)));
     }
 
     @Override

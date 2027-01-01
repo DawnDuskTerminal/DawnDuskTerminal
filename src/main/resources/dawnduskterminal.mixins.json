@@ -109,7 +109,9 @@
     "ExperimentArmorGlowMixin",
     "LevelRendererSkyAlignMixin",
     "LevelRendererRainTextureMixin",
-    "LevelRendererJukeboxMixin"
+    "LevelRendererJukeboxMixin",
+    "FilmCameraMixin",
+    "FilmItemSpinMixin"
   ],
   "injectors": {
     "defaultRequire": 1

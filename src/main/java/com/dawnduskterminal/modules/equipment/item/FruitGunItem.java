@@ -1,5 +1,6 @@
 package com.dawnduskterminal.modules.equipment.item;
 
+import com.dawnduskterminal.common.WeaponDamage;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.FruitKind;
 import com.dawnduskterminal.modules.equipment.entity.FruitProjectileEntity;
@@ -23,6 +24,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import twilightforest.init.TFItems;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -169,10 +171,22 @@ public class FruitGunItem extends EnchantableWeaponItem {
     }
 
     @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+        return ingredient.is(TFItems.LIVEROOT.get());
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("item.dawnduskterminal." + this.kind.gunId() + ".desc")
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(WeaponDamage.line(this.directDamage(stack)));
+    }
+
+    /** 直击伤害：西瓜炮固定 10，南瓜炮每级力量再加 2 点。 */
+    private double directDamage(ItemStack stack) {
+        int power = Math.min(5, WeaponDamage.enchantmentLevel(stack, Enchantments.POWER));
+        return this.kind.stats().directDamage() + (this.kind == FruitKind.PUMPKIN ? 2.0D * power : 0.0D);
     }
 
     private EntityType<? extends FruitProjectileEntity> entityType() {

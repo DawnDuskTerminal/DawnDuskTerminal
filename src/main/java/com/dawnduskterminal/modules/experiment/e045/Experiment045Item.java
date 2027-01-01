@@ -1,6 +1,8 @@
 package com.dawnduskterminal.modules.experiment.e045;
 
+import com.dawnduskterminal.modules.terrain.content.TowerWood;
 import net.minecraft.world.item.Item.Properties;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
 
 /**
@@ -15,5 +17,10 @@ public final class Experiment045Item extends ShieldItem {
 
     public Experiment045Item(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
+        return ingredient.is(TowerWood.MOUNTED_TOWERWOOD_ITEM.get());
     }
 }

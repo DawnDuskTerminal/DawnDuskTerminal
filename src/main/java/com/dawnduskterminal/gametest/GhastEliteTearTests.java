@@ -490,7 +490,8 @@ public final class GhastEliteTearTests {
         helper.assertTrue(stack.getDamageValue() == 1, "starting use must immediately spend durability");
         caster.releaseUsingItem();
         helper.assertTrue(stack.getDamageValue() == 1, "early release must not refund the cost");
-        stack.setDamageValue(198);
+        int maxDamage = stack.getMaxDamage();
+        stack.setDamageValue(maxDamage - 2);
         caster.setXRot(90);
         Vec3 target = TearsOfBloodItem.aim(helper.getLevel(), caster);
         stack.use(helper.getLevel(), caster, InteractionHand.OFF_HAND);
@@ -498,7 +499,8 @@ public final class GhastEliteTearTests {
         for (int elapsed = 0; elapsed < 40; elapsed++) {
             stack.onUseTick(helper.getLevel(), caster, stack.getUseDuration(caster) - elapsed);
             if (elapsed == 19 || elapsed == 20) {
-                helper.assertTrue(stack.getDamageValue() == (elapsed == 19 ? 199 : 200), "renew before tick 21");
+                helper.assertTrue(
+                        stack.getDamageValue() == (elapsed == 19 ? maxDamage - 1 : maxDamage), "renew before tick 21");
                 helper.assertTrue(caster.isUsingItem(), "the final point must buy a full window");
             }
             if (elapsed % 20 == 19) {

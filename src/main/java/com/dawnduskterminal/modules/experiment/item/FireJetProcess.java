@@ -97,13 +97,18 @@ public final class FireJetProcess {
         this.hand = hand;
         this.itemDriven = itemDriven;
         ItemStack weapon = itemDriven ? owner.getItemInHand(hand) : ItemStack.EMPTY;
-        this.flameBonus = Math.min(
-                3,
-                EnchantableWeaponItem.enchantmentLevel(weapon, Enchantments.FLAME)
-                        + EnchantableWeaponItem.enchantmentLevel(weapon, Enchantments.FIRE_ASPECT));
+        this.flameBonus = flameBonus(weapon);
         this.fireReact = Math.min(3, EnchantableWeaponItem.enchantmentLevel(weapon, EnchantableWeaponItem.FIRE_REACT));
         this.aimed = !itemDriven || this.holdsTheItem();
         this.updateAim();
+    }
+
+    /** 火矢与火焰附加的合计加成，每级 1 点，最高 3 点。 */
+    public static int flameBonus(ItemStack weapon) {
+        return Math.min(
+                3,
+                EnchantableWeaponItem.enchantmentLevel(weapon, Enchantments.FLAME)
+                        + EnchantableWeaponItem.enchantmentLevel(weapon, Enchantments.FIRE_ASPECT));
     }
 
     public static void start(ServerLevel level, Player owner, InteractionHand hand) {

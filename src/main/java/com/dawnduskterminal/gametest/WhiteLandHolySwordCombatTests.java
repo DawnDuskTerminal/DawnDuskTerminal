@@ -80,13 +80,13 @@ public final class WhiteLandHolySwordCombatTests {
                         target.getHealth() == 80 - 7 * (tick * 8 / 20) && sounds.get() == 3 + tick * 16 / 20,
                         "每五刻应出剑四次并造成两次伤害，首次伤害在第三刻结算。当前刻为 " + tick);
             }
-            helper.assertTrue(sword.getDamageValue() == 8, "每次命中应消耗一点耐久。");
+            helper.assertTrue(sword.getDamageValue() == 0, "白地圣剑不应消耗耐久。");
             for (var untouched : List.of(outside, behind, far)) {
                 helper.assertTrue(untouched.getHealth() == untouched.getMaxHealth(), "判定范围外的目标不应受伤。");
             }
             target.discard();
             for (int tick = 0; tick < 5; tick++) player.tick();
-            helper.assertTrue(sounds.get() == 23 && sword.getDamageValue() == 8, "连续五刻空刺仍须播放四次挥击音效。");
+            helper.assertTrue(sounds.get() == 23 && sword.getDamageValue() == 0, "连续五刻空刺仍须播放四次挥击音效。");
             player.releaseUsingItem();
             for (int tick = 0; tick < 5; tick++) player.tick();
             helper.assertTrue(sounds.get() == 23, "松手后应立即停止出剑。");

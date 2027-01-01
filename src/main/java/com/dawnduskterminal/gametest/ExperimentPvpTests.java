@@ -113,7 +113,7 @@ public final class ExperimentPvpTests {
             spear.onUseTick(level, caster, stack, spear.getUseDuration(stack, caster) - 10);
             caster.stopUsingItem();
             helper.assertTrue(target.getHealth() == (allowed ? 19 : 20), "Unexpected spear damage");
-            helper.assertTrue(stack.getDamageValue() == (allowed ? 1 : 0), "Unexpected spear wear");
+            helper.assertTrue(stack.getDamageValue() == 0, "Unexpected spear wear");
             if (allowed) {
                 helper.assertTrue(target.getLastDamageSource().is(DamageTypes.SWEET_BERRY_BUSH), "Wrong spear damage");
             }

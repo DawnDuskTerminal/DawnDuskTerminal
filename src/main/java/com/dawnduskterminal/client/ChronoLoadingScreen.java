@@ -32,7 +32,9 @@ import java.util.stream.IntStream;
 
 /** 进出晨昏线时选取加载画面。目标区块就绪后，玩家可以跳过正在播放的短片。 */
 final class ChronoLoadingScreen extends ReceivingLevelScreen {
-    private static final int FILM_CHANCE_DENOMINATOR = 4;
+    /** 复活短片的播放概率为 5% */
+    private static final int FILM_CHANCE_DENOMINATOR = 20;
+
     private static final Component SKIP_HINT = Component.translatable("gui.dawnduskterminal.loading_film.skip");
     private static final int TILE = 32;
     private static final int WALL = 0xFF737373;

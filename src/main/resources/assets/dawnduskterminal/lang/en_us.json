@@ -1,5 +1,6 @@
 {
   "subtitles.dawnduskterminal.trap_on_3": "Ghast trap activates",
+  "tooltip.dawnduskterminal.damage": "%s damage",
   "effect.dawnduskterminal.smoke": "Smoke",
   "effect.dawnduskterminal.silence": "Silence",
   "block.dawnduskterminal.experiment_047_barrier": "Temporary Carminite Barrier",
@@ -355,7 +356,9 @@
   "block.dawnduskterminal.ghoflower": "Ghoflower",
   "block.dawnduskterminal.moonflower": "Moonflower",
   "item.dawnduskterminal.ghoflower": "Ghoflower",
+  "item.dawnduskterminal.ghoflower.damage": "Closer to the sun, the higher the damage",
   "item.dawnduskterminal.lunarghoflower": "Lunar Ghoflower",
+  "item.dawnduskterminal.lunarghoflower.damage": "Closer to the moon, the higher the damage",
   "block.dawnduskterminal.lunarghoflower": "Lunar Ghoflower",
   "block.dawnduskterminal.sunflower_stem": "Sunflower Stem",
   "block.dawnduskterminal.moonflower_stem": "Moonflower Stem",

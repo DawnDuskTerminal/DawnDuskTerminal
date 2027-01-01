@@ -43,7 +43,7 @@ import java.util.List;
  * （2 秒）。与喷火器、恶魂陷阱书一样不 {@code startUsingItem}：按一下就走完，不需要按住
  */
 public class Experiment057Item extends MeleeWeaponItem {
-    public static final int DURABILITY = 64;
+    public static final int DURABILITY = 256;
 
     /** 面板近战伤害 */
     public static final double ATTACK_DAMAGE = 8.0D;

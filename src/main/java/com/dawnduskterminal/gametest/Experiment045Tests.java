@@ -80,12 +80,18 @@ public final class Experiment045Tests {
     }
 
     @GameTest(template = "ddt_empty")
-    public static void brokenShieldRepairsWithPlanks(GameTestHelper helper) {
+    public static void brokenShieldRepairsWithMountedTowerwood(GameTestHelper helper) {
         Item item = Experiment045.ITEM.get();
         ItemStack stack = new ItemStack(item);
         helper.assertTrue(
+                item.isValidRepairItem(
+                        stack,
+                        new ItemStack(
+                                com.dawnduskterminal.modules.terrain.content.TowerWood.MOUNTED_TOWERWOOD_ITEM.get())),
+                "dawnduskterminal:experiment_045 must repair with mounted towerwood");
+        helper.assertFalse(
                 item.isValidRepairItem(stack, new ItemStack(Items.OAK_PLANKS)),
-                "dawnduskterminal:experiment_045 must repair with planks like a vanilla shield");
+                "dawnduskterminal:experiment_045 must not repair with planks");
         helper.assertFalse(
                 item.isValidRepairItem(stack, new ItemStack(Items.STONE)),
                 "dawnduskterminal:experiment_045 must not repair with stone");

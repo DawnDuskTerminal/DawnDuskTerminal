@@ -371,7 +371,7 @@ public final class EquipmentTests {
                 "the reactor staff must be registered as a staff");
 
         ItemStack staff = new ItemStack(Experiment046.ITEM.get());
-        helper.assertTrue(staff.getMaxDamage() == 128, "staff durability must be 128, got " + staff.getMaxDamage());
+        helper.assertTrue(staff.getMaxDamage() == 256, "staff durability must be 256, got " + staff.getMaxDamage());
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         player.setItemInHand(hand, staff);

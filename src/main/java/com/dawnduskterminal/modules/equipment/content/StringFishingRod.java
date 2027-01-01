@@ -9,7 +9,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 public final class StringFishingRod {
     public static final String ID = "string_fishing_rod";
     public static final DeferredItem<StringFishingRodItem> ITEM =
-            ITEMS.register(ID, () -> new StringFishingRodItem(new Item.Properties().durability(64)));
+            ITEMS.register(ID, () -> new StringFishingRodItem(new Item.Properties().durability(256)));
 
     private StringFishingRod() {}
 

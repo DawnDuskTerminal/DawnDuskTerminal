@@ -153,23 +153,17 @@ public final class ExperimentItemTests {
     }
 
     @GameTest(template = "ddt_empty")
-    public static void legacyStackedWeaponsSplitWithoutLosingItems(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    public static void weaponsWithoutSpecifiedDurabilityHaveNone(GameTestHelper helper) {
         for (Item item : List.of(
                 Experiment007.ITEM.get(),
                 Experiment017.ITEM.get(),
                 Experiment032.ITEM.get(),
-                Experiment033.ITEM.get())) {
-            player.getInventory().clearContent();
-            ItemStack legacy = new ItemStack(item, 3);
-            player.getInventory().setItem(0, legacy);
-            legacy.inventoryTick(helper.getLevel(), player, 0, true);
-            for (int slot = 0; slot < 3; slot++) {
-                ItemStack split = player.getInventory().getItem(slot);
-                helper.assertTrue(
-                        split.is(item) && split.getCount() == 1 && split.getMaxDamage() == 250,
-                        "each legacy weapon must migrate to one damageable item");
-            }
+                Experiment033.ITEM.get(),
+                com.dawnduskterminal.modules.equipment.content.WhiteLandHolySword.ITEM.get())) {
+            ItemStack stack = new ItemStack(item);
+            helper.assertFalse(stack.isDamageableItem(), item + " must have no durability");
+            helper.assertTrue(
+                    stack.getMaxDamage() == 0, item + " must have no max damage, got " + stack.getMaxDamage());
         }
         helper.succeed();
     }

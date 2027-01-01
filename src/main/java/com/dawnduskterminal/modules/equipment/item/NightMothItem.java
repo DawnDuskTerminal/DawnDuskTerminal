@@ -1,21 +1,26 @@
 package com.dawnduskterminal.modules.equipment.item;
 
+import com.dawnduskterminal.common.WeaponDamage;
 import com.dawnduskterminal.modules.equipment.content.Weapons;
 import com.dawnduskterminal.modules.equipment.entity.NightMothEntity;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
-import twilightforest.init.TFItems;
 import twilightforest.init.TFSounds;
 import twilightforest.item.MoonwormQueenItem;
 import twilightforest.util.TFItemStackUtils;
+
+import java.util.List;
 
 /** 夜蛾沿用月光蠕虫女王的蓄力方式，蓄力时间越长，释放多只小飞蛾的概率越高。 */
 public final class NightMothItem extends MoonwormQueenItem {
@@ -88,9 +93,10 @@ public final class NightMothItem extends MoonwormQueenItem {
         return count;
     }
 
-    // 暮色森林的工作台修复配方仅识别月光蠕虫女王，夜蛾可在铁砧上使用火炬浆果修复。
     @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack ingredient) {
-        return ingredient.is(TFItems.TORCHBERRIES.get());
+    public void appendHoverText(
+            ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(WeaponDamage.line(2.0D));
     }
 }

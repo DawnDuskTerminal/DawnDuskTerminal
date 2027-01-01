@@ -25,7 +25,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.Optional;
 
 /**
- * 试验物品 060 金探针的规格：256 点耐久，以及 {@link Experiment060Item#probe} 那条扫描
+ * 试验物品 060 金探针的规格：1024 点耐久，以及 {@link Experiment060Item#probe} 那条扫描
  *
  * <p>几条用例分别是：先无视石头以上的东西找到第一块石头类方块、再跳过一路的石头与沙土停在第一块别的东西上、
  * 一路只有石头与沙土时扫到世界底部也不报、基岩算地形所以越过它照常往上报。空气算结果这件事单列一条，
@@ -42,18 +42,18 @@ import java.util.Optional;
 public final class Experiment060Tests {
     private static final String SUBJECT = "dawnduskterminal:experiment_060";
 
-    /** 256 点耐久，且确实挂的是 {@link Experiment060Item}，不是那批无行为的普通物品 */
+    /** 1024 点耐久，且确实挂的是 {@link Experiment060Item}，不是那批无行为的普通物品 */
     @GameTest(template = "ddt_empty")
-    public static void goldProbeHas256Uses(GameTestHelper helper) {
+    public static void goldProbeHas1024Uses(GameTestHelper helper) {
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(SUBJECT));
         helper.assertTrue(
                 item instanceof Experiment060Item,
                 SUBJECT + " must be an Experiment060Item, got "
                         + item.getClass().getSimpleName());
-        helper.assertTrue(Experiment060Item.DURABILITY == 256, "sanity: the probe is specified at 256 uses");
+        helper.assertTrue(Experiment060Item.DURABILITY == 1024, "sanity: the probe is specified at 1024 uses");
         helper.assertTrue(
-                new ItemStack(item).getMaxDamage() == 256,
-                SUBJECT + " must have 256 uses, got " + new ItemStack(item).getMaxDamage());
+                new ItemStack(item).getMaxDamage() == 1024,
+                SUBJECT + " must have 1024 uses, got " + new ItemStack(item).getMaxDamage());
         helper.succeed();
     }
 

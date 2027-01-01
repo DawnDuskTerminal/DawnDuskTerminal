@@ -35,12 +35,12 @@ import java.util.Optional;
  * 「沙土类」是 {@code #minecraft:dirt}（含草方块、霞土、霞草）与 {@code #minecraft:sand}（含路之沙、不醒沙）。
  * 两类之外的东西都是结果：矿石、砂砾、冰霜、流体、空气都算
  *
- * <p>探到了才扣 1 点耐久，{@value #DURABILITY} 点正好 256 次；
+ * <p>探到了才扣 1 点耐久，{@value #DURABILITY} 点正好 {@value #DURABILITY} 次；
  * 一路只有石头与沙土、或者压根没见到石头（悬在空中、下面是水），都只报「下方没有东西」，不扣耐久。
  * 扫到世界底部（{@code getMinBuildHeight()}）还没结果，也算没有东西
  */
 public class Experiment060Item extends Item {
-    public static final int DURABILITY = 256;
+    public static final int DURABILITY = 1024;
 
     /** 探到东西时那条 actionbar，参数是方块自己的名字 */
     public static final String FOUND_KEY = "message.dawnduskterminal.experiment_060.found";

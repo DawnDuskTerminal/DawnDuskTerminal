@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "dawnduskterminal:night_moth",
   "category": "equipment",
   "pattern": [
     "CPC",
@@ -23,7 +23,7 @@
       "item": "twilightforest:raven_feather"
     },
     "S": {
-      "item": "twilightforest:stingberry"
+      "tag": "dawnduskterminal:tf_berries"
     }
   },
   "result": {

@@ -39,7 +39,7 @@ import java.util.List;
 /**
  * 试验物品 066（恶魂陷阱书）的规格
  *
- * <p>钉住：66 号不再是占位、64 点耐久且翻一次扣 1 点、冷却正好 120 + 60 = 180 tick（第 179 tick 还锁着、
+ * <p>钉住：66 号不再是占位、256 点耐久且翻一次扣 1 点、冷却正好 120 + 60 = 180 tick（第 179 tick 还锁着、
  * 第 180 tick 解开）、场每 tick 都试一次伤害而<b>节奏由无敌帧自己定成每 0.5 秒一下</b>（120 tick 里正好 12 下、
  * 铁傀儡 100 点挨成 16 点）、玩家一样中招（这本书以后要装到敌怪身上）、施放者自己不吃自己的场、
  * 走廊的边界（背后 / 侧面 / 16 格以外）由 {@link GhastTrapProcess#insideField(Vec3, Vec3, Entity)} 的几何判定钉住、
@@ -76,8 +76,8 @@ public final class Experiment066Tests {
                 stack.getMaxStackSize() == 1,
                 "dawnduskterminal:experiment_066 is damageable, it must not stack, got " + stack.getMaxStackSize());
         helper.assertTrue(
-                stack.getMaxDamage() == 64,
-                "dawnduskterminal:experiment_066 must have 64 uses, got " + stack.getMaxDamage());
+                stack.getMaxDamage() == 256,
+                "dawnduskterminal:experiment_066 must have 256 uses, got " + stack.getMaxDamage());
         helper.assertTrue(
                 helper.getLevel()
                         .registryAccess()

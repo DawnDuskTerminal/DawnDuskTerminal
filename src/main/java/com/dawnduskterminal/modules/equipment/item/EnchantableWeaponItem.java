@@ -31,6 +31,12 @@ public class EnchantableWeaponItem extends Item {
         return this.enchantmentValue;
     }
 
+    /** 没有耐久属性的武器仍需保留附魔能力。 */
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return stack.getMaxStackSize() == 1;
+    }
+
     @Override
     public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
         return this.weaponEnchantments.stream().anyMatch(enchantment::is)

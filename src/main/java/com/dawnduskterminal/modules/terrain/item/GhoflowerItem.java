@@ -2,6 +2,8 @@ package com.dawnduskterminal.modules.terrain.item;
 
 import com.dawnduskterminal.modules.terrain.content.Sunflowers;
 import com.dawnduskterminal.modules.terrain.entity.GhoflowerProjectile;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -10,12 +12,16 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 /**
  * 鬼花武器：手持右键打一发，冷却 2 秒
@@ -45,6 +51,13 @@ public class GhoflowerItem extends BlockItem {
     @Override
     public String getDescriptionId() {
         return "item.dawnduskterminal." + (this.night ? "lunarghoflower" : "ghoflower");
+    }
+
+    @Override
+    public void appendHoverText(
+            ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.add(Component.translatable(getDescriptionId() + ".damage").withStyle(ChatFormatting.GRAY));
     }
 
     @Override

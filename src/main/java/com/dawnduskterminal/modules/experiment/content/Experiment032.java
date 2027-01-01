@@ -16,7 +16,7 @@ public final class Experiment032 {
 
     /** 试验物品 032、033：按住右键架起来突刺的长矛，行为在 {@link ThrustSpearItem} */
     public static final DeferredItem<ThrustSpearItem> ITEM =
-            ITEMS.register(ID, () -> new ThrustSpearItem(new Item.Properties().durability(250)));
+            ITEMS.register(ID, () -> new ThrustSpearItem(new Item.Properties().stacksTo(1)));
 
     private Experiment032() {}
 }
