@@ -90,6 +90,7 @@
     "JukeboxPlayableMixin"
   ],
   "client": [
+    "IrisShaderPackMixin",
     "ChronoRespawnScreenMixin",
     "TowerToolPredictionMixin",
     "GameRendererArmorStatueMixin",
