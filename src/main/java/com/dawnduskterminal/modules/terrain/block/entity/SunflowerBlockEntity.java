@@ -251,7 +251,8 @@ public final class SunflowerBlockEntity extends BlockEntity {
         // 射弹跟着方块走：鬼花方块发射昼版，月鬼花方块发射夜版
         boolean night = this.getBlockState().getBlock()
                 instanceof com.dawnduskterminal.modules.terrain.block.LunarGhoflowerBlock;
-        GhoflowerProjectile.spawn(level, from, target.getEyePosition(1.0F), target, night);
+        // 方块发射没有发射者；把目标传入会被原版射弹判定为误伤自己
+        GhoflowerProjectile.spawn(level, from, target.getEyePosition(1.0F), null, night);
         level.playSound(null, BlockPos.containing(from), SoundEvents.GRAVEL_STEP, SoundSource.HOSTILE, 1.0F, 0.6F);
     }
 

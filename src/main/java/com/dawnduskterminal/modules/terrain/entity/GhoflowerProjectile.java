@@ -21,6 +21,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
+
 /**
  * 鬼花发射的射弹
  *
@@ -59,8 +61,9 @@ public class GhoflowerProjectile extends ThrowableProjectile {
         this.setNoGravity(true);
     }
 
-    /** 从 {@code from} 朝 {@code to} 发射一枚，宿主记成 {@code owner} */
-    public static GhoflowerProjectile spawn(ServerLevel level, Vec3 from, Vec3 to, LivingEntity owner, boolean night) {
+    /** 从 {@code from} 朝 {@code to} 发射一枚；方块发射时 {@code owner} 为 {@code null} */
+    public static GhoflowerProjectile spawn(
+            ServerLevel level, Vec3 from, Vec3 to, @Nullable LivingEntity owner, boolean night) {
         EntityType<? extends GhoflowerProjectile> type =
                 night ? Sunflowers.GHOFLOWER_PROJECTILE_NIGHT.get() : Sunflowers.GHOFLOWER_PROJECTILE.get();
         // 起点沿方向让开半格：武器从眼睛发射时，射弹会在第一 tick 撞上发射者自己
