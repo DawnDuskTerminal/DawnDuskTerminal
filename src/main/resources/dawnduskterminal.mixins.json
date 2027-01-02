@@ -87,7 +87,9 @@
     "BucketItemEmptySuccessMixin",
     "FlowerPotPlacementMixin",
     "JukeboxBlockEntityMixin",
-    "JukeboxPlayableMixin"
+    "JukeboxPlayableMixin",
+    "ChronoServerSeedMixin",
+    "ChronoLevelSeedMixin"
   ],
   "client": [
     "IrisShaderPackMixin",
