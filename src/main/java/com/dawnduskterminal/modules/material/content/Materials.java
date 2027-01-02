@@ -5,6 +5,7 @@ import static com.dawnduskterminal.modules.material.registry.MaterialRegistry.re
 
 import com.dawnduskterminal.modules.material.entity.TransformationPowderEntity;
 import com.dawnduskterminal.modules.material.item.CarminiteGhastMeatItem;
+import com.dawnduskterminal.modules.material.item.OuroborosWormItem;
 import com.dawnduskterminal.modules.material.item.TransformationPowderItem;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -155,7 +156,7 @@ public final class Materials {
     public static final DeferredItem<Item> SPOTTED_JELLYFISH =
             ITEMS.registerSimpleItem("spotted_jellyfish", new Item.Properties().food(CATCH_FOOD));
     public static final DeferredItem<Item> OUROBOROS_WORM =
-            ITEMS.registerSimpleItem("ouroboros_worm", new Item.Properties().food(CATCH_FOOD));
+            ITEMS.register("ouroboros_worm", () -> new OuroborosWormItem(new Item.Properties().food(CATCH_FOOD)));
 
     // 备用物品不加入渔获表。
     public static final DeferredItem<Item> RESERVED_01 = ITEMS.registerSimpleItem("reserved_01", new Item.Properties());

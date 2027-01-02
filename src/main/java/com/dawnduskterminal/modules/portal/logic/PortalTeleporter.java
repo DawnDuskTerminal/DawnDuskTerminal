@@ -300,7 +300,7 @@ public final class PortalTeleporter {
         return checkedLanding(level, entity, new BlockPos(x, surface - 1, z));
     }
 
-    private static Vec3 checkedLanding(ServerLevel level, LivingEntity entity, BlockPos ground) {
+    public static Vec3 checkedLanding(ServerLevel level, LivingEntity entity, BlockPos ground) {
         if (!RouteExit.solid(level, ground)) {
             return null;
         }
