@@ -256,6 +256,9 @@ def meshSupported = meshOs.contains('win') ? meshX64 && !meshArm64 :
         onlyIf('当前平台支持原生网格内核') { meshSupported }
         workingDir temporaryDir
         systemProperty 'java.io.tmpdir', temporaryDir.absolutePath
+        doFirst {
+            java.nio.file.Files.createDirectories(workingDir.toPath())
+        }
     }
     tasks.named('check') { dependsOn boundaryCheck }
 }
@@ -287,6 +290,9 @@ def nativeMeshBatchCheck = tasks.register('nativeMeshBatchCheck', JavaExec) {
     onlyIf('当前平台支持原生网格内核') { meshSupported }
     workingDir temporaryDir
     systemProperty 'java.io.tmpdir', temporaryDir.absolutePath
+    doFirst {
+        java.nio.file.Files.createDirectories(workingDir.toPath())
+    }
 }
 
 tasks.named('check') { dependsOn chronoFoliageColorsCheck, chronoWeatherRendererCheck, nativeMeshBatchCheck }
